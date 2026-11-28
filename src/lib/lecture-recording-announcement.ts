@@ -33,10 +33,26 @@ function strings(value: unknown, max: number): string[] {
   if (!Array.isArray(value) || !value.length || value.length > max) throw new Error("Announcement evidence needs a bounded, nonempty checklist.");
   return value.map((entry) => text(entry));
 }
-const normalize = (value: string) => value.toLowerCase().replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim();
+const normalize = (value: string) => value.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim();
 function exactValues(value: string): string[] {
   const canonical = value.replace(/[\u2010-\u2015]/g, "-");
   return canonical.match(/https?:\/\/[^\s)]+|\b[\w-]+\.[a-zA-Z][a-zA-Z0-9]{0,9}\b|\b[\w-]+\/(?=\s|[),;.]|$)|\b\d+(?:\.\d+)?(?:\s*(?:-|to)\s*\d+(?:\.\d+)?)?\+?(?!\w)/g)?.map((match) => match.replace(/\s*(?:-|to)\s*(?=\d)/g, "-")) ?? [];
+}
+function supportsInstruction(instruction: string, evidence: AnnouncementEvidence[]): boolean {
+  const tokens = (value: string) => (normalize(value).match(/[a-z0-9_+./-]+/g) ?? []).filter((word) => !/^(?:please|the|a|an|your|you|and|or|to|of|in|at|on|for|is|are|must|should|be|it|this|that)$/.test(word)).map((word) => word.replace(/s$/, ""));
+  return instruction.split(/[;!?]|\.(?=\s+[A-Z]|$)/).filter((clause) => clause.trim()).every((clause) => evidence.some((item) => {
+    if (normalize(item.quote).includes(normalize(clause))) return true;
+    const wanted = tokens(clause);
+    const source = tokens(item.quote);
+    if (wanted.length < 2 || wanted.some((word) => !source.includes(word))) return false;
+    let cursor = 0;
+    let matched = 0;
+    for (const word of wanted) {
+      const position = source.indexOf(word, cursor);
+      if (position >= 0) { cursor = position + 1; matched++; }
+    }
+    return matched / wanted.length >= 0.8;
+  }));
 }
 
 export function parseAnnouncementSections(value: unknown, input?: LectureAnnouncementInput): AnnouncementSection[] {
@@ -86,6 +102,75 @@ export function parseAnnouncementIssues(value: unknown, input?: LectureAnnouncem
     if (typeof row.timeSec !== "number" || !Number.isFinite(row.timeSec) || row.timeSec < 0 || (input && !input.frames.some((frame) => frame.timeSec === row.timeSec))) throw new Error("Review issue must cite an actual captured timestamp.");
     return { message, timeSec: row.timeSec };
   });
+}
+
+/** Recover independently validated checklist lines, never an entire rejected row. */
+export function recoverAnnouncementSections(value: unknown, input: LectureAnnouncementInput): { sections: AnnouncementSection[]; issues: AnnouncementIssue[] } {
+  const sections: AnnouncementSection[] = [];
+  const issues: AnnouncementIssue[] = [];
+  if (!Array.isArray(value) || value.length > 40) return { sections, issues: [{ message: "[schema] Invalid checklist collection; review the recording." }] };
+  const rows = value.map((entry) => {
+    const row = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+    const evidence: AnnouncementEvidence[] = [];
+    for (const raw of Array.isArray(row.evidence) ? row.evidence.slice(0, 60) : []) {
+      try {
+        const item = record(raw);
+        const quote = text(item.quote, 8000);
+        evidence.push(parseAnnouncementSections([{ id: "evidence", kind: "context", title: "Source evidence", instructions: [quote], anchors: [quote], evidence: [item] }], input)[0].evidence[0]);
+      } catch (error) {
+        issues.push({ message: `[evidence] ${error instanceof Error ? error.message : "Invalid source quote."}` });
+      }
+    }
+    return { row, evidence };
+  });
+  const allEvidence = rows.flatMap((entry) => entry.evidence);
+  rows.forEach(({ row, evidence: ownEvidence }, index) => {
+    const timeSec = ownEvidence.find((item) => item.timeSec !== undefined)?.timeSec;
+    const report = (category: string, detail: string) => issues.push({ message: `[${category}] Item ${index + 1}: ${detail}`, ...(timeSec === undefined ? {} : { timeSec }) });
+    if (!ownEvidence.length) { report("evidence", "No valid source quotes; this item was excluded."); return; }
+    const id = typeof row.id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(row.id) ? row.id : `item_${index + 1}`;
+    let title: string;
+    try { title = text(row.title, 300); } catch { report("title", "Missing named title; review the source."); return; }
+    // A named title may be shown in another captured frame of the same item.
+    const titleEvidence = allEvidence.filter((item) => exactValues(title).every((value) => exactValues(item.quote).includes(value)) && supportsInstruction(title, [item]));
+    const evidence = [...ownEvidence, ...titleEvidence.filter((item) => !ownEvidence.includes(item))];
+    const source = normalize(evidence.map((item) => item.quote).join(" "));
+    const marker = /^(?:extra[\s-]*credit|optional)\s*[:.!]?\s*$/i;
+    const optional = !/\bnot\b/i.test(title) && (/^(?:extra[\s-]*credit|optional)\s*[:\u2013\u2014-]/i.test(title) || /^extra[\s-]*credit\s+\S/i.test(title) || /(?:\(|\[)\s*(?:extra[\s-]*credit|optional)\s*(?:\)|\])\s*$/i.test(title) || ownEvidence.some((item) => {
+      const lines = item.quote.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return lines.some((line, lineIndex) => marker.test(line) && (lineIndex === 0 || normalize(lines[lineIndex - 1] ?? "") === normalize(title) || normalize(lines[lineIndex + 1] ?? "") === normalize(title)));
+    }));
+    const kind = optional ? "optional" : ["assignment", "optional", "resource", "context"].includes(String(row.kind)) ? row.kind as AnnouncementSection["kind"] : "context";
+    const instructions: string[] = [];
+    const anchors: string[] = [];
+    for (const rawInstruction of Array.isArray(row.instructions) ? row.instructions.slice(0, 40) : []) {
+      try {
+        const instruction = text(rawInstruction);
+        if (!supportsInstruction(instruction, ownEvidence)) throw new Error("Instruction vocabulary or clauses lack complete source support.");
+        const output = normalize(`${title} ${instruction}`);
+        const literalAnchors = (Array.isArray(row.anchors) ? row.anchors : []).filter((anchor): anchor is string => typeof anchor === "string" && !!anchor.trim() && anchor.length <= 4000 && source.includes(normalize(anchor)) && output.includes(normalize(anchor)));
+        // Missing model anchors are metadata defects, not grounds to discard
+        // complete source-supported submission instructions.
+        if (!literalAnchors.length) {
+          const common = instruction.split(/\s+/).find((word) => word.length >= 4 && source.includes(normalize(word)));
+          if (!common) throw new Error("No literal source support for this instruction.");
+          literalAnchors.push(common);
+        }
+        parseAnnouncementSections([{ id, kind, title, instructions: [instruction], anchors: literalAnchors, evidence }], input);
+        instructions.push(instruction);
+        anchors.push(...literalAnchors);
+      } catch (error) {
+        report("instruction", `${error instanceof Error ? error.message : "Invalid instruction."} Only this checklist line was excluded.`);
+      }
+    }
+    if (!instructions.length) { report("coverage", "No independently supported checklist instructions survived; review this screen."); return; }
+    if (sections.some((section) => section.id === id)) { report("schema", "Duplicate item ID; review the overlapping checklist."); return; }
+    const requestedAnchors = Array.isArray(row.anchors) ? row.anchors.filter((anchor) => typeof anchor === "string") : [];
+    if (requestedAnchors.some((anchor) => !source.includes(normalize(anchor)))) report("anchor", "Some model anchor phrases lacked verbatim source support; supported checklist lines were retained.");
+    if (optional && row.kind !== "optional") report("category", "Explicit extra credit or optional source marker corrected this item to optional.");
+    sections.push({ id, kind, title, instructions, anchors: [...new Set(anchors)], evidence });
+  });
+  return { sections, issues };
 }
 
 /** Detect loss of both literal values and the vocabulary describing what to do. */

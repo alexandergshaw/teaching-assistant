@@ -41,7 +41,7 @@ describe("recording evidence actions", () => {
 
   it("repairs malformed initial rows instead of rejecting them before the image audit", async () => {
     vi.mocked(callLlm).mockResolvedValueOnce(result({ sections: [{ ...section, anchors: ["not in evidence"] }], issues: [] })).mockResolvedValueOnce(result({ sections: [section], issues: [], coverage: [] }));
-    expect(await readLectureAnnouncementEvidenceAction(input)).toEqual({ sections: [section], issues: [] });
+    expect(await readLectureAnnouncementEvidenceAction(input)).toMatchObject({ sections: [section], issues: [expect.objectContaining({ message: expect.stringContaining("[anchor]") })] });
     expect(callLlm).toHaveBeenCalledTimes(2);
   });
 

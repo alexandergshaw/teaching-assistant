@@ -2,7 +2,8 @@ import { useSupabase } from "@/context/SupabaseProvider";
 import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { isOwnerDecision } from "@/lib/access";
 import type { FeedbackBoxesEdit } from "../grading-results/gradingResultsHelpers";
-import { hasUnresolvedStaleNoSubmission, unorderedNoSubmissionContext, newerVerifiedNoSubmission, noSubmissionMatchesScan, savedResultIsEarlierThanObservedPin, type RepoGradeMatrix, type RepoGradeSavedAttempt, type RepoGradeSavedResult } from "./repoGradesDashboardModel";
+import { hasUnresolvedStaleNoSubmission, repoGradePriorAttemptResolved, unorderedNoSubmissionContext, newerVerifiedNoSubmission, noSubmissionMatchesScan, savedResultIsEarlierThanObservedPin, type RepoGradeMatrix, type RepoGradeSavedAttempt, type RepoGradeSavedResult } from "./repoGradesDashboardModel";
+import { automaticTargetProblemLabel } from "@/lib/repo-grades-dashboard/automatic-blocks";
 import { FeedbackDisclosure, RepoResultCopy, RepoResultFeedback } from "./RepoDashboardFeedback";
 import RepoGradeInstructorReview, { RepoGradeHistoricalReview } from "./RepoGradeInstructorReview";
 import RepoGradeProfileSettings from "./RepoGradeProfileSettings";
@@ -165,13 +166,15 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
     {hasUnresolvedStaleNoSubmission(cell?.saved, cell?.automaticBlocks) && <Typography component="p" variant="caption" color="text.secondary">
       An earlier check found no submission. A later check used a different repository revision; check its grading status.
     </Typography>}
-    {cell?.automaticBlocks?.filter((item) => !item.noSubmission).map(({ sourceRef, explanation, runStartedAt, partial }) => (
+    {cell?.automaticBlocks?.filter((item) => !item.noSubmission && !repoGradePriorAttemptResolved(cell.saved, item)).map((block) => {
+      const { sourceRef, explanation, runStartedAt } = block;
+      return (
       <Typography component="p" variant="body2" key={JSON.stringify([sourceRef, explanation])} sx={{ overflowWrap: "anywhere" }}>
-        <strong>{partial ? "Automatic grading incomplete" : "Automatic grading blocked"}</strong> on {sourceRef}
+        <strong>{automaticTargetProblemLabel(block)}</strong> on {sourceRef}
         {runStartedAt && <> (run started <time dateTime={runStartedAt}>{new Date(runStartedAt).toLocaleString()}</time>)</>}.
         {" "}{explanation}
       </Typography>
-    ))}
+    ); })}
     {scanStatus === "missing-folder" && <Typography component="p" variant="caption" color="text.secondary">
       Check the assignment folder name and the branch selected for the scan.
     </Typography>}

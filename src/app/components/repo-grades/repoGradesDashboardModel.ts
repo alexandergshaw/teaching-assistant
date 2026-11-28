@@ -26,6 +26,7 @@ export interface RepoGradesDashboardRow {
   discovery: RepoGradesDashboardDiscovery;
   scanRef?: string;
   scanCommit?: string;
+  scanIncomplete?: boolean;
 }
 
 export interface RepoGradesCourseEdits {
@@ -87,7 +88,7 @@ export function buildRepoGradesDashboard(
       else if (scannedRepo) discovery = "Folder not seen in scan";
       else if (scan) discovery = "Repository not seen in scan";
 
-      rows.push({ repo, folder, score, result, discovery,
+      rows.push({ repo, folder, score, result, discovery, ...(scannedRepo?.partial ? { scanIncomplete: true } : {}),
         ...(scannedRepo?.sourceCommit && !scannedRepo.partial && (!targetBranch.trim() || targetBranch.trim() === scannedRepo.defaultBranch)
           ? { scanRef: scannedRepo.defaultBranch, scanCommit: scannedRepo.sourceCommit } : {}) });
     }
@@ -106,6 +107,17 @@ export type RepoGradeSavedResult = {
 };
 
 export type RepoGradeSavedResults = ReadonlyMap<string, RepoGradeSavedResult>;
+
+/** Only a later confirmed success for the exact prior-attempt source resolves
+ * this warning. Unknown ordering or a different source must remain visible. */
+export function repoGradePriorAttemptResolved(saved: RepoGradeSavedResult | undefined, block: AutomaticRepoGradeBlock): boolean {
+  const latest = saved?.latest;
+  if (!block.priorAttempt || latest?.status !== "succeeded" || latest.sourceRef !== block.sourceRef
+    || !/^[0-9a-f]{40}$/i.test(block.sourceSha ?? "") || latest.commit.toLowerCase() !== block.sourceSha?.toLowerCase()) return false;
+  const settled = Date.parse(latest.settledAt ?? "");
+  const started = Date.parse(block.runStartedAt ?? "");
+  return Number.isFinite(settled) && Number.isFinite(started) && settled > started;
+}
 
 /** A tree-proven empty folder supersedes an older result only when its run
  * began after every saved receipt settled, on the same ref and a newer pin.
@@ -234,12 +246,13 @@ type MatrixRepository = {
   name: string;
   cells: Map<string, MatrixCell>;
   emptyDiscovery?: RepoGradesDashboardDiscovery;
+  scanIncomplete?: boolean;
 };
 
 type MatrixStudent = { key: string; name: string | null; repos: MatrixRepository[] };
 
 function hasLocalResult(edit: RepoGradeCellEdit): boolean {
-  return !!(edit.score.trim() || edit.comment.trim() || edit.strengths.trim()
+  return !!(edit.gradeError || edit.submissionTruncated || edit.postStatus === "error" || edit.score.trim() || edit.comment.trim() || edit.strengths.trim()
     || edit.improvements.trim() || edit.resubmitNotice.trim() || edit.rubricAreas.length
     || edit.generatedScore !== null);
 }
@@ -266,6 +279,8 @@ export function buildRepoGradeMatrix(
   };
   for (const browser of browserRows) {
     const repo = repository(browser.repo);
+    if (browser.scanIncomplete) repo.scanIncomplete = true;
+    if (browser.discovery === "Repository tree scan failed") repo.emptyDiscovery = browser.discovery;
     if (browser.folder === null) {
       repo.emptyDiscovery = browser.discovery;
       continue;
@@ -355,10 +370,12 @@ export function visibleRepoGradebookRows(
   query: string,
   selectionFiltered: boolean,
   sort: RepoGradeSortState,
+  attention?: { reasons: ReadonlyMap<string, readonly string[]>; selectedRepos?: ReadonlySet<string> },
 ) {
   const scanned = new Map(scannedRows.map((row) => [row.repo.toLowerCase(), row]));
   const visible = new Map(bodyRows.map((row, rank) => [row.repo.toLowerCase(), { row, rank }]));
   const allFolders = selectedFolder === ALL_FOLDERS;
+  const attentionSelection = attention?.selectedRepos && new Set([...attention.selectedRepos].map((name) => name.toLowerCase()));
   const sortFolder = sort.field === "folder" && (allFolders || selectedFolder === sort.folder) ? sort.folder : undefined;
   const scoreForSort = (repo: MatrixRepository | undefined) => {
     if (!repo || sortFolder === undefined) return null;
@@ -387,9 +404,11 @@ export function visibleRepoGradebookRows(
       }
       const cell = repo.cells.get(selectedFolder);
       const hasResult = !!(cell?.saved || cell?.automaticBlocks?.length);
+      const hasAttention = !!attention?.reasons.get(key)?.length;
+      const selectedAttention = hasAttention && (!attentionSelection || attentionSelection.has(key));
       const scannedRow = scanned.get(key);
       const operational = scannedRow && (allFolders || scannedRow.cells[selectedFolder]?.status === "ungraded");
-      if (selectionFiltered || operational || (!allFolders && !hasResult)
+      if ((selectionFiltered && !selectedAttention) || operational || (!allFolders && !hasResult && !hasAttention)
         || !matchesRepoGradeQuery(query, [student.name ?? "Unlinked repository", repo.name])) return [];
       return [repo];
     }).sort((a, b) => {

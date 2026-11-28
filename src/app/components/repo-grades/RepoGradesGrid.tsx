@@ -35,7 +35,7 @@
 // never calls it itself. Same "render what a pure function decided, resolve
 // nothing here" posture as the rest of this file.
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Autocomplete, Checkbox, Collapse, Link, ListItemText, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField, createFilterOptions } from "@mui/material";
+import { Autocomplete, Box, Checkbox, Collapse, Link, ListItemText, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField, Typography, createFilterOptions } from "@mui/material";
 import { collectRubricOrder, rubricSlotHeight } from "./rubricAlignment";
 import { RepoGradeResultDetails } from "./RepoGradesDashboard";
 import RepoGradeActionsMenu from "./RepoGradeActionsMenu";
@@ -101,6 +101,7 @@ export interface RepoGradesGridProps {
   /** Display columns and grouped rows, including saved-only evaluations. */
   resultColumns: RepoGradeMatrix["columns"];
   gradebookRows: ReturnType<typeof visibleRepoGradebookRows>;
+  attentionReasons?: ReadonlyMap<string, readonly string[]>;
   /** A5 - the folder this view is currently scoped to, exactly as
    * index.tsx's resolveSelectedFolder produced it (a raw folder name, or
    * repoGradesFolderSelection.ts's ALL_FOLDERS sentinel), threaded straight
@@ -433,6 +434,7 @@ export default function RepoGradesGrid({
   rows,
   resultColumns,
   gradebookRows,
+  attentionReasons,
   selectedFolder,
   sort,
   onSortChange,
@@ -615,7 +617,8 @@ export default function RepoGradesGrid({
               {repos.map((repo) => {
                 const rowTargets = visibleColumns.filter(({ folder }) => !!folder).map(({ folder }) => ({ repo: repo.name, folder }));
                 const rowCount = rowTargets.filter(({ folder }) => selectedGradeCells.has(gradeSelectionKey(repo.name, folder))).length;
-                return <div key={repo.name} className={styles.repoSelectionRow}>
+                return <Box key={repo.name}>
+                <div className={styles.repoSelectionRow}>
                   <Checkbox size="small" className={styles.selectionCheckbox} checked={rowTargets.length > 0 && rowCount === rowTargets.length}
                     indeterminate={rowCount > 0 && rowCount < rowTargets.length} disabled={!rowTargets.length}
                     onChange={() => onToggleGradeCells(rowTargets)}
@@ -623,7 +626,13 @@ export default function RepoGradesGrid({
                   <RepoGradebookIdentity repo={repo.name} row={repo.active} linked={name !== null}
                     selectedFolder={selectedFolder} selected={selected}
                     onToggleSelected={onToggleSelected} />
-                </div>;
+                </div>
+                {attentionReasons?.has(repo.name.toLowerCase()) && <Box sx={{ borderLeft: 3, borderColor: "warning.main", pl: 1, mt: 1 }}>
+                  <Typography component="p" variant="caption" color="text.primary" sx={{ fontWeight: "bold" }}>Needs attention</Typography>
+                  {attentionReasons.get(repo.name.toLowerCase())?.map((reason) => <Typography key={reason}
+                    component="p" variant="caption" color="text.primary" sx={{ overflowWrap: "anywhere", mt: 0.5 }}>{reason}</Typography>)}
+                </Box>}
+                </Box>;
               })}
             </TableCell>
             {visibleColumns.map(({ folder, label }) => {

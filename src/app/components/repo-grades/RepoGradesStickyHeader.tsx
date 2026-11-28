@@ -28,6 +28,7 @@ export interface RepoGradesStickyHeaderProps {
   // Grading progress stays in view for the active folder.
   statusBanner?: ReactNode;
   progressControl?: ReactNode;
+  attentionControl?: ReactNode;
   // REPO-PAGE-OVERHAUL W3: the re-scan (Refresh) button, promoted out of the
   // setup stack; index.tsx wires it to the same reloadScan + scanLoading.
   rescanControl?: ReactNode;
@@ -37,7 +38,7 @@ export interface RepoGradesStickyHeaderProps {
   children: ReactNode;
 }
 
-export default function RepoGradesStickyHeader({ searchQuery, onSearchChange, gradeSetControl, folderControl, statusBanner, progressControl, rescanControl, targetBranchControl, children }: RepoGradesStickyHeaderProps) {
+export default function RepoGradesStickyHeader({ searchQuery, onSearchChange, gradeSetControl, folderControl, statusBanner, progressControl, attentionControl, rescanControl, targetBranchControl, children }: RepoGradesStickyHeaderProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
   const hasHeader = typeof onSearchChange === "function";
@@ -76,6 +77,7 @@ export default function RepoGradesStickyHeader({ searchQuery, onSearchChange, gr
             </div>
           )}
           {progressControl && <div className={styles.headerAction}>{progressControl}</div>}
+          {attentionControl && <div className={styles.headerAction}>{attentionControl}</div>}
           {gradeSetControl}
           {targetBranchControl}
           <label className={styles.headerField}>

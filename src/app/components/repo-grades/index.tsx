@@ -25,7 +25,7 @@
 // hook's derived state and the pure repoGradesRows.ts/repoGradesPosting.ts/
 // repoGradesAssignmentMapping.ts functions, and renders.
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Checkbox, CircularProgress, FormControlLabel, InputBase, Stack, SvgIcon, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Checkbox, CircularProgress, FormControlLabel, InputBase, Stack, SvgIcon, ToggleButton, Typography } from "@mui/material";
 import Button from "@mui/material/Button";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { isOwnerDecision } from "@/lib/access";
@@ -83,6 +83,7 @@ import { createRepoGradesDraftController } from "./repoGradesDraftController";
 import RepoGradesDashboard, { RepoGradeAutomaticBlockNotice } from "./RepoGradesDashboard";
 import { buildRepoGradeMatrix, buildRepoGradesDashboard, visibleRepoGradebookRows } from "./repoGradesDashboardModel";
 import { useRepoGradeMatrixResults } from "./useRepoGradeMatrixResults";
+import { filterRepoGradesAttention, repoGradesAttentionReasons } from "./repoGradesAttention";
 import RepoGradesGrid from "./RepoGradesGrid";
 import RepoGradesStickyHeader from "./RepoGradesStickyHeader";
 import { selectionFilterSummary, visibleRepoRows } from "./repoGradesVisibleRows";
@@ -210,6 +211,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
   const sortedRows = model ? sortRepoGradeRows(model.rows, uiState.sort, cellEdits, model.columns) : [];
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [showAll, setShowAll] = useState(false); // ephemeral show-all override (no ta- key)
+  const [attentionOnly, setAttentionOnly] = useState(false);
 
   // AC4 item 23: the persisted selection is restored (and filtered against
   // currently-valid repo ids) once this course's rows are known, not before -
@@ -407,7 +409,19 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
     selectedShownCount: displayedRows.filter(({ repo }) => selected.has(repo)).length,
     showAll,
   })?.mode === "filtered";
-  const gradebookRows = visibleRepoGradebookRows(
+  const attentionReasons = repoGradesAttentionReasons(matrix, currentSelectedFolder,
+    targetRequests.ready && !targetRequests.unavailable ? targetRequests.requests.filter(({ courseId }) => courseId === selectedCourseId) : []);
+  const attentionCandidates = visibleRepoGradebookRows(
+    matrix, sortedRows, bodyRows, currentSelectedFolder, uiState.searchQuery, selectionFiltered, uiState.sort,
+    { reasons: attentionReasons, selectedRepos: !showAll && selected.size ? selected : undefined },
+  );
+  const attentionRows = filterRepoGradesAttention(attentionCandidates, attentionReasons);
+  const attentionCount = attentionRows.reduce((count, { repos }) => count + repos.length, 0);
+  const attentionIncomplete = scanLoading || saved.pending || saved.incomplete || !!scanError || !!scan?.truncated
+    || automaticBlocks.unavailable || automaticBlocks.reloading || !!automaticBlocks.discoveryExplanation
+    || (targetedGrading?.status?.status === "loaded" && !!targetedGrading.status.run && automaticBlocks.targets === undefined)
+    || (!!ownerId && (!targetRequests.ready || targetRequests.unavailable));
+  const gradebookRows = attentionOnly ? attentionRows : visibleRepoGradebookRows(
     matrix, sortedRows, bodyRows, currentSelectedFolder, uiState.searchQuery, selectionFiltered, uiState.sort,
   );
   const [gradeSelection, setGradeSelection] = useState<{ courseId: string | null; keys: Set<string> }>({ courseId: null, keys: new Set() });
@@ -722,6 +736,10 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           (the column header below it owns Grade/Post) and the grid. */}
       <RepoGradesStickyHeader
         searchQuery={uiState.searchQuery}
+        attentionControl={course ? <ToggleButton size="small" value="attention" selected={attentionOnly}
+          onChange={() => setAttentionOnly((previous) => !previous)}>
+          Needs attention ({attentionCount}{attentionIncomplete ? scanLoading || saved.pending ? " found; checking" : " found; incomplete" : ""})
+        </ToggleButton> : null}
         progressControl={course && ownerId && targetedGrading ? (
           <Button size="small" aria-controls={REPO_GRADES_PROGRESS_ID} onClick={focusRepoGradesRunProgress}>View grading progress</Button>
         ) : null}
@@ -765,6 +783,12 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         reloading={automaticBlocks.reloading} reloadReasons={automaticBlocks.reloadReasons} />
       {course && cellDraft && (
         <>
+        {attentionOnly && <Typography variant="body2" role="status">
+          {attentionCount ? `${attentionCount} repository rows need attention in the current folder, search and grade set.`
+            : attentionIncomplete ? "No attention issues found in the available results yet."
+              : "No repository rows need attention in the current folder, search and grade set."}
+          {attentionIncomplete && " Results are loading or incomplete; additional issues may be missing. Refresh or load older results to check again."}
+        </Typography>}
         {!targetedGrading && targetRequests.unavailable && <Alert severity="warning" action={<Button size="small" onClick={() => { void targetRequests.refresh(); }}>Retry</Button>}>
           Grading queue status is unavailable. Displayed request statuses may be out of date; grading controls are disabled until status is restored.
         </Alert>}
@@ -791,6 +815,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           rows={displayedRows}
           resultColumns={matrix.columns}
           gradebookRows={gradebookRows}
+          attentionReasons={attentionReasons}
           selectedFolder={currentSelectedFolder}
           sort={uiState.sort}
           onSortChange={(value) => setUiState((prev) => ({ ...prev, sort: value }))}
@@ -825,7 +850,8 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           onControlGradeCell={controlGradeCell}
           bulkSelectionOnly={uiState.bulkSelectionOnly}
           scanTruncated={!!scan?.truncated}
-          emptyStateMessage={folderEmptyStateMessage}
+          emptyStateMessage={attentionOnly ? (attentionIncomplete ? "No attention issues found in the available results yet. Results are incomplete."
+            : "No repository rows need attention in the current folder, search and grade set.") : folderEmptyStateMessage}
           loading={scanLoading || saved.pending}
           // Task B: the disclosure only applies to the embedded engine's own
           // "Code runs" criterion (canvas/grades.ts:88-89 skips any rubric

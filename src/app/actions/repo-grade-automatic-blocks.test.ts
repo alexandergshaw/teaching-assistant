@@ -69,7 +69,7 @@ describe("automatic gradebook blockers", () => {
     expect(runQuery.limit).toHaveBeenCalledWith(1);
     expect(courseQuery.eq.mock.calls).toEqual([["id", course], ["user_id", owner]]);
     expect(targetQuery.eq.mock.calls).toEqual([["run_id", run], ["course_id", course]]);
-    expect(targetQuery.in).toHaveBeenCalledWith("state", ["blocked", "embedded-profile-required", "partial", "no-submission"]);
+    expect(targetQuery.in).toHaveBeenCalledWith("state", ["blocked", "embedded-profile-required", "partial", "no-submission", "failed", "unknown"]);
     expect(result).toEqual({
       status: "loaded",
       run: { id: run, startedAt, discoveryExplanation: expect.stringContaining("GitHub denied access") },
@@ -92,6 +92,28 @@ describe("automatic gradebook blockers", () => {
     expect(await readRepoGradeAutomaticBlocksAction(owner, course)).toMatchObject({ status: "loaded", targets: [
       { repo: "school/empty", folder: "Lab", noSubmission: true, sourceSha: "a".repeat(40), runStartedAt: startedAt },
     ] });
+  });
+
+  it("projects exact failed and unknown targets with safe reasons, preserving the query scope and cap", async () => {
+    query({ data: runRecord }); query({ data: { id: course } });
+    const targetQuery = query({ data: [
+      { repo: "school/failed", folder: "Lab", source_ref: "main", state: "failed", reason: "failed" },
+      { repo: "school/unknown", folder: "Other", source_ref: "work", state: "unknown", reason: "Private legacy error with credentials" },
+      { repo: "school/prior", folder: "Lab", source_ref: "main", source_sha: "a".repeat(40), state: "unknown", reason: "prior-attempt" },
+      { repo: "school/source", folder: "Lab", source_ref: "main", state: "failed", reason: "file-fetch-failed" },
+    ], count: 4 });
+    const result = await readRepoGradeAutomaticBlocksAction(owner, course);
+    expect(targetQuery.eq.mock.calls).toEqual([["run_id", run], ["course_id", course]]);
+    expect(targetQuery.limit).toHaveBeenCalledWith(1000);
+    expect(targetQuery.select).toHaveBeenCalledWith("repo,folder,source_ref,source_sha,state,reason,readme_example", { count: "exact" });
+    expect(result).toMatchObject({ status: "loaded", targets: [
+      { repo: "school/failed", outcome: "failed", explanation: "The recorded grading attempt failed. Check grading history before retrying." },
+      { repo: "school/unknown", outcome: "unknown", explanation: "The worker did not provide a recognized reason." },
+      { repo: "school/prior", outcome: "unknown", priorAttempt: true, sourceSha: "a".repeat(40), runStartedAt: startedAt },
+      { repo: "school/source", outcome: "failed", explanation: expect.stringContaining("required submission file") },
+    ] });
+    expect(JSON.stringify(result)).not.toContain("credentials");
+    expect(JSON.stringify(result)).not.toContain("Rubric preparation failed");
   });
 
   it("retains the exact pin only for a verified prior-attempt target", async () => {

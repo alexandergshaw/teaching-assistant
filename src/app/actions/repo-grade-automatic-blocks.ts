@@ -1,7 +1,7 @@
 "use server";
 
 import { repoGradeDurableStartupAvailable } from "@/lib/repo-grades-dashboard/admission-mode";
-import { AUTOMATIC_GRADE_DETAIL_STATES, type AutomaticRepoGradeBlocks } from "@/lib/repo-grades-dashboard/automatic-blocks";
+import { AUTOMATIC_GRADE_DETAIL_STATES, automaticTargetReasonLabel, type AutomaticRepoGradeBlocks } from "@/lib/repo-grades-dashboard/automatic-blocks";
 import { automaticReasonLabel } from "@/lib/repo-grades-dashboard/automatic-reason-label";
 import { readmeExampleLabel } from "@/lib/repo-grades-dashboard/readme-example-label";
 import { isAutomaticRepoGradeId } from "@/lib/repo-grades-dashboard/automatic-store";
@@ -73,10 +73,11 @@ export async function readRepoGradeAutomaticBlocksAction(
       },
       targets: [...data.filter(({ state }) => state !== "no-submission").map(({ repo, folder, source_ref, source_sha, state, reason, readme_example }) => ({
         repo, folder, sourceRef: source_ref,
-        ...(state === "partial" && reason === "prior-attempt" && typeof source_sha === "string" && /^[0-9a-f]{40}$/i.test(source_sha)
+        ...(reason === "prior-attempt" && typeof source_sha === "string" && /^[0-9a-f]{40}$/i.test(source_sha)
           ? { priorAttempt: true as const, sourceSha: source_sha } : {}),
-        explanation: automaticReasonLabel(state === "embedded-profile-required" ? state : reason)
+        explanation: automaticTargetReasonLabel(state, reason)
           + readmeExampleLabel(reason, readme_example),
+        ...((state === "failed" || state === "unknown") && { outcome: state as "failed" | "unknown" }),
         ...(state === "partial" && { partial: true as const }),
         runStartedAt: startedAt,
       })), ...emptyResult.targets.map(({ repo, folder, source_ref, source_sha, run_started_at, observed_source_ref,

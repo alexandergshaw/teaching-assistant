@@ -369,6 +369,7 @@ const FROZEN_REPO_GRADES_ROOTS = [
   "repoGradeTreeLink.ts",
   "repoGradesAssignmentMapping.ts",
   "repoGradesAssignmentSources.ts",
+  "repoGradesAttention.ts",
   "repoGradesBindingConfirm.ts",
   "repoGradesBulkGrade.ts",
   "repoGradesCellEdits.ts",

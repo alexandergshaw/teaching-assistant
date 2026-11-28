@@ -1,5 +1,7 @@
 import { lectureCaptionMode, type LectureCaptionSettings } from "./lecture-captions";
 import type { LectureDeckBranding } from "./lecture-deck-branding";
+import type { AnnouncementIssue } from "@/lib/lecture-recording-announcement";
+import type { LectureAnnouncementEvidence } from "./lecture-announcement";
 
 export type LectureAudio = {
   blob: Blob;
@@ -59,6 +61,9 @@ export type LectureProject = {
   selectedId: string | null;
   announcementTitle: string;
   announcementBody: string;
+  announcementPartIds?: string[];
+  announcementIssues?: AnnouncementIssue[];
+  announcementEvidence?: LectureAnnouncementEvidence[];
   resourceUrl: string;
   starterUrl: string;
 };

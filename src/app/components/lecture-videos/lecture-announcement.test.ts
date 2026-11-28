@@ -1,90 +1,87 @@
 import { describe, expect, it, vi } from "vitest";
-import { lectureAnnouncementInstruction } from "./lecture-announcement";
+import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
+import { announcementFrameTimes } from "@/lib/announcement-frame-selection";
 import { emptyProject, type LecturePart } from "./lectureProject";
+import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
+vi.mock("@/app/actions/lecture-recording-announcement", () => ({ readLectureAnnouncementEvidenceAction: vi.fn(), draftLectureRecordingAnnouncementAction: vi.fn() }));
 vi.mock("@/app/actions/media", () => ({ generateSlidesAction: vi.fn() }));
-
-const part: LecturePart = { id: "p", title: "Loops", focus: "", source: new File(["video"], "recording.webm"), duration: 15, cues: [], audioMode: "source", watchUrl: "https://watch.example.test" };
-const speech = () => ({ speech: vi.fn(async () => ({ text: "Repeat four times.", truncated: false })),
-  frames: vi.fn(async () => [{ timeSec: 1, base64: "frame" }]),
-  readFrames: vi.fn(async () => ({ presentationTitle: "Loops", slides: [{ title: "A loop", bullets: ["Repeat operations"] }] })) });
+const part: LecturePart = { id: "p", title: "Screen recording", focus: "Include the extra practice", source: new File(["video"], "recording.webm"), duration: 24.848, cues: [], audioMode: "source", watchUrl: "https://watch.example.test/one" };
+const section: AnnouncementSection = { id: "one", kind: "assignment", title: "Explore Rize", instructions: ["Read pages 1-3"], anchors: ["pages 1-3"], evidence: [{ source: "frame", timeSec: 3, quote: "Read pages 1-3" }] };
+const runtime = () => ({
+  speech: vi.fn(async () => ({ text: "[0-12 s] Browse the page", truncated: false })),
+  frames: vi.fn(async () => [{ timeSec: 3, base64: "screen" }]),
+  read: vi.fn(async () => ({ sections: [section], issues: [{ message: "Small text needs review", timeSec: 3 }] })),
+  draft: vi.fn(async () => ({ title: "Rize practice", message: "Read pages 1-3", issues: [] })),
+});
 const signal = () => new AbortController().signal;
-
 describe("recording announcement evidence", () => {
-  it("uses saved captions without another recording/model read and separates exemplar facts", async () => {
-    const runtime = speech();
-    const project = { ...emptyProject(), parts: [{ ...part, captions: { mode: "custom" as const, custom: [{ id: "c", start: "0", end: "2", text: "Recording facts" }] } }],
-      announcementExemplar: { name: "Example.md", text: "# Weekly news\n- Example deadlines" } };
-    const prompt = await lectureAnnouncementInstruction(project, signal(), vi.fn(), runtime);
-    expect(prompt).toContain("Recording facts");
-    expect(prompt).toContain("STYLE AND STRUCTURE ONLY");
-    expect(prompt).toContain("Do not copy its names, dates, links, topics, or factual claims");
-    expect(prompt).toContain("# Weekly news");
-    expect(prompt).not.toContain(part.watchUrl);
-    expect(runtime.speech).not.toHaveBeenCalled();
-    expect(runtime.readFrames).not.toHaveBeenCalled();
+  it("always reads screens alongside timestamped speech and explicit notes", async () => {
+    const io = runtime();
+    const result = await buildLectureAnnouncement({ ...emptyProject(), title: "Unrelated finance", parts: [part] }, signal(), vi.fn(), io);
+    expect(io.frames).toHaveBeenCalledOnce();
+    expect(io.speech).toHaveBeenCalledOnce();
+    expect(io.read).toHaveBeenCalledWith({ frames: [{ timeSec: 3, base64: "screen" }], speech: "[0-12 s] Browse the page", notes: part.focus, duration: part.duration });
+    expect(result.issues).toContainEqual({ message: "Screen recording: Small text needs review", timeSec: 3 });
+    expect(result.evidence[0].recordingTitle).toBe(part.title);
+    expect(io.draft.mock.calls[0]).toBeDefined();
+    expect(JSON.stringify(io.draft.mock.calls)).not.toContain("Unrelated finance");
   });
-
-  it("derives content from source audio even when there is no narration", async () => {
-    const runtime = speech();
-    const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), parts: [part] }, signal(), vi.fn(), runtime);
-    expect(prompt).toContain("Repeat four times.");
-    expect(prompt).toContain("recording series");
-    expect(runtime.speech).toHaveBeenCalledOnce();
-    expect(runtime.frames).not.toHaveBeenCalled();
+  it("keeps visible instructions and timestamps on silent recordings without converting them to a slide outline", async () => {
+    const io = runtime();
+    io.speech.mockRejectedValue(new Error("silent"));
+    const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [part] }, signal(), vi.fn(), io);
+    expect(result.message).toContain("pages 1-3");
+    expect(result.evidence[0].sections[0].evidence[0]).toEqual(section.evidence[0]);
+    expect(io.read).toHaveBeenCalledWith(expect.objectContaining({ speech: "", frames: [{ timeSec: 3, base64: "screen" }] }));
+    expect(result.issues.some((issue) => issue.message.includes("Audio could not"))).toBe(true);
   });
-
-  it("ignores retained narration in source mode and preserves instructor notes beyond automatic media limits", async () => {
-    const runtime = speech();
-    const source = { ...part, cues: [{ id: "old", start: "0", end: "1", text: "Stale narration" }] };
-    const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), parts: [source] }, signal(), vi.fn(), runtime);
-    expect(prompt).not.toContain("Stale narration");
-    expect(prompt).toContain("Repeat four times.");
-    runtime.speech.mockClear();
-    const long = { ...part, duration: 4000, focus: "Instructor says: solve practice problems" };
-    const notes = await lectureAnnouncementInstruction({ ...emptyProject(), parts: [long] }, signal(), vi.fn(), runtime);
-    expect(notes).toContain("Instructor-provided notes only; recorded content unavailable");
-    expect(notes).toContain("solve practice problems");
-    expect(runtime.speech).not.toHaveBeenCalled();
-    expect(runtime.frames).not.toHaveBeenCalled();
+  it("preserves caption timestamps and still samples screens", async () => {
+    const io = runtime();
+    await buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, captions: { mode: "custom", custom: [{ id: "c", start: "2", end: "5", text: "Read the handout" }] } }] }, signal(), vi.fn(), io);
+    expect(io.speech).not.toHaveBeenCalled();
+    expect(io.frames).toHaveBeenCalledOnce();
+    expect(io.read).toHaveBeenCalledWith(expect.objectContaining({ speech: "[2-5 s] Read the handout" }));
   });
-
-  it("reads sampled visible content only if speech is unavailable and fails if all evidence is empty", async () => {
-    const runtime = speech();
-    runtime.speech.mockRejectedValue(new Error("silent"));
-    const project = { ...emptyProject(), parts: [part] };
-    expect(await lectureAnnouncementInstruction(project, signal(), vi.fn(), runtime)).toContain("Repeat operations");
-    expect(runtime.readFrames).toHaveBeenCalledWith(expect.any(String), "gemini", { frames: [{ timeSec: 1, base64: "frame" }] });
-    runtime.frames.mockResolvedValue([]);
-    await expect(lectureAnnouncementInstruction(project, signal(), vi.fn(), runtime)).rejects.toThrow("No spoken or visible content");
+  it("uses notes beyond media limits, reports missing visuals and fails with no evidence", async () => {
+    const io = runtime();
+    const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, duration: 4000 }] }, signal(), vi.fn(), io);
+    expect(io.frames).not.toHaveBeenCalled();
+    expect(io.speech).not.toHaveBeenCalled();
+    expect(result.issues.some((issue) => issue.message.includes("Instructor notes only"))).toBe(true);
+    io.frames.mockResolvedValue([]);
+    io.speech.mockRejectedValue(new Error("unreadable"));
+    await expect(buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, focus: "" }] }, signal(), vi.fn(), io)).rejects.toThrow("No spoken or visible content");
   });
-
-  it("balances a bounded excerpt across every recording and discloses shortened coverage", async () => {
-    const runtime = speech();
-    const parts = Array.from({ length: 12 }, (_, i) => ({ ...part, audioMode: "cues" as const, id: String(i), title: `Recording ${i + 1}`, cues: [{ id: "c", start: "0", end: "1", text: "x".repeat(10000) }] }));
-    const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), parts }, signal(), vi.fn(), runtime);
-    expect(prompt.length).toBeLessThan(30000);
-    expect(prompt).toContain("Part 12 UI label: Recording 12");
-    expect(prompt).toContain("shortened excerpt");
-    expect(runtime.speech).not.toHaveBeenCalled();
+  it("uses unique valid section IDs across recordings and aborts before drafting", async () => {
+    const io = runtime();
+    const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [part, { ...part, id: "other" }] }, signal(), vi.fn(), io);
+    expect(result.evidence.flatMap((item) => item.sections.map((s) => s.id))).toEqual(["part_0_section_0", "part_1_section_0"]);
+    const controller = new AbortController();
+    io.frames.mockImplementation(async () => { controller.abort(); return []; });
+    io.draft.mockClear();
+    await expect(buildLectureAnnouncement({ ...emptyProject(), parts: [part] }, controller.signal, vi.fn(), io)).rejects.toThrow();
+    expect(io.draft).not.toHaveBeenCalled();
   });
-
-  it("leads with the actual frame topic and demotes conflicting project titles, materials, and exemplar facts", async () => {
-    const runtime = speech();
-    runtime.speech.mockResolvedValue({ text: "", truncated: false });
-    runtime.readFrames.mockResolvedValue({ presentationTitle: "How a library checkout works", slides: [{ title: "Borrow a book", bullets: ["Scan the library card", "Check the due date"] }] });
-    const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), title: "Lecture 15", materials: "Understanding Personal Loans",
-      parts: [{ ...part, title: "Lecture 15" }], announcementExemplar: { name: "example.txt", text: "Overview\nI've just posted Personal Loans.\nWhat to do" } }, signal(), vi.fn(), runtime);
-    const primaryStart = prompt.indexOf("PRIMARY PER-PART EVIDENCE:");
-    const primaryEnd = prompt.indexOf("END PRIMARY EVIDENCE.");
-    const primary = prompt.slice(primaryStart, primaryEnd);
-    expect(primary).toContain("Topic identified from visible recording evidence: How a library checkout works");
-    expect(primary).toContain("Scan the library card");
-    expect(primary).not.toContain("Lecture 15");
-    expect(primary).not.toContain("Personal Loans");
-    expect(prompt.indexOf("SECONDARY METADATA")).toBeGreaterThan(primaryEnd);
-    expect(prompt.indexOf("SECONDARY PROJECT MATERIALS")).toBeGreaterThan(primaryEnd);
-    expect(prompt.indexOf("STYLE AND STRUCTURE ONLY")).toBeGreaterThan(primaryEnd);
-    expect(prompt).toContain("Discard conflicting metadata and all exemplar facts");
-    expect(prompt).toContain("Do not claim the recordings were posted");
+  it("samples short vertical screen recordings within 0.6 seconds of each relevant screen", () => {
+    const times = announcementFrameTimes(24.848, 24, []);
+    for (const target of [0, 3, 5, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22]) expect(Math.min(...times.map((time) => Math.abs(time - target)))).toBeLessThan(0.6);
+    expect(times).toHaveLength(24);
+  });
+});
+describe("announcement watch links", () => {
+  const other = { ...part, id: "other", title: "Unrelated lecture", watchUrl: "https://watch.example.test/two" };
+  it("copies only validated links with a singular Watch label and no placeholders", () => {
+    const project = { ...emptyProject(), parts: [part, { ...other, watchUrl: "javascript:alert(1)" }], announcementBody: "Instructions" };
+    expect(copiedLectureAnnouncement(project)).toContain("Watch: Screen recording");
+    expect(copiedLectureAnnouncement(project)).not.toContain("Watch in this order");
+    expect(copiedLectureAnnouncement(project)).not.toContain("[Add");
+    expect(watchLink("not a link")).toBe("");
+  });
+  it("persists selected scope and preserves legacy all-recordings order", () => {
+    const project = { ...emptyProject(), parts: [part, other], announcementPartIds: ["other"], announcementBody: "Instructions" };
+    expect(announcementParts(project)).toEqual([other]);
+    expect(copiedLectureAnnouncement(project)).not.toContain(part.watchUrl);
+    expect(copiedLectureAnnouncement({ ...project, announcementPartIds: undefined })).toContain(`Watch in this order:\n1. ${part.title}`);
+    expect(announcementParts({ ...project, announcementPartIds: ["removed"] })).toEqual([]);
   });
 });

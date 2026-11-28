@@ -7,11 +7,12 @@ import { awaitVideoFrameData, awaitVideoMetadata, ensureFiniteDuration, seekVide
 import { startFrameTicker } from "./frame-ticker";
 import { narrationFrameChange, narrationNoteTimes, narrationProbeTimes, selectNarrationFrameTimes } from "./narration-frame-selection";
 import { UPLOAD_WIRE_BUDGET_BYTES } from "./upload-budget";
+import { announcementFrameTimes } from "./announcement-frame-selection";
 
 export async function extractVideoFrames(
   url: string,
   maxFrames = 24,
-  narration?: { timestampNotes: string; signal: AbortSignal },
+  narration?: { timestampNotes: string; signal: AbortSignal; profile?: "announcement" },
 ): Promise<{ frames: Array<{ timeSec: number; base64: string }>; durationSec: number }> {
   const v = document.createElement("video");
   v.playsInline = true;
@@ -40,8 +41,8 @@ export async function extractVideoFrames(
 
     let times: number[];
     if (narration) {
-      canvas.width = 112;
-      canvas.height = 64;
+      canvas.width = narration.profile === "announcement" ? 224 : 112;
+      canvas.height = narration.profile === "announcement" ? 128 : 64;
       const probes = [];
       let previous: Uint8ClampedArray | undefined;
       for (const time of narrationProbeTimes(dur)) {
@@ -52,13 +53,15 @@ export async function extractVideoFrames(
         previous = pixels;
       }
       times = selectNarrationFrameTimes(dur, maxFrames, probes, narrationNoteTimes(narration.timestampNotes, dur));
+      if (narration.profile === "announcement") times = announcementFrameTimes(dur, maxFrames, times);
     } else {
       times = [];
       const step = Math.max(5, dur / maxFrames);
       for (let time = 0; time < dur; time += step) times.push(Math.min(time, Math.max(0, dur - 0.1)));
     }
 
-    const scale = 640 / (narration ? Math.max(v.videoWidth, v.videoHeight, 1) : Math.max(v.videoWidth, 1));
+    const scale = narration?.profile === "announcement" ? Math.min(1, 1440 / Math.max(v.videoWidth, v.videoHeight, 1))
+      : 640 / (narration ? Math.max(v.videoWidth, v.videoHeight, 1) : Math.max(v.videoWidth, 1));
     canvas.width = v.videoWidth ? Math.max(1, Math.round(v.videoWidth * scale)) : 640;
     canvas.height = v.videoHeight && v.videoWidth ? Math.max(1, Math.round(v.videoHeight * scale)) : 360;
 
@@ -69,13 +72,17 @@ export async function extractVideoFrames(
     for (const time of times) {
       await seekFrame(time);
       ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-      let b64 = canvas.toDataURL("image/jpeg", 0.6).split(",")[1];
+      let b64 = canvas.toDataURL("image/jpeg", narration?.profile === "announcement" ? 0.86 : 0.6).split(",")[1];
       if (narration && b64 && b64.length > frameBudget) {
-        b64 = canvas.toDataURL("image/jpeg", 0.35).split(",")[1];
-        if (b64 && b64.length > frameBudget) throw new Error("A video frame is too large to draft narration.");
+        b64 = canvas.toDataURL("image/jpeg", narration.profile === "announcement" ? 0.65 : 0.35).split(",")[1];
+        if (narration.profile === "announcement" && b64 && b64.length > frameBudget) b64 = canvas.toDataURL("image/jpeg", 0.45).split(",")[1];
+        if (b64 && b64.length > frameBudget) throw new Error(narration.profile === "announcement"
+          ? "A screen image exceeds the announcement upload limit. Import captions or add instructor notes."
+          : "A video frame is too large to draft narration.");
       }
       if (b64) {
-        frames.push({ timeSec: v.currentTime, base64: b64 });
+        const timeSec = narration?.profile === "announcement" ? Math.min(dur, Math.round(v.currentTime * 1000) / 1000) : v.currentTime;
+        if (!frames.some((frame) => frame.timeSec === timeSec)) frames.push({ timeSec, base64: b64 });
       }
     }
 

@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, CircularProgress, List, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography,
 } from "@mui/material";
-import { draftAnnouncementAction } from "@/app/actions";
 import { extractDeckSourceFileAction } from "@/app/actions/deck-source";
 import { transcribeLiveAudioAction } from "@/app/actions/live-class";
 import { listElevenVoicesAction } from "@/app/actions/media-voice";
@@ -21,22 +20,13 @@ import { partFromVideo, readBase64 } from "./lectureMedia";
 import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
 import { lectureExemplarError } from "./lecture-output-exemplars";
-import { lectureAnnouncementInstruction } from "./lecture-announcement";
+import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
 
 type Confirmation = { title: string; message: string; action: () => void };
 type Voice = { voiceId: string; name: string; category: string };
-
-function watchLink(value: string) {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" || url.protocol === "http:" ? value.trim() : "";
-  } catch {
-    return "";
-  }
-}
 
 export default function LectureVideos({ active = true }: { active?: boolean }) {
   const { user, loading, accessDecision } = useSupabase();
@@ -48,6 +38,7 @@ export default function LectureVideos({ active = true }: { active?: boolean }) {
 function LectureWorkspace({ account, active, canManageVoices }: { account: string; active: boolean; canManageVoices: boolean }) {
   const { project, loading, loadError, saveStatus, update, updatePart, retrySave } = useLectureProject(account);
   const [busy, setBusy] = useState("");
+  const [announcementScope, setAnnouncementScope] = useState("all");
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -296,14 +287,11 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
   function draftAnnouncement(trigger: HTMLElement) {
     const draft = () => run("Drafting the announcement", async (signal) => {
-      const instruction = await lectureAnnouncementInstruction(project, signal, setBusy);
+      const parts = announcementScope === "selected" ? project.parts.filter((part) => part.id === project.selectedId) : project.parts;
+      const result = await buildLectureAnnouncement({ ...project, parts }, signal, setBusy);
       signal.throwIfAborted();
-      setBusy("Drafting the announcement");
-      const result = await draftAnnouncementAction(instruction, "gemini", project.announcementExemplar ? "structured" : "plain", "recording");
-      signal.throwIfAborted();
-      if ("error" in result) throw new Error(result.error);
-      if (!result.message.trim()) throw new Error("The draft was empty. Try again or write the announcement below.");
-      update((previous) => ({ ...previous, announcementTitle: result.title, announcementBody: result.message }));
+      update((previous) => ({ ...previous, announcementTitle: result.title, announcementBody: result.message,
+        announcementPartIds: result.partIds, announcementIssues: result.issues, announcementEvidence: result.evidence }));
     });
     if (project.announcementTitle.trim() || project.announcementBody.trim()) {
       confirm("Replace announcement draft?", "This will replace the current subject and message.", draft, trigger);
@@ -330,17 +318,10 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
   function copyAnnouncement() {
     run("Copying announcement", async (signal) => {
-      const links = project.parts.map((part, i) => `${i + 1}. ${partName(part, i)} — ${watchLink(part.watchUrl) || "[Add video link]"}`);
-      const resource = watchLink(project.resourceUrl);
-      const starter = watchLink(project.starterUrl);
-      await navigator.clipboard.writeText([
-        project.announcementTitle.trim(), project.announcementBody.trim(),
-        links.length ? `Watch in this order:\n${links.join("\n")}` : "",
-        resource && `Module or lecture resource: ${resource}`,
-        starter && `GitHub starter: ${starter}`,
-      ].filter(Boolean).join("\n\n"));
+      await navigator.clipboard.writeText(copiedLectureAnnouncement(project));
       signal.throwIfAborted();
-      setNotice("Announcement copied.");
+      const missing = announcementParts(project).filter((part) => !watchLink(part.watchUrl)).length;
+      setNotice(missing ? `Announcement copied. ${missing} watch link(s) missing; add them before sending.` : "Announcement copied.");
     });
   }
 
@@ -488,11 +469,34 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
       <Section title="Student announcement" id="video-announcement">
           <Stack spacing={2}>
-            <Button variant="outlined" disabled={disabled || !project.parts.length} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ alignSelf: "flex-start" }}>Draft announcement</Button>
+            {project.parts.length > 1 && <TextField select label="Draft for" value={announcementScope} disabled={disabled}
+              onChange={(event) => setAnnouncementScope(event.target.value)}>
+              <MenuItem value="all">All recordings ({project.parts.length})</MenuItem>
+              <MenuItem value="selected">Selected recording: {selected ? partName(selected, index) : "none"}</MenuItem>
+            </TextField>}
+            <Button variant="outlined" disabled={disabled || !project.parts.length || (announcementScope === "selected" && !selected)} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ alignSelf: "flex-start" }}>Draft announcement</Button>
             <TextField label="Announcement subject" value={project.announcementTitle} disabled={disabled}
               onChange={(event) => field("announcementTitle", event.target.value)} />
             <TextField fullWidth multiline minRows={4} label="Announcement message" value={project.announcementBody} disabled={disabled}
               onChange={(event) => field("announcementBody", event.target.value)} />
+            {!!project.announcementIssues?.length && <Alert severity="warning">
+              <Stack spacing={0.5}>{project.announcementIssues.map((issue, issueIndex) => <Typography key={issueIndex} variant="body2">
+                {issue.timeSec !== undefined ? `${issue.timeSec.toFixed(1)} s: ` : ""}{issue.message}
+              </Typography>)}</Stack>
+            </Alert>}
+            {!!project.announcementEvidence?.length && <Accordion>
+              <AccordionSummary>Review recording evidence</AccordionSummary>
+              <AccordionDetails><Stack spacing={2}>{project.announcementEvidence.map((recording) => <Box key={recording.recordingId}>
+                <Typography variant="subtitle2">{recording.recordingTitle}</Typography>
+                {recording.sections.map((section) => <Box key={section.id} sx={{ mt: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{section.title}</Typography>
+                  {section.instructions.map((instruction, instructionIndex) => <Typography key={instructionIndex} variant="body2">{instruction}</Typography>)}
+                  {section.evidence.map((source, sourceIndex) => <Typography key={sourceIndex} variant="caption" component="p" color="text.secondary">
+                    {source.source}{source.timeSec !== undefined ? ` at ${source.timeSec.toFixed(1)} s` : ""}: {source.quote}
+                  </Typography>)}
+                </Box>)}
+              </Box>)}</Stack></AccordionDetails>
+            </Accordion>}
             <TextField fullWidth label="Module or lecture resource URL" type="url" value={project.resourceUrl} disabled={disabled}
               error={Boolean(project.resourceUrl.trim() && !watchLink(project.resourceUrl))}
               onChange={(event) => field("resourceUrl", event.target.value)} />
@@ -504,7 +508,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               error={Boolean(part.watchUrl.trim() && !watchLink(part.watchUrl))}
               onChange={(event) => updatePart(part.id, (previous) => ({ ...previous, watchUrl: event.target.value }))} />)}
             {!!project.parts.length && <Typography variant="body2" color="text.secondary">
-              The copied announcement includes the videos in order. {project.parts.filter((part) => watchLink(part.watchUrl)).length} of {project.parts.length} watch links added.
+              Copies links for this draft: {announcementParts(project).filter((part) => watchLink(part.watchUrl)).length} of {announcementParts(project).length} watch links added. Missing links are omitted; add them before sending.
             </Typography>}
             <Button variant="contained" disabled={disabled || !project.announcementBody.trim()} onClick={copyAnnouncement} sx={{ alignSelf: "flex-start" }}>Copy announcement</Button>
           </Stack>

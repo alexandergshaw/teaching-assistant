@@ -38,21 +38,21 @@ function exactValues(value: string): string[] {
   const canonical = value.replace(/[\u2010-\u2015]/g, "-");
   return canonical.match(/https?:\/\/[^\s)]+|\b[\w-]+\.[a-zA-Z][a-zA-Z0-9]{0,9}\b|\b[\w-]+\/(?=\s|[),;.]|$)|\b\d+(?:\.\d+)?(?:\s*(?:-|to)\s*\d+(?:\.\d+)?)?\+?(?!\w)/g)?.map((match) => match.replace(/\s*(?:-|to)\s*(?=\d)/g, "-")) ?? [];
 }
-function supportsInstruction(instruction: string, evidence: AnnouncementEvidence[]): boolean {
-  const tokens = (value: string) => (normalize(value).match(/[a-z0-9_+./-]+/g) ?? []).filter((word) => !/^(?:please|the|a|an|your|you|and|or|to|of|in|at|on|for|is|are|must|should|be|it|this|that)$/.test(word)).map((word) => word.replace(/s$/, ""));
-  return instruction.split(/[;!?]|\.(?=\s+[A-Z]|$)/).filter((clause) => clause.trim()).every((clause) => evidence.some((item) => {
-    if (normalize(item.quote).includes(normalize(clause))) return true;
-    const wanted = tokens(clause);
-    const source = tokens(item.quote);
-    if (wanted.length < 2 || wanted.some((word) => !source.includes(word))) return false;
-    let cursor = 0;
-    let matched = 0;
-    for (const word of wanted) {
-      const position = source.indexOf(word, cursor);
-      if (position >= 0) { cursor = position + 1; matched++; }
-    }
-    return matched / wanted.length >= 0.8;
-  }));
+const sourceLines = (value: string) => value.split(/\r?\n|(?<=[.!?])\s+(?=[A-Z])/).map((line) => line.trim()).filter(Boolean);
+const literalLine = (value: string) => normalize(value).replace(/^(?:[-*\u2022]|\d+[.)])\s+/, "").replace(/[.!?]$/, "");
+function citationTime(row: Record<string, unknown>, input?: LectureAnnouncementInput): unknown {
+  if (!input) return row.timeSec;
+  if (row.frameId !== undefined) {
+    if (!Number.isInteger(row.frameId) || (row.frameId as number) < 1 || (row.frameId as number) > input.frames.length) throw new Error("Invalid captured frame ID.");
+    const actual = input.frames[(row.frameId as number) - 1].timeSec;
+    if (row.timeSec !== undefined && (typeof row.timeSec !== "number" || Math.abs(row.timeSec - actual) > 0.06)) throw new Error("Frame ID and timestamp disagree.");
+    return actual;
+  }
+  if (typeof row.timeSec !== "number") return row.timeSec;
+  const exact = input.frames.find((frame) => frame.timeSec === row.timeSec);
+  if (exact) return exact.timeSec;
+  const nearby = input.frames.filter((frame) => Math.abs(frame.timeSec - (row.timeSec as number)) <= 0.06);
+  return nearby.length === 1 ? nearby[0].timeSec : row.timeSec;
 }
 
 export function parseAnnouncementSections(value: unknown, input?: LectureAnnouncementInput): AnnouncementSection[] {
@@ -72,7 +72,7 @@ export function parseAnnouncementSections(value: unknown, input?: LectureAnnounc
       const source = record(item);
       if (!["frame", "speech", "notes"].includes(String(source.source))) throw new Error("Invalid evidence source.");
       const quote = text(source.quote, 8000);
-      const timeSec = source.timeSec;
+      const timeSec = source.source === "frame" ? citationTime(source, input) : source.timeSec;
       if (timeSec !== undefined && (typeof timeSec !== "number" || !Number.isFinite(timeSec) || timeSec < 0 || (input && timeSec > input.duration))) throw new Error("Evidence timestamp is outside the recording.");
       if (source.source === "frame" && (typeof timeSec !== "number" || (input && !input.frames.some((frame) => frame.timeSec === timeSec)))) throw new Error("Frame evidence must cite an actual captured timestamp.");
       if (input && source.source !== "frame" && !normalize(input[source.source as "speech" | "notes"]).includes(normalize(quote))) throw new Error("Speech or note evidence must quote supplied source text.");
@@ -98,9 +98,10 @@ export function parseAnnouncementIssues(value: unknown, input?: LectureAnnouncem
   return value.map((entry) => {
     const row = record(entry);
     const message = text(row.message, 1000);
-    if (row.timeSec === undefined) return { message };
-    if (typeof row.timeSec !== "number" || !Number.isFinite(row.timeSec) || row.timeSec < 0 || (input && !input.frames.some((frame) => frame.timeSec === row.timeSec))) throw new Error("Review issue must cite an actual captured timestamp.");
-    return { message, timeSec: row.timeSec };
+    const timeSec = citationTime(row, input);
+    if (timeSec === undefined) return { message };
+    if (typeof timeSec !== "number" || !Number.isFinite(timeSec) || timeSec < 0 || (input && !input.frames.some((frame) => frame.timeSec === timeSec))) throw new Error("Review issue must cite an actual captured timestamp.");
+    return { message, timeSec };
   });
 }
 
@@ -132,7 +133,8 @@ export function recoverAnnouncementSections(value: unknown, input: LectureAnnoun
     let title: string;
     try { title = text(row.title, 300); } catch { report("title", "Missing named title; review the source."); return; }
     // A named title may be shown in another captured frame of the same item.
-    const titleEvidence = allEvidence.filter((item) => exactValues(title).every((value) => exactValues(item.quote).includes(value)) && supportsInstruction(title, [item]));
+    const titleWords = normalize(title).match(/[a-z0-9]+/g) ?? [];
+    const titleEvidence = allEvidence.filter((item) => exactValues(title).every((value) => exactValues(item.quote).includes(value)) && titleWords.every((word) => normalize(item.quote).includes(word)));
     const evidence = [...ownEvidence, ...titleEvidence.filter((item) => !ownEvidence.includes(item))];
     const source = normalize(evidence.map((item) => item.quote).join(" "));
     const marker = /^(?:extra[\s-]*credit|optional)\s*[:.!]?\s*$/i;
@@ -143,10 +145,25 @@ export function recoverAnnouncementSections(value: unknown, input: LectureAnnoun
     const kind = optional ? "optional" : ["assignment", "optional", "resource", "context"].includes(String(row.kind)) ? row.kind as AnnouncementSection["kind"] : "context";
     const instructions: string[] = [];
     const anchors: string[] = [];
-    for (const rawInstruction of Array.isArray(row.instructions) ? row.instructions.slice(0, 40) : []) {
+    const requested = Array.isArray(row.instructions) ? row.instructions.slice(0, 40) : [];
+    const literalSource = ownEvidence.flatMap((item) => sourceLines(item.quote));
+    const candidates: string[] = [];
+    for (const rawInstruction of requested) {
+      if (typeof rawInstruction === "string" && literalSource.some((line) => literalLine(line) === literalLine(rawInstruction))) candidates.push(rawInstruction);
+      else report("literal-source", "Generated wording did not match the source; only independently supported literal action lines can be retained.");
+    }
+    // Use source-native action lines when the model attempted a paraphrase.
+    // These are quotes already validated against the supplied primary input.
+    if (candidates.length < requested.length || !requested.length) for (const item of ownEvidence) for (const line of sourceLines(item.quote)) {
+      const literal = line.trim();
+      if (literal.length > 0 && literal.length <= 4000 && (kind === "resource" || /^(?:[-*\u2022]|\d+[.)])\s|\b(?:submit|upload|include|provide|write|complete|create|attach|explain|describe|reflect|review|use|ensure|answer|minimum|maximum|at least|must|required)\b|\b[\w-]+\.(?:ipynb|txt|md|csv|pdf|zip)\b/i.test(literal))) {
+        if (!candidates.some((candidate) => literalLine(candidate) === literalLine(literal))) candidates.push(literal);
+      }
+    }
+    for (const rawInstruction of candidates.slice(0, 40)) {
       try {
         const instruction = text(rawInstruction);
-        if (!supportsInstruction(instruction, ownEvidence)) throw new Error("Instruction vocabulary or clauses lack complete source support.");
+        if (!literalSource.some((line) => literalLine(line) === literalLine(instruction))) throw new Error("Instruction is not a complete literal primary-evidence line.");
         const output = normalize(`${title} ${instruction}`);
         const literalAnchors = (Array.isArray(row.anchors) ? row.anchors : []).filter((anchor): anchor is string => typeof anchor === "string" && !!anchor.trim() && anchor.length <= 4000 && source.includes(normalize(anchor)) && output.includes(normalize(anchor)));
         // Missing model anchors are metadata defects, not grounds to discard

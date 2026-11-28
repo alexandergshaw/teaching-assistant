@@ -5,10 +5,29 @@ const section = (): AnnouncementSection => ({
   id: "project", kind: "assignment", title: "Planning project",
   instructions: ["Submit model.ipynb and README.md to the public repository.", "Include 4+ images and a 150-250-word reflection explaining the scenario test and nontechnical communication."],
   anchors: ["model.ipynb", "README.md", "4+", "150-250", "scenario test", "nontechnical communication"],
-  evidence: [{ source: "frame", timeSec: 3, quote: "Planning project: Submit model.ipynb and README.md to the public repository. Include 4+ images and a 150-250-word reflection explaining the scenario test and nontechnical communication." }],
+  evidence: [{ source: "frame", timeSec: 3, quote: "Planning project\nSubmit model.ipynb and README.md to the public repository.\nInclude 4+ images and a 150-250-word reflection explaining the scenario test and nontechnical communication." }],
 });
 
 describe("recording announcement fact coverage", () => {
+  it("preserves negation rather than accepting a suffix that inverts an instruction", () => {
+    const quote = "Do not submit passwords.";
+    const recovered = recoverAnnouncementSections([{ id: "privacy", title: "Submission privacy", kind: "assignment", instructions: ["submit passwords."], anchors: ["passwords"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    expect(recovered.sections[0].instructions).toEqual([quote]);
+    expect(recovered.issues).toEqual(expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining("[literal-source]") })]));
+  });
+  it("maps integer frame IDs and narrow unambiguous rounding to actual captured times", () => {
+    const input = { duration: 20, frames: [{ timeSec: 12.934, base64: "" }], speech: "", notes: "" };
+    const raw = { ...section(), evidence: [{ source: "frame", frameId: 1, quote: section().evidence[0].quote }] };
+    expect(recoverAnnouncementSections([raw], input).sections[0].evidence[0].timeSec).toBe(12.934);
+    expect(recoverAnnouncementSections([{ ...raw, evidence: [{ source: "frame", timeSec: 12.9, quote: section().evidence[0].quote }] }], input).sections[0].evidence[0].timeSec).toBe(12.934);
+    expect(recoverAnnouncementSections([{ ...raw, evidence: [{ source: "frame", frameId: 99, quote: section().evidence[0].quote }] }], input).sections).toEqual([]);
+  });
+  it("assembles source-native action lines when a model paraphrase is unsupported", () => {
+    const quote = "Upload the event photo.\nWrite a 170–270-word reflection.\nExplain what helped and what you would change.";
+    const recovered = recoverAnnouncementSections([{ id: "event", title: "Event reflection", kind: "assignment", instructions: ["Supply an engaging narrative assessment of your experience."], anchors: ["unrelated generated anchor"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    expect(recovered.sections[0].instructions).toEqual(quote.split("\n"));
+    expect(assembleLectureAnnouncement(recovered.sections, false).message).not.toContain("engaging narrative");
+  });
   it.each(["Career activity", "Extra Credit Career activity"])("recognizes an isolated leading extra-credit marker for %s", (title) => {
     const quote = "EXTRA CREDIT\nCareer activity\nUpload the event photo.";
     const recovered = recoverAnnouncementSections([{ id: "event", title, kind: "assignment", instructions: ["Upload the event photo."], anchors: ["event photo"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
@@ -22,14 +41,15 @@ describe("recording announcement fact coverage", () => {
     candidate.anchors.push("not present in source");
     const recovered = recoverAnnouncementSections([candidate], { duration: 10, frames: [{ timeSec: 3, base64: "" }], notes: "", speech: "" });
     expect(recovered.sections[0].instructions).toEqual(section().instructions);
-    expect(recovered.issues).toEqual(expect.arrayContaining([expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[instruction]") }), expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[anchor]") })]));
+    expect(recovered.issues).toEqual(expect.arrayContaining([expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[literal-source]") }), expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[anchor]") })]));
   });
 
   it("retains range, plus count, virtual alternative and question prompts as optional", () => {
     const instruction = "Upload 5+ photos and a 200–300-word reflection; virtual participation is acceptable. Explain what was valuable and how you found the event.";
-    const recovered = recoverAnnouncementSections([{ id: "event", title: "EXTRA CREDIT: Community event", kind: "assignment", instructions: [instruction], anchors: ["200-300"], evidence: [{ source: "notes", quote: `EXTRA CREDIT: ${instruction}` }] }], { duration: 10, frames: [], speech: "", notes: `EXTRA CREDIT: ${instruction}` });
-    expect(recovered.sections[0]).toMatchObject({ kind: "optional", instructions: [instruction] });
-    expect(assembleLectureAnnouncement(recovered.sections, false).message).toContain(instruction);
+    const lines = instruction.split(/(?<=\.)\s+/);
+    const recovered = recoverAnnouncementSections([{ id: "event", title: "EXTRA CREDIT: Community event", kind: "assignment", instructions: lines, anchors: ["200-300"], evidence: [{ source: "notes", quote: `EXTRA CREDIT\n${instruction}` }] }], { duration: 10, frames: [], speech: "", notes: `EXTRA CREDIT\n${instruction}` });
+    expect(recovered.sections[0]).toMatchObject({ kind: "optional", instructions: lines });
+    for (const line of lines) expect(assembleLectureAnnouncement(recovered.sections, false).message).toContain(line);
   });
   it.each(["Community event (Extra Credit)", "Community event [Optional]"])("scopes optional title metadata for %s", (title) => {
     const quote = "Upload the event photo. This also discusses extra credit opportunities elsewhere.";

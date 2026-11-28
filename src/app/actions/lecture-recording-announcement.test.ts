@@ -38,6 +38,13 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm).mockResolvedValue({ ok: true, text: "not json" });
     expect(await readLectureAnnouncementEvidenceAction(input)).toHaveProperty("error");
   });
+  it("returns actionable validation reasons when no source-native actions survive", async () => {
+    const body = { sections: [{ ...section, evidence: [{ source: "notes", quote: "Unprovided quote" }] }], issues: [] };
+    vi.mocked(callLlm).mockResolvedValue(result(body));
+    const response = await readLectureAnnouncementEvidenceAction(input);
+    expect(response).toHaveProperty("error", expect.stringContaining("[evidence]"));
+    expect(response).toHaveProperty("error", expect.stringContaining("quote supplied source text"));
+  });
 
   it("repairs malformed initial rows instead of rejecting them before the image audit", async () => {
     vi.mocked(callLlm).mockResolvedValueOnce(result({ sections: [{ ...section, anchors: ["not in evidence"] }], issues: [] })).mockResolvedValueOnce(result({ sections: [section], issues: [], coverage: [] }));

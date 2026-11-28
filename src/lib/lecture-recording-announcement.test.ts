@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementCoverageIssues, assembleLectureAnnouncement, parseAnnouncementSections, type AnnouncementSection } from "./lecture-recording-announcement";
+import { announcementCoverageIssues, assembleLectureAnnouncement, parseAnnouncementSections, recoverAnnouncementSections, type AnnouncementSection } from "./lecture-recording-announcement";
 
 const section = (): AnnouncementSection => ({
   id: "project", kind: "assignment", title: "Planning project",
@@ -9,6 +9,34 @@ const section = (): AnnouncementSection => ({
 });
 
 describe("recording announcement fact coverage", () => {
+  it("retains supported checklist members when one line or model anchor is unsupported", () => {
+    const candidate = section();
+    candidate.instructions.push("Submit an invented 999-word essay.");
+    candidate.anchors.push("not present in source");
+    const recovered = recoverAnnouncementSections([candidate], { duration: 10, frames: [{ timeSec: 3, base64: "" }], notes: "", speech: "" });
+    expect(recovered.sections[0].instructions).toEqual(section().instructions);
+    expect(recovered.issues).toEqual(expect.arrayContaining([expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[instruction]") }), expect.objectContaining({ timeSec: 3, message: expect.stringContaining("[anchor]") })]));
+  });
+
+  it("retains range, plus count, virtual alternative and question prompts as optional", () => {
+    const instruction = "Upload 5+ photos and a 200–300-word reflection; virtual participation is acceptable. Explain what was valuable and how you found the event.";
+    const recovered = recoverAnnouncementSections([{ id: "event", title: "EXTRA CREDIT: Community event", kind: "assignment", instructions: [instruction], anchors: ["200-300"], evidence: [{ source: "notes", quote: `EXTRA CREDIT: ${instruction}` }] }], { duration: 10, frames: [], speech: "", notes: `EXTRA CREDIT: ${instruction}` });
+    expect(recovered.sections[0]).toMatchObject({ kind: "optional", instructions: [instruction] });
+    expect(assembleLectureAnnouncement(recovered.sections, false).message).toContain(instruction);
+  });
+  it.each(["Community event (Extra Credit)", "Community event [Optional]"])("scopes optional title metadata for %s", (title) => {
+    const quote = "Upload the event photo. This also discusses extra credit opportunities elsewhere.";
+    const recovered = recoverAnnouncementSections([{ id: "event", title, kind: "assignment", instructions: ["Upload the event photo."], anchors: ["event photo"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    expect(recovered.sections[0].kind).toBe("optional");
+    const required = recoverAnnouncementSections([{ id: "event", title: "Required event", kind: "assignment", instructions: ["Upload the event photo."], anchors: ["event photo"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    expect(required.sections[0].kind).toBe("assignment");
+  });
+
+  it("reports rather than silently restoring initial instructions omitted by the audit", () => {
+    const original = section();
+    const audited = { ...section(), instructions: [section().instructions[1]], anchors: ["4+", "150-250"] };
+    expect(announcementCoverageIssues([original], [audited])).toHaveLength(1);
+  });
   it("preserves every instruction, exact range and named resource in the assembled draft", () => {
     const project = section();
     const resource: AnnouncementSection = { id: "guide", kind: "resource", title: "Resource: Planning Guide", instructions: ["Review Planning Guide before submitting."], anchors: ["Planning Guide"], evidence: [{ source: "notes", quote: "Review Planning Guide before submitting." }] };

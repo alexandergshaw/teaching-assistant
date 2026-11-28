@@ -20,6 +20,55 @@ export interface LectureAnnouncementInput {
   notes: string;
   duration: number;
 }
+export function announcementFrameWindows(input: LectureAnnouncementInput): number[][] {
+  const ids = input.frames.map((_, index) => index + 1);
+  if (input.duration > 120 || ids.length <= 12) return [ids];
+  ids.sort((left, right) => input.frames[left - 1].timeSec - input.frames[right - 1].timeSec);
+  return Array.from({ length: Math.ceil(ids.length / 8) }, (_, index) => ids.slice(index * 8, index * 8 + 8));
+}
+
+export function mergeAnnouncementWindows(windows: { sections: AnnouncementSection[]; issues: AnnouncementIssue[] }[]): { sections: AnnouncementSection[]; issues: AnnouncementIssue[] } {
+  const sections: AnnouncementSection[] = [];
+  const issues = windows.flatMap((window) => window.issues);
+  for (const window of windows) for (const row of window.sections) {
+    const existing = sections.find((section) => normalize(section.title) === normalize(row.title));
+    if (!existing) {
+      const duplicateId = sections.some((section) => section.id === row.id);
+      sections.push({ ...row, id: duplicateId ? `${row.id.slice(0, 65)}_window_${sections.length + 1}` : row.id, instructions: [...row.instructions], anchors: [...row.anchors], evidence: [...row.evidence] });
+      continue;
+    }
+    if (existing.kind !== row.kind) {
+      issues.push({ message: `[conflict] ${row.title}: windows disagree on the activity category; confirm whether this is required or optional.`, ...(row.evidence.find((item) => item.timeSec !== undefined)?.timeSec === undefined ? {} : { timeSec: row.evidence.find((item) => item.timeSec !== undefined)!.timeSec }) });
+      if (row.kind === "optional") existing.kind = "optional";
+    }
+    for (const instruction of row.instructions) {
+      if (existing.instructions.some((item) => literalLine(item) === literalLine(instruction) && exactValues(item).join("|") === exactValues(instruction).join("|"))) continue;
+      const pattern = (value: string) => {
+        let result = normalize(value);
+        for (const literal of exactValues(value).filter((token) => /^\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\+?$/.test(token))) result = result.replace(new RegExp(`(?<![a-z0-9_./])${normalize(literal).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9_./])`, "g"), "#");
+        return result.replace(/[^a-z# ]/g, "").replace(/\s+/g, " ").trim();
+      };
+      const subjects = (value: string) => exactValues(value).filter((token) => !/^\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\+?$/.test(token)).join("|");
+      const sameCommand = existing.instructions.find((item) => subjects(item) === subjects(instruction) && pattern(item) === pattern(instruction) && pattern(item).split(" ").filter((word) => word !== "#").length >= 2);
+      if (existing.instructions.some((item) => subjects(item) && normalize(subjects(item)) === normalize(subjects(instruction)) && subjects(item) !== subjects(instruction))) issues.push({ message: `[conflict] ${row.title}: source windows use different filename/path capitalization; confirm the exact required spelling.`, ...(row.evidence.find((item) => item.timeSec !== undefined)?.timeSec === undefined ? {} : { timeSec: row.evidence.find((item) => item.timeSec !== undefined)!.timeSec }) });
+      if (sameCommand && exactValues(sameCommand).join("|") !== exactValues(instruction).join("|")) {
+        issues.push({ message: `[conflict] ${row.title}: source windows disagree on an exact value in the same instruction. The first quoted value was retained; confirm the source before posting.`, ...(row.evidence.find((item) => item.timeSec !== undefined)?.timeSec === undefined ? {} : { timeSec: row.evidence.find((item) => item.timeSec !== undefined)!.timeSec }) });
+        continue;
+      }
+      if (existing.instructions.length < 40) existing.instructions.push(instruction);
+      else issues.push({ message: `[coverage] ${row.title}: merged checklist exceeded 40 lines; review remaining source details.` });
+    }
+    const combinedEvidence = [...new Map([...existing.evidence, ...row.evidence].map((item) => [`${item.source}:${item.timeSec}:${item.quote}`, item])).values()];
+    const supportingEvidence = existing.instructions.map((instruction) => combinedEvidence.find((item) => sourceLines(item.quote).some((line) => literalLine(line) === literalLine(instruction)))).filter((item): item is AnnouncementEvidence => !!item);
+    const titleEvidence = combinedEvidence.find((item) => normalize(item.quote).includes(normalize(existing.title))) ?? combinedEvidence.find((item) => exactValues(existing.title).every((value) => exactValues(item.quote).includes(value)));
+    existing.evidence = [...new Set([...(titleEvidence ? [titleEvidence] : []), ...supportingEvidence, ...combinedEvidence])].slice(0, 60);
+    if (combinedEvidence.length > 60) issues.push({ message: `[coverage] ${row.title}: repeated source quotes exceeded the evidence limit; quotes supporting retained checklist lines were prioritized.` });
+    const retainedSource = normalize(existing.evidence.map((item) => item.quote).join(" "));
+    existing.anchors = [...new Set([...existing.anchors, ...row.anchors])].filter((anchor) => normalize(`${existing.title} ${existing.instructions.join(" ")}`).includes(normalize(anchor)) && retainedSource.includes(normalize(anchor))).slice(0, 60);
+  }
+  if (sections.length > 40) issues.push({ message: "[coverage] More than 40 distinct items were found; remaining items need instructor review." });
+  return { sections: sections.slice(0, 40), issues };
+}
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid announcement evidence object.");

@@ -23,6 +23,33 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("extracts and audits concurrent focused windows with stable global frame IDs", async () => {
+    const manifests: number[][] = [];
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
+      const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number; timeSec: number }[];
+      manifests.push(frames.map((frame) => frame.frameId));
+      const title = `Topic ${String.fromCharCode(65 + Math.floor((frames[0].frameId - 1) / 8))}`;
+      const instruction = "Upload the topic screenshot.";
+      return result({ sections: [{ id: "topic", kind: "assignment", title, instructions: [instruction], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: frames[0].frameId, quote: `${title}\n${instruction}` }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
+    });
+    const response = await readLectureAnnouncementEvidenceAction({ duration: 30, speech: "", notes: "", frames: Array.from({ length: 24 }, (_, index) => ({ timeSec: index + 0.123, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(callLlm).toHaveBeenCalledTimes(6);
+    expect(manifests.filter((ids) => ids[0] === 1)).toHaveLength(2);
+    expect(manifests.filter((ids) => ids[0] === 9)).toHaveLength(2);
+    expect(manifests.filter((ids) => ids[0] === 17)).toHaveLength(2);
+    expect(manifests.every((ids) => ids.length === 8)).toBe(true);
+    expect(response).toMatchObject({ sections: [expect.objectContaining({ title: "Topic A", evidence: [expect.objectContaining({ timeSec: 0.123 })] }), expect.objectContaining({ title: "Topic B", evidence: [expect.objectContaining({ timeSec: 8.123 })] }), expect.objectContaining({ title: "Topic C", evidence: [expect.objectContaining({ timeSec: 16.123 })] })], issues: [] });
+  });
+  it("rejects evidence that cites a global image not sent in its focused window", async () => {
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
+      const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
+      return result({ sections: [{ id: "topic", kind: "assignment", title: "Topic", instructions: ["Upload the screenshot."], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: 9, quote: "Upload the screenshot." }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
+    });
+    const response = await readLectureAnnouncementEvidenceAction({ duration: 30, speech: "", notes: "", frames: Array.from({ length: 16 }, (_, index) => ({ timeSec: index, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(response).toMatchObject({ sections: [expect.objectContaining({ evidence: [expect.objectContaining({ timeSec: 8 })] })], issues: expect.arrayContaining([expect.objectContaining({ timeSec: 0, message: expect.stringContaining("[citation]") })]) });
+  });
   it("extracts then audits original sources via Gemini with a shared deadline", async () => {
     vi.mocked(callLlm).mockResolvedValueOnce(result({ sections: [section], issues: [] })).mockResolvedValueOnce(result({ sections: [section], issues: [], coverage: [] }));
     expect(await readLectureAnnouncementEvidenceAction(input)).toEqual({ sections: [section], issues: [] });

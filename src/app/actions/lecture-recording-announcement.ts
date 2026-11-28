@@ -7,6 +7,7 @@ import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/sna
 import {
   announcementCoverageIssues, assembleLectureAnnouncement, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
+  announcementFrameWindows, mergeAnnouncementWindows,
   type AnnouncementIssue, type AnnouncementSection, type LectureAnnouncementInput,
 } from "@/lib/lecture-recording-announcement";
 
@@ -45,14 +46,18 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     const checkOwner = async () => {
       if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during evidence review. Try again.");
     };
-    const parts: LlmPart[] = [{ text: JSON.stringify({ speech: input.speech, notes: input.notes, duration: input.duration, capturedFrames: input.frames.map((frame, index) => ({ frameId: index + 1, timeSec: frame.timeSec })) }) }];
+    const frameParts = new Map<number, LlmPart[]>();
     for (const [index, frame] of input.frames.entries()) {
       const mimeType = detectImageMimeFromBase64(frame.base64);
       if (!mimeType) throw new Error("A recording frame is not a recognized JPEG, PNG, or WebP image.");
-      parts.push({ text: `Frame ID ${index + 1}` }, { text: `Captured recording frame at ${frame.timeSec} seconds:` }, { inlineData: { mimeType, data: frame.base64 } });
+      frameParts.set(index + 1, [{ text: `Frame ID ${index + 1}` }, { text: `Captured recording frame at ${frame.timeSec} seconds:` }, { inlineData: { mimeType, data: frame.base64 } }]);
     }
+    const windows = announcementFrameWindows(input);
+    const results = await Promise.allSettled(windows.map(async (frameIds, windowIndex) => {
+    const allowedTimes = new Set(frameIds.map((id) => input.frames[id - 1].timeSec));
+    const parts: LlmPart[] = [{ text: JSON.stringify({ speech: input.speech, notes: input.notes, duration: input.duration, window: windowIndex + 1, windowCount: windows.length, capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])];
     const run = async (instruction: string) => {
-      const response = await callLlm({ systemInstruction: RULES, contents: [{ role: "user", parts: [{ text: instruction }, ...parts] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 16000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 160000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: `${RULES}\nThis is a focused time window. Cite only frame IDs in this window's manifest: ${frameIds.join(", ")}. Do not infer content from earlier/later unseen windows. Preserve the actual item name, even if partial; flag missing title context. Read every visible rubric/criterion, business/technical requirement, privacy instruction and participation alternative within these frames.`, contents: [{ role: "user", parts: [{ text: instruction }, ...parts] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: windows.length > 1 ? 10000 : 16000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 160000, requireTerminalTextResponse: true });
       if (!response.ok || !response.text.trim()) throw new Error("Gemini could not complete recording evidence review. Try again; no unverified draft was substituted.");
       if (response.finishReason && response.finishReason !== "STOP") throw new Error("Recording evidence review was incomplete. Try a shorter recording.");
       return objectJson(response.text);
@@ -60,18 +65,29 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     const first = await run("Read all evidence and produce the complete structured checklist. Check the first, middle, and last screens independently.");
     const audited = await run(`Audit this candidate AGAINST THE ORIGINAL IMAGES AND TEXT supplied below. Independently inspect early submission spans, middle rubric/scoring/resource spans, and late optional activity/reflection spans. Correct unsupported claims and add all missed details, including late and fast scrolling screens. Explicitly check complete submission destination headers, every file/count, rubric category names, named guides, privacy/anonymity, eligibility/virtual alternatives and ALL numbered reflection questions. Preserve IDs and all supported literal source instructions/anchors verbatim. Replace paraphrases with full literal source action lines, each copied into evidence quotes. Return the same schema PLUS coverage:[{frameId:number,covered:boolean,message?:string}] for EVERY captured frame ID; covered means every readable actionable detail at that screen is represented. Report unresolved or unsupported claims as issues with frameId. Candidate DATA: ${JSON.stringify(first)}`);
     const parseRows = (raw: Record<string, unknown>) => {
-      const { sections, issues } = recoverAnnouncementSections(raw.sections, input);
-      try { issues.push(...parseAnnouncementIssues(raw.issues, input)); } catch { issues.push({ message: "The model's uncertainty report was invalid. Review the checklist against the recording." }); }
+      const recovered = recoverAnnouncementSections(raw.sections, input);
+      const { issues } = recovered;
+      const sections = recovered.sections.filter((section) => {
+        if (section.evidence.every((item) => item.source !== "frame" || allowedTimes.has(item.timeSec!))) return true;
+        issues.push({ message: "[citation] A window cited an image it was not sent; the unsupported item was excluded.", ...(frameIds.length ? { timeSec: input.frames[frameIds[0] - 1].timeSec } : {}) });
+        return false;
+      });
+      try { issues.push(...parseAnnouncementIssues(raw.issues, input).filter((issue) => issue.timeSec === undefined || allowedTimes.has(issue.timeSec))); } catch { issues.push({ message: "The model's uncertainty report was invalid. Review the checklist against the recording." }); }
       return { sections, issues };
     };
     const initial = parseRows(first);
     const final = parseRows(audited);
     const issues = [...initial.issues, ...final.issues, ...announcementCoverageIssues(initial.sections, final.sections)];
     const coverage = audited.coverage;
-    for (const [index, frame] of input.frames.entries()) {
-      const entry = Array.isArray(coverage) ? coverage.find((item: unknown) => item && typeof item === "object" && ((item as Record<string, unknown>).frameId === index + 1 || (item as Record<string, unknown>).timeSec === frame.timeSec)) as Record<string, unknown> | undefined : undefined;
+    for (const frameId of frameIds) {
+      const frame = input.frames[frameId - 1];
+      const entry = Array.isArray(coverage) ? coverage.find((item: unknown) => item && typeof item === "object" && ((item as Record<string, unknown>).frameId === frameId || (item as Record<string, unknown>).timeSec === frame.timeSec)) as Record<string, unknown> | undefined : undefined;
       if (!entry || entry.covered !== true) issues.push({ timeSec: frame.timeSec, message: "This screen has unresolved checklist coverage. Review its visible instructions before drafting." });
     }
+    return { sections: final.sections, issues };
+    }));
+    const final = mergeAnnouncementWindows(results.map((result, index) => result.status === "fulfilled" ? result.value : { sections: [], issues: windows[index].length ? windows[index].map((frameId) => ({ timeSec: input.frames[frameId - 1].timeSec, message: `[window] Focused evidence window ${index + 1} did not complete. Review this screen or retry the recording.` })) : [{ message: "[window] Evidence review did not complete. Try again." }] }));
+    const { issues } = final;
     if (!final.sections.length) return { error: `No grounded actionable checklist was extracted. ${issues.slice(0, 3).map((issue) => `${issue.timeSec === undefined ? "" : `At ${issue.timeSec.toFixed(1)}s: `}${issue.message}`).join(" ") || "The source quotes contained no literal student-action lines. Review the captured frames and add exact instructor instructions."}` };
     await checkOwner();
     return { sections: final.sections, issues: Array.from(new Map(issues.map((issue) => [`${issue.timeSec}:${issue.message}`, issue])).values()) };

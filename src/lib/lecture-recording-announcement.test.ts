@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementCoverageIssues, assembleLectureAnnouncement, parseAnnouncementSections, recoverAnnouncementSections, type AnnouncementSection } from "./lecture-recording-announcement";
+import { announcementCoverageIssues, assembleLectureAnnouncement, parseAnnouncementSections, recoverAnnouncementSections, announcementFrameWindows, mergeAnnouncementWindows, type AnnouncementSection } from "./lecture-recording-announcement";
 
 const section = (): AnnouncementSection => ({
   id: "project", kind: "assignment", title: "Planning project",
@@ -9,6 +9,38 @@ const section = (): AnnouncementSection => ({
 });
 
 describe("recording announcement fact coverage", () => {
+  it("covers every short-recording frame exactly once in chronological windows of at most eight", () => {
+    const input = { duration: 30, frames: Array.from({ length: 24 }, (_, index) => ({ timeSec: index, base64: "" })), speech: "", notes: "" };
+    const windows = announcementFrameWindows(input);
+    expect(windows.map((window) => window.length)).toEqual([8, 8, 8]);
+    expect(windows.flat()).toEqual(Array.from({ length: 24 }, (_, index) => index + 1));
+    expect(announcementFrameWindows({ ...input, duration: 180 })).toHaveLength(1);
+    expect(announcementFrameWindows({ ...input, frames: [] })).toEqual([[]]);
+  });
+  it("merges same-topic literal duplicates and flags conflicting exact values without contradictory copy", () => {
+    const first = { ...section(), instructions: ["Upload 4 images."], anchors: ["4"], evidence: [{ source: "frame" as const, timeSec: 1, quote: "Upload 4 images." }] };
+    const second = { ...first, instructions: ["Upload 14 images."], anchors: ["14"], evidence: [{ source: "frame" as const, timeSec: 9, quote: "Upload 14 images." }] };
+    const merged = mergeAnnouncementWindows([{ sections: [first], issues: [] }, { sections: [first, second], issues: [] }]);
+    expect(merged.sections).toHaveLength(1);
+    expect(merged.sections[0].instructions).toEqual(["Upload 4 images."]);
+    expect(merged.issues).toContainEqual(expect.objectContaining({ timeSec: 9, message: expect.stringContaining("[conflict]") }));
+  });
+  it("keeps distinct filenames/folders/URL subjects and prioritizes supporting quotes under the cap", () => {
+    const first: AnnouncementSection = { id: "files", kind: "assignment", title: "Project files", instructions: ["Submit first.csv."], anchors: ["first.csv"], evidence: [...Array.from({ length: 59 }, (_, index) => ({ source: "frame" as const, timeSec: index, quote: `Context first ${index}` })), { source: "frame", timeSec: 59, quote: "Submit first.csv." }] };
+    const second: AnnouncementSection = { ...first, instructions: ["Submit second.csv."], anchors: ["second.csv"], evidence: [...Array.from({ length: 59 }, (_, index) => ({ source: "frame" as const, timeSec: 60 + index, quote: `Context second ${index}` })), { source: "frame", timeSec: 119, quote: "Submit second.csv." }] };
+    const merged = mergeAnnouncementWindows([{ sections: [first], issues: [] }, { sections: [second], issues: [] }]);
+    expect(merged.sections[0].instructions).toEqual(["Submit first.csv.", "Submit second.csv."]);
+    expect(merged.sections[0].evidence).toHaveLength(60);
+    expect(() => parseAnnouncementSections(merged.sections)).not.toThrow();
+    expect(merged.issues.some((issue) => issue.message.includes("[conflict]"))).toBe(false);
+    expect(merged.issues.some((issue) => issue.message.includes("[coverage]"))).toBe(true);
+  });
+  it("flags changed filename capitalization before deduplicating normalized instructions", () => {
+    const first: AnnouncementSection = { id: "files", kind: "assignment", title: "Project files", instructions: ["Submit README.md."], anchors: ["README.md"], evidence: [{ source: "frame", timeSec: 1, quote: "Submit README.md." }] };
+    const second: AnnouncementSection = { ...first, instructions: ["Submit readme.md."], anchors: ["readme.md"], evidence: [{ source: "frame", timeSec: 2, quote: "Submit readme.md." }] };
+    const merged = mergeAnnouncementWindows([{ sections: [first], issues: [] }, { sections: [second], issues: [] }]);
+    expect(merged.issues).toContainEqual(expect.objectContaining({ timeSec: 2, message: expect.stringContaining("capitalization") }));
+  });
   it("retains inline submission headers, file bullets and numbered reflection questions", () => {
     const quote = "Submit your public repository URL containing: • planner.ipynb • assets/ • screenshots/ (6+) • NOTES.md\n3. Take an event photo 4. Write a 180-280 word reflection answering: 1. What helped your learning? 2. What would you change? 3. How did you discover the event?";
     const recovered = recoverAnnouncementSections([{ id: "checklist", kind: "assignment", title: "Planning submission", instructions: ["planner.ipynb"], anchors: ["planner.ipynb"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });

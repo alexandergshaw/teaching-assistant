@@ -1,7 +1,11 @@
+export function announcementFrameLimit(duration: number): number {
+  return duration > 0 && duration <= 30 ? 36 : 24;
+}
+
 /** Keep short screen recordings readable through scrolls; retain change probes on longer recordings. */
 export function announcementFrameTimes(duration: number, limit: number, changes: number[]): number[] {
   const end = Math.max(0, duration - 0.1);
-  const count = Math.min(limit, Math.ceil(end) + 1);
+  const count = Math.min(limit, Math.ceil(end * 2) + 1);
   if (duration <= 30) {
     const dense = Array.from({ length: count }, (_, index) => end * index / Math.max(1, count - 1));
     for (const time of changes) {

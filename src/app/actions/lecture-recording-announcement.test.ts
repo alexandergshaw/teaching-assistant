@@ -7,6 +7,8 @@ vi.mock("@/lib/supabase/app-users", async (importOriginal) => ({
 }));
 vi.mock("@/lib/llm", () => ({ callLlm: vi.fn() }));
 import { callLlm } from "@/lib/llm";
+import { ANNOUNCEMENT_FACT_RULES } from "@/lib/lecture-recording-announcement-facts";
+import { ANNOUNCEMENT_EDITOR_RULES } from "@/lib/lecture-recording-announcement-editor";
 import { draftLectureRecordingAnnouncementAction, readLectureAnnouncementEvidenceAction } from "./lecture-recording-announcement";
 import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 
@@ -23,9 +25,46 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("carries independent declarative source facts into student copy when overview and audit omit them", async () => {
+    const checklist = ["Submit a link to your public GitHub repository.", "Upload README.md, app.py and requirements.txt.", "Include the survey completion screenshot.", "Write a 200-300 word reflection.", "1. What did you learn?", "Read the Phase 2 Guide."];
+    const facts = [
+      { kind: "rubric", quote: "AI: Explainability and Executive Communication", frameId: 1 },
+      { kind: "privacy", quote: "Your responses are fully anonymized", frameId: 2 },
+      { kind: "participation", quote: "Extra Credit\nfind a virtual or in-person career fair to attend", frameId: 3 },
+    ];
+    let releaseFacts!: () => void;
+    const waitForAudit = new Promise<void>((resolve) => { releaseFacts = resolve; });
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) {
+        await waitForAudit;
+        return result({ facts, issues: [] });
+      }
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
+        const sources = JSON.parse((request.contents[0].parts[0] as { text: string }).text).sources as { id: string; text: string }[];
+        return result({ groups: [{ kind: "submission", items: sources.map((source) => ({ sourceId: source.id, quote: source.text })) }] });
+      }
+      if (JSON.stringify(request).includes("Candidate DATA:")) releaseFacts();
+      return result({ sections: [{ id: "submission", kind: "assignment", title: "Submission", instructions: checklist, anchors: ["README.md"], evidence: [{ source: "frame", frameId: 1, quote: `Submission\n${checklist.join("\n")}` }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
+    });
+    const response = await readLectureAnnouncementEvidenceAction({ duration: 25, speech: "", notes: "", frames: [5.1, 13.2, 20.1].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(response).not.toHaveProperty("error");
+    if ("error" in response) throw new Error(response.error);
+    expect(response.issues).toEqual([]);
+    expect(response.sections).toHaveLength(4);
+    expect(response.sections.flatMap((row) => row.evidence).map((row) => row.timeSec)).toEqual([5.1, 5.1, 13.2, 20.1]);
+    const extractionCalls = vi.mocked(callLlm).mock.calls;
+    expect(extractionCalls).toHaveLength(3);
+    expect(new Set(extractionCalls.map((call) => call[2]?.deadlineMs)).size).toBe(1);
+    expect(extractionCalls.every((call) => call[2] && "beforeDispatch" in call[2] && typeof call[2].beforeDispatch === "function")).toBe(true);
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: response.sections, exemplar: "Warm headings for a previous week. Submit an unrelated worksheet." });
+    for (const literal of [...checklist, ...facts.map((fact) => fact.quote)]) expect(draft).toHaveProperty("message", expect.stringContaining(literal.replace(/\n+/g, " ")));
+    expect(JSON.stringify(draft)).not.toContain("unrelated worksheet");
+  });
+
   it("extracts and audits concurrent focused windows with stable global frame IDs", async () => {
     const manifests: number[][] = [];
     vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) return result({ facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number; timeSec: number }[];
       manifests.push(frames.map((frame) => frame.frameId));
@@ -34,15 +73,42 @@ describe("recording evidence actions", () => {
       return result({ sections: [{ id: "topic", kind: "assignment", title, instructions: [instruction], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: frames[0].frameId, quote: `${title}\n${instruction}` }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
     });
     const response = await readLectureAnnouncementEvidenceAction({ duration: 30, speech: "", notes: "", frames: Array.from({ length: 24 }, (_, index) => ({ timeSec: index + 0.123, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
-    expect(callLlm).toHaveBeenCalledTimes(6);
+    expect(callLlm).toHaveBeenCalledTimes(9);
     expect(manifests.filter((ids) => ids[0] === 1)).toHaveLength(2);
     expect(manifests.filter((ids) => ids[0] === 9)).toHaveLength(2);
     expect(manifests.filter((ids) => ids[0] === 17)).toHaveLength(2);
     expect(manifests.every((ids) => ids.length === 8)).toBe(true);
     expect(response).toMatchObject({ sections: [expect.objectContaining({ title: "Topic A", evidence: [expect.objectContaining({ timeSec: 0.123 })] }), expect.objectContaining({ title: "Topic B", evidence: [expect.objectContaining({ timeSec: 8.123 })] }), expect.objectContaining({ title: "Topic C", evidence: [expect.objectContaining({ timeSec: 16.123 })] })], issues: [] });
   });
+  it("bounds focused transcription to the five existing windows for a full short recording", async () => {
+    const manifests: number[][] = [];
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) {
+        const manifest = JSON.parse((request.contents[0].parts[0] as { text: string }).text).capturedFrames as { frameId: number }[];
+        manifests.push(manifest.map((frame) => frame.frameId));
+        return result({ facts: [], issues: [] });
+      }
+      const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
+      const manifest = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
+      return result({ sections: [section], issues: [], coverage: manifest.map((frame) => ({ frameId: frame.frameId, covered: true })) });
+    });
+    const response = await readLectureAnnouncementEvidenceAction({ ...input, duration: 30, frames: Array.from({ length: 36 }, (_, index) => ({ timeSec: index * 0.8, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(response).not.toHaveProperty("error");
+    expect(manifests.map((ids) => ids.length)).toEqual([8, 8, 8, 8, 4]);
+    expect(manifests.flat()).toEqual(Array.from({ length: 36 }, (_, index) => index + 1));
+    expect(callLlm).toHaveBeenCalledTimes(15);
+  });
+  it("keeps supported checklist results and reports focused transcription failures", async () => {
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) throw new Error("timeout");
+      return result({ sections: [section], issues: [], coverage: [{ frameId: 1, covered: true }] });
+    });
+    const response = await readLectureAnnouncementEvidenceAction({ ...input, frames: [{ timeSec: 5, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] });
+    expect(response).toMatchObject({ sections: [section], issues: [{ timeSec: 5, message: expect.stringContaining("[source-facts]") }] });
+  });
   it("rejects evidence that cites a global image not sent in its focused window", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) return result({ facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
       return result({ sections: [{ id: "topic", kind: "assignment", title: "Topic", instructions: ["Upload the screenshot."], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: 9, quote: "Upload the screenshot." }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
@@ -81,10 +147,10 @@ describe("recording evidence actions", () => {
 
   it("retains original timestamped images in repair and reports unresolved screens", async () => {
     const frameInput = { ...input, frames: [{ timeSec: 4.125, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] };
-    vi.mocked(callLlm).mockResolvedValueOnce(result({ sections: [section], issues: [] })).mockResolvedValueOnce(result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
+    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_FACT_RULES ? result({ facts: [], issues: [] }) : result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
     const response = await readLectureAnnouncementEvidenceAction(frameInput);
     expect(response).toMatchObject({ issues: [expect.objectContaining({ timeSec: 4.125 })] });
-    const parts = vi.mocked(callLlm).mock.calls[1][0].contents[0].parts;
+    const parts = vi.mocked(callLlm).mock.calls[2][0].contents[0].parts;
     expect(parts).toContainEqual({ inlineData: { mimeType: "image/png", data: frameInput.frames[0].base64 } });
     expect(parts).toContainEqual({ text: "Captured recording frame at 4.125 seconds:" });
   });
@@ -92,6 +158,9 @@ describe("recording evidence actions", () => {
   it("authenticates before spending and rejects malformed frame input", async () => {
     auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: null });
     expect(await readLectureAnnouncementEvidenceAction(input)).toEqual({ error: "Not authorized. Sign in with an approved account." });
+    expect(callLlm).not.toHaveBeenCalled();
+    auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+    expect(await readLectureAnnouncementEvidenceAction({ ...input, frames: [{ timeSec: 5, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] })).toHaveProperty("error");
     expect(callLlm).not.toHaveBeenCalled();
     expect(await readLectureAnnouncementEvidenceAction({ ...input, frames: [{ timeSec: 99, base64: "bad" }] })).toHaveProperty("error");
     expect(callLlm).not.toHaveBeenCalled();
@@ -111,9 +180,23 @@ describe("recording evidence actions", () => {
   });
 
   it("cannot import facts from an exemplar or model style output", async () => {
-    vi.mocked(callLlm).mockResolvedValue(result({ tone: "warm", message: "An unrelated forum and holiday https://unrelated.example" }));
+    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0] }] }] }));
     const draft = await draftLectureRecordingAnnouncementAction({ sections: [section], exemplar: "Use the forum by Friday; https://unrelated.example" });
     expect(draft).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
     expect(JSON.stringify(draft)).not.toMatch(/Friday|unrelated|forum/);
+  });
+  it("repairs a missing concise draft once with a shared deadline and preserves note-only support", async () => {
+    vi.mocked(callLlm).mockResolvedValueOnce(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: "Submit" }] }] })).mockResolvedValueOnce(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0], text: section.instructions[0] }] }] }));
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: [section] });
+    expect(draft).toHaveProperty("message", expect.stringContaining("120-180"));
+    expect(callLlm).toHaveBeenCalledTimes(2);
+    const calls = vi.mocked(callLlm).mock.calls;
+    expect(calls[0][2]?.deadlineMs).toBe(calls[1][2]?.deadlineMs);
+    expect(JSON.stringify(calls[1][0])).toContain("complete source clause");
+  });
+  it("uses a compact protected-clause fallback without emitting raw steps", async () => {
+    vi.mocked(callLlm).mockResolvedValue(result({ groups: "invalid" }));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
+    expect(callLlm).toHaveBeenCalledTimes(2);
   });
 });

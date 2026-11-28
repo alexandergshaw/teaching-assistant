@@ -1,6 +1,7 @@
 import { readLectureAnnouncementEvidenceAction, draftLectureRecordingAnnouncementAction } from "@/app/actions/lecture-recording-announcement";
 import type { AnnouncementIssue, AnnouncementSection } from "@/lib/lecture-recording-announcement";
 import { extractVideoFrames } from "@/lib/narrate-video";
+import { announcementFrameLimit } from "@/lib/announcement-frame-selection";
 import { transcribeLectureRecordingSpeech } from "./lecture-caption-transcription";
 import { lectureSlideDeckBlocker } from "./lecture-recording-deck";
 import { withBlobUrl } from "./lectureMedia";
@@ -9,7 +10,7 @@ import { partName, type LecturePart, type LectureProject } from "./lectureProjec
 const browserEvidence = {
   speech: transcribeLectureRecordingSpeech,
   frames: (part: LecturePart, signal: AbortSignal) => withBlobUrl(part.source, async (url) =>
-    (await extractVideoFrames(url, 24, { signal, timestampNotes: part.focus.slice(0, 4000), profile: "announcement" })).frames),
+    (await extractVideoFrames(url, announcementFrameLimit(part.duration), { signal, timestampNotes: part.focus.slice(0, 4000), profile: "announcement" })).frames),
   read: readLectureAnnouncementEvidenceAction,
   draft: draftLectureRecordingAnnouncementAction,
 };

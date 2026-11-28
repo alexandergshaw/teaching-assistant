@@ -63,8 +63,28 @@ describe("recording announcement evidence", () => {
     const parts = Array.from({ length: 12 }, (_, i) => ({ ...part, audioMode: "cues" as const, id: String(i), title: `Recording ${i + 1}`, cues: [{ id: "c", start: "0", end: "1", text: "x".repeat(10000) }] }));
     const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), parts }, signal(), vi.fn(), runtime);
     expect(prompt.length).toBeLessThan(30000);
-    expect(prompt).toContain("Part 12: Recording 12");
+    expect(prompt).toContain("Part 12 UI label: Recording 12");
     expect(prompt).toContain("shortened excerpt");
     expect(runtime.speech).not.toHaveBeenCalled();
+  });
+
+  it("leads with the actual frame topic and demotes conflicting project titles, materials, and exemplar facts", async () => {
+    const runtime = speech();
+    runtime.speech.mockResolvedValue({ text: "", truncated: false });
+    runtime.readFrames.mockResolvedValue({ presentationTitle: "How a library checkout works", slides: [{ title: "Borrow a book", bullets: ["Scan the library card", "Check the due date"] }] });
+    const prompt = await lectureAnnouncementInstruction({ ...emptyProject(), title: "Lecture 15", materials: "Understanding Personal Loans",
+      parts: [{ ...part, title: "Lecture 15" }], announcementExemplar: { name: "example.txt", text: "Overview\nI've just posted Personal Loans.\nWhat to do" } }, signal(), vi.fn(), runtime);
+    const primaryStart = prompt.indexOf("PRIMARY PER-PART EVIDENCE:");
+    const primaryEnd = prompt.indexOf("END PRIMARY EVIDENCE.");
+    const primary = prompt.slice(primaryStart, primaryEnd);
+    expect(primary).toContain("Topic identified from visible recording evidence: How a library checkout works");
+    expect(primary).toContain("Scan the library card");
+    expect(primary).not.toContain("Lecture 15");
+    expect(primary).not.toContain("Personal Loans");
+    expect(prompt.indexOf("SECONDARY METADATA")).toBeGreaterThan(primaryEnd);
+    expect(prompt.indexOf("SECONDARY PROJECT MATERIALS")).toBeGreaterThan(primaryEnd);
+    expect(prompt.indexOf("STYLE AND STRUCTURE ONLY")).toBeGreaterThan(primaryEnd);
+    expect(prompt).toContain("Discard conflicting metadata and all exemplar facts");
+    expect(prompt).toContain("Do not claim the recordings were posted");
   });
 });

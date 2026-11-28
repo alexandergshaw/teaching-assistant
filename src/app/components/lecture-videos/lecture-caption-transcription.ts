@@ -58,6 +58,7 @@ const recordingDeckAudio = {
 async function readLectureSpeech(
   source: CaptionAudioSource, signal: AbortSignal, progress: (value: string) => void, audio: typeof browserAudio,
   chunkSeconds: number, onSpeech: (text: string, start: number, end: number) => void,
+  skipEncodedSilence = false,
 ): Promise<void> {
   if (!source.blob.size || source.blob.size > VIDEO_MAX_BYTES || !Number.isFinite(source.duration) || source.duration <= 0 || source.duration > VIDEO_MAX_SECONDS) {
     throw new Error("Automatic captions support up to 20 minutes and 250 MB. Import captions for longer or larger videos.");
@@ -90,7 +91,12 @@ async function readLectureSpeech(
       progress(`Transcribing audio ${plan.index + 1} of ${plans.length}…`);
       const samples = sliceMonoSamples(mono, LIVE_SAMPLE_RATE, plan);
       if (!samples.some((value) => value !== 0)) continue;
-      const audioData = base64FromArrayBuffer(encodeWav(samples, LIVE_SAMPLE_RATE));
+      const wav = encodeWav(samples, LIVE_SAMPLE_RATE);
+      // Video-only WebAudio fallbacks may produce tiny nonzero floats. Inspect
+      // the actual 16-bit PCM payload after encodeWav's 44-byte header so an
+      // all-silent provider input cannot become invented recording evidence.
+      if (skipEncodedSilence && !new Uint8Array(wav, 44).some((byte) => byte !== 0)) continue;
+      const audioData = base64FromArrayBuffer(wav);
       if (!checkWireBudget(audioData.length, "Caption audio").ok) throw new Error("A caption audio chunk is too large to send.");
       const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(VIDEO_PROVIDER_WAIT_MS)]);
       let result: Awaited<ReturnType<typeof transcribeWalkthroughChunk>>;
@@ -130,6 +136,6 @@ export async function transcribeLectureRecordingSpeech(part: LecturePart, signal
     if (line.length > room) truncated = true;
     if (room > 0) lines.push(line.slice(0, room));
     used += Math.min(line.length + 1, room);
-  });
+  }, true);
   return { text: lines.join("\n"), truncated };
 }

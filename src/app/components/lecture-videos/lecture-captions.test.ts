@@ -100,4 +100,22 @@ describe("Narrated Videos caption transcription", () => {
     expect(transcribe).toHaveBeenCalledTimes(1);
     expect(result).toEqual({ text: "[60–61 s] Original spoken words.", truncated: false });
   });
+
+  it("does not send sub-PCM dither as recording speech and retains quiet encoded audio", async () => {
+    const samples = new Float32Array(LIVE_SAMPLE_RATE);
+    samples.fill(1e-8);
+    samples[0] = -1e-8;
+    const transcribe = vi.fn(async () => ({ text: "Quiet but encoded speech" }));
+    const runtime = {
+      context: () => ({ state: "running", close: vi.fn(async () => {}) }) as unknown as AudioContext,
+      decode: vi.fn(async () => samples), extract: vi.fn(), transcribe,
+    };
+    const recording = { ...part, duration: 1 };
+    const signal = new AbortController().signal;
+    expect(await transcribeLectureRecordingSpeech(recording, signal, vi.fn(), runtime)).toEqual({ text: "", truncated: false });
+    expect(transcribe).not.toHaveBeenCalled();
+    samples[0] = 0.0001;
+    expect((await transcribeLectureRecordingSpeech(recording, signal, vi.fn(), runtime)).text).toContain("Quiet but encoded speech");
+    expect(transcribe).toHaveBeenCalledOnce();
+  });
 });

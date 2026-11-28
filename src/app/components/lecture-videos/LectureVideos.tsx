@@ -299,7 +299,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       const instruction = await lectureAnnouncementInstruction(project, signal, setBusy);
       signal.throwIfAborted();
       setBusy("Drafting the announcement");
-      const result = await draftAnnouncementAction(instruction, "gemini", project.announcementExemplar ? "structured" : "plain");
+      const result = await draftAnnouncementAction(instruction, "gemini", project.announcementExemplar ? "structured" : "plain", "recording");
       signal.throwIfAborted();
       if ("error" in result) throw new Error(result.error);
       if (!result.message.trim()) throw new Error("The draft was empty. Try again or write the announcement below.");

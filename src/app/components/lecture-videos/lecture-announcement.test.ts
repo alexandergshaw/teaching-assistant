@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
-import { announcementFrameTimes } from "@/lib/announcement-frame-selection";
+import { announcementFrameLimit, announcementFrameTimes } from "@/lib/announcement-frame-selection";
 import { emptyProject, type LecturePart } from "./lectureProject";
 import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 vi.mock("@/app/actions/lecture-recording-announcement", () => ({ readLectureAnnouncementEvidenceAction: vi.fn(), draftLectureRecordingAnnouncementAction: vi.fn() }));
@@ -62,10 +62,23 @@ describe("recording announcement evidence", () => {
     await expect(buildLectureAnnouncement({ ...emptyProject(), parts: [part] }, controller.signal, vi.fn(), io)).rejects.toThrow();
     expect(io.draft).not.toHaveBeenCalled();
   });
-  it("samples short vertical screen recordings within 0.6 seconds of each relevant screen", () => {
-    const times = announcementFrameTimes(24.848, 24, []);
-    for (const target of [0, 3, 5, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22]) expect(Math.min(...times.map((time) => Math.abs(time - target)))).toBeLessThan(0.6);
-    expect(times).toHaveLength(24);
+  it("distributes the short recording budget across brief screens without exceeding the duration", () => {
+    const times = announcementFrameTimes(24.85, announcementFrameLimit(24.85), []);
+    expect(times).toHaveLength(36);
+    expect(times[0]).toBe(0);
+    expect(times.at(-1)).toBeCloseTo(24.75);
+    expect(times[7]).toBeCloseTo(4.950, 3);
+    expect(times[28]).toBeCloseTo(19.800, 3);
+    expect(times.every((time, index) => time >= 0 && time < 24.85 && (!index || time > times[index - 1]))).toBe(true);
+    expect(Math.max(...times.slice(1).map((time, index) => time - times[index]))).toBeLessThan(0.71);
+  });
+  it("uses two samples per second on shorter clips and retains the longer recording budget", () => {
+    expect(announcementFrameTimes(2.1, announcementFrameLimit(2.1), [])).toEqual([0, 0.5, 1, 1.5, 2]);
+    expect(announcementFrameTimes(0.05, announcementFrameLimit(0.05), [])).toEqual([0]);
+    expect(announcementFrameTimes(0, announcementFrameLimit(0), [])).toEqual([0]);
+    expect(announcementFrameLimit(30)).toBe(36);
+    expect(announcementFrameLimit(30.01)).toBe(24);
+    expect(announcementFrameTimes(120, announcementFrameLimit(120), Array.from({ length: 30 }, (_, i) => i + 1))).toHaveLength(24);
   });
 });
 describe("announcement watch links", () => {

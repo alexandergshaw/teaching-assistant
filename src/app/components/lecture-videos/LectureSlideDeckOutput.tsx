@@ -29,7 +29,7 @@ export default function LectureSlideDeckOutput({ part, project, index, disabled,
   const branding = project.slideDeckBranding;
   const selectedTemplate = branding ? `${branding.acronym}:${branding.fileId}` : "";
   const missing = !!branding && !institutionDecks.files.some((file) => file.acronym === branding.acronym && file.id === branding.fileId);
-  const brandingBlocked = !!branding && (institutionDecks.loading || !!institutionDecks.error || missing);
+  const brandingBlocked = !project.slideDeckExemplar && !!branding && (institutionDecks.loading || !!institutionDecks.error || missing);
 
   function generate() {
     run(`Generating slides for ${partName(part, index)}`, async (signal) => {
@@ -53,7 +53,8 @@ export default function LectureSlideDeckOutput({ part, project, index, disabled,
 
   return <Section title="Slide deck" id="lecture-slides">
     <Typography variant="body2" color="text.secondary">Create an editable PowerPoint from this recording’s original audio, visible content, and project materials.</Typography>
-    <TextField select size="small" label="PowerPoint template" value={selectedTemplate} disabled={disabled}
+    {project.slideDeckExemplar && <Alert severity="info">Using {project.slideDeckExemplar.name} as the project template. Clear the PowerPoint exemplar above to use the institution selection below again.</Alert>}
+    <TextField select size="small" label={project.slideDeckExemplar ? "Institution template after exemplar is cleared" : "PowerPoint template"} value={selectedTemplate} disabled={disabled}
       onChange={(event) => {
         const value = event.target.value;
         const file = institutionDecks.files.find((item) => `${item.acronym}:${item.id}` === value);
@@ -65,17 +66,17 @@ export default function LectureSlideDeckOutput({ part, project, index, disabled,
         {file.acronym} · {file.name}
       </MenuItem>)}
     </TextField>
-    {institutionDecks.loading && <Typography role="status" variant="body2">Checking for institution templates…</Typography>}
-    {!institutionDecks.loading && institutionDecks.error && <Alert severity="warning" action={
+    {!project.slideDeckExemplar && institutionDecks.loading && <Typography role="status" variant="body2">Checking for institution templates…</Typography>}
+    {!project.slideDeckExemplar && !institutionDecks.loading && institutionDecks.error && <Alert severity="warning" action={
       <Button size="small" disabled={disabled} onClick={institutionDecks.refresh}>Retry</Button>
     }>{institutionDecks.error}</Alert>}
-    {!institutionDecks.loading && !institutionDecks.error && missing && <Alert severity="warning">
+    {!project.slideDeckExemplar && !institutionDecks.loading && !institutionDecks.error && missing && <Alert severity="warning">
       The selected institution template is no longer available. Choose another template or Standard PowerPoint.
     </Alert>}
-    {!institutionDecks.loading && !institutionDecks.error && !missing && !institutionDecks.files.length && (
+    {!project.slideDeckExemplar && !institutionDecks.loading && !institutionDecks.error && !missing && !institutionDecks.files.length && (
       <Typography variant="body2" color="text.secondary">Add a PowerPoint under Institutions to use its branding here.</Typography>
     )}
-    {branding && !brandingBlocked && <Typography variant="body2" color="text.secondary">
+    {!project.slideDeckExemplar && branding && !brandingBlocked && <Typography variant="body2" color="text.secondary">
       This template applies to slide decks generated from any recording in this project.
     </Typography>}
     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>

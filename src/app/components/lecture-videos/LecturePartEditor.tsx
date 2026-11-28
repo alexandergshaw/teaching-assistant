@@ -138,7 +138,7 @@ export default function LecturePartEditor({ part, project, index, disabled, upda
           minWidth: 0,
           "@media (min-height: 820px)": { position: { lg: "sticky" }, top: { lg: lectureSectionScrollMargin } },
         }}>
-          <Section title={`Part ${index + 1} recording`}>
+          <Section title={`Part ${index + 1} recording`} id="lecture-recording-audio">
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField fullWidth label="Part title" value={part.title} disabled={disabled}
                 onChange={(event) => update((previous) => ({ ...previous, title: event.target.value }))} />

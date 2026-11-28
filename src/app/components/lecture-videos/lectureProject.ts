@@ -53,6 +53,8 @@ export type LectureProject = {
   voice?: { id: string; name: string };
   voiceSelectionRequired?: boolean;
   slideDeckBranding?: LectureDeckBranding;
+  slideDeckExemplar?: File;
+  announcementExemplar?: { name: string; text: string };
   parts: LecturePart[];
   selectedId: string | null;
   announcementTitle: string;

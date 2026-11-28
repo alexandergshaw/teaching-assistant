@@ -15,9 +15,22 @@ describe("lecture workspace shortcuts", () => {
     expect(upload).toBeGreaterThan(-1);
     expect(selected).toBeGreaterThan(upload);
     expect(context).toBeGreaterThan(selected);
-    expect(workspace.indexOf("Student announcement (optional)")).toBeGreaterThan(context);
+    expect(workspace.indexOf('title="Student announcement" id="video-announcement"')).toBeGreaterThan(context);
     expect(workspace).toContain("watchUrl: event.target.value");
     expect(source("./LecturePartEditor.tsx")).not.toContain("watchUrl");
+  });
+
+  it("exposes four non-generating output shortcuts and adjacent exemplar fields", () => {
+    const choices = source("./LectureOutputChoices.tsx");
+    expect(choices).toContain('label: "Narration", target: "lecture-recording-audio"');
+    expect(choices).toContain('label: "Closed captions", target: "lecture-captions"');
+    expect(choices).toContain('label: "PowerPoint", target: "lecture-slides"');
+    expect(choices).toContain('label: "Announcements", target: "video-announcement"');
+    expect(choices).toContain("focusLectureSection(output.target)");
+    expect(choices).toContain("Upload PowerPoint exemplar");
+    expect(choices).toContain("Upload announcement exemplar");
+    expect(choices).not.toContain("Action(");
+    expect(source("./LecturePartEditor.tsx")).toContain('id="lecture-recording-audio"');
   });
 
   it("targets a focusable section and accounts for the sticky app header", () => {

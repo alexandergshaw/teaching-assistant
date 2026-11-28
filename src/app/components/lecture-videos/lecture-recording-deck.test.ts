@@ -26,6 +26,23 @@ function createBrowserMock() {
 }
 
 describe("recording PowerPoint workflow", () => {
+  it("uses the local exemplar as an explicit override, then restores the institution choice when cleared", async () => {
+    const runtime = createBrowserMock();
+    const exemplar = new File(["template bytes"], "Project master.pptx");
+    const institution = { acronym: "WNCC", fileId: "original", fileName: "Campus.potx" };
+    const fit = { kind: "layout" as const };
+    const fill = vi.fn(async () => new Blob(["template output"]));
+    const brand = vi.fn(async () => ({ fit, fill }));
+    const signal = new AbortController().signal;
+    const projectWithTemplate = { ...project, slideDeckBranding: institution, slideDeckExemplar: exemplar };
+    const output = await buildLectureRecordingDeck(part, 0, projectWithTemplate, signal, vi.fn(), { ...runtime, brand }, "account");
+    expect(brand).toHaveBeenLastCalledWith("account", exemplar, signal);
+    expect(output.branding?.fileName).toBe(exemplar.name);
+    expect(runtime.pptx).not.toHaveBeenCalled();
+    await buildLectureRecordingDeck(part, 0, { ...projectWithTemplate, slideDeckExemplar: undefined }, signal, vi.fn(), { ...runtime, brand }, "account");
+    expect(brand).toHaveBeenLastCalledWith("account", institution, signal);
+  });
+
   it("fits drafts to the selected institution and passes only layout capacity to Gemini", async () => {
     const runtime = createBrowserMock();
     const branding = { acronym: "WNCC", fileId: "selected", fileName: "Private campus master.potx" };

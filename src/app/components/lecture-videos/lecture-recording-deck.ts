@@ -39,9 +39,9 @@ export async function buildLectureRecordingDeck(
   const blocker = lectureSlideDeckBlocker(part);
   if (blocker) throw new Error(blocker);
   signal.throwIfAborted();
-  const template = project.slideDeckBranding;
+  const template = project.slideDeckExemplar ?? project.slideDeckBranding;
   if (template && !account) throw new Error("Sign in to use the selected institution template.");
-  if (template) progress("Checking the institution’s PowerPoint template…");
+  if (template) progress("Checking the selected PowerPoint template…");
   const brand = template && account ? await (runtime.brand ?? openLectureDeckBrand)(account, template, signal) : undefined;
   signal.throwIfAborted();
   const readSignal = AbortSignal.any([signal, AbortSignal.timeout(DECK_READ_TIMEOUT_MS)]);
@@ -81,7 +81,8 @@ export async function buildLectureRecordingDeck(
   if (brand && template) {
     const blob = await brand.fill(draft.slides);
     signal.throwIfAborted();
-    return { blob, title: draft.presentationTitle, warnings, branding: template };
+    return { blob, title: draft.presentationTitle, warnings, branding: template instanceof File
+      ? { acronym: "Uploaded exemplar", fileId: "local", fileName: template.name } : template };
   }
   const bytes = await runtime.pptx(draft);
   signal.throwIfAborted();

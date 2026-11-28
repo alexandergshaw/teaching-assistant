@@ -18,7 +18,10 @@ import LectureScreenCapture from "./LectureScreenCapture";
 import LectureVoiceManager from "./LectureVoiceManager";
 import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin, lectureStickyTop } from "./lectureControls";
 import { partFromVideo, readBase64 } from "./lectureMedia";
-import { assignCues, changePartCue, materialContext, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject } from "./lectureProject";
+import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject } from "./lectureProject";
+import LectureOutputChoices from "./LectureOutputChoices";
+import { lectureExemplarError } from "./lecture-output-exemplars";
+import { lectureAnnouncementInstruction } from "./lecture-announcement";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
@@ -293,17 +296,10 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
   function draftAnnouncement(trigger: HTMLElement) {
     const draft = () => run("Drafting the announcement", async (signal) => {
-      const instruction = [
-        `Announce the lecture video series ${project.title.trim() || "for this lecture"}. Briefly tell students the focus and why to watch each part in order.`,
-        project.parts.map((part, i) => [
-          `Part ${i + 1}: ${partName(part, i)}`,
-          part.focus,
-          part.cues.map((cue) => cue.text.trim()).filter(Boolean).join(" ").slice(0, 1800),
-        ].filter(Boolean).join("\n")).join("\n\n"),
-        materialContext(project) && `Shared lecture material for factual context:\n${materialContext(project).slice(0, 10000)}`,
-        "The app adds the list of watch links separately. Do not include URLs, placeholders, deadlines, or unsupported claims.",
-      ].filter(Boolean).join("\n\n");
-      const result = await draftAnnouncementAction(instruction, "gemini");
+      const instruction = await lectureAnnouncementInstruction(project, signal, setBusy);
+      signal.throwIfAborted();
+      setBusy("Drafting the announcement");
+      const result = await draftAnnouncementAction(instruction, "gemini", project.announcementExemplar ? "structured" : "plain");
       signal.throwIfAborted();
       if ("error" in result) throw new Error(result.error);
       if (!result.message.trim()) throw new Error("The draft was empty. Try again or write the announcement below.");
@@ -312,6 +308,24 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     if (project.announcementTitle.trim() || project.announcementBody.trim()) {
       confirm("Replace announcement draft?", "This will replace the current subject and message.", draft, trigger);
     } else draft();
+  }
+
+  function addExemplar(file: File, kind: "slides" | "announcement") {
+    const error = lectureExemplarError(file, kind);
+    if (error) { setError(error); return; }
+    if (kind === "slides") { field("slideDeckExemplar", file); return; }
+    run("Reading announcement exemplar", async (signal) => {
+      let text: string;
+      if (/\.docx$/i.test(file.name)) {
+        const result = await extractDeckSourceFileAction(file.name, await readBase64(file));
+        signal.throwIfAborted();
+        if ("error" in result) throw new Error(result.error);
+        text = result.materials;
+      } else text = await file.text();
+      signal.throwIfAborted();
+      if (!text.trim()) throw new Error("The announcement exemplar has no readable text.");
+      field("announcementExemplar", { name: file.name, text: text.slice(0, 10000) });
+    });
   }
 
   function copyAnnouncement() {
@@ -393,6 +407,10 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         </>}
       </Section>
 
+      <LectureOutputChoices project={project} disabled={disabled} onSlides={(file) => addExemplar(file, "slides")}
+        onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
+        clearAnnouncement={() => field("announcementExemplar", undefined)} />
+
       {selected && <LecturePartEditor key={selected.id} part={selected} project={project} index={index} disabled={disabled}
         update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} institutionDecks={institutionDecks}
         onDeckBrandingChange={(value) => field("slideDeckBranding", value)} />}
@@ -468,11 +486,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         </AccordionDetails>
       </Accordion>
 
-      <Accordion disableGutters>
-        <AccordionSummary expandIcon={<span aria-hidden="true">+</span>} id="video-announcement-header" aria-controls="video-announcement">
-          <Typography component="span">Student announcement (optional)</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
+      <Section title="Student announcement" id="video-announcement">
           <Stack spacing={2}>
             <Button variant="outlined" disabled={disabled || !project.parts.length} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ alignSelf: "flex-start" }}>Draft announcement</Button>
             <TextField label="Announcement subject" value={project.announcementTitle} disabled={disabled}
@@ -494,8 +508,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             </Typography>}
             <Button variant="contained" disabled={disabled || !project.announcementBody.trim()} onClick={copyAnnouncement} sx={{ alignSelf: "flex-start" }}>Copy announcement</Button>
           </Stack>
-        </AccordionDetails>
-      </Accordion>
+      </Section>
 
       {confirmation && (
         <ModalShell label={confirmation.title} onDismiss={() => setConfirmation(null)}

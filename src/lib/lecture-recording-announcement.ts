@@ -38,7 +38,16 @@ function exactValues(value: string): string[] {
   const canonical = value.replace(/[\u2010-\u2015]/g, "-");
   return canonical.match(/https?:\/\/[^\s)]+|\b[\w-]+\.[a-zA-Z][a-zA-Z0-9]{0,9}\b|\b[\w-]+\/(?=\s|[),;.]|$)|\b\d+(?:\.\d+)?(?:\s*(?:-|to)\s*\d+(?:\.\d+)?)?\+?(?!\w)/g)?.map((match) => match.replace(/\s*(?:-|to)\s*(?=\d)/g, "-")) ?? [];
 }
-const sourceLines = (value: string) => value.split(/\r?\n|(?<=[.!?])\s+(?=[A-Z])/).map((line) => line.trim()).filter(Boolean);
+function sourceLines(value: string): string[] {
+  // Keep a negated directive and its entire following list together, so its
+  // children can never become standalone positive submission instructions.
+  if (/\b(?:not|never|no|cannot)\b|\b(?:don't|can't)\b/i.test(value)) return [value.trim()].filter(Boolean);
+  const numbered = value.replace(/(^|\s)(\d+[.)])\s+(?=[A-Z])/g, (match, space: string, number: string, offset: number) => {
+    const preceding = value.slice(0, offset);
+    return /\b(?:version|release|python|v)\s*$/i.test(preceding) ? match : `${space}\n${number} `;
+  });
+  return numbered.split(/\r?\n|\s*[\u2022\u25cf\u25aa\u25e6]\s*/).map((line) => line.trim()).filter(Boolean);
+}
 const literalLine = (value: string) => normalize(value).replace(/^(?:[-*\u2022]|\d+[.)])\s+/, "").replace(/[.!?]$/, "");
 function citationTime(row: Record<string, unknown>, input?: LectureAnnouncementInput): unknown {
   if (!input) return row.timeSec;
@@ -152,14 +161,16 @@ export function recoverAnnouncementSections(value: unknown, input: LectureAnnoun
       if (typeof rawInstruction === "string" && literalSource.some((line) => literalLine(line) === literalLine(rawInstruction))) candidates.push(rawInstruction);
       else report("literal-source", "Generated wording did not match the source; only independently supported literal action lines can be retained.");
     }
-    // Use source-native action lines when the model attempted a paraphrase.
-    // These are quotes already validated against the supplied primary input.
-    if (candidates.length < requested.length || !requested.length) for (const item of ownEvidence) for (const line of sourceLines(item.quote)) {
+    // Preserve every meaningful quoted span, even when the model selected only
+    // some checklist members. Source headers, questions and criteria are facts.
+    for (const item of ownEvidence) for (const line of sourceLines(item.quote)) {
       const literal = line.trim();
-      if (literal.length > 0 && literal.length <= 4000 && (kind === "resource" || /^(?:[-*\u2022]|\d+[.)])\s|\b(?:submit|upload|include|provide|write|complete|create|attach|explain|describe|reflect|review|use|ensure|answer|minimum|maximum|at least|must|required)\b|\b[\w-]+\.(?:ipynb|txt|md|csv|pdf|zip)\b/i.test(literal))) {
+      if (literal.length > 4000) report("coverage", "A complete source directive exceeded the safe line limit and needs instructor review.");
+      if (literal.length > 0 && literal.length <= 4000 && literalLine(literal) !== literalLine(title) && !marker.test(literal)) {
         if (!candidates.some((candidate) => literalLine(candidate) === literalLine(literal))) candidates.push(literal);
       }
     }
+    if (candidates.length > 40) report("coverage", "This item has more than 40 source spans; remaining details need instructor review.");
     for (const rawInstruction of candidates.slice(0, 40)) {
       try {
         const instruction = text(rawInstruction);

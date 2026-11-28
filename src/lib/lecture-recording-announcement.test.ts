@@ -9,6 +9,25 @@ const section = (): AnnouncementSection => ({
 });
 
 describe("recording announcement fact coverage", () => {
+  it("retains inline submission headers, file bullets and numbered reflection questions", () => {
+    const quote = "Submit your public repository URL containing: • planner.ipynb • assets/ • screenshots/ (6+) • NOTES.md\n3. Take an event photo 4. Write a 180-280 word reflection answering: 1. What helped your learning? 2. What would you change? 3. How did you discover the event?";
+    const recovered = recoverAnnouncementSections([{ id: "checklist", kind: "assignment", title: "Planning submission", instructions: ["planner.ipynb"], anchors: ["planner.ipynb"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    const instructions = recovered.sections[0].instructions;
+    expect(instructions).toContain("Submit your public repository URL containing:");
+    expect(instructions).toContain("assets/");
+    expect(instructions).toContain("screenshots/ (6+)");
+    expect(instructions).toContain("1. What helped your learning?");
+    expect(instructions).toContain("2. What would you change?");
+    expect(instructions).toContain("3. How did you discover the event?");
+  });
+  it("preserves negated grouped directives and does not split versions or decimal quantities", () => {
+    const quote = "Do not upload the following: • passwords • private keys";
+    const recovered = recoverAnnouncementSections([{ id: "privacy", kind: "assignment", title: "Privacy", instructions: ["passwords"], anchors: ["passwords"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
+    expect(recovered.sections[0].instructions).toEqual([quote]);
+    const versions = "Use Python 3.11 and package v2.4. Keep file model.v2.ipynb unchanged.";
+    const versionResult = recoverAnnouncementSections([{ id: "versions", kind: "assignment", title: "Version requirements", instructions: [versions], anchors: ["Python"], evidence: [{ source: "notes", quote: versions }] }], { duration: 10, frames: [], speech: "", notes: versions });
+    expect(versionResult.sections[0].instructions).toEqual([versions]);
+  });
   it("preserves negation rather than accepting a suffix that inverts an instruction", () => {
     const quote = "Do not submit passwords.";
     const recovered = recoverAnnouncementSections([{ id: "privacy", title: "Submission privacy", kind: "assignment", instructions: ["submit passwords."], anchors: ["passwords"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
@@ -47,7 +66,8 @@ describe("recording announcement fact coverage", () => {
   it("retains range, plus count, virtual alternative and question prompts as optional", () => {
     const instruction = "Upload 5+ photos and a 200–300-word reflection; virtual participation is acceptable. Explain what was valuable and how you found the event.";
     const lines = instruction.split(/(?<=\.)\s+/);
-    const recovered = recoverAnnouncementSections([{ id: "event", title: "EXTRA CREDIT: Community event", kind: "assignment", instructions: lines, anchors: ["200-300"], evidence: [{ source: "notes", quote: `EXTRA CREDIT\n${instruction}` }] }], { duration: 10, frames: [], speech: "", notes: `EXTRA CREDIT\n${instruction}` });
+    const quote = `EXTRA CREDIT\n${lines.join("\n")}`;
+    const recovered = recoverAnnouncementSections([{ id: "event", title: "EXTRA CREDIT: Community event", kind: "assignment", instructions: lines, anchors: ["200-300"], evidence: [{ source: "notes", quote }] }], { duration: 10, frames: [], speech: "", notes: quote });
     expect(recovered.sections[0]).toMatchObject({ kind: "optional", instructions: lines });
     for (const line of lines) expect(assembleLectureAnnouncement(recovered.sections, false).message).toContain(line);
   });

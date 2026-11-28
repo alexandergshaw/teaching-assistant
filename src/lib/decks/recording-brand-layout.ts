@@ -19,7 +19,7 @@ export class RecordingBrandLayoutRefusal extends Error {}
 async function xml(zip: JSZip, member: string, budget: ZipBudget): Promise<Document> {
   const file = zip.file(member);
   if (!file) throw new Error(officeError);
-  const text = (await readOfficeMember(file, member, budget)).toString("utf8");
+  const text = (await readOfficeMember(file, member, budget)).toString("utf8").replace(/^\uFEFF/, "");
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error(officeError);
   return new DOMParser({ onError: () => { throw new Error(officeError); } }).parseFromString(text, "application/xml");
 }
@@ -61,7 +61,7 @@ type LayoutSource = {
   sample?: { slide: string; slideRelation: Element; notes?: string };
 };
 
-function layoutPlaceholders(source: Document, path: string): Layout | undefined {
+function layoutPlaceholders(source: Document, path: string, gallery = false): Layout | undefined {
   if (source.documentElement?.namespaceURI !== P || source.documentElement.localName !== "sldLayout") return;
   const candidates = members(source, P, "sp").flatMap((shape): Placeholder[] => {
     const markers = members(shape, P, "ph");
@@ -73,7 +73,21 @@ function layoutPlaceholders(source: Document, path: string): Layout | undefined 
     return !idx || /^\d{1,10}$/.test(idx) ? [{ type, idx }] : [];
   });
   const titles = candidates.filter(({ type }) => type === "title" || type === "ctrTitle");
-  const bodies = candidates.filter(({ type }) => type === "body" || type === "obj");
+  let bodies = candidates.filter(({ type }) => type === "body" || type === "obj");
+  if (gallery && bodies.length > 1) {
+    // Galleries may give a heading and the bullet area separate body slots.
+    // Require positive author metadata and a uniquely larger content area.
+    const shapes = members(source, P, "sp");
+    const areas = bodies.map(body => {
+      const shape = shapes.find(shape => members(shape, P, "ph").some(ph => ph.getAttribute("idx") === body.idx));
+      const size = shape && members(shape, A, "ext").find(node => node.hasAttribute("cx") && node.hasAttribute("cy"));
+      const area = size ? Number(size.getAttribute("cx")) * Number(size.getAttribute("cy")) : 0;
+      const named = shape && members(shape, P, "cNvPr").some(node => /^bullet list(?:\s|$)/i.test(node.getAttribute("name") ?? ""));
+      return { body, area, named };
+    });
+    const selected = areas.filter(item => item.named && item.area > 0 && areas.every(other => other === item || item.area > other.area * 2));
+    if (selected.length === 1) bodies = [selected[0].body];
+  }
   if (titles.length !== 1 || bodies.length !== 1 || (!bodies[0].idx && !titles[0].idx)) return;
   return { path, title: titles[0], body: bodies[0] };
 }
@@ -117,7 +131,7 @@ export async function checkRecordingTemplateComments(zip: JSZip, budget: ZipBudg
 }
 
 /** Follow the actual master relationships; do not choose a detached layout file. */
-export async function findRecordingTemplateLayout(zip: JSZip, types: Document, budget: ZipBudget): Promise<LayoutSource | undefined> {
+export async function findRecordingTemplateLayout(zip: JSZip, types: Document, budget: ZipBudget, gallery = false): Promise<LayoutSource | undefined> {
   const presentation = await xml(zip, presentationPath, budget);
   const relations = await xml(zip, relsPath(presentationPath), budget);
   const root = presentation.documentElement;
@@ -173,7 +187,9 @@ export async function findRecordingTemplateLayout(zip: JSZip, types: Document, b
       const layoutPath = internalTarget(relay(masterRelations, layoutId.getAttributeNS(R, "id") ?? ""), master, "slideLayout",
         /^ppt\/slideLayouts\/slideLayout\d+\.xml$/);
       if (!layoutPath || (attachedLayout && layoutPath !== attachedLayout) || !zip.file(layoutPath) || !zip.file(relsPath(layoutPath))) continue;
-      const layout = layoutPlaceholders(await xml(zip, layoutPath, budget), layoutPath);
+      const layoutXml = await xml(zip, layoutPath, budget);
+      if (gallery && members(layoutXml, P, "cSld")[0]?.getAttribute("name") !== "Title and Content") continue;
+      const layout = layoutPlaceholders(layoutXml, layoutPath, gallery);
       if (!layout) continue;
       const reverse = await xml(zip, relsPath(layoutPath), budget);
       const masters = members(reverse, REL, "Relationship").flatMap((relation) => {

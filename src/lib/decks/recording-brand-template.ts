@@ -7,6 +7,7 @@ import { describeFitReport } from "./fit-report";
 import { fillOfficeTemplate, groupOfficeTemplateParagraphsBySlide, planSlideTemplateFill } from "./office-template-fill";
 import { assertRecordingSampleSlots, checkRecordingTemplateComments, findRecordingTemplateLayout, fillRecordingTemplateLayout, readRecordingTemplateTypes, RecordingBrandLayoutRefusal, writeRecordingTemplateTypes } from "./recording-brand-layout";
 import { recordingBrandFit, type RecordingBrandFit, type RecordingBrandSlide } from "./recording-brand-fit";
+import { prepareRecordingTemplateGallery } from "./recording-brand-gallery";
 
 export class RecordingBrandTemplateError extends Error {}
 
@@ -22,11 +23,16 @@ async function verifyTemplateMembers(zip: JSZip) {
 export async function prepareRecordingBrandTemplate(source: Buffer, extension: InstitutionDeckExtension) {
   try {
     await assertInstitutionDeckContainer(source, extension);
-    const zip = await JSZip.loadAsync(source);
+    let zip = await JSZip.loadAsync(source);
     assertContainerWithinCaps(zip, "template");
+    const gallery = extension === "potx" ? await prepareRecordingTemplateGallery(zip) : undefined;
+    if (gallery) {
+      zip = await JSZip.loadAsync(gallery);
+      assertContainerWithinCaps(zip, "template");
+    }
     const budget = createZipBudget();
     const types = await readRecordingTemplateTypes(zip, budget);
-    const layout = await findRecordingTemplateLayout(zip, types, budget);
+    const layout = await findRecordingTemplateLayout(zip, types, budget, Boolean(gallery));
     await checkRecordingTemplateComments(zip, budget, !layout, layout?.sample?.notes);
     if (layout) return {
       fit: { kind: "layout" } satisfies RecordingBrandFit,

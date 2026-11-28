@@ -105,13 +105,52 @@ describe("native branded recording PowerPoint", () => {
     }
   });
 
-  it("uses the existing strict positional renderer when a template has multiple editable sample slides", async () => {
-    const source = await (await fixture({ slideCount: 2, notes: false })).generateAsync({ type: "nodebuffer" });
-    const template = await prepareRecordingBrandTemplate(source, "pptx");
+  it.each(["pptx", "potx"] as const)("uses the existing strict positional renderer for ordinary multiple-sample %s decks", async (extension) => {
+    const source = await (await fixture({ extension, slideCount: 2, notes: false })).generateAsync({ type: "nodebuffer" });
+    const template = await prepareRecordingBrandTemplate(source, extension);
     expect(template.fit).toEqual({ kind: "fixed", bulletSlots: [1, 1] });
     await expect(template.fill(slides.slice(0, 1))).rejects.toThrow(/same number of slides/);
     const output = await JSZip.loadAsync(await template.fill(slides));
     expect(await output.file("ppt/slides/slide1.xml")?.async("string")).toContain("Introduction &amp; ideas");
     expect(await output.file("ppt/theme/theme1.xml")?.async("string")).toBe("Exact branded theme");
+  });
+
+  async function gallery() {
+    const zip = await fixture({ extension: "potx", slideCount: 13, staticBrand: true });
+    const path = "ppt/slideLayouts/slideLayout2.xml";
+    const source = (await zip.file(path)!.async("string"))
+      .replace("<p:cSld>", '<p:cSld name="Title and Content">')
+      .replace(shape("body", 202, "Template body"),
+        shape("body", 202, "Template body").replace("<p:nvSpPr>", '<p:nvSpPr><p:cNvPr name="Bullet list 2"/>').replace("<p:txBody>", '<p:spPr><a:xfrm><a:ext cx="1000" cy="800"/></a:xfrm></p:spPr><p:txBody>')
+        + shape("body", 203, "Heading").replace("<p:txBody>", '<p:spPr><a:xfrm><a:ext cx="1000" cy="100"/></a:xfrm></p:spPr><p:txBody>'));
+    zip.file(path, source);
+    zip.file("ppt/slideMasters/_rels/slideMaster1.xml.rels", "\uFEFF" + await zip.file("ppt/slideMasters/_rels/slideMaster1.xml.rels")!.async("string"));
+    for (const part of ["ppt/embeddings/private.xlsx", "ppt/charts/chart1.xml", "docProps/thumbnail.jpeg", "ppt/media/private.png", "ppt/comments/comment1.xml"]) zip.file(part, "Private sample content");
+    return zip;
+  }
+
+  it("rebuilds a native POTX gallery without carrying sample-only content or notes", async () => {
+    const input = await gallery();
+    const template = await prepareRecordingBrandTemplate(await input.generateAsync({ type: "nodebuffer" }), "potx");
+    expect(template.fit).toEqual({ kind: "layout" });
+    const output = await JSZip.loadAsync(await template.fill(slides));
+    expect(await output.file("ppt/slideLayouts/slideLayout2.xml")!.async("string")).toBe(await input.file("ppt/slideLayouts/slideLayout2.xml")!.async("string"));
+    expect(await output.file("ppt/slides/slide2.xml")!.async("string")).toContain('type="body" idx="202"');
+    expect(await output.file("ppt/slides/_rels/slide2.xml.rels")!.async("string")).toContain("slideLayout2.xml");
+    for (const file of Object.values(output.files)) {
+      if (file.dir) continue;
+      expect(file.name).not.toMatch(/notesSlides|embeddings|charts|docProps|comments|private/);
+      expect(await file.async("string")).not.toMatch(/Old sample|Original notes|Private sample/);
+    }
+  });
+
+  it.each(["detached", "external", "reverse", "attachment", "ambiguous-body"] as const)("refuses unsafe or ambiguous gallery design graphs: %s", async (fault) => {
+    const input = await gallery();
+    if (fault === "detached") input.file("ppt/slides/slide99.xml", xml("sld", text("Private")));
+    if (fault === "external") input.file("ppt/slideLayouts/_rels/slideLayout2.xml.rels", relationships([relation("master", "slideMaster", "../slideMasters/slideMaster1.xml"), '<Relationship Id="image" Type="'+r+'/image" Target="https://example.test/logo.png" TargetMode="External"/>']));
+    if (fault === "reverse") input.file("ppt/slideLayouts/_rels/slideLayout2.xml.rels", relationships([relation("master", "slideMaster", "../slideMasters/slideMaster2.xml")]));
+    if (fault === "attachment") input.file("ppt/slideLayouts/_rels/slideLayout2.xml.rels", relationships([relation("master", "slideMaster", "../slideMasters/slideMaster1.xml"), relation("package", "package", "../embeddings/private.xlsx")]));
+    if (fault === "ambiguous-body") input.file("ppt/slideLayouts/slideLayout2.xml", (await input.file("ppt/slideLayouts/slideLayout2.xml")!.async("string")).replace('cy="100"', 'cy="800"'));
+    await expect(prepareRecordingBrandTemplate(await input.generateAsync({ type: "nodebuffer" }), "potx")).rejects.toThrow();
   });
 });

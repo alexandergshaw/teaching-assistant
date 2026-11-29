@@ -293,7 +293,34 @@ export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots:
     const emoji = style.headingEmoji ? style.headingEmojis[index] || style.headingEmojis[0] : "";
     return `${"#".repeat(style.headingLevel)} ${emoji ? `${emoji} ` : ""}${label}\n\n${bodyText}`;
   });
-  return { title: raw.title, message: [opening, ...formatted, closing].filter(Boolean).join("\n\n"), evidenceIds: raw.evidenceIds };
+  const message = [opening, ...formatted, closing].filter(Boolean).join("\n\n");
+  const withinBudget = typeof raw.title === "string" && announcementWordCount(raw.title, message) + Number(style.subjectHeading) <= style.maxWords;
+  return { title: raw.title, message: withinBudget ? paceAuthoredParagraphs(message, style.maxParagraphWords) : message, evidenceIds: raw.evidenceIds };
+}
+
+/** Keep authored sentences intact when a section has enough content for two paragraphs. */
+function paceAuthoredParagraphs(text: string, maximum: number): string {
+  const words = (value: string) => value.trim().split(/\s+/).length;
+  return text.split(/(\n\s*\n)/).map((paragraph) => {
+    if (words(paragraph) <= maximum) return paragraph;
+    // Paragraph breaks between list items retain their Markdown structure.
+    const blocks = paragraph.split(/\n(?=\s*(?:[-*+] |\d+[.)] ))/);
+    return blocks.flatMap((block) => {
+      if (words(block) <= maximum || /^(?:\s*[-*+] |\s*\d+[.)] )/.test(block)) return [block];
+      const sentences = new Intl.Segmenter("en", { granularity: "sentence" }).segment(block);
+      const groups: string[] = [];
+      let current = "";
+      for (const { segment } of sentences) {
+        if (current && words(current + segment) > maximum) {
+          groups.push(current.trimEnd());
+          current = "";
+        }
+        current += segment;
+      }
+      if (current) groups.push(current.trimEnd());
+      return groups;
+    }).join("\n\n");
+  }).join("");
 }
 
 export class AnnouncementPacingError extends Error {}

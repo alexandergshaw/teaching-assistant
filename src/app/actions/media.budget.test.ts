@@ -484,6 +484,56 @@ describe("slide generation from existing recordings", () => {
     expect(callLlm).toHaveBeenCalledTimes(3);
   });
 
+  it("recovers a verified diagram on the revised deck while retaining the corrected submission coverage", async () => {
+    const source = "The sensor collector is ready for the demonstration.";
+    const stages = "Register: the technician connects the sensor to a channel and activates the collector. Wait: the channel keeps its configuration as readings arrive. Respond: the collector saves each reading to the active buffer.";
+    const transcript = `${source} ${stages} Submit samples.csv.`;
+    const teaching = { evidence: [{ quote: source, frame: 0 }], requiredFiles: ["samples.csv"], optionalActivities: [], conceptual: true };
+    const content = [{ title: "Worked example: sensor collector", bullets: ["The sensor collector is ready for the demonstration."] },
+      { title: "Check your understanding", bullets: ["What happens when the channel changes? Explain your prediction."] }];
+    const row = { kind: "submission", markedQuote: "Submit <anchor>samples.csv</anchor>.", activity: "", frame: 0 };
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([row]))
+      .mockResolvedValueOnce(reply({ teaching, slides: [...content, { title: "Submission checklist", bullets: ["Submit stale.csv."] }] }))
+      .mockResolvedValueOnce(reply({ teaching: { ...teaching, evidence: [...teaching.evidence, { quote: stages, frame: 0 }] }, slides: content }));
+    const result = await generateSlidesAction("", "gemini", { frames: [], transcript, brandFit: { kind: "layout" } });
+    if (!("slides" in result)) throw new Error(result.error);
+    expect(result.slides[0].graphic?.steps.map(({ label }) => label)).toEqual(["Register", "Wait", "Respond"]);
+    expect(result.slides[0].graphicSources?.map(({ quote, start, end, frame }) => [quote.slice(start, end), frame])).toEqual([
+      ["Register", 0], ["Wait", 0], ["Respond", 0],
+    ]);
+    expect(result.slides.flatMap(({ bullets }) => bullets)).toContain("Submit samples.csv.");
+    expect(modelParts(2).at(-1)).toEqual({ text: expect.stringContaining("stale.csv") });
+    expect(modelParts(1)[0]).toEqual({ text: expect.stringContaining('"graphic":{"kind":"process","steps":[{"label":"[Starting action]"}') });
+    expect(callLlm).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves a purely logistical deck without a diagram even with an ordered quote in the evidence", async () => {
+    const transcript = "Register: the technician connects the sensor to a channel and activates the collector. Wait: the channel keeps its configuration as readings arrive. Respond: the collector saves each reading to the active buffer.";
+    const teaching = { ...loopTeaching, evidence: [{ quote: transcript, frame: 0 }] };
+    const slides = [{ title: "Booking and equipment", bullets: ["The sensor stays in the laboratory."] }];
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply()).mockResolvedValueOnce(reply({ slides, teaching }));
+    const result = await generateSlidesAction("", "gemini", { frames: [], transcript });
+    expect(result).toHaveProperty("slides", slides);
+    expect(callLlm).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the local recovery available after an unsuccessful model selection", async () => {
+    const source = "The sensor presents several readings.";
+    const stages = "1. Switch the sensor off. 2. Replace the sensor seal. 3. Wait unless the housing is dry.";
+    const transcript = `${source} ${stages}`;
+    const teaching = { ...loopTeaching, evidence: [{ quote: source, frame: 0 }], conceptual: true };
+    const slides = [{ title: "Worked example: sensor maintenance", bullets: ["The sensor presents several readings."] },
+      { title: "Check your understanding", bullets: ["What changes when the seal is damaged? Explain."] }];
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply())
+      .mockResolvedValueOnce(reply({ slides, teaching }))
+      .mockResolvedValueOnce(reply({ group: 1, steps: [] }))
+      .mockResolvedValueOnce(reply({ slides, teaching: { ...teaching, evidence: [{ quote: stages, frame: 0 }] } }));
+    const result = await generateSlidesAction("", "gemini", { frames: [], transcript });
+    expect(result).toHaveProperty("slides.0.graphic.steps", ["Switch the sensor off", "Replace the sensor seal", "Wait unless the housing is dry"].map((label) => ({ label })));
+    expect(modelParts(3).at(-1)).toEqual({ text: expect.stringContaining("Illustrate one source-supported process") });
+    expect(callLlm).toHaveBeenCalledTimes(4);
+  });
+
   it("repairs only an ambiguous optional designation and retains the already checked required inventory", async () => {
     const main = { kind: "submission", markedQuote: "Upload <anchor>lab.ipynb</anchor>.", frame: 1, activity: "Field project" };
     const opt = { kind: "reflection", markedQuote: "What stood <anchor>out to you</anchor>?", frame: 2, activity: "Survey" };

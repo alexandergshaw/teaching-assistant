@@ -86,6 +86,21 @@ describe("Gemini-written announcement validation", () => {
     expect(() => render({ ...candidate.optionalOpportunities, body: candidate.task.body })).toThrow(/distinct content/);
     expect(() => render({ ...candidate.optionalOpportunities, body: "### Extra heading\n\nA paragraph." })).toThrow(/embedded headings/);
   });
+  it("breaks a long authored block at sentence or list boundaries without dropping requirements or changing short paragraphs", () => {
+    const style = { ...announcementStyleProfile("### A heading"), maxWords: 180, maxParagraphWords: 12 };
+    const first = "Test at least three distinct business scenarios with your model.";
+    const second = "Explain which recommendation changes and why it changes.";
+    const list = "- The survey is anonymous and only completion is visible.\n- The separate fair accepts in-person or virtual attendance.";
+    const candidate = { title: "Decisions", opening: "Hi everyone,\n\nCompare how real constraints change the decision.", closing: "",
+      task: { heading: "Project", body: first + " " + second }, optionalOpportunities: { heading: "Extra credit", body: list }, evidenceIds: ["s0_0"] };
+    const result = renderSectionedAnnouncement(candidate, ["task", "optionalOpportunities"], style);
+    expect(result.message).toContain(first + "\n\n" + second);
+    expect(result.message).toContain(list.replace("\n", "\n\n"));
+    expect(result.message).toContain(candidate.opening);
+    const indivisible = "Explain " + "constraints ".repeat(15) + "carefully.";
+    const overlong = renderSectionedAnnouncement({ ...candidate, task: { heading: "Project", body: indivisible } }, ["task", "optionalOpportunities"], style);
+    expect(overlong.message).toContain(indivisible);
+  });
   it("keeps a genuinely short exemplar short without a target floor or duplicated intro field", () => {
     const short = announcementStyleProfile("Ideas matter. Keep the note brief.");
     expect(short.targetWords).toBe(6);

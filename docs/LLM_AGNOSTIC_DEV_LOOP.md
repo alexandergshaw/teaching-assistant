@@ -195,6 +195,11 @@ rather than silently reconcile them. Record why each specialist ran or was omitt
 
 ### 3. Plan and design tests before governed implementation
 
+For a web change that affects layout or positioning, the plan MUST identify
+the affected views and shared consumers, layout constraints, scroll regions,
+and the browser checks needed for reflow, focus and overlays. Apply repository
+layout rules and the [web positioning checklist](loop/web-positioning.md).
+
 The planner and test designer consume checked criteria and design. Planning MAY
 iterate with test design within the same bounded review rules. Both artifacts
 MUST be accepted before the build they govern begins.
@@ -231,6 +236,11 @@ evidence or an explicitly authorized residual. Revisit omitted specialist trigge
 against the build. Relevant specialists review the as-built behavior.
 A green mocked suite MUST NOT be represented as proof of real browser interaction,
 live services or actual model output unless those were exercised.
+
+For web positioning changes, the verifier MUST record the routes and states
+exercised, the browser and viewport or zoom, and the observed behavior. Record
+missing rendered evidence as a verification gap using the
+[web positioning checklist](loop/web-positioning.md#verify-in-the-browser).
 
 Run deliberate mutations in isolated workspaces. Record baseline success, intended
 defect, expected failing instrument, observed failure, restoration and final success.

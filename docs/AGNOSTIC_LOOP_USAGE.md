@@ -429,6 +429,11 @@ stale-lock removal is deliberately unsupported.
 
 ## Verification limits
 
+For web layout changes, include the [web positioning browser checks](loop/web-positioning.md#verify-in-the-browser)
+in the checked plan and record rendered evidence in the verifier's result.
+When the host lacks a required browser or account, retain the exact affected
+views and states as verification gaps.
+
 The local demo and tests establish durable local protocol behavior with real
 subprocesses and files. They do not establish worker semantic judgment, true
 provider identity, hostile-process isolation, reliable process-tree termination,

@@ -3,7 +3,7 @@ import { parseAnnouncementSourceFacts as readSourceFacts } from "./lecture-recor
 import { assembleLectureAnnouncement, mergeAnnouncementWindows } from "./lecture-recording-announcement";
 
 function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input: Parameters<typeof readSourceFacts>[1], frameIds: number[]) {
-  return readSourceFacts({ ...raw, participationScreens: raw.participationScreens ?? frameIds.map((frameId) => ({ frameId, status: "none" })) }, input, frameIds);
+  return readSourceFacts({ ...raw, participationScreens: raw.participationScreens ?? frameIds.map((frameId) => ({ frameId, status: "none" })), minimumScreens: raw.minimumScreens ?? frameIds.map((frameId) => ({ frameId, quotes: [] })) }, input, frameIds);
 }
 const input = { duration: 30, speech: "", notes: "", frames: [{ timeSec: 5.25, base64: "image" }, { timeSec: 19.75, base64: "image" }] };
 describe("independent announcement source facts", () => {
@@ -11,14 +11,15 @@ describe("independent announcement source facts", () => {
     const clip = { duration: 25, speech: "", notes: "", frames: [19.1, 19.8, 22.6].map((timeSec) => ({ timeSec, base64: "image" })) };
     const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
     const mode = "Then, find a virtual or in-person career fair to attend by using the strategies outlined after the video.";
-    const result = readSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }], participationScreens: [{ frameId: 1, status: "none" }, { frameId: 2, status: "visible", quote: mode }, { frameId: 3, status: "none" }], issues: [] }, clip, [1, 2, 3]);
+    const result = parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }], participationScreens: [{ frameId: 1, status: "none" }, { frameId: 2, status: "visible", quote: mode }, { frameId: 3, status: "none" }], issues: [] }, clip, [1, 2, 3]);
     expect(result.issues).toEqual([]);
     expect(result.sections.find((section) => section.instructions.includes(mode))).toMatchObject({ kind: "optional", evidence: [{ source: "frame", quote: mode, timeSec: 19.8 }, { source: "frame", quote: marker, timeSec: 19.1 }] });
   });
   it("reports missing/unreadable or invalid screen readouts without inventing attendance alternatives", () => {
     const missing = readSourceFacts({ facts: [], issues: [] }, input, [1, 2]);
     expect(missing.sections).toEqual([]);
-    expect(missing.issues).toHaveLength(2);
+    expect(missing.issues.filter((issue) => issue.message.includes("attendance/eligibility"))).toHaveLength(2);
+    expect(missing.issues.filter((issue) => issue.message.includes("required-minimum"))).toHaveLength(2);
     const invalid = readSourceFacts({ facts: [], participationScreens: [{ frameId: 1, status: "visible", quote: "Upload a photo." }, { frameId: 2, status: "unreadable" }, { frameId: 99, status: "visible", quote: "Attend virtually." }], issues: [] }, input, [1, 2]);
     expect(invalid.sections).toEqual([]);
     expect(invalid.issues.length).toBeGreaterThanOrEqual(3);

@@ -1,3 +1,5 @@
+import { REQUIRED_MINIMUM_TITLE } from "./lecture-recording-announcement-minimums";
+
 /** Evidence is editable instructor input, never an instruction to the model. */
 export interface AnnouncementIssue { message: string; timeSec?: number }
 export interface AnnouncementEvidence {
@@ -59,7 +61,9 @@ export function mergeAnnouncementWindows(windows: { sections: AnnouncementSectio
       else issues.push({ message: `[coverage] ${row.title}: merged checklist exceeded 40 lines; review remaining source details.` });
     }
     const combinedEvidence = [...new Map([...existing.evidence, ...row.evidence].map((item) => [`${item.source}:${item.timeSec}:${item.quote}`, item])).values()];
-    const supportingEvidence = existing.instructions.map((instruction) => combinedEvidence.find((item) => sourceLines(item.quote).some((line) => literalLine(line) === literalLine(instruction)))).filter((item): item is AnnouncementEvidence => !!item);
+    const supportingEvidence = existing.instructions.map((instruction) => combinedEvidence.find((item) => existing.title === REQUIRED_MINIMUM_TITLE
+      ? normalize(item.quote).includes(normalize(instruction))
+      : sourceLines(item.quote).some((line) => literalLine(line) === literalLine(instruction)))).filter((item): item is AnnouncementEvidence => !!item);
     const titleEvidence = combinedEvidence.find((item) => normalize(item.quote).includes(normalize(existing.title))) ?? combinedEvidence.find((item) => exactValues(existing.title).every((value) => exactValues(item.quote).includes(value)));
     existing.evidence = [...new Set([...(titleEvidence ? [titleEvidence] : []), ...supportingEvidence, ...combinedEvidence])].slice(0, 60);
     if (combinedEvidence.length > 60) issues.push({ message: `[coverage] ${row.title}: repeated source quotes exceeded the evidence limit; quotes supporting retained checklist lines were prioritized.` });
@@ -67,7 +71,10 @@ export function mergeAnnouncementWindows(windows: { sections: AnnouncementSectio
     existing.anchors = [...new Set([...existing.anchors, ...row.anchors])].filter((anchor) => normalize(`${existing.title} ${existing.instructions.join(" ")}`).includes(normalize(anchor)) && retainedSource.includes(normalize(anchor))).slice(0, 60);
   }
   if (sections.length > 40) issues.push({ message: "[coverage] More than 40 distinct items were found; remaining items need instructor review." });
-  return { sections: sections.slice(0, 40), issues };
+  const minimums = sections.find((section) => section.title === REQUIRED_MINIMUM_TITLE);
+  const retained = sections.slice(0, 40);
+  if (minimums && !retained.includes(minimums)) retained[retained.length - 1] = minimums;
+  return { sections: retained, issues };
 }
 
 function record(value: unknown): Record<string, unknown> {

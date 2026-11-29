@@ -18,7 +18,7 @@ const input = { duration: 12, frames: [], speech: "", notes: section.evidence[0]
 const result = (body: unknown) => ({ ok: true as const, text: JSON.stringify(body), finishReason: "STOP" });
 function focusedResult(request: Parameters<typeof callLlm>[0], body: Record<string, unknown>) {
   const manifest = JSON.parse((request.contents[0].parts[0] as { text: string }).text).capturedFrames as { frameId: number }[];
-  return result({ ...body, participationScreens: body.participationScreens ?? manifest.map(({ frameId }) => ({ frameId, status: "none" })) });
+  return result({ ...body, participationScreens: body.participationScreens ?? manifest.map(({ frameId }) => ({ frameId, status: "none" })), minimumScreens: body.minimumScreens ?? manifest.map(({ frameId }) => ({ frameId, quotes: [] })) });
 }
 const acceptedReview = { grounded: true, styleMatched: true, conceptFirst: true, essentialFactsPreserved: true, issues: [] };
 const concept = "Understanding your work means connecting evidence with careful reasoning, so another person can see why your conclusion is useful.";
@@ -39,6 +39,45 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("carries both assignment minimums from the same frame through editing and rejects a false extra-credit choice", async () => {
+    const constraints = "Business Constraint Implementation: Define and code at least THREE real-world business constraints that filter your Pareto frontier based on realistic limitations";
+    const scenarios = "Scenario-Based Testing: Demonstrate how your agent responds to different\nbusiness conditions by testing at least THREE distinct scenarios";
+    const rows = [
+      { id: "project", title: "Final Project Phase 2", kind: "assignment", line: "Submit your public GitHub repository URL." },
+      { id: "survey", title: "Extra Credit: End-of-Semester Survey", kind: "optional", line: "Upload a confirmation screenshot by 11:59 PM on Sunday." },
+      { id: "fair", title: "Extra Credit: Career Assignment 4: Attend a Career Fair", kind: "optional", line: "Then, find a virtual or in-person career fair to attend." },
+    ];
+    const base = `${concept}\n\nUse at least three business constraints and submit your public GitHub repository URL.`;
+    const optional = "For extra credit, upload the End-of-Semester Survey confirmation screenshot by 11:59 PM on Sunday. You can also attend a virtual or in-person career fair.";
+    const title = "Make a feasible recommendation";
+    const messages = [`${base}\n\n${optional.replace("You can also", "Alternatively,")}`, `${base} Test at least three distinct scenarios.\n\n${optional}`];
+    let writes = 0;
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, {
+        facts: [{ kind: "minimum", quote: constraints, frameId: 1 }, { kind: "minimum", quote: "Conducts exceptional scenario testing with at least four realistic business scenarios", frameId: 2 }],
+        minimumScreens: [{ frameId: 1, quotes: [constraints, scenarios] }, { frameId: 2, quotes: [] }, { frameId: 3, quotes: [] }], issues: [],
+      });
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
+        const parts = request.contents[0].parts as { text: string }[];
+        const evidence = JSON.parse(parts[0].text).recordingEvidence;
+        expect(evidence.requiredDetails.minimums).toEqual(expect.arrayContaining([expect.objectContaining({ count: 3, unit: "constraint" }), expect.objectContaining({ count: 3, unit: "scenario" })]));
+        expect(evidence.requiredDetails.minimums).toHaveLength(2);
+        if (writes) expect(JSON.parse(parts[2].text).candidateData.correction.correctionRequired).toMatch(/minimum.*THREE distinct scenarios.*optional activities independently/);
+        return result({ title, message: messages[writes++], evidenceIds: evidence.sources.map(({ id }: { id: string }) => id) });
+      }
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
+        expect(JSON.parse((request.contents[0].parts[2] as { text: string }).text).candidateData.written.message).toBe(messages[1]);
+        return result(acceptedReview);
+      }
+      return result({ sections: rows.map(({ line, ...row }, i) => ({ ...row, instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: i + 1, quote: `${row.title}\n${line}` }] })), issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
+    });
+    const recording = await readLectureAnnouncementEvidenceAction({ duration: 24.8, frames: [3.8, 5.3, 19.8].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })), speech: "", notes: "" });
+    if ("error" in recording) throw new Error(recording.error);
+    expect(recording.sections.find(({ title }) => title === "Required minimums")).toMatchObject({ evidence: [{ source: "frame", quote: constraints, timeSec: 3.8 }, { source: "frame", quote: scenarios, timeSec: 3.8 }] });
+    const exemplar = "A friendly short paragraph explains the concept and describes an action. ".repeat(14);
+    expect(await draftLectureRecordingAnnouncementAction({ sections: recording.sections, exemplar })).toEqual({ title, message: messages[1], issues: [] });
+    expect(writes).toBe(2);
+  });
   it("carries the brief 19.8-second modality through independent screen evidence and writer review after the career photo overview omits it", async () => {
     const mode = "Then, find a virtual or in-person career fair to attend by using the strategies outlined after the video.";
     const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";

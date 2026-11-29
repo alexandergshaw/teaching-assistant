@@ -161,6 +161,24 @@ describe("native branded recording PowerPoint", () => {
     expect(pages!.some((page) => page.bullets.includes(bullets[1]) && page.bullets.includes(bullets[2]))).toBe(true);
   });
 
+  it("places the first teaching diagram on physical slide four, even when its explanation is later", async () => {
+    const source = await (await fixture({ extension: "potx", cover: true, geometry: true })).generateAsync({ type: "nodebuffer" });
+    const template = await prepareRecordingBrandTemplate(source, "potx");
+    const input = [
+      { title: "Objectives", bullets: ["Recognize the decision."] }, { title: "Context", bullets: ["Consider the constraints."] },
+      { title: "More background", bullets: ["Inspect the initial conditions."] },
+      { title: "Decision workflow", bullets: ["Observe → Compare → Decide."], graphic: { kind: "process" as const,
+        steps: ["Observe", "Compare", "Decide"].map((label) => ({ label })) } },
+    ];
+    const output = await JSZip.loadAsync(await template.fill(input, "Decision support"));
+    // This template starts its generated slide part numbers at 2.
+    const physical = await Promise.all(Array.from({ length: 6 }, (_, i) => output.file(`ppt/slides/slide${i + 2}.xml`)!.async("string")));
+    expect(physical[3].match(/name="Process step \d"/g)).toHaveLength(3);
+    expect(physical[3].match(/prst="rightArrow"/g)).toHaveLength(2);
+    expect(physical.filter((page) => page.includes('name="Process step 1"'))).toHaveLength(1);
+    expect([physical[1], physical[2], physical[4], physical[5]].every((page, index) => page.includes(input[index].bullets[0]))).toBe(true);
+  });
+
   it.each([
     [0, "ppt/slides/slide99.xml"],
     [1, "ppt/slides/oldSample.xml"],

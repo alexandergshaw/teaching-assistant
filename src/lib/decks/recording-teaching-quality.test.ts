@@ -57,6 +57,24 @@ describe("recording slide teaching review", () => {
     expect(completed[0].graphic?.steps).toEqual([{ label: "Observe" }, graphic.steps[1], graphic.steps[2]]);
     expect(recordingTeachingIssue(facts, completed, "", 2, [], true)).toBeUndefined();
   });
+  it("removes writer's art directions and replaces paragraph copies with an evidenced starting point, mechanism and outcome", () => {
+    const context = "Phase 2 transitions from calculating Pareto frontiers to creating an agent that filters and ranks solutions.";
+    const mechanism = "The process involves applying business logic to find feasible solutions in constrained environments.";
+    const artDirection = "Graphic: The development process for building an intelligent, recommendation-ready decision support agent.";
+    const graphic: ProcessGraphic = { kind: "process", steps: [
+      { label: "Phase 2 transitions from calculating Pareto frontiers", caption: "to creating an agent that filters and ranks solutions" },
+      { label: "The process involves applying business logic to find", caption: "feasible solutions in constrained environments" }, { label: "Graphic" },
+    ] };
+    const draft = [{ title: "Conceptual framework: building a decision agent", bullets: [context, mechanism, artDirection], graphic }, ...slides];
+    const result = completeRecordingSlides(draft, facts, [])!;
+    expect(result[0].bullets).toEqual([context, mechanism]);
+    expect(result[0].graphic?.steps).toEqual(["calculating Pareto frontiers", "applying business logic", "find feasible solutions in constrained environments"].map((label) => ({ label })));
+    expect(recordingTeachingIssue(facts, result, "", 2, [], true)).toBeUndefined();
+    expect(recordingTeachingIssue(facts, draft, "", 2, [], true)).toMatch(/production notes/);
+    expect(recordingTeachingIssue(facts, [{ ...result[0], graphic }, ...slides], "", 2, [], true)).toMatch(/concise action/);
+    const noContent = [{ title: "Worked example", bullets: ["[Insert diagram here]", "Graphic: Read, Compare and Decide."] }, slides[1]];
+    expect(completeRecordingSlides(noContent, { conceptual: true }, [])?.some((slide) => slide.graphic)).toBe(false);
+  });
   it("does not assemble unrelated administrative facts or use a falsely cited sequence from a different recording", () => {
     const teaching = { ...facts, requiredFiles: [], optionalActivities: [], evidence: [{ quote: "Plan sites → Compare sites → Select sites.", frame: 0 }] };
     const draft = [{ title: "Worked example: sites", bullets: ["Study the sites."] },

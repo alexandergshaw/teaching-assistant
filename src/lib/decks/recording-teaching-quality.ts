@@ -4,7 +4,7 @@ import {
 } from "./recording-brand-fit";
 import { hasPositiveOptionalMarker } from "../lecture-recording-announcement-facts";
 import { activityNamesMatch, matchingOptionalScope, optionalNameFromQuote, type RecordingOptionalScope } from "./recording-activity-scope";
-import { recoverRecordingDiagrams, supportedDiagramText } from "./recording-process-diagram";
+import { graphicAuthoringNote, readableDiagramStep, recoverRecordingDiagrams, supportedDiagramText } from "./recording-process-diagram";
 
 export const recordingTeachingInstructions = `First inspect all frames and any original spoken transcript. Return a private "teaching" object alongside the slides. Its "evidence" is an array of objects {quote, frame}: quote an actual short, readable instructional phrase and use the integer Frame ID printed before its image. Use frame 0 only for a literal quote from the separately supplied original spoken transcript. A timestamp or playback position is never a Frame ID. A recording name, UI chrome, blank screen, generic description, access failure, or an instructor exemplar is not instructional evidence. If none exists return teaching.evidence=[] and slides=[]; never generate slides discussing missing content.
 
@@ -392,6 +392,7 @@ export function completeRecordingSlides(
   for (const { title, bullets, graphic } of draft) {
     const content: string[] = [];
     for (const bullet of bullets) {
+      if (graphicAuthoringNote(bullet)) continue;
       const wrapped = wrapBullet(bullet);
       if (!wrapped) return;
       content.push(...wrapped);
@@ -473,6 +474,9 @@ export function recordingTeachingIssue(
   if (!quotes.length || !slides.length || /^(?:missing instructional content|insufficient (?:instructional |teaching )?content|no (?:readable |usable )?(?:content|evidence))\b/i.test(slides[0]?.title ?? "")) {
     return "There was not enough usable teaching content in the recording to build a deck.";
   }
+  if (slides.some((slide) => slideText(slide).some(graphicAuthoringNote))) {
+    return "Remove graphic production notes and placeholders from learner-facing text. Put the actual instructional stages in the editable diagram.";
+  }
   const body = slides.map((slide) => slideText(slide).join(" ")).join("\n");
   const submissionRows = requirements.filter(({ kind }) => kind === "submission");
   const competingPath = competingSubmissionPath(slides, submissionRows, teaching.requiredFiles);
@@ -511,6 +515,7 @@ export function recordingTeachingIssue(
     }
     const support = [...evidence, ...slideText(slide).map(normalized)];
     for (const { label, caption } of graphic.steps) {
+      if (!readableDiagramStep({ label, caption })) return "Use concise action or decision phrases for the diagram stages. Remove placeholder labels and repeated paragraphs.";
       const text = caption ? [label, caption] : [label];
       if (!supportedDiagramText(text.join(" "), support, includesFile) && text.some((entry) => !supportedDiagramText(entry, support, includesFile))) {
         return "For every diagram stage and caption use a short literal phrase from its slide or the recording evidence. Write three or four short, complete action or decision bullets in process order on the worked example slide.";

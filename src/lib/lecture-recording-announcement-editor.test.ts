@@ -144,6 +144,28 @@ describe("Gemini-written announcement validation", () => {
     const paraphrase = draft.message.replace(originalPrivacy, "instructors can only check whether you finished");
     expect(parseWrittenAnnouncement({ ...draft, message: paraphrase }, facts, profile).message).toBe(paraphrase);
   });
+  it("uses a wrapped assignment minimum from an existing quote even when an older checklist omitted it", () => {
+    const project = row("project", "Project", "assignment", ["Define at least THREE business constraints."]);
+    project.evidence[0].quote += "\nScenario-Based Testing: Demonstrate how your agent responds to different\nbusiness conditions by testing at least THREE distinct scenarios.";
+    const profile = announcementStyleProfile(plainExample);
+    const draft = { title: "Make a feasible recommendation", message: `${intro}\n\nDefine at least three business constraints and test three or more distinct scenarios.`, evidenceIds: ["s0_0"] };
+    expect(announcementWritingEvidence([project]).requiredDetails.minimums.map(({ unit }) => unit)).toEqual(["constraint", "scenario"]);
+    expect(parseWrittenAnnouncement(draft, [project], profile)).toEqual(draft);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message.replace("and test three or more distinct scenarios", ". Do not test at least three distinct scenarios") }, [project], profile)).toThrow(/source-backed minimum.*scenarios/);
+  });
+  it("allows a source-stated choice and alternatives within one optional activity", () => {
+    const survey = row("survey", "Optional survey", "optional", ["Complete the survey."]);
+    const fair = row("fair", "Optional career fair", "optional", ["Attend a virtual or in-person career fair."]);
+    const profile = announcementStyleProfile(plainExample);
+    const message = `${intro}\n\nYou can complete the survey. You can also attend a virtual or in-person career fair.`;
+    const draft = { title: "Apply the ideas", message, evidenceIds: ["s0_0", "s1_0"] };
+    expect(parseWrittenAnnouncement(draft, [survey, fair], profile)).toEqual(draft);
+    const choice = "Complete the survey or attend a career fair.";
+    const revised = { ...draft, message: `${intro}\n\n${choice}` };
+    expect(() => parseWrittenAnnouncement(revised, [survey, fair], profile)).toThrow(/optional activities independently/);
+    survey.evidence.push({ source: "notes", quote: choice });
+    expect(parseWrittenAnnouncement(revised, [survey, fair], profile)).toEqual(revised);
+  });
   it("rejects recap-first, malformed subject, forced plain-style markup and unmatched emojis", () => {
     const profile = announcementStyleProfile(plainExample);
     for (const message of [`This recording covers business constraints and explains what to submit.\n\n${written().message}`, `## Introduction\n\n${written().message}`, `Hi everyone,\n\n${written().message}`, `${written().message}\n\n${String.fromCodePoint(0x1f4da)}`]) expect(() => parseWrittenAnnouncement({ ...written(), message }, sections, profile)).toThrow();

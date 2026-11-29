@@ -383,13 +383,21 @@ function layoutPages(source: LayoutSource, slides: RecordingBrandSlide[], presen
   const fitted = fitRecordingLayoutSlides(firstIsCover ? slides.slice(1) : slides, layout.title.area, layout.body.area);
   if (!coverSlide || !fitted) throw new RecordingBrandLayoutRefusal("The recording text cannot fit the institution layout at a readable size. Choose a roomier template.");
   const titleShape = (template: CoverLayout, slide: ExportSlide) => editPlaceholder(2, template.title, [slide.title], slide.titleSize);
+  let firstDiagram: { path: string; xml: string } | undefined;
   const content = fitted.flatMap((slide) => {
     const title = titleShape(layout, slide);
     const page = { path: layout.path, xml: slideDocument(title + editPlaceholder(3, layout.body, slide.bullets, slide.bodySize)) };
     if (!slide.graphic) return [page];
     const graphic = { path: layout.path, xml: slideDocument(title + processDiagram(slide, layout.body.area)) };
+    if (!firstDiagram) {
+      firstDiagram = graphic;
+      return slide.bullets.length ? [page] : [];
+    }
     return slide.bullets.length ? [page, graphic] : [graphic];
   });
+  // Reserve the fourth physical slide for the first teaching visual after
+  // the cover and two content pages, even if a long body needed pagination.
+  if (firstDiagram) content.splice(Math.min(2, content.length), 0, firstDiagram);
   return [{ path: cover.path, xml: slideDocument(titleShape(cover, coverSlide)) }, ...content];
 }
 

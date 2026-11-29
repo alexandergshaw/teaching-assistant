@@ -70,11 +70,10 @@ export async function buildLectureRecordingDeck(
     project.goal?.trim() && `Audience and goal: ${project.goal.trim().slice(0, 2000)}`,
     part.focus.trim() && `Recording focus and notes: ${part.focus.trim().slice(0, 4000)}`,
     materials && `Supporting project material:\n${materials}`,
-    speech && `Original spoken transcript:\n${speech}`,
   ].filter(Boolean).join("\n\n");
 
   progress("Drafting editable slides…");
-  const draft = await runtime.slides(context, "gemini", { frames, ...(brand && { brandFit: brand.fit }) });
+  const draft = await runtime.slides(context, "gemini", { frames, transcript: speech, ...(brand && { brandFit: brand.fit }) });
   signal.throwIfAborted();
   if ("error" in draft) throw new Error(draft.error);
 

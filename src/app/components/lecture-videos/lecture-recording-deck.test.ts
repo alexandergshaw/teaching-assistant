@@ -14,12 +14,13 @@ const part: LecturePart = {
 };
 const project = { ...emptyProject(), title: "Coding concepts", goal: "First-time learners", materials: "Short JavaScript examples." };
 const frames = [{ timeSec: 4.75, base64: "ZmFrZQ==" }];
+const transcript = "Today let's repeat an operation four times.";
 const draft = { presentationTitle: "Intro to loops", slides: [{ title: "Repeat a step", bullets: ["Use a for loop."] }] };
 
 function createBrowserMock() {
   return {
     frames: vi.fn(async () => frames),
-    speech: vi.fn(async () => ({ text: "Today let's repeat an operation four times.", truncated: false })),
+    speech: vi.fn(async () => ({ text: transcript, truncated: false })),
     slides: vi.fn<typeof import("@/app/actions/media").generateSlidesAction>().mockResolvedValue(draft),
     pptx: vi.fn((value: typeof draft) => buildSlidesPptx(value)),
   };
@@ -53,7 +54,7 @@ describe("recording PowerPoint workflow", () => {
     const signal = new AbortController().signal;
     const out = await buildLectureRecordingDeck(part, 0, { ...project, slideDeckBranding: branding }, signal, vi.fn(), { ...runtime, brand }, "account");
     expect(brand).toHaveBeenCalledExactlyOnceWith("account", branding, signal);
-    expect(runtime.slides).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(branding.fileName), "gemini", { frames, brandFit: fit });
+    expect(runtime.slides).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(branding.fileName), "gemini", { frames, transcript, brandFit: fit });
     expect(fill).toHaveBeenCalledExactlyOnceWith(draft.slides);
     expect(runtime.pptx).not.toHaveBeenCalled();
     expect(out).toMatchObject({ blob: bytes, branding });
@@ -78,7 +79,7 @@ describe("recording PowerPoint workflow", () => {
     const slideDeck = await buildLectureRecordingDeck(part, 0, project, new AbortController().signal, vi.fn(), runtime);
     expect(runtime.frames).toHaveBeenCalledExactlyOnceWith(part, expect.any(AbortSignal));
     expect(runtime.speech).toHaveBeenCalledExactlyOnceWith(part, expect.any(AbortSignal), expect.any(Function));
-    expect(runtime.slides).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Original spoken transcript:\nToday"), "gemini", { frames });
+    expect(runtime.slides).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(transcript), "gemini", { frames, transcript });
     const context = runtime.slides.mock.calls[0][0];
     expect(context).toContain("First-time learners");
     expect(context).toContain("Explain the for loop");
@@ -94,12 +95,12 @@ describe("recording PowerPoint workflow", () => {
     runtime.pptx.mockResolvedValue(new Uint8Array([0x50, 0x4b]).buffer);
     runtime.speech.mockResolvedValueOnce({ text: "", truncated: false });
     const silent = await buildLectureRecordingDeck(part, 0, project, new AbortController().signal, vi.fn(), runtime);
-    expect(runtime.slides).toHaveBeenCalledWith(expect.not.stringContaining("Original spoken transcript"), "gemini", { frames });
+    expect(runtime.slides).toHaveBeenCalledWith(expect.not.stringContaining(transcript), "gemini", { frames, transcript: "" });
     expect(silent.warnings).toContain("No speech was detected. The deck used visible material.");
 
     runtime.frames.mockRejectedValueOnce(new Error("Browser could not read keyframes"));
     const audible = await buildLectureRecordingDeck(part, 0, project, new AbortController().signal, vi.fn(), runtime);
-    expect(runtime.slides).toHaveBeenLastCalledWith(expect.stringContaining("Original spoken transcript"), "gemini", { frames: [] });
+    expect(runtime.slides).toHaveBeenLastCalledWith(expect.not.stringContaining(transcript), "gemini", { frames: [], transcript });
     expect(audible.warnings).toContain("The deck used spoken content because the original video frames could not be read.");
   });
 

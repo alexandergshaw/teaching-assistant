@@ -534,21 +534,22 @@ describe("slide generation from existing recordings", () => {
     expect(callLlm).toHaveBeenCalledTimes(4);
   });
 
-  it("repairs only an ambiguous optional designation and retains the already checked required inventory", async () => {
+  it.each([false, true])("repairs an ambiguous optional designation while retaining the verified inventory, including after a row repair (%s)", async (repairRow) => {
     const main = { kind: "submission", markedQuote: "Upload <anchor>lab.ipynb</anchor>.", frame: 1, activity: "Field project" };
     const opt = { kind: "reflection", markedQuote: "What stood <anchor>out to you</anchor>?", frame: 2, activity: "Survey" };
     const frames = [{ timeSec: 0, base64: "ZmFrZQ==" }, { timeSec: 4, base64: "ZmFrZQ==" }];
     const registration = [{ activity: "Field project", quote: "This extra credit opportunity is available.", frame: 2 }];
     const teaching = { ...loopTeaching, evidence: [{ quote: "Upload lab.ipynb.", frame: 1 }], requiredFiles: ["lab.ipynb"], optionalActivities: ["Survey"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([main, opt], registration))
-      .mockResolvedValueOnce(reply({ optionalActivities: [{ quote: "EXTRA CREDIT: Field Survey", frame: 2 }] }))
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([repairRow ? { ...main, frame: 9 } : main, opt], registration));
+    if (repairRow) vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [{ item: 1, frame: 1 }] }));
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ optionalActivities: [{ quote: "EXTRA CREDIT: Field Survey", frame: 2 }] }))
       .mockResolvedValueOnce(reply({ slides: [{ title: "Field project", bullets: ["Review the assignment."] }], teaching }));
     const result = await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } });
     if (!("slides" in result)) throw new Error(result.error);
-    expect(modelParts(1)[0]).toEqual({ text: expect.stringContaining("Only correct these unresolved optional designations") });
+    expect(modelParts(repairRow ? 2 : 1)[0]).toEqual({ text: expect.stringContaining("Only correct these unresolved optional designations") });
     expect(result.slides.find((slide) => slide.bullets.includes("Upload lab.ipynb."))?.title).toBe("Submission checklist");
     expect(result.slides.find((slide) => slide.bullets.includes("What stood out to you?"))?.title).toBe("Optional: Field Survey");
-    expect(callLlm).toHaveBeenCalledTimes(3);
+    expect(callLlm).toHaveBeenCalledTimes(repairRow ? 4 : 3);
   });
 
   it("recovers a mandatory named project's notebook in a full outline without changing the survey's optional status", async () => {

@@ -179,6 +179,8 @@ describe("Gemini-written announcement validation", () => {
     const message = `${intro}\n\nYou can complete the survey. You can also attend a virtual or in-person career fair.`;
     const draft = { title: "Apply the ideas", message, evidenceIds: ["s0_0", "s1_0"] };
     expect(parseWrittenAnnouncement(draft, [survey, fair], profile)).toEqual(draft);
+    const numericBound = { ...draft, message: intro + "\n\nOn the survey, list three or more career fair ideas." };
+    expect(parseWrittenAnnouncement(numericBound, [survey, fair], profile)).toEqual(numericBound);
     const choice = "Complete the survey or attend a career fair.";
     const revised = { ...draft, message: `${intro}\n\n${choice}` };
     expect(() => parseWrittenAnnouncement(revised, [survey, fair], profile)).toThrow(/optional activities independently/);

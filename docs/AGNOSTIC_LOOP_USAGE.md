@@ -429,6 +429,12 @@ stale-lock removal is deliberately unsupported.
 
 ## Verification limits
 
+For changes affecting generated artifacts, put the stress matrix in the test
+design and the first-pass results in the verification report. Run cases through
+the live app within the run's existing grant. For recording inputs, use the
+[recording stress-testing protocol](loop/recording-stress-testing.md) to select
+source fixtures, measure timing and factual fidelity, and inspect the downloads.
+
 For web layout changes, include the [web positioning browser checks](loop/web-positioning.md#verify-in-the-browser)
 in the checked plan and record rendered evidence in the verifier's result.
 When the host lacks a required browser or account, retain the exact affected

@@ -11,6 +11,25 @@ describe('automatic supervisor',()=>{
   expect(result.status.checkpoints).toEqual({});expect(state.items['fixture-item'].status).toBe('shipped');expect(await readFile(path.join(f.workspace,'output.txt'),'utf8')).toBe('done');
   const roles=result.status.jobs.map(j=>j.task.role);expect(roles).toEqual(['specialist','checker','criteria','checker','architect','checker','planner','checker','test-designer','checker','implementer','checker','implementer','checker','verifier','checker','specialist','checker','finalizer','checker']);
   expect(new Set(result.status.jobs.map(j=>j.worker.context)).size).toBe(20);expect(Object.values(state.evidence).every(e=>e.exitCode===0)).toBe(true);
+  const card = 'docs/loop/recording-stress-testing.md';
+  const cases = [
+    ['design', 'author', 'source-based expected results'],
+    ['test-design', 'author', 'partial or failed outputs'],
+    ['test-design', 'review', 'proposed cases'],
+    ['verification', 'author', 'delivery and quality separately'],
+    ['verification', 'review', 'inspect the source and output evidence'],
+    ['whole-change-review', 'author', 'unsupported quality claims'],
+  ] as const;
+  for (const [kind, purpose, instruction] of cases) {
+    const job = result.status.jobs.find(({ task }) => task.kind === kind && task.purpose === purpose)!;
+    const { task } = JSON.parse(await readFile(job.packetPath, 'utf8'));
+    expect(task.instructions, `${kind} ${purpose}`).toContain(instruction);
+    expect(task.instructions).toContain('If the change affects recording or generated-output workflows');
+    expect(task.instructions).toContain(card);
+    expect(task.instructions).toContain('existing authorization');
+    expect(task.gateNames).toEqual(kind === 'verification' && purpose === 'author' ? ['verify'] : []);
+  }
+  expect(result.status.jobs.find(({ task }) => task.kind === 'scope')!.task.instructions).not.toContain(card);
  },180_000);
  it('preserves two-round owner-needed checkpoint without a third checker after restart',async()=>{
   const f=await supervisorFixture(true);await drive(f.store,f.config,f.selection);const first=await dispatchStatus(f.store,f.config,f.selection);

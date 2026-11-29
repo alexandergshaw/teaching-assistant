@@ -43,6 +43,26 @@ export function validatePlanScope(plan: PlanProposal, state: LoopState, config: 
     requireThat(wave.gateNames.every(g => item.requiredGates.includes(g) && config.grant.gateNames.includes(g)),'wave gates outside configured grant'); visit(wave.id);
   }
 }
+
+function taskInstructions(kind: string, purpose: TaskSpec['purpose']): string {
+  const base = `Perform ${purpose} for ${kind}. Return the exact structured outcome. Preserve accepted inputs, role independence, source ownership and the substantive review budget.`;
+  if (purpose === 'transcription') return base;
+
+  let brief: string;
+  if (kind === 'design' || kind === 'test-design') {
+    brief = purpose === 'review'
+      ? 'Check that the proposed cases exercise the changed user path and that the source-based expected results can expose a plausible failure.'
+      : 'Plan representative real inputs and controlled fixtures with source-based expected results. Cover relevant combinations, boundary cases, and partial or failed outputs. Specify how to inspect the resulting artifacts.';
+  } else if (kind === 'verification' && purpose !== 'review') {
+    brief = 'Run the relevant cases through the normal user path. Open, render or play the resulting artifacts, compare their contents with the source, and record delivery and quality separately with evidence for each outcome.';
+  } else if (kind === 'whole-change-review' || (purpose === 'review' && (kind === 'verification' || kind === 'implementation' || kind.startsWith('implementation-wave:')))) {
+    brief = 'Independently check the case coverage and inspect the source and output evidence available at this stage. Flag unsupported quality claims, missing artifacts and untested paths.';
+  } else {
+    return base;
+  }
+  return `${base} If the change affects recording or generated-output workflows, follow docs/loop/recording-stress-testing.md. ${brief} Keep live services and spending within existing authorization and report any unverified cases.`;
+}
+
 export function taskFor(state:LoopState, context:ActionContext, kind:string, purpose:TaskSpec['purpose']='author', wave:string|null=null): TaskSpec {
   const item = state.items[context.selection.id], activity = activityId(item.id,kind), a = state.activities[activity];
   const versions = Object.values(state.artifacts).filter(x => x.activity === activity);
@@ -56,7 +76,7 @@ export function taskFor(state:LoopState, context:ActionContext, kind:string, pur
   const sourceAffected = purpose === 'review' || purpose === 'transcription' ? [] : build?.affectedPaths ?? [];
   const sourceWrites = purpose === 'review' || purpose === 'transcription' ? [] : build?.writePaths ?? [];
   const gateNames = purpose === 'review' ? [] : kind === 'verification' || kind === 'final-report' ? item.requiredGates : build?.gateNames ?? [];
-  return { id:`${activity}:${purpose}:${version}:round${a?.rounds ?? 0}`,item:item.id,activity,kind,role:purpose === 'review' ? 'checker' : purpose === 'transcription' ? 'transcriber' : kind.startsWith('implementation-wave:') ? 'implementer' : stageRoles[kind] ?? 'specialist',purpose,requirementIds:build?.requirements ?? item.criteria,acceptedInputs:inputs,affectedPaths:[...sourceAffected,...files],writePaths:[...sourceWrites,...files],resources:[...new Set(['dispatch-workspace',...gateNames.flatMap(g => state.policy.gates[g]?.resources ?? [])])],artifactIds,gateNames,wave,instructions:`Perform ${purpose} for ${kind}. Return the exact structured outcome. Preserve accepted inputs, role independence, source ownership and the substantive review budget.` };
+  return { id:`${activity}:${purpose}:${version}:round${a?.rounds ?? 0}`,item:item.id,activity,kind,role:purpose === 'review' ? 'checker' : purpose === 'transcription' ? 'transcriber' : kind.startsWith('implementation-wave:') ? 'implementer' : stageRoles[kind] ?? 'specialist',purpose,requirementIds:build?.requirements ?? item.criteria,acceptedInputs:inputs,affectedPaths:[...sourceAffected,...files],writePaths:[...sourceWrites,...files],resources:[...new Set(['dispatch-workspace',...gateNames.flatMap(g => state.policy.gates[g]?.resources ?? [])])],artifactIds,gateNames,wave,instructions:taskInstructions(kind, purpose) };
 }
 export async function verifySelection(selection:BacklogSelection):Promise<void> {
   requireThat(digest(await readFile(selection.sourcePath)) === selection.sourceHash,'selection source changed');

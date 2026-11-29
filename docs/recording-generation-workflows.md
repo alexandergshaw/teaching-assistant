@@ -1,5 +1,9 @@
 # Recording generation workflows and verification
 
+For repeatable acceptance testing across topics and media types, follow the
+[recording stress-testing protocol](loop/recording-stress-testing.md). Use the
+workflow and teaching cases below as inputs to each release's case selection.
+
 A user starts in **Recordings**, supplies a source and any context, then uses the adjacent **Video**, **PowerPoint**, and **Announcement** cards. The tables below inventory distinct outcomes, including cancellation, errors, and recovery. Within each row, semantically equivalent button sequences share an outcome. The final section enumerates the actual automated scenarios executed. Browser observations are recorded separately from fixtures and source checks.
 
 ## Primary journey — finish a recording and collect two teaching materials

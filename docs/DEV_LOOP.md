@@ -220,6 +220,11 @@ belonging to the owner. It is never a refusal and never silently dropped.
 
 **Follow-up design seats** against the as-built diff, not the plan.
 
+For recording and generated-output changes, the test designer prepares a
+source-backed stress matrix and the verifier executes the applicable live cases.
+Score the first upload and each fresh download, preserving failures and recovery
+attempts as separate evidence. Follow the [recording stress-testing protocol](loop/recording-stress-testing.md).
+
 **Tests.** Unit tests from the test seat's notes, then a sabotage pass that
 mutates each unit and proves the test can fail.
 

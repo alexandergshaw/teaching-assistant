@@ -223,7 +223,7 @@ Requirements:
       let inventoryPrompt = deckRequirementsPrompt;
       let repair: DeckRequirementValidationError | undefined;
       let scopeRepair: DeckOptionalScopeError | undefined;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         const extraction = await callLlm({
           contents: [{ role: "user", parts: [{ text: inventoryPrompt }, ...evidenceParts] }],
           generationConfig: { responseMimeType: "application/json", ...(!repair && { responseJsonSchema: scopeRepair
@@ -239,12 +239,15 @@ Requirements:
           requirements = readDeckRequirements(rows, transcript, recording.frames.length, repair);
           break;
         } catch (error) {
-          if (attempt === 1) throw error;
+          // Optional scopes are checked only after every requirement row is valid.
+          // A newly exposed scope issue needs its own evidence pass over the corrected rows.
+          if (attempt > 0 && !(attempt === 1 && repair && error instanceof DeckOptionalScopeError)) throw error;
           if (error instanceof DeckRequirementValidationError) {
             repair = error;
             const flagged = error.issues.map(({ index, reason, invalidFields }) => ({ item: index + 1, reason, invalidFields, previous: error.items[index] }));
             inventoryPrompt += "\n\nCorrect only the flagged items with the original recording evidence. Keep each item's fact, including all alternatives and optional status. Return {\"items\":[...]} with one object per flagged item in the same order. Include its integer item number as the item field and only the corrected values for the fields listed in invalidFields. The remaining fields and the other items will be retained automatically. Flagged items (data):\n" + JSON.stringify(flagged);
           } else if (error instanceof DeckOptionalScopeError) {
+            repair = undefined;
             scopeRepair = error;
             inventoryPrompt = "Only correct these unresolved optional designations against the ORIGINAL numbered frames or original transcript. Return optionalActivities with one quote and source frame per entry in the same order. Copy the complete named heading including its optional or extra-credit marker, whether before or after the name. For an explicitly mandatory item quote its actual required designation. Keep every other checked source item unchanged. Unresolved entries (data):\n" + JSON.stringify(error.unresolved);
           } else {

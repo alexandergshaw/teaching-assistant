@@ -11,14 +11,15 @@ import { AudioPlayer, Section, UploadButton, focusLectureSection, lectureSection
 import { lectureCaptionBlob } from "./lecture-captions";
 import { lectureDownloads } from "./lecture-downloads";
 import { audioFromBlob, readBase64 } from "./lectureMedia";
-import { assignCues, changePartCue, cueTimingError, missingCueVoices, partName, renderBlocker, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
-import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
+import { changePartCue, cueTimingError, missingCueVoices, partName, renderBlocker, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
 import type { LectureDeckBranding } from "./lecture-deck-branding";
+import type { LectureOutputActions } from "./lecture-output-actions";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
 
 export type RunLectureTask = (label: string, task: (signal: AbortSignal) => Promise<void>) => void;
 
 type Props = {
+  outputActions: LectureOutputActions;
   part: LecturePart;
   project: LectureProject;
   index: number;
@@ -31,7 +32,7 @@ type Props = {
   onDeckBrandingChange: (value: LectureDeckBranding | undefined) => void;
 };
 
-export default function LecturePartEditor({ part, project, index, disabled, update, run, confirm, openContext, institutionDecks, onDeckBrandingChange }: Props) {
+export default function LecturePartEditor({ outputActions, part, project, index, disabled, update, run, confirm, openContext, institutionDecks, onDeckBrandingChange }: Props) {
   const sourceUrl = useBlobUrl(part.source);
   const outputUrl = useBlobUrl(part.output);
   const captionFile = useMemo(() => lectureCaptionBlob(part), [part]);
@@ -51,23 +52,6 @@ export default function LecturePartEditor({ part, project, index, disabled, upda
 
   function changeCue(id: string, change: (cue: LectureCue) => LectureCue) {
     update((previous) => changePartCue(previous, id, change));
-  }
-
-  function draft() {
-    run(`Drafting cues for ${name}`, async (signal) => {
-      const cues = await draftPartCues(part, index, project, signal);
-      update((previous) => assignCues(previous, cues));
-    });
-  }
-
-  function generate(cues: LectureCue[]) {
-    if (project.voiceSelectionRequired) return;
-    run(`Generating ElevenLabs audio for ${name}`, async (signal) => {
-      for (const cue of cues) {
-        const audio = await synthesizeCue(cue, project.voice?.id, signal);
-        changeCue(cue.id, (previous) => ({ ...previous, audio }));
-      }
-    });
   }
 
   function importTake(file: File) {
@@ -178,14 +162,12 @@ export default function LecturePartEditor({ part, project, index, disabled, upda
 
         {part.audioMode === "cues" && <Section title="Narration cues" id="lecture-narration">
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-            <Button variant="contained" disabled={disabled} onClick={(event) => part.cues.length
-              ? confirm("Replace cue draft?", "Drafting again replaces this part's cues and their generated voice clips.", draft, event.currentTarget)
-              : draft()}>Draft cues</Button>
+            <Button variant="contained" disabled={disabled} onClick={(event) => outputActions.draftNarration(event.currentTarget)}>Draft cues</Button>
             <Button variant="outlined" onClick={addCue} disabled={disabled}>Add cue</Button>
             <Button disabled={disabled || !part.cues.some((cue) => cue.text.trim())} onClick={() => run("Copying cue script", async () => {
               await navigator.clipboard.writeText(part.cues.map((cue) => `[${cue.start}–${cue.end} s] ${cue.text.trim()}`).join("\n\n"));
             })}>Copy cue script</Button>
-            <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !missingVoices.length} onClick={() => generate(missingVoices)}>
+            <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !missingVoices.length} onClick={() => outputActions.generateNarration(missingVoices)}>
               Generate missing voices
             </Button>
             <Button onClick={openContext} aria-controls="lecture-context-details">
@@ -217,7 +199,7 @@ export default function LecturePartEditor({ part, project, index, disabled, upda
                     onChange={(event) => changeCue(cue.id, (previous) => ({ ...previous, text: event.target.value, audio: undefined }))} />
                   {cue.audio && <AudioPlayer blob={cue.audio.blob} label={`Voice for cue ${cueIndex + 1}`} />}
                   <Stack direction="row" spacing={1}>
-                    <Button disabled={disabled || project.voiceSelectionRequired || !cue.text.trim()} onClick={() => generate([cue])}>
+                    <Button disabled={disabled || project.voiceSelectionRequired || !cue.text.trim()} onClick={() => outputActions.generateNarration([cue])}>
                       {cue.audio ? "Regenerate voice" : "Generate voice"}
                     </Button>
                     <Button color="error" disabled={disabled} onClick={(event) => {
@@ -278,9 +260,9 @@ export default function LecturePartEditor({ part, project, index, disabled, upda
         </>}
       </Section>}
 
-      <LectureCaptions part={part} disabled={disabled} update={update} run={run} confirm={confirm} downloads={downloads} />
+      <LectureCaptions outputActions={outputActions} part={part} disabled={disabled} update={update} run={run} confirm={confirm} downloads={downloads} />
 
-      <LectureSlideDeckOutput part={part} project={project} index={index} disabled={disabled} update={update} run={run}
+      <LectureSlideDeckOutput outputActions={outputActions} part={part} project={project} disabled={disabled}
         download={downloads.find((file) => file.kind === "slides")} institutionDecks={institutionDecks} onBrandingChange={onDeckBrandingChange} />
     </Stack>
   );

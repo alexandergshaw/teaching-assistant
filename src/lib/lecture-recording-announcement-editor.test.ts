@@ -17,6 +17,66 @@ function candidate() {
   return { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).map((source) => ({ sourceId: source.id, quote: source.text })) })) };
 }
 describe("concise recording announcement editorial formatter", () => {
+  it("accepts source-ID-only selection and compacts rubric noise that previously overflowed fallback", () => {
+    const noisy = [...sections,
+      row("survey", "Optional survey", "optional", ["Screenshot your confirmation email and upload it by 11:59 PM on Sunday."]),
+      row("rubric", "Assessment rubric", "context", [Array.from({ length: 35 }, (_, index) => `Excellent: ${index + 1}.5 points for detailed e.g. scoring advice and additional documentation requirements.`).join("\n")]),
+      row("variants", "Resource notes", "resource", Array.from({ length: 12 }, (_, index) => `For Step ${index + 1}, review the documentation for README.md and the guide before proceeding with all the implementation details.`)),
+    ];
+    const before = structuredClone(noisy);
+    const sources = announcementEditorialSources(noisy);
+    const raw = { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).slice(0, 40).map((source) => ({ sourceId: source.id })) })) };
+    const draft = formatAnnouncementEditorial(raw, noisy);
+    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    for (const fact of facts) expect(draft.message).toContain(fact);
+    expect(draft.message).toContain("11:59 PM on Sunday");
+    expect(draft.message).toContain("README.md, app.py and requirements.txt");
+    expect(draft.message).toContain("1. What was valuable?");
+    expect(draft.message).not.toMatch(/Excellent|e\.g\.|Step 12/);
+    expect(noisy).toEqual(before);
+  });
+  it("removes source decoration when a plain exemplar has no emoji or list formatting", () => {
+    const decoration = String.fromCodePoint(0x1f4da);
+    const decorated = [row("notes", "Notes", "context", [`- ${decoration} Review the **guide** with __init__.py.`])];
+    const draft = formatAnnouncementEditorial({ groups: [{ kind: "resources", items: [{ sourceId: "s0_0" }] }] }, decorated, "Review the material. Keep the update brief.");
+    expect(draft.message).toContain("Review the guide with __init__.py.");
+    expect(draft.message).not.toContain(decoration);
+    expect(draft.message).not.toMatch(/^#|^[-*+]|Hi everyone/m);
+    expect(draft.message).not.toContain("**guide**");
+  });
+  it("prefers explicit anonymity and attendance alternatives over shorter category distractors", () => {
+    const competing = [...sections,
+      row("privacy-note", "Privacy and anonymity", "context", ["Privacy", "Survey is confidential."]),
+      row("attendance-note", "Participation alternatives", "context", ["Try remote events.", "If none are nearby, look for virtual events."]),
+    ];
+    const draft = formatAnnouncementEditorial({ groups: [] }, competing);
+    expect(draft.message).toContain(facts[1]);
+    expect(draft.message).toContain(facts[2]);
+    expect(draft.message).not.toContain("Try remote events");
+    expect(draft.message.indexOf("Submit README.md")).toBeLessThan(draft.message.indexOf(facts[0]));
+  });
+  it("preserves negated and conditional continuations as one source selection", () => {
+    for (const text of ["Do not submit the following files.\nreport.csv\nguide.pdf", "Submit the report only if approved.\nApproval must come first."]) {
+      const guarded = [row("guarded", "Submission", "assignment", [text])];
+      expect(announcementEditorialSources(guarded).map((source) => source.text)).toEqual([text]);
+      expect(() => formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: "report.csv" }] }] }, guarded)).toThrow();
+      expect(formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0" }] }] }, guarded).message).toContain(text.replace(/\n+/g, " "));
+    }
+    const eligibility = [row("event", "Participation alternatives", "context", ["You may attend a virtual career fair.", "Only students unable to attend in person are eligible."])];
+    const draft = formatAnnouncementEditorial({ groups: [] }, eligibility);
+    expect(draft.message).toContain("You may attend a virtual career fair.");
+    expect(draft.message).toContain("Only students unable to attend in person are eligible.");
+  });
+  it("protects commit history, class implementation and constraint handling without changing optionality", () => {
+    const project = [row("project", "Project", "assignment", ["Submit your public repository URL.", "Keep clear commit history.", "Build a PlannerAgent class for the project.", "Apply business constraints to the feasible set."])];
+    const draft = formatAnnouncementEditorial({ groups: [] }, project);
+    for (const instruction of project[0].instructions) expect(draft.message).toContain(instruction);
+    expect(() => formatAnnouncementEditorial({ groups: [{ kind: "optional", items: [{ sourceId: "s0_0" }] }] }, project)).toThrow(/misclassified/);
+    const optional = [row("event", "Career opportunity", "optional", ["Upload your event photo."])];
+    expect(() => formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0" }] }] }, optional)).toThrow(/misclassified/);
+    const scores = [row("score", "Scoring", "context", ["Excellent: 10 points."]), ...project];
+    expect(formatAnnouncementEditorial({ groups: [{ kind: "resources", items: [{ sourceId: "s0_0" }] }] }, scores).message).not.toContain("Resources and rubric");
+  });
   it("follows plain and list exemplars without forcing markdown, greeting or emoji", () => {
     const plain = formatAnnouncementEditorial(candidate(), sections, "Review this week's work. Keep each update brief and direct.");
     expect(plain.message).not.toMatch(/^#|^[-*+]|Hi everyone|\*\*/m);
@@ -82,7 +142,7 @@ describe("concise recording announcement editorial formatter", () => {
     expect(() => formatAnnouncementEditorial(raw, sections)).toThrow(/unsupported/);
     const relationships = [row("files", "Files", "assignment", ["Submit report.csv.", "Read guide.pdf."])];
     expect(() => formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: "Submit report.csv.", text: "Submit guide.pdf." }] }] }, relationships)).toThrow(/relationship/);
-    const longText = "Review the guide ".repeat(100);
+    const longText = "Review the guide ".repeat(100).trim();
     const longRows = [row("long", "Guide", "resource", [longText])];
     expect(() => formatAnnouncementEditorial({ groups: [{ kind: "resources", items: [{ sourceId: "s0_0", quote: longText }] }] }, longRows)).toThrow(/length limit/);
   });

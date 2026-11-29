@@ -118,8 +118,8 @@ describe("recording PowerPoint workflow", () => {
     const slideDeck = { title: "Earlier deck", blob: new Blob(["old deck"]), warnings: [] };
     const saved = { ...part, slideDeck };
     await expect(buildLectureRecordingDeck(saved, 0, project, new AbortController().signal, vi.fn(), runtime)).rejects.toThrow("Export failed");
-    const output = readFileSync(new URL("./LectureSlideDeckOutput.tsx", import.meta.url), "utf8");
-    expect(output).toMatch(/const slideDeck = await buildLectureRecordingDeck[\s\S]+signal\.throwIfAborted\(\);\s*update\(\(previous\) => \(\{ \.\.\.previous, slideDeck \}\)\);/);
+    const output = readFileSync(new URL("./lecture-output-actions.ts", import.meta.url), "utf8");
+    expect(output).toMatch(/const slideDeck = await buildLectureRecordingDeck[\s\S]+signal\.throwIfAborted\(\);\s*update\(part.id, \(previous\) => \(\{ \.\.\.previous, slideDeck \}\)\);/);
     expect(keepCurrentLectureExports(saved, { ...saved, focus: "Revised focus" }).slideDeck).toBe(slideDeck);
     expect(keepCurrentLectureExports(saved, { ...saved, source: new File(["new recording"], "new.webm") }).slideDeck).toBeUndefined();
   });
@@ -133,11 +133,11 @@ describe("recording PowerPoint workflow", () => {
     }]);
   });
 
-  it("clears cancelled progress immediately and scopes late reports to their originating run", () => {
+  it("delegates deck progress and generation to the shared run owner", () => {
     const output = readFileSync(new URL("./LectureSlideDeckOutput.tsx", import.meta.url), "utf8");
-    expect(output).toMatch(/const clearProgress = \(\) => \{\s*if \(generation.current === attempt\) setProgress\(""\);/);
-    expect(output).toContain('signal.addEventListener("abort", clearProgress, { once: true })');
-    expect(output).toContain("if (!signal.aborted && generation.current === attempt) setProgress(message)");
-    expect(output).toMatch(/finally \{\s*signal\.removeEventListener\("abort", clearProgress\);\s*clearProgress\(\);/);
+    expect(output).toContain("onClick={outputActions.slides}");
+    const actions = readFileSync(new URL("./lecture-output-actions.ts", import.meta.url), "utf8");
+    expect(actions).toContain("if (running && !signal.aborted) progress(message)");
+    expect(actions).toContain("finally { running = false; }");
   });
 });

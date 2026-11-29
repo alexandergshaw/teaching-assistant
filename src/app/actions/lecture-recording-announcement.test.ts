@@ -40,8 +40,8 @@ describe("recording evidence actions", () => {
         return result({ facts, issues: [] });
       }
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
-        const sources = JSON.parse((request.contents[0].parts[0] as { text: string }).text).sources as { id: string; text: string }[];
-        return result({ groups: [{ kind: "submission", items: sources.map((source) => ({ sourceId: source.id, quote: source.text })) }] });
+        const sources = JSON.parse((request.contents[0].parts[0] as { text: string }).text).sources as { id: string; text: string; title: string; kind: string }[];
+        return result({ groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).map((source) => ({ sourceId: source.id })) })) });
       }
       if (JSON.stringify(request).includes("Candidate DATA:")) releaseFacts();
       return result({ sections: [{ id: "submission", kind: "assignment", title: "Submission", instructions: checklist, anchors: ["README.md"], evidence: [{ source: "frame", frameId: 1, quote: `Submission\n${checklist.join("\n")}` }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
@@ -198,5 +198,28 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm).mockResolvedValue(result({ groups: "invalid" }));
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
     expect(callLlm).toHaveBeenCalledTimes(2);
+  });
+  it("recovers the observed relationship rejection through compact fallback without changing reviewed evidence", async () => {
+    const rubric: AnnouncementSection = { id: "rubric", title: "Assessment rubric", kind: "context", instructions: ["AI: Explainability and Executive Communication", ...Array.from({ length: 30 }, (_, index) => `Excellent: ${index + 1}.5 points for additional e.g. rubric scoring details.`)], anchors: ["AI: Explainability and Executive Communication"], evidence: [{ source: "notes", quote: "AI: Explainability and Executive Communication" }] };
+    rubric.evidence[0].quote = rubric.instructions.join("\n");
+    const reviewed = [section, rubric];
+    const before = structuredClone(reviewed);
+    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0], text: "Send your reflection and photo by Friday." }] }] }));
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: reviewed, exemplar: "Review this week's work. Keep the update short." });
+    expect(draft).not.toHaveProperty("error");
+    expect(draft).toHaveProperty("message", expect.stringContaining("AI: Explainability and Executive Communication"));
+    expect(draft).toHaveProperty("message", expect.stringContaining("120-180"));
+    expect(draft).toHaveProperty("issues", [expect.objectContaining({ message: expect.stringContaining("fallback") })]);
+    expect(JSON.stringify(draft)).not.toMatch(/Friday|Excellent|e\.g\./);
+    expect(reviewed).toEqual(before);
+    expect(callLlm).toHaveBeenCalledTimes(2);
+  });
+  it("uses safe source selection without requesting generated prose, and falls back on incomplete model selection", async () => {
+    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0" }] }] }));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
+    expect(vi.mocked(callLlm).mock.calls[0][0].systemInstruction).toContain("Do not generate text");
+    vi.mocked(callLlm).mockReset().mockResolvedValue({ ok: true, text: "", finishReason: "MAX_TOKENS" });
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
+    expect(callLlm).toHaveBeenCalledTimes(1);
   });
 });

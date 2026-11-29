@@ -10,11 +10,14 @@ import {
   MAX_CAPTION_CUES, MAX_CAPTION_FILE_BYTES, MAX_CAPTION_TEXT, parseLectureCaptionFile,
   type LectureCaptionDraft, type LectureCaptionSettings,
 } from "./lecture-captions";
-import { lectureCaptionAudioSource, transcribeLectureCaptions } from "./lecture-caption-transcription";
+import { lectureCaptionAudioSource } from "./lecture-caption-transcription";
 import type { LectureDownload } from "./lecture-downloads";
 import type { LecturePart } from "./lectureProject";
 
+import type { LectureOutputActions } from "./lecture-output-actions";
+
 type Props = {
+  outputActions: LectureOutputActions;
   part: LecturePart;
   disabled: boolean;
   update: (change: (part: LecturePart) => LecturePart) => void;
@@ -23,8 +26,8 @@ type Props = {
   downloads: LectureDownload[];
 };
 
-export default function LectureCaptions({ part, disabled, update, run, confirm, downloads }: Props) {
-  const [progress, setProgress] = useState<string | null>(null);
+export default function LectureCaptions({ outputActions, part, disabled, update, run, confirm, downloads }: Props) {
+
   const [burnProgress, setBurnProgress] = useState<number | null>(null);
   const mode = lectureCaptionMode(part);
   const custom = part.captions?.custom ?? [];
@@ -52,21 +55,6 @@ export default function LectureCaptions({ part, disabled, update, run, confirm, 
         const drafts = parseLectureCaptionFile(await file.text(), file.name);
         signal.throwIfAborted();
         changeCustom(() => drafts);
-      });
-    }, trigger);
-  }
-
-  function transcribe(trigger: HTMLElement) {
-    if (!audio) return;
-    replaceCustom(() => {
-      run("Transcribing audible audio", async (signal) => {
-        try {
-          const drafts = await transcribeLectureCaptions(audio, signal, setProgress);
-          signal.throwIfAborted();
-          changeCustom(() => drafts);
-        } finally {
-          setProgress(null);
-        }
       });
     }, trigger);
   }
@@ -122,10 +110,10 @@ export default function LectureCaptions({ part, disabled, update, run, confirm, 
       </TextField>
       <UploadButton label="Import SRT or VTT" accept=".srt,.vtt,text/vtt,application/x-subrip" disabled={disabled}
         onFiles={([file], input) => importCaptions(file, input)} />
-      <Button variant="outlined" disabled={disabled || !audio} onClick={(event) => transcribe(event.currentTarget)}>Transcribe audible audio</Button>
+      <Button variant="outlined" disabled={disabled || !audio} onClick={(event) => outputActions.captions(event.currentTarget)}>Transcribe audible audio</Button>
     </Stack>
     {!audio && <Typography variant="body2" color="text.secondary">Render the narrated audio mix before transcribing it.</Typography>}
-    {progress && <Typography role="status" variant="body2">{progress}</Typography>}
+
     {error && <Alert severity="warning">{error}</Alert>}
     {mode !== "off" && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
       <Button variant="outlined" disabled={disabled || !cues.length} onClick={() => burn("original")}>Make captioned copy of original</Button>

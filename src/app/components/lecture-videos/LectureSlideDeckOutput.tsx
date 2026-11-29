@@ -1,55 +1,29 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { Alert, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { LectureDownloadButton } from "./LectureDownloads";
 import type { LectureDownload } from "./lecture-downloads";
 import { Section } from "./lectureControls";
-import { buildLectureRecordingDeck, lectureSlideDeckBlocker } from "./lecture-recording-deck";
-import { partName, type LecturePart, type LectureProject } from "./lectureProject";
-import type { RunLectureTask } from "./LecturePartEditor";
+import type { LecturePart, LectureProject } from "./lectureProject";
+import type { LectureOutputActions } from "./lecture-output-actions";
 import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
 
-export default function LectureSlideDeckOutput({ part, project, index, disabled, update, run, download, institutionDecks, onBrandingChange }: {
+export default function LectureSlideDeckOutput({ outputActions, part, project, disabled, download, institutionDecks, onBrandingChange }: {
   part: LecturePart;
   project: LectureProject;
-  index: number;
+  outputActions: LectureOutputActions;
   disabled: boolean;
-  update: (change: (part: LecturePart) => LecturePart) => void;
-  run: RunLectureTask;
   download?: LectureDownload;
   institutionDecks: LectureInstitutionDecks;
   onBrandingChange: (value: LectureDeckBranding | undefined) => void;
 }) {
-  const [progress, setProgress] = useState("");
-  const generation = useRef(0);
-  const blocker = lectureSlideDeckBlocker(part);
+  const blocker = outputActions.slidesBlocker;
   const deck = part.slideDeck;
   const branding = project.slideDeckBranding;
   const selectedTemplate = branding ? `${branding.acronym}:${branding.fileId}` : "";
   const missing = !!branding && !institutionDecks.files.some((file) => file.acronym === branding.acronym && file.id === branding.fileId);
   const brandingBlocked = !project.slideDeckExemplar && !!branding && (institutionDecks.loading || !!institutionDecks.error || missing);
-
-  function generate() {
-    run(`Generating slides for ${partName(part, index)}`, async (signal) => {
-      const attempt = ++generation.current;
-      const clearProgress = () => {
-        if (generation.current === attempt) setProgress("");
-      };
-      signal.addEventListener("abort", clearProgress, { once: true });
-      try {
-        const slideDeck = await buildLectureRecordingDeck(part, index, project, signal, (message) => {
-          if (!signal.aborted && generation.current === attempt) setProgress(message);
-        }, undefined, institutionDecks.account);
-        signal.throwIfAborted();
-        update((previous) => ({ ...previous, slideDeck }));
-      } finally {
-        signal.removeEventListener("abort", clearProgress);
-        clearProgress();
-      }
-    });
-  }
 
   return <Section title="Slide deck" id="lecture-slides">
     <Typography variant="body2" color="text.secondary">Create an editable PowerPoint from this recording’s original audio, visible content, and project materials.</Typography>
@@ -80,13 +54,13 @@ export default function LectureSlideDeckOutput({ part, project, index, disabled,
       This template applies to slide decks generated from any recording in this project.
     </Typography>}
     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-      <Button variant="outlined" disabled={disabled || Boolean(blocker) || brandingBlocked} onClick={generate}>
+      <Button variant="outlined" disabled={disabled || Boolean(blocker) || brandingBlocked} onClick={outputActions.slides}>
         {deck ? "Regenerate slide deck" : "Generate slide deck"}
       </Button>
       {download && <LectureDownloadButton file={download} label="Download PowerPoint" disabled={disabled} />}
     </Stack>
     {blocker && <Typography variant="body2" color="text.secondary">{blocker}</Typography>}
-    {progress && <Typography role="status" variant="body2">{progress}</Typography>}
+
     {deck && <Typography variant="body2">Last generated PowerPoint · {deck.title}
       {deck.branding && ` · ${deck.branding.acronym} · ${deck.branding.fileName}`}
     </Typography>}

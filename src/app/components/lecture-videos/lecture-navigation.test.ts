@@ -20,16 +20,32 @@ describe("lecture workspace shortcuts", () => {
     expect(source("./LecturePartEditor.tsx")).not.toContain("watchUrl");
   });
 
-  it("exposes four non-generating output shortcuts and adjacent exemplar fields", () => {
+  it("places four generation actions beside their settings and exemplar fields", () => {
     const choices = source("./LectureOutputChoices.tsx");
-    expect(choices).toContain('label: "Narration", target: "lecture-recording-audio"');
-    expect(choices).toContain('label: "Closed captions", target: "lecture-captions"');
-    expect(choices).toContain('label: "PowerPoint", target: "lecture-slides"');
-    expect(choices).toContain('label: "Announcements", target: "video-announcement"');
+    expect(choices).toContain('label: "Generate captions"');
+    expect(choices).toContain('action: actions.captions');
+    expect(choices).toContain('label: actions.narrationLabel');
+    expect(choices).toContain('action: actions.narration');
+    expect(choices).toContain('label: "Generate PowerPoint"');
+    expect(choices).toContain('action: actions.slides');
+    expect(choices).toContain('label: "Draft announcement"');
+    expect(choices).toContain('action: draftAnnouncement');
+    expect(choices).toContain('output.action(event.currentTarget)');
+    expect(choices).toContain('key={output.id}');
+    expect(choices).not.toContain('key={output.target}');
+    expect(choices).toContain('xs: "repeat(2, minmax(0, 1fr))"');
+    expect(choices).toContain('md: "repeat(4, minmax(0, 1fr))"');
     expect(choices).toContain("focusLectureSection(output.target)");
+    expect(choices).toContain('needsVoice ? openContext()');
     expect(choices).toContain("Upload PowerPoint exemplar");
     expect(choices).toContain("Upload announcement exemplar");
-    expect(choices).not.toContain("Action(");
+    expect(choices).toContain('label="Draft for"');
+    const workspace = source("./LectureVideos.tsx");
+    expect(workspace.indexOf("<LectureOutputChoices")).toBeLessThan(workspace.indexOf("<LecturePartEditor"));
+    expect(workspace).toContain('actions={outputActions}');
+    expect(source("./LectureCaptions.tsx")).toContain('outputActions.captions(event.currentTarget)');
+    expect(source("./LecturePartEditor.tsx")).toContain('outputActions.draftNarration(event.currentTarget)');
+    expect(source("./LectureSlideDeckOutput.tsx")).toContain('onClick={outputActions.slides}');
     expect(source("./LecturePartEditor.tsx")).toContain('id="lecture-recording-audio"');
   });
 

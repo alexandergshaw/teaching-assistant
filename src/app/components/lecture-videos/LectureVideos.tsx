@@ -19,6 +19,7 @@ import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin,
 import { partFromVideo, readBase64 } from "./lectureMedia";
 import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
+import { useLectureOutputActions } from "./lecture-output-actions";
 import { lectureExemplarError } from "./lecture-output-exemplars";
 import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
@@ -325,6 +326,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     });
   }
 
+  const outputActions = useLectureOutputActions({ part: selected, index, project, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
+
   if (loading) return <Typography role="status">Opening your saved project…</Typography>;
   if (loadError) return <Alert severity="error">{loadError}</Alert>;
 
@@ -388,11 +391,13 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         </>}
       </Section>
 
-      <LectureOutputChoices project={project} disabled={disabled} onSlides={(file) => addExemplar(file, "slides")}
+      <LectureOutputChoices project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
+        setAnnouncementScope={setAnnouncementScope} draftAnnouncement={draftAnnouncement} onSlides={(file) => addExemplar(file, "slides")}
         onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
         clearAnnouncement={() => field("announcementExemplar", undefined)} />
 
       {selected && <LecturePartEditor key={selected.id} part={selected} project={project} index={index} disabled={disabled}
+        outputActions={outputActions}
         update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} institutionDecks={institutionDecks}
         onDeckBrandingChange={(value) => field("slideDeckBranding", value)} />}
 
@@ -469,11 +474,6 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
       <Section title="Student announcement" id="video-announcement">
           <Stack spacing={2}>
-            {project.parts.length > 1 && <TextField select label="Draft for" value={announcementScope} disabled={disabled}
-              onChange={(event) => setAnnouncementScope(event.target.value)}>
-              <MenuItem value="all">All recordings ({project.parts.length})</MenuItem>
-              <MenuItem value="selected">Selected recording: {selected ? partName(selected, index) : "none"}</MenuItem>
-            </TextField>}
             <Button variant="outlined" disabled={disabled || !project.parts.length || (announcementScope === "selected" && !selected)} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ alignSelf: "flex-start" }}>Draft announcement</Button>
             <TextField label="Announcement subject" value={project.announcementTitle} disabled={disabled}
               onChange={(event) => field("announcementTitle", event.target.value)} />

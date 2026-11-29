@@ -19,6 +19,8 @@ describe("lecture workspace shortcuts", () => {
     expect(workspace).toContain("watchUrl: event.target.value");
     expect(source("./LecturePartEditor.tsx")).not.toContain("watchUrl");
     const recordingTile = workspace.slice(workspace.indexOf('<Section title="Recordings"'), workspace.indexOf("<LectureOutputChoices"));
+    expect(recordingTile).toContain("<RecordingInstitutionPicker");
+    expect(recordingTile).toContain("<LectureVoiceManager");
     expect(recordingTile).toContain("<LectureScreenCapture");
     expect(recordingTile).toContain("<LectureRecordingPlayer");
     expect(recordingTile).toContain('onFiles={(files) => addRecordings(files)}');

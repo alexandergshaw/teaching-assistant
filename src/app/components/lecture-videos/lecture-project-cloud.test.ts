@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("cloud lecture projects", () => {
   it("opens the cloud revision without reading or overwriting a local project", async () => {
-    const project = { ...emptyProject(), title: "From another device", announcementScope: "selected", shareSystemAudio: true };
+    const project = { ...emptyProject(), title: "From another device", institutionAcronym: "WNCC", voice: { id: "v1", name: "Instructor" }, announcementScope: "selected", shareSystemAudio: true };
     vi.mocked(readRecordingAccountState).mockResolvedValue({ revision: 12, value: { version: 1, project: JSON.parse(JSON.stringify(project)) as Json } });
     expect(await new LectureProjectCloud(client, "account-a").load()).toEqual({ project, revision: 12 });
     expect(loadLectureProject).not.toHaveBeenCalled();

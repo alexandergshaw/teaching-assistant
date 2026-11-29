@@ -17,7 +17,7 @@ import LectureScreenCapture from "./LectureScreenCapture";
 import LectureRecordingPlayer from "./LectureRecordingPlayer";
 import LectureVoiceManager from "./LectureVoiceManager";
 import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin, lectureStickyTop } from "./lectureControls";
-import { partFromVideo, readBase64 } from "./lectureMedia";
+import { LECTURE_VIDEO_ACCEPT, partFromVideo, readBase64 } from "./lectureMedia";
 import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
 import { useLectureOutputActions } from "./lecture-output-actions";
@@ -408,7 +408,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
           <Stack spacing={1} sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-              <UploadButton label="Upload recording video" accept="video/*,.mp4,.webm,.mov,.m4v,.ogg,.ogv" multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
+              <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
               <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
             </Stack>
             <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}

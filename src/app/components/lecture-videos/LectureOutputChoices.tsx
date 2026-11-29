@@ -8,6 +8,7 @@ import type { useLectureOutputInputs } from "./useLectureOutputInputs";
 import { lectureDownloads } from "./lecture-downloads";
 import { LectureDownloadButton } from "./LectureDownloads";
 import { lectureAnnouncementDownload } from "./lecture-output-downloads";
+import { LECTURE_VIDEO_ACCEPT } from "./lectureMedia";
 import type { LectureAutomaticOutput, LectureAutomaticProgress } from "./lecture-automatic-outputs";
 
 export default function LectureOutputChoices({ project, disabled, actions, inputs, openContext, announcementScope, setAnnouncementScope, setVideoOutputMode, draftAnnouncement, onSlides, onAnnouncement, clearSlides, clearAnnouncement, automaticProgress, setAutomaticOutput }: {
@@ -82,7 +83,7 @@ export default function LectureOutputChoices({ project, disabled, actions, input
                 <Button size="small" aria-controls={item.id === "narration" && needsVoice ? "lecture-context" : item.target} disabled={disabled || !item.part}
                   onClick={() => item.id === "narration" && needsVoice ? openContext() : inputs.openSettings(item.id, item.target)}>{item.settings}</Button>
                 {item.download && <LectureDownloadButton file={item.download} label={item.id === "narration" ? "Download narrated video" : item.download.kind === "captioned-narrated" ? "Download narrated video with CC" : "Download original video with CC"} disabled={disabled} />}
-                <UploadButton label={`Upload ${item.id === "captions" ? "caption" : "narration"} video`} accept="video/*" disabled={disabled} onFiles={([file]) => inputs.upload(item.id, file)} />
+                <UploadButton label={`Upload ${item.id === "captions" ? "caption" : "narration"} video`} accept={LECTURE_VIDEO_ACCEPT} disabled={disabled} onFiles={([file]) => inputs.upload(item.id, file)} />
                 <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{item.id === "captions" ? "CC" : "Narration"} source: {item.part?.source.name ?? "Selected recording"}
                   {item.id === "captions" && item.part ? mode === "both" && sameSource ? " (new narration)" : usesNarratedCaptionVideo(item.part) ? " (rendered narration)" : " (original video)" : ""}
                 </Typography>

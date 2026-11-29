@@ -1,6 +1,8 @@
 import { ensureFiniteDuration } from "@/lib/caption-burn";
 import type { LectureAudio, LecturePart } from "./lectureProject";
 
+export const LECTURE_VIDEO_ACCEPT = ".mp4,.webm,.mov,.m4v,.ogg,.ogv,.mkv,.avi,.mpeg,.mpg,.3gp";
+
 export async function withBlobUrl<T>(blob: Blob, read: (url: string) => Promise<T>): Promise<T> {
   const url = URL.createObjectURL(blob);
   try {

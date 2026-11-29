@@ -220,6 +220,12 @@ belonging to the owner. It is never a refusal and never silently dropped.
 
 **Follow-up design seats** against the as-built diff, not the plan.
 
+For every code change in any tier, design and execute a risk-based stress matrix through the affected entry points. Record first-pass outcomes, failures, recovery and uncovered risks. Follow the [change stress-testing protocol](loop/change-stress-testing.md).
+
+For recording and generated-output changes, also exercise the applicable live cases.
+Score the first upload and each fresh download, preserving failures and recovery
+attempts as separate evidence. Follow the [recording stress-testing protocol](loop/recording-stress-testing.md).
+
 **Tests.** Unit tests from the test seat's notes, then a sabotage pass that
 mutates each unit and proves the test can fail.
 

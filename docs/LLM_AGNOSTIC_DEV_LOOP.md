@@ -212,6 +212,11 @@ case. Prioritize realistic cases by user impact, frequency, and risk. Give each
 case a user objective, representative inputs, and observable pass conditions for
 completing the task and for the quality of any artifact it produces.
 
+For every code change the test designer MUST define a risk-based stress matrix for affected entry points, callers, state and dependencies. Use the [change stress-testing protocol](loop/change-stress-testing.md) to select cases, expected outcomes and execution environments.
+For recording workflows include real recordings and controlled media with known
+speech, sound events and visual transitions. Use the [recording stress-testing
+protocol](loop/recording-stress-testing.md) to choose cases and expected results.
+
 This is an explicit generic choice: the source workflow contains both
 build-from-failing-tests guidance and post-build test-seat ordering. This proposal
 places initial oracle and instrument design before build; post-build work checks
@@ -263,6 +268,15 @@ users, and record any missing live or human evidence. Fix defects and rerun
 affected cases on the corrected deployment.
 [GOV.UK usability benchmarking](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service) ·
 [GOV.UK moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
+
+For every code change the verifier MUST execute the selected cases, preserve first-pass results and account for untested risks. Independent review MUST reconcile that evidence with the as-built diff.
+
+For generated outputs, the verifier MUST distinguish first-pass delivery from
+artifact quality. Exercise the normal live workflow, preserve the fresh unedited
+downloads, and compare each with its input and expected result. Record retry
+and recovery results separately, including service failures and missing outputs.
+The [recording stress-testing protocol](loop/recording-stress-testing.md) specifies
+the media, teaching-quality and one-upload checks.
 
 Run deliberate mutations in isolated workspaces. Record baseline success, intended
 defect, expected failing instrument, observed failure, restoration and final success.

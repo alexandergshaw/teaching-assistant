@@ -31,6 +31,9 @@ function unsupportedActivityChoice(message: string, sections: AnnouncementSectio
     const bareOr = match[0].toLowerCase() === "or";
     const before = text.slice(Math.max(0, match.index - 420), match.index);
     const after = text.slice(match.index + match[0].length).split(/[.!?;\n]/)[0];
+    // A numeric lower or upper bound can sit between two activity names.
+    if (bareOr && /^\s+(?:more|fewer|less|greater|higher|lower)\b/i.test(after)
+      && /(?:\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten))\s*$/i.test(before)) return [];
     if (/\bor both\b/i.test(after) || (bareOr && /^(?:\s|,)*(?:both|virtual(?:ly)?|in[- ]person|online|remote(?:ly)?)\b/i.test(after))) return [];
     const left = closest(bareOr ? before.split(/[.!?;\n]/).at(-1) ?? "" : before, false);
     const right = closest(bareOr ? after.split(/[,;]|\b(?:and then|then also)\b/i)[0] : after, true);
@@ -286,7 +289,10 @@ export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots:
     const authoredLabel = plainSectionLabel(heading);
     const reservedForAnotherSlot = slots.some((other) => other !== slot && canonical(sectionLabels[other]) === canonical(authoredLabel));
     const label = !authoredLabel || reservedForAnotherSlot || labels.has(canonical(authoredLabel)) ? sectionLabels[slot] : authoredLabel;
-    const bodyText = compact.has(slot) ? prose(compactBody, `${slot} compact body`) : prose(body, `${slot} body`);
+    const chosen = compact.has(slot) ? compactBody : body;
+    const field = compact.has(slot) ? `${slot} compact body` : `${slot} body`;
+    const bodyText = slot === "optionalOpportunities" && Array.isArray(chosen) && chosen.length
+      ? chosen.map((paragraph: unknown) => prose(paragraph, field)).join("\n\n") : prose(chosen, field);
     if (bodies.has(canonical(bodyText))) throw new Error(`Give ${slot} distinct content.`);
     labels.add(canonical(label));
     bodies.add(canonical(bodyText));

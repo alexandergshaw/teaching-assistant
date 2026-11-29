@@ -429,6 +429,10 @@ stale-lock removal is deliberately unsupported.
 
 ## Verification limits
 
+For every code change, put the [stress matrix](loop/change-stress-testing.md) in the test design and its execution evidence in the verification report. Use the actual entry point and an appropriate authorized environment. For recording inputs, use the
+[recording stress-testing protocol](loop/recording-stress-testing.md) to select
+source fixtures, measure timing and factual fidelity, and inspect the downloads.
+
 For web layout changes, include the [web positioning browser checks](loop/web-positioning.md#verify-in-the-browser)
 in the checked plan and record rendered evidence in the verifier's result.
 When the host lacks a required browser or account, retain the exact affected

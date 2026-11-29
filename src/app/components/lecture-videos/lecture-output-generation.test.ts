@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { generateCaptionedLectureVideo, generateNarratedLectureVideo, runCombinedLectureVideoOutput } from "./lecture-output-generation";
-import { emptyProject, type LecturePart } from "./lectureProject";
+import { emptyProject, renderBlocker, type LecturePart } from "./lectureProject";
 import type { renderNarratedVideo } from "@/lib/narrate-video";
 import type { generateLectureCaptionDrafts } from "./lecture-caption-generation";
 import type { draftPartCues, synthesizeCue } from "./lectureWorkflow";
@@ -44,6 +44,84 @@ describe("combined narration and captions", () => {
 });
 
 describe("complete video output generation", () => {
+  it("fits six freshly drafted clips on a short recording despite overlapping proposed slots", async () => {
+    const io = runtime();
+    const starts = [0, 4, 8, 12, 16, 20];
+    const lengths = [3.8, 4.2, 3.8, 3.7, 3.9, 4.7];
+    io.draft.mockResolvedValue(starts.map((start, index) => ({ ...cue, id: String(index), start: String(start), end: String(start + 6) })));
+    io.voice.mockImplementation(async (cue) => ({ blob: new Blob(["voice"]), name: "Voice", duration: lengths[Number(cue.id)] }));
+    const result = await generateNarratedLectureVideo({ ...part, duration: 24.848 }, 0, emptyProject(), signal(), vi.fn(), io);
+    expect(io.draft).toHaveBeenCalledOnce(); expect(io.voice).toHaveBeenCalledTimes(6);
+    expect(renderBlocker(result)).toBeUndefined(); expect(io.render).toHaveBeenCalledOnce();
+    result.cues.forEach((cue, index) => {
+      expect(Number(cue.start)).toBeGreaterThanOrEqual(starts[index]);
+      expect(Number(cue.start) - starts[index]).toBeLessThanOrEqual(0.75);
+      expect(Number(cue.end)).toBeLessThanOrEqual(24.848);
+    });
+  });
+  it("extends fresh slots into available gaps without moving fractional event starts earlier", async () => {
+    const io = runtime();
+    io.draft.mockResolvedValue([{ ...cue, start: "1.23456", end: "1.3" }]);
+    const result = await generateNarratedLectureVideo(part, 0, emptyProject(), signal(), vi.fn(), io);
+    expect(result.cues[0].start).toBe("1.235"); expect(Number(result.cues[0].end)).toBeGreaterThan(1.3);
+    expect(renderBlocker(result)).toBeUndefined(); expect(io.draft).toHaveBeenCalledOnce();
+  });
+  it("uses one shorter Gemini draft and revoices only the replacement after measured audio cannot fit", async () => {
+    const io = runtime();
+    io.draft.mockResolvedValueOnce([{ ...cue, id: "first", start: "0", end: "2" }, { ...cue, id: "second", start: "2", end: "6" }])
+      .mockResolvedValueOnce([{ ...cue, id: "new-first", start: "0", text: "Open" }, { ...cue, id: "new-second", start: "0", text: "Review" }]);
+    io.voice.mockImplementation(async (cue) => ({ blob: new Blob(["voice"]), name: "Voice", duration: cue.id.startsWith("new-") ? 1 : 3.5 }));
+    const progress = vi.fn();
+    const result = await generateNarratedLectureVideo({ ...part, duration: 6 }, 0, emptyProject(), signal(), progress, io);
+    expect(io.draft).toHaveBeenCalledTimes(2); expect(io.voice).toHaveBeenCalledTimes(4);
+    expect(io.draft.mock.calls[1][2].guidance).toContain("ONE SHORTER NARRATION RETRY");
+    expect(io.draft.mock.calls[1][2].guidance).toContain("Cue 2: start 2 s");
+    expect(result.cues.map((cue) => cue.start)).toEqual(["0", "2"]);
+    expect(result.cues.map((cue) => cue.text)).toEqual(["Open", "Review"]);
+    expect(progress).toHaveBeenCalledWith(expect.stringContaining("Shortening narration once"));
+    expect(renderBlocker(result)).toBeUndefined();
+  });
+  it("stops after the single timing retry with measured diagnostics and retains prior saved output", async () => {
+    const io = runtime(); io.voice.mockResolvedValue({ blob: new Blob(["voice"]), name: "Voice", duration: 9 });
+    const saved = { ...part, output };
+    await expect(generateNarratedLectureVideo(saved, 0, emptyProject(), signal(), vi.fn(), io))
+      .rejects.toThrow("after one shorter draft. Cue 1 at 0.00 s needs 9.00 s of speech, but only 8.00 s remains");
+    expect(io.draft).toHaveBeenCalledTimes(2); expect(io.voice).toHaveBeenCalledTimes(2);
+    expect(io.render).not.toHaveBeenCalled(); expect(saved.output).toBe(output); expect(saved.cues).toEqual([]);
+    expect(io.context().close).toHaveBeenCalledOnce();
+  });
+  it("keeps edited cue timing strict and never retimes or redrafts manual cues", async () => {
+    const io = runtime();
+    const edited = { ...part, cues: [{ ...cue, end: "1", audio: { blob: new Blob(["voice"]), name: "Voice", duration: 2 } }] };
+    await expect(generateNarratedLectureVideo(edited, 0, emptyProject(), signal(), vi.fn(), io)).rejects.toThrow("Resolve cue timing");
+    expect(io.draft).not.toHaveBeenCalled(); expect(io.voice).not.toHaveBeenCalled(); expect(io.render).not.toHaveBeenCalled();
+    expect(edited.cues[0].end).toBe("1");
+  });
+  it("honors cancellation during the shorter draft without more voices or rendering", async () => {
+    const io = runtime(); const controller = new AbortController();
+    io.voice.mockResolvedValue({ blob: new Blob(["voice"]), name: "Voice", duration: 9 });
+    io.draft.mockResolvedValueOnce([cue]).mockImplementationOnce(async () => { controller.abort(); return [cue]; });
+    await expect(generateNarratedLectureVideo(part, 0, emptyProject(), controller.signal, vi.fn(), io)).rejects.toThrow();
+    expect(io.draft).toHaveBeenCalledTimes(2); expect(io.voice).toHaveBeenCalledOnce(); expect(io.render).not.toHaveBeenCalled();
+  });
+  it("accepts a shorter cue inventory and clamps it forward to nearby original event anchors", async () => {
+    const io = runtime();
+    io.draft.mockResolvedValueOnce([0, 2, 5].map((start, index) => ({ ...cue, id: String(index), start: String(start) })))
+      .mockResolvedValueOnce([{ ...cue, id: "short-one", start: "1.9" }, { ...cue, id: "short-two", start: "5.1" }]);
+    io.voice.mockImplementation(async (cue) => ({ blob: new Blob(["voice"]), name: "Voice", duration: cue.id.startsWith("short-") ? 0.8 : 4 }));
+    const result = await generateNarratedLectureVideo(part, 0, emptyProject(), signal(), vi.fn(), io);
+    expect(result.cues.map((cue) => cue.start)).toEqual(["2", "5.1"]);
+    expect(io.draft).toHaveBeenCalledTimes(2); expect(io.voice).toHaveBeenCalledTimes(5); expect(io.render).toHaveBeenCalledOnce();
+    expect(renderBlocker(result)).toBeUndefined();
+  });
+  it("chooses the later event anchor when a combined retry cue is equally close to two events", async () => {
+    const io = runtime();
+    io.draft.mockResolvedValueOnce([{ ...cue, start: "0" }, { ...cue, id: "later", start: "4" }])
+      .mockResolvedValueOnce([{ ...cue, id: "combined", start: "2" }]);
+    io.voice.mockImplementation(async (cue) => ({ blob: new Blob(["voice"]), name: "Voice", duration: cue.id === "combined" ? 1 : 9 }));
+    const result = await generateNarratedLectureVideo(part, 0, emptyProject(), signal(), vi.fn(), io);
+    expect(result.cues[0].start).toBe("4"); expect(renderBlocker(result)).toBeUndefined();
+  });
   it("resumes audio at the gesture then drafts, voices, renders, and returns an atomic narration result", async () => {
     const io = runtime(); const project = { ...emptyProject(), parts: [part], voice: { id: "teacher", name: "Teacher" } };
     const result = await generateNarratedLectureVideo(part, 0, project, signal(), vi.fn(), io);
@@ -98,6 +176,7 @@ describe("complete video output generation", () => {
     const saved = { ...part, output };
     await expect(generateNarratedLectureVideo(saved, 0, emptyProject(), signal(), vi.fn(), io)).rejects.toThrow("Provider unavailable");
     expect(saved.output).toBe(output); expect(saved.cues).toEqual([]); expect(io.render).not.toHaveBeenCalled();
+    expect(io.draft).toHaveBeenCalledOnce();
     expect(io.context().close).toHaveBeenCalledOnce();
   });
   it("rejects a cancelled render without returning replacement output", async () => {

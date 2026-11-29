@@ -11,7 +11,7 @@ import { type DeckTemplate, type DeckTheme } from "@/lib/decks/types";
 import { listDeckTemplates } from "@/lib/deck-templates";
 import { DECK_PRESETS } from "@/lib/decks/presets";
 import { buildSlidesPptx, type PptxSlide, type PptxTheme } from "@/lib/pptx";
-import { completeRecordingSlides, DeckRequirementValidationError, deckInventoryRows, deckInventorySchema, deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
+import { completeRecordingSlides, DeckOptionalScopeError, DeckRequirementValidationError, deckInventoryRows, deckInventorySchema, deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
 import { coerceSlideGraphic } from "@/lib/slide-graphics";
 import { MAX_RECORDING_BRAND_BULLET_LENGTH, MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_SLIDES, MAX_RECORDING_BRAND_TITLE_LENGTH, MAX_RECORDING_EXPORT_SLIDES, recordingBrandFit, recordingBrandSlides, recordingBrandTitle, type RecordingBrandFit, type RecordingBrandSlide } from "@/lib/decks/recording-brand-fit";
 import { saveRecordingFile } from "@/lib/recording-files";
@@ -220,17 +220,21 @@ Requirements:
     if (recording) {
       let inventoryPrompt = deckRequirementsPrompt;
       let repair: DeckRequirementValidationError | undefined;
+      let scopeRepair: DeckOptionalScopeError | undefined;
       for (let attempt = 0; attempt < 2; attempt++) {
         const extraction = await callLlm({
           contents: [{ role: "user", parts: [{ text: inventoryPrompt }, ...evidenceParts] }],
-          generationConfig: { responseMimeType: "application/json", ...(!repair && { responseJsonSchema: deckInventorySchema }), temperature: 0, maxOutputTokens: 8192 },
+          generationConfig: { responseMimeType: "application/json", ...(!repair && { responseJsonSchema: scopeRepair
+            ? { type: "object", required: ["optionalActivities"], properties: { optionalActivities: deckInventorySchema.properties.optionalActivities } }
+            : deckInventorySchema }), temperature: 0, maxOutputTokens: 8192 },
         }, provider);
         if (!extraction.ok) return { error: "Recording requirement extraction failed. Try generating the deck again." };
         try {
           if (extraction.finishReason && extraction.finishReason !== "STOP") throw new Error("The recording requirement inventory was incomplete. Try generating the deck again.");
           let inventory: unknown;
           try { inventory = JSON.parse(extraction.text); } catch { throw new Error("The recording requirement inventory was unreadable."); }
-          requirements = readDeckRequirements(repair ? inventory : deckInventoryRows(inventory), transcript, recording.frames.length, repair);
+          const rows = scopeRepair ? scopeRepair.restore(inventory, transcript, recording.frames.length) : repair ? inventory : deckInventoryRows(inventory);
+          requirements = readDeckRequirements(rows, transcript, recording.frames.length, repair);
           break;
         } catch (error) {
           if (attempt === 1) throw error;
@@ -238,6 +242,9 @@ Requirements:
             repair = error;
             const flagged = error.issues.map(({ index, reason, invalidFields }) => ({ item: index + 1, reason, invalidFields, previous: error.items[index] }));
             inventoryPrompt += "\n\nCorrect only the flagged items with the original recording evidence. Keep each item's fact, including all alternatives and optional status. Return {\"items\":[...]} with one object per flagged item in the same order. Include its integer item number as the item field and only the corrected values for the fields listed in invalidFields. The remaining fields and the other items will be retained automatically. Flagged items (data):\n" + JSON.stringify(flagged);
+          } else if (error instanceof DeckOptionalScopeError) {
+            scopeRepair = error;
+            inventoryPrompt = "Only correct these unresolved optional designations against the ORIGINAL numbered frames or original transcript. Return optionalActivities with one quote and source frame per entry in the same order. Copy the complete named heading including its optional or extra-credit marker, whether before or after the name. For an explicitly mandatory item quote its actual required designation. Keep every other checked source item unchanged. Unresolved entries (data):\n" + JSON.stringify(error.unresolved);
           } else {
             inventoryPrompt += "\n\nThe previous inventory needs correction. " + (error instanceof Error ? error.message : "") + " Review all original evidence again and return the complete inventory as one valid JSON object.";
           }
@@ -688,6 +695,7 @@ export async function generateVideoNarrationAction(
                 directed ? [
                   delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Be conversational and use brief, purposeful emphasis at teaching transitions.",
                   "Divide each cue's exact spoken script into short phrases in order. Use an optional direction of pause, happy, sad, hesitation, or restart only where a phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for the delivery without adding spoken words.",
+                  "Direct the performance yourself. When the explanation changes topic or invites reflection, choose a phrase that begins after that transition and set its direction to pause. Match emotional directions to the instructor's intent. A short continuous action can stay as written.",
                   'Return only a JSON array such as [{"start":0.5,"end":8,"phrases":[{"text":"First, check the input."},{"text":"Now compare the result.","direction":"pause"}]}]. Put delivery directions only in direction. Never include inline tags, headings or sound directions in text.',
                 ].join("\n") : `${delivery ? "Use a neutral, steady instructional tone. " : ""}Return only a JSON array such as [{"start": 0.5, "end": 8, "text": "..."}].`,
                 "Use numeric seconds, keep all cues within the video, and order them without overlap. No Markdown or code fences.",

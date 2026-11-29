@@ -281,9 +281,10 @@ describe("recording evidence actions", () => {
     const candidate = {
       title: `${icons[0]} From promising options to explainable recommendations`,
       opening: "Hi everyone,\n\nOptimization can reveal promising options, but real decisions also depend on what is feasible. Clear constraints remove impractical choices, while explainable recommendations help a decision-maker understand why an option fits the situation.",
-      task: { heading: "Turn options into recommendations", body: "For Phase 2, apply your business constraints, implement the DecisionAgent class, and explain your recommendation. Start with the Final Project Phase 2 Guide. Submit the public GitHub repository with a clear commit history." },
-      successCriteria: { heading: "Make the reasoning visible", body: "Use Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication to guide your work." },
-      optionalOpportunities: { heading: "Explore optional opportunities", body: "Survey responses are anonymous; upload the confirmation screenshot by 11:59 PM on Sunday. For optional career-fair credit, attend virtually or in-person, take a photo, and write a 200-300 word reflection on what was valuable, what you would change, and how you found the event." },
+      compactOpening: "Hi everyone,\n\nConstraints turn promising options into choices you can explain and act on.",
+      task: { heading: "Turn options into recommendations", body: "For Phase 2, apply your business constraints, implement the DecisionAgent class, and explain your recommendation. Start with the Final Project Phase 2 Guide. Submit the public GitHub repository with a clear commit history.", compactBody: "Start with the Final Project Phase 2 Guide. Implement DecisionAgent, apply business constraints, explain your recommendation, and submit the public GitHub repository with clear commit history." },
+      successCriteria: { heading: "Make the reasoning visible", body: "Use Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication to guide your work.", compactBody: "Show Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication." },
+      optionalOpportunities: { heading: "Explore optional opportunities", body: "Survey responses are anonymous; upload the confirmation screenshot by 11:59 PM on Sunday. For optional career-fair credit, attend virtually or in-person, take a photo, and write a 200-300 word reflection on what was valuable, what you would change, and how you found the event.", compactBody: "For extra credit, survey responses are anonymous. Upload the confirmation screenshot by 11:59 PM on Sunday. Attend the career fair virtually or in-person and share a photo and 200-300 words about its value, what you'd change, and how you found it." },
       closing: "",
       evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"],
     };
@@ -293,7 +294,7 @@ describe("recording evidence actions", () => {
     expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(3);
     const calls = vi.mocked(callLlm).mock.calls.map(([request]) => request);
-    expect(calls[0].generationConfig?.responseJsonSchema).toMatchObject({ required: ["title", "opening", "task", "successCriteria", "optionalOpportunities", "closing", "evidenceIds"], properties: { successCriteria: { required: ["heading", "body"] } } });
+    expect(calls[0].generationConfig?.responseJsonSchema).toMatchObject({ required: ["title", "opening", "compactOpening", "task", "successCriteria", "optionalOpportunities", "closing", "evidenceIds"], properties: { successCriteria: { required: ["heading", "body", "compactBody"] } } });
     expect(JSON.parse((calls[1].contents[0].parts[2] as { text: string }).text).candidateData.correction.correctionRequired).toMatch(/successCriteria/);
     expect(JSON.parse((calls[2].contents[0].parts[2] as { text: string }).text).candidateData.written.message).toBe(message);
     const evidencePayload = (index: number) => JSON.parse((vi.mocked(callLlm).mock.calls[index][0].contents[0].parts[0] as { text: string }).text);
@@ -303,6 +304,39 @@ describe("recording evidence actions", () => {
     expect(message.indexOf("Clear constraints remove")).toBeLessThan(message.indexOf("Submit"));
     expect(message).not.toMatch(/recording covers|this video|Forum|Friday|Holiday reminder/);
     expect(message.split(/\s+/).length).toBeLessThanOrEqual(260);
+  });
+  it("fits an overlong corrected named draft to the 222-word exemplar cap using checked authored blocks", async () => {
+    const source = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: instructions.join("\n") }] });
+    const rubric = "Scenario Testing and System Adaptability";
+    const facts = [source("task", "Project", "assignment", ["Apply at least three constraints.", "Submit a public GitHub repository."]),
+      source("guide", "Project Guide", "resource", ["Read the Project Guide."]), source("rubric", "Assessment rubric", "context", [rubric]),
+      source("survey", "Optional survey", "optional", ["Upload a confirmation screenshot by 11:59 PM on Sunday."]),
+      source("privacy", "Privacy and anonymity", "context", ["Responses are anonymous. The instructor only sees whether you completed it."])];
+    const layout = "## Earlier update\n\nHi everyone,\n\n### Earlier task\n\n### Earlier criteria\n\n### Earlier reminder";
+    const exemplar = `${layout}\n\n${Array.from({ length: 193 - layout.split(/\s+/).length }, () => "Example").join(" ")}`;
+    const extra = "Consider the role of evidence in decisions that affect other people. ".repeat(7).trim();
+    const good = {
+      title: "Turn constraints into a clear recommendation", opening: `Hi everyone,\n\n${concept} ${extra}`, compactOpening: `Hi everyone,\n\n${concept}`,
+      task: { heading: "Start the project", body: `Read the Project Guide. Apply at least three constraints and submit a public GitHub repository. ${extra} ${extra}`, compactBody: "Read the Project Guide. Apply at least three constraints and submit a public GitHub repository." },
+      successCriteria: { heading: "Show your reasoning", body: `Use ${rubric} to explain when a different option would make sense.`, compactBody: "Explain when a different option would make sense." },
+      optionalOpportunities: { heading: "Optional survey", body: `Responses are anonymous. The instructor only sees whether you completed the survey. Upload a confirmation screenshot by 11:59 PM on Sunday. ${extra} ${extra}`, compactBody: "Responses are anonymous. The instructor only sees whether you completed the survey. Upload a confirmation screenshot by 11:59 PM on Sunday." },
+      closing: "", evidenceIds: ["s0_0", "s0_1", "s1_0", "s2_0", "s3_0", "s4_0"],
+    };
+    const verbose = { ...good, compactOpening: good.opening, task: { ...good.task, compactBody: good.task.body }, optionalOpportunities: { ...good.optionalOpportunities, compactBody: good.optionalOpportunities.body } };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(verbose)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar });
+    expect(draft).toHaveProperty("message");
+    if ("error" in draft) throw new Error(draft.error);
+    const exact = `${draft.title}\n${draft.message}`;
+    expect(exact.trim().split(/\s+/).length + 1).toBeLessThanOrEqual(222);
+    expect(draft.message).toContain(good.successCriteria.body);
+    expect(draft.message).toContain(`### ${good.task.heading}\n\n${good.task.compactBody}\n\n###`);
+    expect(draft.message.endsWith(good.optionalOpportunities.compactBody)).toBe(true);
+    expect(draft.message.match(/^### /gm)).toHaveLength(3);
+    const inputs = vi.mocked(callLlm).mock.calls.map(([request]) => JSON.parse((request.contents[0].parts[2] as { text: string }).text).candidateData);
+    expect(inputs[0].draftingBudget).toMatchObject({ maximumTotalWords: 222, namedSections: { appFormattingWords: 4, sections: { task: { compactMaximumWords: expect.any(Number) }, optionalOpportunities: { targetWords: expect.any(Number) } } } });
+    expect(inputs[1].correction).toMatchObject({ correctionRequired: expect.stringContaining("222 words"), previousCandidate: verbose });
+    expect(inputs[2].written.message).toBe(draft.message);
   });
   it("separates exemplar style from source facts and preserves plain authored prose", async () => {
     const exemplar = "Use a friendly short paragraph and clear action. ".repeat(12) + "Forum discussion on Friday at https://unrelated.example";

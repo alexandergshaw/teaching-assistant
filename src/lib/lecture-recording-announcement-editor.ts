@@ -104,7 +104,7 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
 
 export interface AnnouncementStyleProfile {
   targetWords: number; maxWords: number; maxParagraphWords: number; headingLevel: number; bodyHeadingCount: number; personalClosing: boolean; greeting: boolean;
-  listMarker: string; emphasis: boolean; subjectEmoji: boolean; subjectEmojiLeading: boolean; headingEmoji: boolean; headingEmojis: string[]; emojis: string[];
+  listMarker: string; emphasis: boolean; subjectHeading: boolean; subjectEmoji: boolean; subjectEmojiLeading: boolean; headingEmoji: boolean; headingEmojis: string[]; emojis: string[];
 }
 export function announcementStyleProfile(exemplar: string): AnnouncementStyleProfile {
   const lines = exemplar.split(/\r?\n/).filter((line) => line.trim());
@@ -123,6 +123,7 @@ export function announcementStyleProfile(exemplar: string): AnnouncementStylePro
     greeting: !exemplar || lines.some((line) => /^(?:hi|hello|hey)\s+(?:everyone|all|class)[,!]?\s*$/i.test(line.trim())),
     listMarker: exemplar.match(/^\s*([-*+]|\d+[.)])\s+/m)?.[1] ?? "",
     emphasis: /\*\*[^*]+\*\*|(?:^|\s)_[^_]+_(?:\s|$)/.test(exemplar),
+    subjectHeading: headings.length > 0 && headings[0] === lines[0],
     subjectEmoji: emojiGraphemes(lines[0] ?? "").some(isSingleEmoji),
     subjectEmojiLeading: isSingleEmoji(emojiGraphemes((lines[0] ?? "").replace(/^#{1,6}\s+/, "").trimStart())[0] ?? ""),
     headingEmoji: emojiGraphemes(bodyHeading ?? "").some(isSingleEmoji),
@@ -201,24 +202,46 @@ export function announcementSectionPlan(style: AnnouncementStyleProfile, evidenc
     ? ["task", "successCriteria", "optionalOpportunities"] : ["task", "optionalOpportunities"];
 }
 
-export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots: AnnouncementSectionSlot[], style: AnnouncementStyleProfile): Record<string, unknown> {
-  const allowedFields = ["title", "opening", "closing", "evidenceIds", ...slots];
+type AnnouncementBodyField = "opening" | AnnouncementSectionSlot;
+
+/** Budget authored words separately from headings and emoji added on export. */
+export function sectionedAnnouncementBudget(style: AnnouncementStyleProfile, slots: AnnouncementSectionSlot[], targetTotalWords: number) {
+  const titleWords = Math.min(8, Math.max(1, Math.floor(style.maxWords / 12)));
+  const headingLabelWords = Math.min(4, Math.max(1, Math.floor(style.maxWords / 28)));
+  const closingWords = style.personalClosing ? Math.min(7, Math.max(1, Math.floor(style.maxWords / 22))) : 0;
+  const appFormattingWords = Number(style.subjectHeading) + slots.length * (1 + Number(style.headingEmoji));
+  const reserved = titleWords + closingWords + slots.length * headingLabelWords + appFormattingWords;
+  const weights = { opening: 22, task: 25, successCriteria: 22, optionalOpportunities: 31 };
+  const fields: AnnouncementBodyField[] = ["opening", ...slots];
+  const totalWeight = fields.reduce((sum, field) => sum + weights[field], 0);
+  const allocate = (total: number, field: AnnouncementBodyField) => Math.max(0, Math.floor((total - reserved) * weights[field] / totalWeight));
+  return {
+    titleWords, headingLabelWords, closingWords, appFormattingWords,
+    maximumWordsPerParagraph: style.maxParagraphWords,
+    sections: Object.fromEntries(fields.map((field) => [field, {
+      targetWords: allocate(targetTotalWords, field), compactMaximumWords: allocate(style.maxWords, field),
+    }])),
+  };
+}
+
+export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots: AnnouncementSectionSlot[], style: AnnouncementStyleProfile, compact: ReadonlySet<AnnouncementBodyField> = new Set()): Record<string, unknown> {
+  const allowedFields = ["title", "opening", "compactOpening", "closing", "evidenceIds", ...slots];
   if (Object.keys(raw).some((key) => !allowedFields.includes(key))) throw new Error(`Return the named fields exactly: ${allowedFields.join(", ")}.`);
   const prose = (value: unknown, field: string, mayBeEmpty = false) => {
     if (typeof value !== "string" || (!mayBeEmpty && !value.trim())) throw new Error(`Write the complete ${field} as nonempty prose.`);
     if (/^\s*#{1,6}(?:\s|$)|^ {0,3}(?:={2,}|-{2,})[ \t]*$/m.test(value)) throw new Error(`Remove embedded headings from ${field}; the app applies section formatting.`);
     return value.trim();
   };
-  const opening = prose(raw.opening, "opening");
+  const opening = compact.has("opening") ? prose(raw.compactOpening, "compact opening") : prose(raw.opening, "opening");
   const closing = prose(raw.closing, "closing", !style.personalClosing);
   const labels = new Set<string>();
   const bodies = new Set([canonical(opening)]);
   const formatted = slots.map((slot, index) => {
     const section = raw[slot];
-    if (!section || typeof section !== "object" || Array.isArray(section) || Object.keys(section).some((key) => key !== "heading" && key !== "body")) throw new Error(`Provide ${slot} with its own heading and body.`);
-    const { heading, body } = section as { heading?: unknown; body?: unknown };
+    if (!section || typeof section !== "object" || Array.isArray(section) || Object.keys(section).some((key) => !["heading", "body", "compactBody"].includes(key))) throw new Error(`Provide ${slot} with its own heading and body.`);
+    const { heading, body, compactBody } = section as { heading?: unknown; body?: unknown; compactBody?: unknown };
     if (typeof heading !== "string" || !heading.trim() || heading.length > 160 || /^[#\s]*#|[\r\n]/.test(heading) || emojiGraphemes(heading).some(isSingleEmoji)) throw new Error(`Use a single plain heading label for ${slot}.`);
-    const bodyText = prose(body, `${slot} body`);
+    const bodyText = compact.has(slot) ? prose(compactBody, `${slot} compact body`) : prose(body, `${slot} body`);
     if (labels.has(canonical(heading)) || bodies.has(canonical(bodyText))) throw new Error(`Give ${slot} distinct content and a distinct heading.`);
     labels.add(canonical(heading));
     bodies.add(canonical(bodyText));
@@ -226,6 +249,27 @@ export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots:
     return `${"#".repeat(style.headingLevel)} ${emoji ? `${emoji} ` : ""}${heading.trim()}\n\n${bodyText}`;
   });
   return { title: raw.title, message: [opening, ...formatted, closing].filter(Boolean).join("\n\n"), evidenceIds: raw.evidenceIds };
+}
+
+export class AnnouncementPacingError extends Error {}
+
+/** Select only complete authored alternatives and apply all ordinary checks to
+ * the assembled text. The caller must still independently review the selection. */
+export function fitSectionedAnnouncement(raw: Record<string, unknown>, slots: AnnouncementSectionSlot[], sections: AnnouncementSection[], style: AnnouncementStyleProfile): WrittenAnnouncement | undefined {
+  const fields: AnnouncementBodyField[] = ["opening", ...slots];
+  let best: { written: WrittenAnnouncement; compactFields: number; words: number } | undefined;
+  for (let mask = 1; mask < 2 ** fields.length; mask++) {
+    const selected = fields.filter((_, index) => mask & (1 << index));
+    if (best && selected.length > best.compactFields) continue;
+    try {
+      const written = parseWrittenAnnouncement(renderSectionedAnnouncement(raw, slots, style, new Set(selected)), sections, style);
+      const words = announcementWordCount(written.title, written.message);
+      if (!best || selected.length < best.compactFields || words > best.words) best = { written, compactFields: selected.length, words };
+    } catch {
+      // A shorter choice may drop a source qualifier or exceed a local limit.
+    }
+  }
+  return best?.written;
 }
 
 export interface WrittenAnnouncement { title: string; message: string; evidenceIds: string[] }
@@ -241,8 +285,8 @@ export function parseWrittenAnnouncement(raw: Record<string, unknown>, sections:
   const opening = message.replace(/^\s*(?:hi|hello|hey)\s+(?:everyone|all|class)[,!]?\s*\n+/i, "");
   const conceptIntroduction = opening.split(/\n\s*\n/)[0];
   if ( /\b(?:this|the)\s+(?:recording|video)\s+(?:covers|shows|explains|walks)/i.test(conceptIntroduction) || /^\s*(?:#|[-*+]|\d+[.)])\s/.test(conceptIntroduction)) throw new Error("The announcement must open with a relevant conceptual introduction before student actions.");
-  if (announcementWordCount(title, message) > style.maxWords) throw new Error(`The announcement exceeds the exemplar's concise length limit (${style.maxWords} words).`);
-  if (message.split(/\n\s*\n/).some((paragraph) => paragraph.trim().split(/\s+/).length > style.maxParagraphWords)) throw new Error(`A paragraph exceeds the exemplar's pacing (${style.maxParagraphWords} words); split and tighten the conceptual discussion.`);
+  if (announcementWordCount(title, message) + Number(style.subjectHeading) > style.maxWords) throw new AnnouncementPacingError(`The announcement exceeds the exemplar's concise length limit (${style.maxWords} words).`);
+  if (message.split(/\n\s*\n/).some((paragraph) => paragraph.trim().split(/\s+/).length > style.maxParagraphWords)) throw new AnnouncementPacingError(`A paragraph exceeds the exemplar's pacing (${style.maxParagraphWords} words); split and tighten the conceptual discussion.`);
   const sourceText = evidence.sources.map((source) => `${source.title}\n${source.text}`).join("\n");
   const output = `${title}\n${message}`;
   const corrections: string[] = [];

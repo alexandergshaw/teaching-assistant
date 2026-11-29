@@ -5,7 +5,7 @@ import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
 import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
-import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, renderSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview } from "@/lib/lecture-recording-announcement-editor";
+import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacingError, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, sectionedAnnouncementBudget, renderSectionedAnnouncement, fitSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview, type WrittenAnnouncement } from "@/lib/lecture-recording-announcement-editor";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -33,10 +33,11 @@ const WRITER_SCHEMA = {
 const WRITER_SECTION_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["heading", "body"],
+  required: ["heading", "body", "compactBody"],
   properties: {
     heading: { type: "string", description: "One plain heading label without a Markdown marker or an emoji." },
     body: { type: "string", description: "Complete student-facing prose for this section, without another heading." },
+    compactBody: { type: "string", description: "A shorter, complete alternative retaining every essential fact, qualifier and action from this section. Use only complete standalone sentences." },
   },
 };
 
@@ -182,19 +183,22 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     const slots = announcementSectionPlan(style, evidence);
     const writerSchema = slots.length ? {
       ...WRITER_SCHEMA,
-      required: ["title", "opening", ...slots, "closing", "evidenceIds"],
+      required: ["title", "opening", "compactOpening", ...slots, "closing", "evidenceIds"],
       properties: {
         title: WRITER_SCHEMA.properties.title,
         opening: { type: "string", description: "The conceptual opening, including the greeting when called for by the exemplar." },
+        compactOpening: { type: "string", description: "A shorter conceptual opening with the same greeting pattern and actionable first step if one is stated in opening." },
         ...Object.fromEntries(slots.map((slot) => [slot, { ...WRITER_SECTION_SCHEMA, description: announcementSectionDescriptions[slot] }])),
         closing: { type: "string", description: "A short personal closing when the exemplar uses one, or an empty string. No unsupported signature." },
         evidenceIds: WRITER_SCHEMA.properties.evidenceIds,
       },
     } : WRITER_SCHEMA;
     const outputFormat = slots.length
-      ? { sections: slots, opening: "Put the greeting and conceptual lead before the named sections.", heading: "The application supplies heading markers and emoji; author the labels and prose only.", closing: "Write a friendly sign-off when the example calls for it; otherwise an empty string is fine." }
+      ? { sections: slots, opening: "Put the greeting and conceptual lead before the named sections.", heading: "The application supplies heading markers and emoji; author the labels and prose only.", closing: "Write a friendly sign-off when the example calls for it; otherwise an empty string is fine.", compact: "For every field with a compact alternative, write an interchangeable, independently complete block within its compactMaximumWords. Preserve the same essential facts and sequence. Replace elaboration with concise sentences. The app can select either full or compact wording one field at a time." }
       : { message: "Write the complete announcement in one Markdown or plain text string matching the exemplar." };
-    const draftingBudget = { targetTotalWords: Math.max(1, Math.round(style.targetWords * 0.9)), maximumTotalWords: style.maxWords };
+    const targetTotalWords = Math.max(1, Math.round(style.targetWords * 0.9));
+    const draftingBudget = { targetTotalWords, maximumTotalWords: style.maxWords,
+      ...(slots.length && { namedSections: sectionedAnnouncementBudget(style, slots, targetTotalWords) }) };
     const checkOwner = async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); };
     const runStage = async (stage: "writer" | "reviewer", candidateData: unknown) => {
       const writing = stage === "writer";
@@ -213,12 +217,18 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     for (let attempt = 0; attempt < 2; attempt++) {
       let candidate: Record<string, unknown> | undefined;
       let rendered: Record<string, unknown> | undefined;
+      let written: WrittenAnnouncement | undefined;
       let writerText: string | undefined;
       try {
         writerText = await runStage("writer", { outputFormat, draftingBudget, correction: repair });
         candidate = announcementStageJson(writerText, "announcement writer");
         rendered = slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate;
-        const written = parseWrittenAnnouncement(rendered, sections, style);
+        try { written = parseWrittenAnnouncement(rendered, sections, style); }
+        catch (error) {
+          if (!(error instanceof AnnouncementPacingError) || !slots.length) throw error;
+          written = fitSectionedAnnouncement(candidate, slots, sections, style);
+          if (!written) throw error;
+        }
         const review = announcementStageJson(await runStage("reviewer", { written }), "independent announcement reviewer");
         acceptAnnouncementReview(review);
         await checkOwner();
@@ -227,8 +237,9 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
         await checkOwner();
         failure = error instanceof Error ? error.message : "The announcement could not be verified.";
         const previousTotalWords = typeof rendered?.title === "string" && typeof rendered.message === "string"
-          ? announcementWordCount(rendered.title, rendered.message) : undefined;
+          ? announcementWordCount(rendered.title, rendered.message) + Number(style.subjectHeading) : undefined;
         repair = { correctionRequired: failure, previousCandidate: candidate ?? writerText?.slice(0, 12000) ?? null, previousTotalWords,
+          ...(written && written.message !== rendered?.message && { previousReviewedDraft: written }),
           ...(previousTotalWords !== undefined && previousTotalWords > style.maxWords
             ? { reduceByAtLeastWords: previousTotalWords - draftingBudget.targetTotalWords } : {}) };
       }

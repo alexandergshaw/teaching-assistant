@@ -190,9 +190,11 @@ describe("recovery from checked recording quotes", () => {
   it("requires source-specific optionality and preserves required files when optional material is nearby", () => {
     const row = { kind: "submission", frame: 1, activity: "Lab report", markedQuote: "Upload <anchor>results.tsv</anchor>." };
     for (const quote of ["Lab report: Extra credit survey", "The Lab report is not optional.", "Optional: Museum visit"]) {
-      expect(() => readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote, frame: 1 }] }, "", 1)).toThrow(/explicitly marking/);
+      const checked = readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote, frame: 1 }] }, "", 1);
+      expect(checked[0]).toMatchObject({ activity: "Lab report", optional: false });
+      expect(checked.some((item) => item.optional && item.activity === "Lab report")).toBe(false);
     }
-    expect(() => readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote: "Optional: Lab report", frame: 0 }] }, "Course project", 1)).toThrow(/explicitly marking/);
+    expect(() => readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote: "Optional: Lab report", frame: 0 }] }, "Course project", 1)).toThrow(/Recheck the recording's optional heading/);
     const source = readDeckRequirements({ items: [row] }, "", 1);
     expect(source[0]).toMatchObject({ activity: "Lab report", optional: false });
     expect(deckRequirementIssue(source, [{ title: "Optional: Lab report", bullets: ["Upload results.tsv."] }])).toMatch(/required activity/);
@@ -209,5 +211,36 @@ describe("recovery from checked recording quotes", () => {
     expect(recordingTeachingIssue({ ...original, requiredFiles: ["private.csv"] }, slides, "", 1, checked)).toContain("Remove private.csv");
     expect(deckRequirementIssue(checked, [{ title: "Submission", bullets: ["Upload results.tsv and private.csv."] }])).toContain("do not upload");
     expect(recordingTeachingIssue(original, [{ title: "Submission", bullets: [...slides[0].bullets, "Upload private.csv."] }], "", 1, checked)).toContain("private.csv");
+  });
+
+  it("derives named optional activities from recorded headings and retains an orphan heading", () => {
+    const scopes = [
+      { quote: "EXTRA CREDIT: End-of-Semester Survey", frame: 4 },
+      { quote: "This short survey is worth 5 points of extra credit.", frame: 4 },
+      { quote: "Career Assignment 4: Attend a Career Fair [Extra\nCredit]", frame: 6 },
+      { quote: "This extra credit opportunity gets you in the room where opportunities are born.", frame: 6 },
+      { quote: "Optional: Design critique", frame: 7 },
+      { activity: "Capstone", quote: "The capstone is required.", frame: 1 },
+    ];
+    const rows = [
+      { kind: "submission", activity: "Capstone", frame: 1, markedQuote: "Submit <anchor>engine.ipynb</anchor>." },
+      { kind: "privacy", activity: "Survey", frame: 5, markedQuote: "Your responses are <anchor>anonymous</anchor>." },
+      { kind: "reflection", activity: "Career fair [Extra Credit]", frame: 7, markedQuote: "What was <anchor>useful</anchor>?" },
+    ];
+    const result = readDeckRequirements({ items: rows, optionalActivities: scopes }, "", 7);
+    expect(result.map(({ activity, optional }) => [activity, optional])).toEqual([
+      ["Capstone", false], ["End-of-Semester Survey", true], ["Career Assignment 4: Attend a Career Fair", true], ["Design critique", true],
+    ]);
+    expect(result[3]).toMatchObject({ frame: 7, quote: "Optional: Design critique" });
+  });
+
+  it("recovers a designation from a checked requirement quote, without trusting an unrelated model label", () => {
+    const rows = [
+      { kind: "submission", activity: "Term project", frame: 1, markedQuote: "Submit <anchor>report.pdf</anchor>." },
+      { kind: "resource", activity: "Term project", frame: 2, markedQuote: "<anchor>Student symposium</anchor> [Extra Credit]" },
+      { kind: "reflection", activity: "Symposium", frame: 3, markedQuote: "What did you <anchor>learn</anchor>?" },
+    ];
+    const result = readDeckRequirements({ items: rows, optionalActivities: [{ activity: "Term project", quote: "This extra credit opportunity is available.", frame: 2 }] }, "", 3);
+    expect(result.map(({ activity, optional }) => [activity, optional])).toEqual([["Term project", false], ["Student symposium", true], ["Student symposium", true]]);
   });
 });

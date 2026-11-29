@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Message replies - "Activate this recording from the Knowledge base" STATE.
 // COPIED from src/app/components/recording/useDiscussionKnowledgeContext.ts
 // per docs/message-replies-acceptance-criteria.md section 0: that original
@@ -18,7 +20,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { readLocalStorage } from "./message-capture";
+
 import {
   RECORDING_LAUNCH_EVENT,
   parseRecordingLaunch,
@@ -45,6 +47,7 @@ export interface UseMessageKnowledgeContextReturn {
 }
 
 export function useMessageKnowledgeContext(args: UseMessageKnowledgeContextArgs): UseMessageKnowledgeContextReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { rawRowsLength, pushNotice } = args;
 
   const [knowledgeContext, setKnowledgeContext] = useState<RecordingKnowledgeContext | null>(null);
@@ -79,14 +82,14 @@ export function useMessageKnowledgeContext(args: UseMessageKnowledgeContextArgs)
   useEffect(() => {
     if (kbContextReloadNoticeShownRef.current) return;
     if (knowledgeContext) return;
-    const priorLabel = readLocalStorage("ta-rec-msg-kb-context-label");
+    const priorLabel = localStorage.getItem("ta-rec-msg-kb-context-label");
     if (priorLabel && rawRowsLength > 0) {
       kbContextReloadNoticeShownRef.current = true;
       pushNotice(
         `Earlier replies in this table were drafted using Knowledge Base context (${priorLabel}). That context does not survive a reload - redrafting now will not include it unless you relaunch "Start recording" from the Knowledge Base with the same pages selected.`
       );
     }
-  }, [knowledgeContext, rawRowsLength, pushNotice]);
+  }, [knowledgeContext, rawRowsLength, pushNotice, localStorage]);
 
   return { knowledgeContext, setKnowledgeContext, knowledgeContextRef, knowledgeContextLabel };
 }

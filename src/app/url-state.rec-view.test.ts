@@ -4,11 +4,10 @@ import ts from "typescript";
 import { stripComments as sourceCode } from "@/app/components/ui/modalAdoptionSourceScan";
 import { REC_VIEWS, isRecView } from "./components/recording/rec-views";
 import { buildTabHref, isPlainLeftClick } from "./components/tabs/tab-link";
-import { parseRecordingLaunch } from "@/lib/recording-launch";
-import { legacyRecViewRedirect } from "@/lib/rec-view-migration";
+import { parseRecordingLaunch, resolveRecordingLaunchRoute } from "@/lib/recording-launch";
 import {
   buildUrlSearch, parseUrlState, normalizeRecView, resolveRecViewFromUrl,
-  parseFilesView, DEFAULT_REC_VIEW, normalizeRecordingEntry, REC_VIEW_CHANGE_EVENT, type UrlNavState,
+  parseFilesView, isRecordingUrl, DEFAULT_REC_VIEW, normalizeRecordingEntry, REC_VIEW_CHANGE_EVENT, type UrlNavState,
 } from "./url-state";
 
 const expectedStrip = [
@@ -28,6 +27,7 @@ const base: UrlNavState = {
 };
 const read = (path: string) => sourceCode(readFileSync(path, "utf8")).replace(/\r\n/g, "\n");
 const component = read("src/app/components/RecordingTab.tsx");
+const accountView = read("src/app/components/home/useRecordingAccountView.ts");
 const nav = read("src/app/components/home/useAppNavigation.ts");
 const page = read("src/app/page.tsx");
 function between(source: string, start: string, end: string) {
@@ -57,7 +57,6 @@ function variableArrow(source: string, name: string, bindings: Record<string, un
   expect(expression, name).toBeDefined();
   return execute(expression!.getText(ast), bindings);
 }
-const key = "ta-rec-view";
 class TestCustomEvent {
   constructor(public type: string, public options: { detail: unknown }) {}
   get detail() { return this.options.detail; }
@@ -116,28 +115,29 @@ describe("Recording URL contract", () => {
     expect(page).toContain('if (v === "manual" && toolsSection === "manual" && manualView === "recording") restoreRecordingSibling();');
     expect(page).toContain("recView: normalizeRecordingEntry(nav.recView)");
   });
-  it("executes both actual cold-load initializers and pins URL and persisted-key delegation", () => {
-    for (const [subject, name] of [[component, "[storedRecView, setRecViewState]"], [nav, "[recView, setRecView]"]]) {
-      const init = between(subject, `const ${name}`, "});");
-      expect(init).toContain('if (typeof window === "undefined") return DEFAULT_REC_VIEW;');
-      expect(init).toContain('return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));');
-      for (const view of expected) {
-        const callback = variableArrow(subject, name, { window: { location: { search: buildUrlSearch({ ...base, recView: view }) } }, localStorage: { getItem: () => "messages" }, DEFAULT_REC_VIEW, resolveRecViewFromUrl });
-        expect(callback()).toBe(view);
-      }
-      expect(variableArrow(subject, name, { window: undefined, DEFAULT_REC_VIEW, resolveRecViewFromUrl })()).toBe("lecturevideos");
+  it("hydrates the account choice while every explicit requested URL wins", () => {
+    expect(nav).toContain("const recordingView = useRecordingAccountView();");
+    expect(component).toContain("storedRecView: RecView;");
+    expect(page).toContain("storedRecView={nav.recView}");
+    expect(accountView).toContain("readRecordingAccountState(supabase, account, namespace, entry)");
+    expect(accountView).toContain("saveRecordingAccountState(supabase, account, namespace, key, value, revision)");
+    expect(accountView).not.toContain("localStorage");
+    for (const view of expected) {
+      const init = variableArrow(accountView, "[explicit]", { window: { location: { search: recordingQueryFor(view) } }, isRecordingUrl, URLSearchParams, resolveRecViewFromUrl });
+      // A URL omitting recView uses the loaded account choice; explicit leaf values win.
+      expect(init()).toBe(view === "lecturevideos" ? undefined : view);
     }
+    const expression = accountView.match(/view: (chosen \?\? explicit \?\? own\?\.view \?\? DEFAULT_REC_VIEW),/)![1];
+    const resolve = (chosen: unknown, explicit: unknown, own: unknown) => execute(expression, { chosen, explicit, own, DEFAULT_REC_VIEW });
+    expect(resolve(undefined, undefined, { view: "moduledeck" })).toBe("moduledeck");
+    expect(resolve(undefined, "messages", { view: "moduledeck" })).toBe("messages");
+    expect(resolve("discussions", "messages", { view: "moduledeck" })).toBe("discussions");
+    expect(resolve(undefined, undefined, undefined)).toBe(DEFAULT_REC_VIEW);
   });
-  it("page initialization and effect honor explicit URLs before legacy announcement navigation", () => {
-    const mount = between(page, "  useEffect(() => {\n    if (legacyRecRedirect)", "}, []);");
-    expect(mount).toContain('if (legacyRecRedirect) navigateToRecordingTool("announcement");');
-    for (const search of ["", ...expected.map(recordingQueryFor), recordingQuery + "&recView=bad"]) {
-      const initializer = variableArrow(page, "[legacyRecRedirect]", { window: { location: { search } }, localStorage: { getItem: () => "announcement" }, manualView: "recording", legacyRecViewRedirect });
-      const redirect = initializer();
-      const navigate = vi.fn();
-      execute("() => {" + mount.slice(mount.indexOf("if (legacyRecRedirect)")) + "}", { legacyRecRedirect: redirect, navigateToRecordingTool: navigate })();
-      expect(navigate.mock.calls).toEqual(search === "" ? [["announcement"]] : []);
-    }
+  it("does not redirect a shared browser's retired announcement choice", () => {
+    expect(page).not.toContain("legacyRecRedirect");
+    expect(page).not.toContain('localStorage.getItem("ta-rec-view")');
+    expect(nav).not.toContain('localStorage.getItem("ta-rec-view")');
   });
 });
 
@@ -197,46 +197,39 @@ describe("Recording anchor and synchronization source contracts", () => {
     const preventDefault = vi.fn(); handler({ ...plain, preventDefault });
     expect(preventDefault).toHaveBeenCalledOnce(); expect(select).toHaveBeenCalledWith("moduledeck");
   });
-  it("plain selection and launch use the same persisted, dispatched, validated mirror path", () => {
-    const listener = between(nav, "const onRecViewChange =", "}, []);");
+  it("selection and page launch converge on the validated account setter", () => {
+    const listener = between(nav, "const onRecViewChange =", "}, [setRecView]);");
     expect(listener).toContain("window.addEventListener(REC_VIEW_CHANGE_EVENT, onRecViewChange);");
-    expect(listener).toContain("return () => window.removeEventListener(REC_VIEW_CHANGE_EVENT, onRecViewChange);");
-    expect(nav).toMatch(/localStorage.setItem\("ta-rec-view", recView\);\s*\}, \[recView\]\)/);
+    expect(listener).toContain("window.removeEventListener(REC_VIEW_CHANGE_EVENT, onRecViewChange)");
     const receive = vi.fn();
     const receiver = variableArrow(nav, "onRecViewChange", { isRecView, setRecView: receive });
-    const setLocal = vi.fn(), persist = vi.fn();
-    const setter = variableArrow(component, "setRecView", {
-      setRecViewState: setLocal, localStorage: { setItem: persist }, CustomEvent: TestCustomEvent,
-      window: { dispatchEvent: receiver }, REC_VIEW_CHANGE_EVENT,
-    });
-    for (const view of expected) {
-      setter(view); expect(setLocal).toHaveBeenLastCalledWith(view);
-      expect(persist).toHaveBeenLastCalledWith(key, view); expect(receive).toHaveBeenLastCalledWith(view);
-    }
+    const setter = variableArrow(component, "setRecView", { CustomEvent: TestCustomEvent, window: { dispatchEvent: receiver }, REC_VIEW_CHANGE_EVENT });
+    for (const view of expected) { setter(view); expect(receive).toHaveBeenLastCalledWith(view); }
     receive.mockClear();
     for (const view of ["announcement", "walkannounce", "remembered", "bad", null, {}]) receiver({ detail: view });
     expect(receive).not.toHaveBeenCalled();
-    const launch = variableArrow(component, "handler", { CustomEvent: TestCustomEvent, parseRecordingLaunch, setRecView: setter });
-    for (const view of expected) {
-      launch(new TestCustomEvent("launch", { detail: { view } }));
-      expect(receive).toHaveBeenLastCalledWith(view);
-    }
+    expect(accountView).toContain("session.current.store.storage.setItem(entry, normalizeRecordingEntry(view))");
+    const launchSource = between(page, "const handler = (e: Event)", "window.addEventListener(RECORDING_LAUNCH_EVENT, handler);");
+    const routeSetters = { setManualView: vi.fn(), setAnnouncementsView: vi.fn(), setToolsSection: vi.fn(), setActiveTab: vi.fn() };
+    const launch = variableArrow(launchSource, "handler", { CustomEvent: TestCustomEvent, parseRecordingLaunch, resolveRecordingLaunchRoute, isRecView, setRecordingView: receive, restoreRememberedRecordingView: vi.fn(), ...routeSetters });
+    for (const view of expected) { launch(new TestCustomEvent("launch", { detail: { view } })); expect(receive).toHaveBeenLastCalledWith(view); }
     receive.mockClear();
-    for (const detail of [{ view: "announcement" }, { view: "walkannounce" }, { view: "bad" }, null]) launch(new TestCustomEvent("launch", { detail }));
+    launch(new TestCustomEvent("launch", { detail: { view: "announcement" } }));
     expect(receive).not.toHaveBeenCalled();
-    const registration = between(component, "const handler =", "const [error");
-    expect(registration).toContain("window.addEventListener(RECORDING_LAUNCH_EVENT, handler);");
-    expect(registration).toContain("window.removeEventListener(RECORDING_LAUNCH_EVENT, handler)");
+    expect(routeSetters.setManualView).toHaveBeenLastCalledWith("announcements");
+    expect(routeSetters.setAnnouncementsView).toHaveBeenLastCalledWith("recording");
   });
-  it("the FAB's remembered launch keeps visible siblings and falls back from every hidden legacy panel", () => {
-    const setRecView = vi.fn();
-    for (const storedRecView of expected) {
-      setRecView.mockClear();
-      const restoreRememberedRecordingView = variableArrow(component, "restoreRememberedRecordingView", { normalizeRecordingEntry, storedRecView, setRecView });
-      const launch = variableArrow(component, "handler", { CustomEvent: TestCustomEvent, parseRecordingLaunch, setRecView, restoreRememberedRecordingView });
-      launch(new TestCustomEvent("launch", { detail: { view: "remembered" } }));
-      expect(setRecView.mock.calls).toEqual(legacyViews.some((view) => view === storedRecView) ? [["lecturevideos"]] : []);
+  it("remembered launches retain visible siblings and normalize hidden views after hydration", () => {
+    for (const recView of expected) {
+      const setRecordingView = vi.fn();
+      const restore = variableArrow(page, "restoreRememberedRecordingView", { normalizeRecordingEntry, nav: { recView, recordingView: { ready: true } }, setRecordingView });
+      restore();
+      expect(setRecordingView.mock.calls).toEqual(legacyViews.some((view) => view === recView) ? [["lecturevideos"]] : []);
     }
+    const setRecordingView = vi.fn();
+    variableArrow(page, "restoreRememberedRecordingView", { normalizeRecordingEntry, nav: { recView: "messages", recordingView: { ready: false } }, setRecordingView })();
+    expect(setRecordingView).not.toHaveBeenCalled();
+    expect(page).toContain('if (detail.view === "remembered") restoreRememberedRecordingView();');
   });
 });
 
@@ -248,10 +241,10 @@ describe("Recording history restores", () => {
     expect(sync).toContain('window.history.replaceState(null, "", target);');
     expect(sync).toContain('window.history.pushState(null, "", target);');
   });
-  it("executes both actual popstate callbacks with parent scope and canonicalizes before setters", () => {
+  it("executes the single authoritative popstate callback with parent scope and canonicalizes before setters", () => {
     const lastKnownSearchRef = { current: "" };
     const win = { location: { search: "" }, history: { pushState: vi.fn(), replaceState: vi.fn() } };
-    const mirror = { nav: "record", component: "record" };
+    const mirror = { nav: "record" };
     const state = { ...base, filesView: "library" as const, recView: "record" as const };
     const beforeSetter = () => expect(lastKnownSearchRef.current).toBe(buildUrlSearch({ ...parseUrlState(win.location.search), filesView: parseFilesView(win.location.search), recView: normalizeRecView(parseUrlState(win.location.search).recView) }));
     const setters: Record<string, unknown> = {};
@@ -263,22 +256,22 @@ describe("Recording history restores", () => {
       activeTabRef: { current: "manual" }, librarySectionRef: { current: "files" }, ...setters,
       setRecView: (view: string) => { beforeSetter(); mirror.nav = view; state.recView = view as "record"; },
     });
-    const componentRestore = variableArrow(component, "onPopState", { window: win, parseUrlState, normalizeRecView, setRecViewState: (view: string) => { mirror.component = view; } });
     const syncStart = nav.lastIndexOf("useEffect(() => {", nav.indexOf("const target = buildUrlSearch({"));
     const sync = between(nav.slice(syncStart), "useEffect(", "}, [") + "}";
     const syncExpression = sync.slice("useEffect(".length);
     const isFirstUrlSyncRef = { current: false };
-    const runSync = () => execute(syncExpression, { vcSubTab: "orgs", vcOrgView: "students", ...state, activeTab: state.tab, window: win, buildUrlSearch, lastKnownSearchRef, isFirstUrlSyncRef })();
+    const runSync = () => execute(syncExpression, { vcSubTab: "orgs", vcOrgView: "students", ...state, activeTab: state.tab, recordingReady: true, window: win, buildUrlSearch, lastKnownSearchRef, isFirstUrlSyncRef })();
     for (const [search, view] of [[recordingQueryFor("messages"), "messages"], [recordingQueryFor("record"), "record"], [recordingQuery, "lecturevideos"], ["?tab=courses&recView=avatar", "lecturevideos"], [recordingQueryFor("moduledeck"), "moduledeck"], ["?tab=files&filesView=submissions", "moduledeck"]]) {
-      win.location.search = search; restore(); componentRestore();
-      expect(mirror).toEqual({ nav: view, component: view });
+      win.location.search = search; restore();
+      expect(mirror).toEqual({ nav: view });
       runSync(); expect(win.history.pushState).not.toHaveBeenCalled();
     }
     Object.assign(state, { ...base, recView: "messages" }); runSync();
     expect(win.history.pushState).toHaveBeenCalledWith(null, "", "?tab=manual&manualView=recording&recView=messages");
     isFirstUrlSyncRef.current = true; win.location.search = ""; runSync();
     expect(win.history.replaceState).toHaveBeenCalledWith(null, "", "?tab=manual&manualView=recording&recView=messages");
-    for (const subject of [component, nav]) {
+    expect(component).not.toContain("const onPopState =");
+    for (const subject of [nav]) {
       const pop = between(subject, "const onPopState =", "return () => window.removeEventListener(\"popstate\", onPopState);");
       expect(pop).toContain('window.addEventListener("popstate", onPopState);');
     }

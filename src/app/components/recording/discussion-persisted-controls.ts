@@ -1,4 +1,5 @@
 "use client";
+import { useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
 // Discussion reply capture - the persisted simple controls, split out of
 // useDiscussionReplies.ts (set C3) purely to stay under
@@ -28,7 +29,7 @@
 // its key set with a regex over the literal source.
 
 import { useCallback, useState } from "react";
-import { readLocalStorage, writeLocalStorage, coerceReplyComposition } from "./discussion-draft-loop";
+import { coerceReplyComposition } from "./discussion-draft-loop";
 import {
   normalizeAudience,
   type DiscussionAudience,
@@ -125,13 +126,14 @@ export function coerceVideoLengthMinutes(raw: string | null): number | undefined
 }
 
 export function useDiscussionPersistedControls(): UseDiscussionPersistedControlsReturn {
+  const { getItem: readLocalStorage, setItem: writeLocalStorage } = useRecordingAccountStorage();
   const [audience, setAudienceState] = useState<DiscussionAudience>(() =>
     normalizeAudience(readLocalStorage("ta-rec-disc-audience"))
   );
   const setAudience = useCallback((a: DiscussionAudience) => {
     setAudienceState(a);
     writeLocalStorage("ta-rec-disc-audience", a);
-  }, []);
+  }, [writeLocalStorage]);
 
   const [courseId, setCourseIdState] = useState<string>(
     () => readLocalStorage("ta-rec-disc-course") ?? ""
@@ -139,7 +141,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
   const setCourseId = useCallback((id: string) => {
     setCourseIdState(id);
     writeLocalStorage("ta-rec-disc-course", id);
-  }, []);
+  }, [writeLocalStorage]);
 
   const [saveVideo, setSaveVideoState] = useState<boolean>(
     () => readLocalStorage("ta-rec-disc-save-video") === "1"
@@ -147,7 +149,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
   const setSaveVideo = useCallback((v: boolean) => {
     setSaveVideoState(v);
     writeLocalStorage("ta-rec-disc-save-video", v ? "1" : "0");
-  }, []);
+  }, [writeLocalStorage]);
 
   // A20: "Download automatically when recording stops" - defaults to off.
   const [autoDownload, setAutoDownloadState] = useState<boolean>(
@@ -156,7 +158,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
   const setAutoDownload = useCallback((v: boolean) => {
     setAutoDownloadState(v);
     writeLocalStorage("ta-rec-disc-auto-download", v ? "1" : "0");
-  }, []);
+  }, [writeLocalStorage]);
 
   // C5a: coercion is `coerceReplyComposition` (discussion-draft-loop.ts), a
   // plain exported function per that rule - never inline here, since vitest
@@ -180,7 +182,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
     // header on why the key inventory scan needs the literal, not a
     // fragment.
     writeLocalStorage("ta-rec-disc-answer-questions", next.answerQuestions ? "1" : "0");
-  }, []);
+  }, [writeLocalStorage]);
 
   // Resource-controls feature.
   const [resourceKinds, setResourceKindsState] = useState<readonly ResourceKind[]>(() =>
@@ -189,7 +191,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
   const setResourceKinds = useCallback((next: readonly ResourceKind[]) => {
     setResourceKindsState(next);
     writeLocalStorage("ta-rec-disc-resource-kinds", JSON.stringify(next));
-  }, []);
+  }, [writeLocalStorage]);
 
   const [videoLengthMinMinutes, setVideoLengthMinState] = useState<number | undefined>(() =>
     coerceVideoLengthMinutes(readLocalStorage("ta-rec-disc-video-min"))
@@ -202,7 +204,7 @@ export function useDiscussionPersistedControls(): UseDiscussionPersistedControls
     setVideoLengthMaxState(max);
     writeLocalStorage("ta-rec-disc-video-min", min !== undefined ? String(min) : "");
     writeLocalStorage("ta-rec-disc-video-max", max !== undefined ? String(max) : "");
-  }, []);
+  }, [writeLocalStorage]);
 
   return {
     audience,

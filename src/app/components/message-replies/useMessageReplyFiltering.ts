@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Message replies - the M18 status-chip filter and the handledAt/skipped
 // panel wiring, pulled out of the orchestrator into its own hook (mirrors
 // src/app/components/recording/useDiscussionReplyFiltering.ts's own
@@ -68,6 +70,7 @@ export function useMessageReplyFiltering({
   setHandledAt,
   setSkipped,
 }: UseMessageReplyFilteringArgs): UseMessageReplyFilteringReturn {
+  const localStorage = useLegacyRecordingStorage();
   const markHandled = useCallback((id: string) => setHandledAt(id, Date.now()), [setHandledAt]);
   const clearHandled = useCallback((id: string) => setHandledAt(id, null), [setHandledAt]);
   const toggleHandled = useCallback(
@@ -87,17 +90,17 @@ export function useMessageReplyFiltering({
 
   const [statusFilter, setStatusFilterState] = useState<MessageStatusFilter>(() => {
     if (typeof window === "undefined") return "all";
-    const stored = window.localStorage.getItem(STORAGE_KEY_STATUS_FILTER);
+    const stored = localStorage.getItem(STORAGE_KEY_STATUS_FILTER);
     return isMessageStatusFilter(stored) ? stored : "all";
   });
   const setStatusFilter = useCallback((next: MessageStatusFilter) => {
     setStatusFilterState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY_STATUS_FILTER, next);
+      localStorage.setItem(STORAGE_KEY_STATUS_FILTER, next);
     } catch {
       // Best-effort, mirrors useMessageRows.ts's own low-stakes filter write.
     }
-  }, []);
+  }, [localStorage]);
 
   const statusCounts = useMemo(() => computeMessageStatusCounts(rawRows), [rawRows]);
   const visibleRows = useMemo(() => filterThreadsByStatus(rows, statusFilter), [rows, statusFilter]);

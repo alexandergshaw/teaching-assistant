@@ -45,7 +45,8 @@ export default function LectureVideos({ active = true }: { active?: boolean }) {
 function LectureWorkspace({ account, active, canManageVoices }: { account: string; active: boolean; canManageVoices: boolean }) {
   const { project, loading, loadError, saveStatus, update, updatePart, retrySave } = useLectureProject(account);
   const [busy, setBusy] = useState("");
-  const [announcementScope, setAnnouncementScope] = useState("all");
+  const announcementScope = project.announcementScope ?? "all";
+  const setAnnouncementScope = (scope: string) => update((previous) => ({ ...previous, announcementScope: scope }));
   const [capturing, setCapturing] = useState(false);
   const [automaticProgress, setAutomaticProgress] = useState<LectureAutomaticProgress>();
   const [error, setError] = useState("");
@@ -382,17 +383,17 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       <Box>
         <Typography component="h2" variant="h5">Narration/Caption Generation</Typography>
         <Typography variant="body2" color="text.secondary" role="status" sx={{ mt: 0.5 }}>
-          {saveStatus === "saving" ? "Saving project on this device…" : saveStatus === "saved" ? "Project saved on this device" : "Project changes are unsaved"}
+          {saveStatus === "saving" ? "Saving project to your account…" : saveStatus === "saved" ? "Project saved to your account" : "Project changes are unsaved"}
         </Typography>
       </Box>
       {saveStatus === "failed" && (
         <Alert severity="error" action={<Button color="inherit" onClick={retrySave}>Retry save</Button>}>
-          Could not save the project on this device. Keep the page open until it saves.
+          Could not save the project to your account. Keep the page open until it saves.
         </Alert>
       )}
       {saveStatus === "conflict" && (
         <Alert severity="error" action={<Button color="inherit" disabled={disabled} onClick={(event) => confirm("Load the saved project?", "Reloading will discard the unsaved changes in this tab.", () => window.location.reload(), event.currentTarget)}>Reload</Button>}>
-          Another tab saved changes to the project. Your edits in this tab are unsaved.
+          Another tab or device saved changes to the project. Your edits in this tab are unsaved.
         </Alert>
       )}
       {hasFeedback && <Stack ref={feedback} spacing={0.5} sx={{
@@ -412,6 +413,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
             </Stack>
             <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
+              shareSystemAudio={project.shareSystemAudio ?? false}
+              onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
               onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)} />
             {project.parts.length > 0 && <>
               <List disablePadding aria-label="Recordings" sx={{ maxHeight: 180, overflowY: "auto" }}>

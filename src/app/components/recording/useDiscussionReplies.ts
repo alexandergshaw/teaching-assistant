@@ -1,4 +1,5 @@
 "use client";
+import { useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
 // Discussion reply capture - the orchestrator (set C3).
 //
@@ -143,7 +144,6 @@ import { EXTRACT_BATCH_SIZE } from "@/lib/discussion-reply-prompt";
 // that existed before this split).
 import {
   runDraftLoop as runDraftLoopStep,
-  writeLocalStorage,
   type UseDiscussionRepliesReturn,
   type DraftQueueItem,
 } from "./discussion-draft-loop";
@@ -192,6 +192,7 @@ import { useDiscussionLoopStarter } from "./useDiscussionLoopStarter";
 export type { UseDiscussionRepliesReturn } from "./discussion-draft-loop";
 
 export function useDiscussionReplies(active: boolean): UseDiscussionRepliesReturn {
+  const { setItem: writeLocalStorage } = useRecordingAccountStorage();
   const {
     audience,
     setAudience,
@@ -406,7 +407,7 @@ export function useDiscussionReplies(active: boolean): UseDiscussionRepliesRetur
         );
       }
     },
-    [setKnowledgeContextState]
+    [setKnowledgeContextState, writeLocalStorage]
   );
 
   // --- The wake-ticker mechanism's latches/resolvers - see
@@ -656,7 +657,7 @@ export function useDiscussionReplies(active: boolean): UseDiscussionRepliesRetur
       // only real capture-start failures.
       pushNotice(`Could not start the screen capture: ${err instanceof Error ? err.message : "unknown error"}`);
     }
-  }, [pushNotice, knowledgeContextRef]);
+  }, [pushNotice, knowledgeContextRef, writeLocalStorage]);
 
   const stop = useCallback(() => {
     setLogEndedAt(new Date().toISOString());
@@ -823,7 +824,7 @@ export function useDiscussionReplies(active: boolean): UseDiscussionRepliesRetur
     setKnowledgeContextState(null);
     writeLocalStorage("ta-rec-disc-kb-context-label", "");
     hasWrittenKbLabelRef.current = false;
-  }, [setKnowledgeContextState]);
+  }, [setKnowledgeContextState, writeLocalStorage]);
 
   // --- docs/DEV_LOOP.md's downloadable-log rule: assembly is entirely
   // useDiscussionRepliesRunLog.ts's own memo - this file only gathers the

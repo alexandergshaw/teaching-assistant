@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Message replies - the nine persisted SIMPLE controls M5 assigns directly
 // to the orchestrator (course, instructor-name, ingredients, formality,
 // address-name, signoff, skip-answered, thread-expand, save-video; the other
@@ -23,7 +25,7 @@
 // records.
 
 import { useCallback, useState } from "react";
-import { readLocalStorage, writeLocalStorage, coerceMessageComposition } from "./message-capture";
+import { coerceMessageComposition } from "./message-capture";
 import type { MessageCompositionSettings } from "@/lib/message-reply-prompt";
 
 const STORAGE_KEY_COURSE = "ta-rec-msg-course";
@@ -62,61 +64,62 @@ export interface UseMessagePersistedControlsReturn {
 }
 
 export function useMessagePersistedControls(): UseMessagePersistedControlsReturn {
-  const [courseId, setCourseIdState] = useState<string>(() => readLocalStorage(STORAGE_KEY_COURSE) ?? "");
+  const localStorage = useLegacyRecordingStorage();
+  const [courseId, setCourseIdState] = useState<string>(() => localStorage.getItem(STORAGE_KEY_COURSE) ?? "");
   const setCourseId = useCallback((id: string) => {
     setCourseIdState(id);
-    writeLocalStorage(STORAGE_KEY_COURSE, id);
-  }, []);
+    localStorage.setItem(STORAGE_KEY_COURSE, id);
+  }, [localStorage]);
 
-  const [instructorName, setInstructorNameState] = useState<string>(() => readLocalStorage(STORAGE_KEY_INSTRUCTOR_NAME) ?? "");
+  const [instructorName, setInstructorNameState] = useState<string>(() => localStorage.getItem(STORAGE_KEY_INSTRUCTOR_NAME) ?? "");
   const setInstructorName = useCallback((name: string) => {
     setInstructorNameState(name);
-    writeLocalStorage(STORAGE_KEY_INSTRUCTOR_NAME, name);
-  }, []);
+    localStorage.setItem(STORAGE_KEY_INSTRUCTOR_NAME, name);
+  }, [localStorage]);
 
-  const [signoff, setSignoffState] = useState<string>(() => readLocalStorage(STORAGE_KEY_SIGNOFF) ?? "");
+  const [signoff, setSignoffState] = useState<string>(() => localStorage.getItem(STORAGE_KEY_SIGNOFF) ?? "");
   const setSignoff = useCallback((s: string) => {
     setSignoffState(s);
-    writeLocalStorage(STORAGE_KEY_SIGNOFF, s);
-  }, []);
+    localStorage.setItem(STORAGE_KEY_SIGNOFF, s);
+  }, [localStorage]);
 
   const [composition, setCompositionState] = useState<MessageCompositionSettings>(() =>
     coerceMessageComposition(
-      readLocalStorage(STORAGE_KEY_INGREDIENTS),
-      readLocalStorage(STORAGE_KEY_ADDRESS_NAME),
-      readLocalStorage(STORAGE_KEY_FORMALITY)
+      localStorage.getItem(STORAGE_KEY_INGREDIENTS),
+      localStorage.getItem(STORAGE_KEY_ADDRESS_NAME),
+      localStorage.getItem(STORAGE_KEY_FORMALITY)
     )
   );
   const setComposition = useCallback((next: MessageCompositionSettings) => {
     setCompositionState(next);
-    writeLocalStorage(STORAGE_KEY_INGREDIENTS, JSON.stringify(next.ingredients));
-    writeLocalStorage(STORAGE_KEY_ADDRESS_NAME, next.addressByName ? "1" : "0");
-    writeLocalStorage(STORAGE_KEY_FORMALITY, next.formality);
-  }, []);
+    localStorage.setItem(STORAGE_KEY_INGREDIENTS, JSON.stringify(next.ingredients));
+    localStorage.setItem(STORAGE_KEY_ADDRESS_NAME, next.addressByName ? "1" : "0");
+    localStorage.setItem(STORAGE_KEY_FORMALITY, next.formality);
+  }, [localStorage]);
 
-  const [skipAnswered, setSkipAnsweredState] = useState<boolean>(() => readLocalStorage(STORAGE_KEY_SKIP_ANSWERED) !== "0");
+  const [skipAnswered, setSkipAnsweredState] = useState<boolean>(() => localStorage.getItem(STORAGE_KEY_SKIP_ANSWERED) !== "0");
   const setSkipAnswered = useCallback((v: boolean) => {
     setSkipAnsweredState(v);
-    writeLocalStorage(STORAGE_KEY_SKIP_ANSWERED, v ? "1" : "0");
-  }, []);
+    localStorage.setItem(STORAGE_KEY_SKIP_ANSWERED, v ? "1" : "0");
+  }, [localStorage]);
 
-  const [threadExpand, setThreadExpandState] = useState<boolean>(() => readLocalStorage(STORAGE_KEY_THREAD_EXPAND) === "1");
+  const [threadExpand, setThreadExpandState] = useState<boolean>(() => localStorage.getItem(STORAGE_KEY_THREAD_EXPAND) === "1");
   const setThreadExpand = useCallback((v: boolean) => {
     setThreadExpandState(v);
-    writeLocalStorage(STORAGE_KEY_THREAD_EXPAND, v ? "1" : "0");
-  }, []);
+    localStorage.setItem(STORAGE_KEY_THREAD_EXPAND, v ? "1" : "0");
+  }, [localStorage]);
 
-  const [saveVideo, setSaveVideoState] = useState<boolean>(() => readLocalStorage(STORAGE_KEY_SAVE_VIDEO) === "1");
+  const [saveVideo, setSaveVideoState] = useState<boolean>(() => localStorage.getItem(STORAGE_KEY_SAVE_VIDEO) === "1");
   const setSaveVideo = useCallback((v: boolean) => {
     setSaveVideoState(v);
-    writeLocalStorage(STORAGE_KEY_SAVE_VIDEO, v ? "1" : "0");
-  }, []);
+    localStorage.setItem(STORAGE_KEY_SAVE_VIDEO, v ? "1" : "0");
+  }, [localStorage]);
 
-  const [autoDownload, setAutoDownloadState] = useState<boolean>(() => readLocalStorage(STORAGE_KEY_AUTO_DOWNLOAD) === "1");
+  const [autoDownload, setAutoDownloadState] = useState<boolean>(() => localStorage.getItem(STORAGE_KEY_AUTO_DOWNLOAD) === "1");
   const setAutoDownload = useCallback((v: boolean) => {
     setAutoDownloadState(v);
-    writeLocalStorage(STORAGE_KEY_AUTO_DOWNLOAD, v ? "1" : "0");
-  }, []);
+    localStorage.setItem(STORAGE_KEY_AUTO_DOWNLOAD, v ? "1" : "0");
+  }, [localStorage]);
 
   return {
     courseId,

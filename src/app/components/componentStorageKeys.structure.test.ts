@@ -184,7 +184,6 @@ const EXPECTED_TA_KEYS = [
   "ta-rec-screen-audio",
   "ta-rec-source",
   "ta-rec-use-countdown",
-  "ta-rec-view",
   "ta-rec-walk-keep-source-audio",
   "ta-rec-walk-mode",
   "ta-spin",

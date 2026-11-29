@@ -5,8 +5,9 @@ import { vttTime } from "./formatting";
 
 export type EditableCaption = ScreenCaption & { position?: CaptionPosition };
 
-export function gatherRecordingContext(): { text: string; summary: string; cardSeconds: number } {
+export function gatherRecordingContext(localStorage?: Pick<Storage, "getItem">): { text: string; summary: string; cardSeconds: number } {
   if (typeof window === "undefined") return { text: "", summary: "", cardSeconds: 0 };
+  localStorage ??= window.localStorage;
   const get = (k: string) => (localStorage.getItem(k) ?? "").trim();
   const topic = get("ta-rec-script-topic");
   const objectives = get("ta-rec-script-objectives");

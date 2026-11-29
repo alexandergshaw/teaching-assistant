@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
-import { Button, MenuItem, TextField } from "@mui/material";
+import { Alert, Button, MenuItem, TextField, Typography } from "@mui/material";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import { openScopedRecording } from "./recording/open-scoped-recording";
 import { REC_VIEWS, type RecView } from "./recording/rec-views";
-import { DEFAULT_REC_VIEW, REC_VIEW_CHANGE_EVENT, normalizeRecordingEntry, normalizeRecView, resolveRecViewFromUrl, parseUrlState } from "../url-state";
+import { REC_VIEW_CHANGE_EVENT, parseUrlState } from "../url-state";
 import { buildTabHref, isPlainLeftClick } from "./tabs/tab-link";
 import { subtabSx } from "./tabs/subtab-style";
 import TabShell from "./TabShell";
@@ -42,7 +42,8 @@ import TakeAnnouncementPanel from "./recording/TakeAnnouncementPanel";
 import { useAnnouncementBusy, type AnnouncementRecordingContext, type PostedAnnouncementInfo } from "./recording/useTakeAnnouncement";
 import { listRecordingMediaFiles, downloadRecordingFile, type RecordingFile } from "@/lib/recording-files";
 import { awaitVideoMetadata, ensureFiniteDuration } from "@/lib/caption-burn";
-import { RECORDING_LAUNCH_EVENT, parseRecordingLaunch } from "@/lib/recording-launch";
+import { RecordingAccountBoundary, useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
+import { LEGACY_RECORDING_KEYS } from "./recording/legacy-recording-storage";
 import { openAnnouncementsTab } from "@/lib/announcements-nav";
 import type { Take } from "./recording/types";
 
@@ -50,67 +51,36 @@ export type { Take } from "./recording/types";
 
 const LectureVideos = dynamic(() => import("./lecture-videos/LectureVideos"));
 
-export default function RecordingTab({
-  active = true,
-  announcementsActive = false,
-}: {
+type RecordingTabProps = {
   active?: boolean;
-  /** TOOLS-IA-REORG W2: true while Tools > Announcements > From a recording is
-   * showing. That front door was RE-PARENTED out of this tab's strip, but it
-   * needs this tab's recorder, takes list and library, so the SAME always-mounted
-   * instance serves it: the strip is hidden and only the record stage shows. */
   announcementsActive?: boolean;
-}) {
-  const { supabase, user } = useSupabase();
+  storedRecView: RecView;
+};
 
-  // "announcement" LEFT this union in TOOLS-IA-REORG W2: recording FOR an
-  // announcement is now Tools > Announcements > From a recording, served by
-  // this same instance through the `announcementsActive` prop. A stored
-  // `ta-rec-view = "announcement"` is migrated by src/lib/rec-view-migration.ts
-  // (page.tsx redirects the user) and restores here as the default view.
-  //
-  // "grading"/"snapgrade" (docs/grading-via-recording-acceptance-criteria.md,
-  // docs/snapshot-grading-acceptance-criteria.md) MOVED OUT of this union
-  // (GRAD-SUBTAB wave 2, docs/tools-grading-subtab-wave2-architecture.md):
-  // GradingRecordingPanel and SnapshotGradingPanel are now always-mounted
-  // siblings of this tab, reached through Tools > Grading's own inner nav
-  // (gradingView), not through recView.
-  const [storedRecView, setRecViewState] = useState<RecView>(() => {
-    if (typeof window === "undefined") return DEFAULT_REC_VIEW;
-    return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));
-  });
+export default function RecordingTab({ navigationReady, navigationError, retryNavigation, ...props }: RecordingTabProps & {
+  navigationReady: boolean;
+  navigationError: string;
+  retryNavigation: () => void;
+}) {
+  return <>
+    {navigationError && <Alert severity="warning" action={<Button onClick={retryNavigation}>Retry</Button>}>{navigationError}</Alert>}
+    {navigationReady ? <RecordingAccountBoundary namespace="recording-tools" legacyKeys={LEGACY_RECORDING_KEYS}>
+      <RecordingWorkspace {...props} />
+    </RecordingAccountBoundary> : <Typography role="status">Opening Recording…</Typography>}
+  </>;
+}
+
+function RecordingWorkspace({ active = true, announcementsActive = false, storedRecView }: RecordingTabProps) {
+  const { supabase, user } = useSupabase();
+  const storage = useRecordingAccountStorage();
   const setRecView = useCallback((view: RecView) => {
-    setRecViewState(view);
-    localStorage.setItem("ta-rec-view", view);
     window.dispatchEvent(new CustomEvent(REC_VIEW_CHANGE_EVENT, { detail: view }));
   }, []);
-  const restoreRememberedRecordingView = useEffectEvent(() => {
-    const view = normalizeRecordingEntry(storedRecView);
-    if (view !== storedRecView) setRecView(view);
-  });
   const recViewHref = (view: RecView) => buildTabHref(
     parseUrlState(typeof window === "undefined" ? "" : window.location.search),
     { tab: "manual", toolsSection: "manual", manualView: "recording", recView: view },
   );
-  useEffect(() => {
-    const onPopState = () => {
-      const location = parseUrlState(window.location.search);
-      if (location.tab === "manual" && location.toolsSection === "manual" && location.manualView === "recording") {
-        setRecViewState(normalizeRecView(location.recView));
-      }
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") localStorage.setItem("ta-rec-view", storedRecView);
-  }, [storedRecView]);
-
-  // The view every panel below is keyed on. Announcements > From a recording
-  // overrides the strip's selection WITHOUT touching or persisting it, so the
-  // user's real Recording sub-view survives a visit to Announcements.
-  const recView: typeof storedRecView | "announcement" = announcementsActive ? "announcement" : storedRecView;
+  const recView = announcementsActive ? "announcement" : storedRecView;
   const selectedRecTab = REC_VIEWS.some(([key]) => key === recView) ? recView : false;
   const selectFocusedRecTab = (event: KeyboardEvent<HTMLDivElement>) => {
     // The MUI list handler runs after roving focus has moved.
@@ -127,43 +97,6 @@ export default function RecordingTab({
   if (active && recView === "lecturevideos" && !lectureVideosOpened) {
     setLectureVideosOpened(true);
   }
-
-  // Launch seam (Knowledge base "Start recording" on a page selection, and
-  // the fab's Recording-tab entries): RecordingTab is kept mounted for the
-  // whole app session (see the always-mounted wrapper in page.tsx), so a
-  // mount-only effect reading a one-shot payload would only ever observe the
-  // FIRST launch of a session - see src/lib/recording-launch.ts's own header
-  // comment for the full account. Registering this listener once (empty
-  // deps) is still correct: it is the CALLBACK, not the effect body, that
-  // must re-run per launch, and a live `window.addEventListener` does
-  // exactly that - every openRecordingTool() dispatch, first or fifth,
-  // reaches this handler and switches recView. Re-parses `e.detail`
-  // defensively (matching AiChatFab's own re-parse of the sibling
-  // "open-ai-chat" event) rather than trusting the dispatcher, since a raw
-  // CustomEvent dispatch bypassing openRecordingTool() is not ruled out (see
-  // ContextMenu.tsx's own bypass of openChat() for the "open-ai-chat"
-  // event's precedent of exactly that).
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = e instanceof CustomEvent ? parseRecordingLaunch(e.detail) : null;
-      if (!detail) return;
-      // GRAD-SUBTAB wave 2: "grading"/"snapgrade" launches no longer target
-      // this tab at all - page.tsx's own listener routes them to Tools >
-      // Grading instead, where GradingRecordingPanel/SnapshotGradingPanel's
-      // own listeners (unchanged) pick them up. Guarding here (rather than
-      // widening recView back to include them) is what lets recView's union
-      // actually shrink - tsc rejects setRecView(detail.view) otherwise,
-      // since detail.view still carries both values.
-      if (detail.view === "remembered") {
-        restoreRememberedRecordingView();
-        return;
-      }
-      if (detail.view === "walkannounce" || detail.view === "announcement") return;
-      setRecView(detail.view);
-    };
-    window.addEventListener(RECORDING_LAUNCH_EVENT, handler);
-    return () => window.removeEventListener(RECORDING_LAUNCH_EVENT, handler);
-  }, [setRecView]);
 
   const [error, setError] = useState<string | null>(null);
   const [hasStream, setHasStream] = useState(false);
@@ -214,16 +147,14 @@ export default function RecordingTab({
   });
 
   // Group E/AC28: the walkthrough and announcement panes are new surfaces
-  // this tab can show. `walkthroughTake`/`announcementTake` gate them - never
-  // `ta-rec-view` (AC16b: takes are in-memory object URLs, so restoring one of
-  // these panes after a reload would restore a pane whose subject no longer
-  // exists).
+  // this tab can show. In-memory takes gate both panes because their subject
+  // is unavailable after a reload.
   const [walkthroughTake, setWalkthroughTake] = useState<Take | null>(null);
   const [announcementTake, setAnnouncementTake] = useState<Take | null>(null);
   const [postedByTakeId, setPostedByTakeId] = useState<Record<string, PostedAnnouncementInfo>>({});
   const [announcementCourseId, setAnnouncementCourseId] = useState<string>(() => {
     if (typeof window === "undefined") return "";
-    return localStorage.getItem("ta-rec-ann-course") ?? "";
+    return storage.getItem("ta-rec-ann-course") ?? "";
   });
 
   // AC28/modal-focus-restoration Decision 5: a KEYED ref map, not a single
@@ -580,27 +511,27 @@ export default function RecordingTab({
     }
   }
 
-  // Persist form control states to localStorage
+  // Save the recorder's controls to the signed-in recording workspace.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    localStorage.setItem("ta-rec-source", settings.source);
-    localStorage.setItem("ta-rec-noise", settings.noiseSuppression ? "1" : "0");
-    localStorage.setItem("ta-rec-echo", settings.echoCancellation ? "1" : "0");
-    localStorage.setItem("ta-rec-gain", settings.autoGain ? "1" : "0");
-    localStorage.setItem("ta-rec-use-countdown", settings.useCountdown ? "1" : "0");
-    localStorage.setItem("ta-rec-bg", bg.bgMode);
-    localStorage.setItem("ta-rec-pip", pip.pipEnabled ? "1" : "0");
-    localStorage.setItem("ta-rec-pip-corner", pip.pipCorner);
-    localStorage.setItem("ta-rec-pip-shape", pip.bubbleShape);
-    localStorage.setItem("ta-rec-pip-size", pip.bubbleSize);
-    localStorage.setItem("ta-rec-pen-color", ann.penColor);
-    localStorage.setItem("ta-rec-pen-size", String(ann.penSize));
-    localStorage.setItem("ta-rec-prompter", script.prompterOn ? "1" : "0");
-    localStorage.setItem("ta-rec-prompter-size", script.prompterSize);
-    localStorage.setItem("ta-rec-screen-audio", settings.shareSystemAudio ? "1" : "0");
-    localStorage.setItem("ta-rec-walk-mode", walkthrough.mode);
-    localStorage.setItem("ta-rec-walk-keep-source-audio", walkthrough.keepSourceAudio ? "1" : "0");
-    localStorage.setItem("ta-rec-ann-course", announcementCourseId);
+    storage.setItem("ta-rec-source", settings.source);
+    storage.setItem("ta-rec-noise", settings.noiseSuppression ? "1" : "0");
+    storage.setItem("ta-rec-echo", settings.echoCancellation ? "1" : "0");
+    storage.setItem("ta-rec-gain", settings.autoGain ? "1" : "0");
+    storage.setItem("ta-rec-use-countdown", settings.useCountdown ? "1" : "0");
+    storage.setItem("ta-rec-bg", bg.bgMode);
+    storage.setItem("ta-rec-pip", pip.pipEnabled ? "1" : "0");
+    storage.setItem("ta-rec-pip-corner", pip.pipCorner);
+    storage.setItem("ta-rec-pip-shape", pip.bubbleShape);
+    storage.setItem("ta-rec-pip-size", pip.bubbleSize);
+    storage.setItem("ta-rec-pen-color", ann.penColor);
+    storage.setItem("ta-rec-pen-size", String(ann.penSize));
+    storage.setItem("ta-rec-prompter", script.prompterOn ? "1" : "0");
+    storage.setItem("ta-rec-prompter-size", script.prompterSize);
+    storage.setItem("ta-rec-screen-audio", settings.shareSystemAudio ? "1" : "0");
+    storage.setItem("ta-rec-walk-mode", walkthrough.mode);
+    storage.setItem("ta-rec-walk-keep-source-audio", walkthrough.keepSourceAudio ? "1" : "0");
+    storage.setItem("ta-rec-ann-course", announcementCourseId);
   }, [
     settings.source,
     settings.noiseSuppression,
@@ -620,6 +551,7 @@ export default function RecordingTab({
     walkthrough.mode,
     walkthrough.keepSourceAudio,
     announcementCourseId,
+    storage,
   ]);
 
   // Unmount-only cleanup. Latest takes/stopEverything are read through refs so
@@ -902,7 +834,7 @@ export default function RecordingTab({
       <div role="tabpanel" id="rec-panel-discussions" aria-labelledby="rec-tab-discussions" style={{ display: recView === "discussions" ? undefined : "none" }}>
         {/* NEW-4: AND with the tab-level `active` prop, matching
             `recordSurfaceActive`'s own idiom above - without it, a user whose
-            persisted `ta-rec-view` is "discussions" fires this panel's lazy
+            saved Recording view is "discussions" fires this panel's lazy
             course fetch and starts both its loops on every page load even
             while sitting on a different top-level tab. */}
         <DiscussionRepliesPanel active={active && recView === "discussions"} />

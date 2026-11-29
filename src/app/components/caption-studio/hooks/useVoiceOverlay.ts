@@ -1,3 +1,4 @@
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveVoiceId } from "@/lib/voice-id";
 import { synthesizeNarrationAction, voiceConfiguredAction } from "@/app/actions";
@@ -9,6 +10,7 @@ export function useVoiceOverlay(
   setCueAudio: (value: Record<number, { url: string; base64: string; mimeType: string }> | ((prev: Record<number, { url: string; base64: string; mimeType: string }>) => Record<number, { url: string; base64: string; mimeType: string }>)) => void,
   videoRef: React.RefObject<HTMLVideoElement | null>
 ) {
+  const localStorage = useLegacyRecordingStorage();
   const [voiceReady, setVoiceReady] = useState(false);
   const [voBusy, setVoBusy] = useState<null | "one" | "all">(null);
   const [voError, setVoError] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export function useVoiceOverlay(
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-cap-voiceover-mode", voMode);
-  }, [voMode]);
+  }, [localStorage, voMode]);
 
   useEffect(() => {
     cueAudioRef.current = cueAudio;
@@ -125,7 +127,7 @@ export function useVoiceOverlay(
       setVoError(null);
       setVoBusy("one");
       try {
-        const voiceId = await resolveVoiceId();
+        const voiceId = await resolveVoiceId(localStorage);
         const r = await synthesizeNarrationAction(c.text, voiceId ?? undefined);
         if ("error" in r) {
           setVoError(r.error);
@@ -145,14 +147,14 @@ export function useVoiceOverlay(
         setVoBusy(null);
       }
     },
-    [captions, voiceReady, setCueAudio]
+    [captions, voiceReady, localStorage, setCueAudio]
   );
 
   const handleGenerateAllVoices = useCallback(async () => {
     if (!captions || !voiceReady) return;
     setVoError(null);
     setVoBusy("all");
-    const voiceId = await resolveVoiceId();
+    const voiceId = await resolveVoiceId(localStorage);
     const next = { ...cueAudio };
     for (let i = 0; i < captions.length; i++) {
       if (next[i]) continue;
@@ -174,7 +176,7 @@ export function useVoiceOverlay(
       }
     }
     setVoBusy(null);
-  }, [captions, voiceReady, cueAudio, setCueAudio]);
+  }, [captions, voiceReady, localStorage, cueAudio, setCueAudio]);
 
   const startPreview = useCallback(() => {
     const v = videoRef.current;

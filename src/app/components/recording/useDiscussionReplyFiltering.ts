@@ -1,4 +1,5 @@
 "use client";
+import { useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
 // D1/D3/D7/D9 (docs/aesthetics-pass-acceptance-criteria.md section 4b): the
 // panel-side wiring for handledAt/skipped and the status filter chips
@@ -89,6 +90,7 @@ export function useDiscussionReplyFiltering({
   setHandledAt,
   setSkipped,
 }: UseDiscussionReplyFilteringArgs): UseDiscussionReplyFilteringReturn {
+  const localStorage = useRecordingAccountStorage();
   // D1/D9: handledAt/skipped are now real ReplyRow fields - these are plain
   // derived id -> value lookups, not a second copy of the state, and there is
   // nothing left to prune (a removed row simply disappears from `rawRows`,
@@ -128,17 +130,17 @@ export function useDiscussionReplyFiltering({
   // initializer way useReplyRows.ts's own `sort`/`filterText` are.
   const [statusFilter, setStatusFilterState] = useState<ReplyStatusFilter>(() => {
     if (typeof window === "undefined") return "all";
-    const stored = window.localStorage.getItem(STORAGE_KEY_STATUS_FILTER);
+    const stored = localStorage.getItem(STORAGE_KEY_STATUS_FILTER);
     return isReplyStatusFilter(stored) ? stored : "all";
   });
   const setStatusFilter = useCallback((next: ReplyStatusFilter) => {
     setStatusFilterState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY_STATUS_FILTER, next);
+      localStorage.setItem(STORAGE_KEY_STATUS_FILTER, next);
     } catch {
       // Best-effort, mirrors useReplyRows.ts's own low-stakes filter write.
     }
-  }, []);
+  }, [localStorage]);
 
   const statusCounts = computeReplyStatusCounts(rawRows, handledAtById, skippedById);
   const visibleRows = filterRowsByStatus(rows, statusFilter, handledAtById, skippedById);

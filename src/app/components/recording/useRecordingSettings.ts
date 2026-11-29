@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useState, useEffect, useRef } from "react";
 
 export interface UseRecordingSettingsReturn {
@@ -31,6 +33,7 @@ export interface UseRecordingSettingsReturn {
 }
 
 export function useRecordingSettings(): UseRecordingSettingsReturn {
+  const localStorage = useLegacyRecordingStorage();
   // True once the user explicitly picked a device/source or started a preview,
   // so changing a select (re)starts the stream - but nothing auto-starts on
   // mount from persisted choices.
@@ -107,7 +110,7 @@ export function useRecordingSettings(): UseRecordingSettingsReturn {
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-autostop", autoStopMin);
-  }, [autoStopMin]);
+  }, [autoStopMin, localStorage]);
 
   // Mirror source, pipEnabled, and pipCorner into refs
   useEffect(() => {
@@ -122,22 +125,22 @@ export function useRecordingSettings(): UseRecordingSettingsReturn {
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-camera", cameraId);
-  }, [cameraId]);
+  }, [cameraId, localStorage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-mic", micId);
-  }, [micId]);
+  }, [localStorage, micId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-res", resolution);
-  }, [resolution]);
+  }, [localStorage, resolution]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-mirror", mirror ? "1" : "0");
-  }, [mirror]);
+  }, [localStorage, mirror]);
 
   return {
     source,

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Message replies (Manual > Recording > Message replies) - the TABLE-lifetime
 // hook. Mirrors src/app/components/recording/useReplyRows.ts's own shape
 // (rows, sort, the sorted-for-display array, the editSeq/tableEpoch
@@ -227,6 +229,7 @@ export interface UseMessageRowsReturn {
  * "no course selected" - what is no longer legal is forgetting to say.
  */
 export function useMessageRows(courseId: string): UseMessageRowsReturn {
+  const localStorage = useLegacyRecordingStorage();
   // D21d: "" collapses to the same `undefined` scope a row with no course
   // tag carries - see the file header and useReplyRows.ts's own identical
   // comment on its courseScope.
@@ -234,16 +237,16 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
 
   const [rawRows, setRawRows] = useState<MessageThreadRow[]>(() => {
     if (typeof window === "undefined") return [];
-    return deserializeMessageTable(window.localStorage.getItem(STORAGE_KEY_TABLE));
+    return deserializeMessageTable(localStorage.getItem(STORAGE_KEY_TABLE));
   });
   const [sort, setSortState] = useState<MessageSort>(() => {
     if (typeof window === "undefined") return DEFAULT_SORT;
-    const stored = window.localStorage.getItem(STORAGE_KEY_SORT);
+    const stored = localStorage.getItem(STORAGE_KEY_SORT);
     return isMessageSort(stored) ? stored : DEFAULT_SORT;
   });
   const [filterText, setFilterTextState] = useState<string>(() => {
     if (typeof window === "undefined") return "";
-    return window.localStorage.getItem(STORAGE_KEY_FILTER) ?? "";
+    return localStorage.getItem(STORAGE_KEY_FILTER) ?? "";
   });
   const [persistError, setPersistError] = useState<string | null>(null);
 
@@ -258,12 +261,12 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
 
   const persistTableNow = useCallback(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY_TABLE, serializeMessageTable(rowsRef.current));
+      localStorage.setItem(STORAGE_KEY_TABLE, serializeMessageTable(rowsRef.current));
       setPersistError(null);
     } catch {
       setPersistError(STORAGE_FULL_MESSAGE);
     }
-  }, []);
+  }, [localStorage]);
 
   const scheduleSave = useCallback(
     (debounceMs: number) => {
@@ -283,12 +286,12 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
         saveTimerRef.current = null;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY_TABLE, serializeMessageTable(rowsRef.current));
+        localStorage.setItem(STORAGE_KEY_TABLE, serializeMessageTable(rowsRef.current));
       } catch {
         // Unmounting - there is nowhere left to surface this.
       }
     };
-  }, []);
+  }, [localStorage]);
 
   const commitRows = useCallback((next: MessageThreadRow[]) => {
     rowsRef.current = next;
@@ -302,12 +305,12 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
     sortRef.current = next;
     setSortState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY_SORT, next);
+      localStorage.setItem(STORAGE_KEY_SORT, next);
       setPersistError(null);
     } catch {
       setPersistError(STORAGE_FULL_MESSAGE);
     }
-  }, []);
+  }, [localStorage]);
 
   const filterSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -319,12 +322,12 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
     filterSaveTimerRef.current = setTimeout(() => {
       filterSaveTimerRef.current = null;
       try {
-        window.localStorage.setItem(STORAGE_KEY_FILTER, next);
+        localStorage.setItem(STORAGE_KEY_FILTER, next);
       } catch {
         // Best-effort - see useReplyRows.ts's own identical rationale.
       }
     }, TYPING_DEBOUNCE_MS);
-  }, []);
+  }, [localStorage]);
 
   useEffect(() => {
     return () => {
@@ -333,12 +336,12 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
         filterSaveTimerRef.current = null;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY_FILTER, filterTextRef.current);
+        localStorage.setItem(STORAGE_KEY_FILTER, filterTextRef.current);
       } catch {
         // Unmounting.
       }
     };
-  }, []);
+  }, [localStorage]);
 
   const mergeIncoming = useCallback(
     (
@@ -391,14 +394,14 @@ export function useMessageRows(courseId: string): UseMessageRowsReturn {
         sortRef.current = result.sort;
         setSortState(result.sort);
         try {
-          window.localStorage.setItem(STORAGE_KEY_SORT, result.sort);
+          localStorage.setItem(STORAGE_KEY_SORT, result.sort);
           setPersistError(null);
         } catch {
           setPersistError(STORAGE_FULL_MESSAGE);
         }
       }
     },
-    [commitRows, scheduleSave, courseScope]
+    [commitRows, scheduleSave, courseScope, localStorage]
   );
 
   const editReply = useCallback(

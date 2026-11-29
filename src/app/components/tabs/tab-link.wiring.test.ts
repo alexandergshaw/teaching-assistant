@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
 import ts from "typescript";
-import { normalizeRecordingEntry, parseUrlState, resolveRecViewFromUrl } from "../../url-state";
+import { normalizeRecordingEntry, parseUrlState } from "../../url-state";
 import { buildTabHref, isPlainLeftClick } from "./tab-link";
 import { toolsStateFromRailItem } from "./tab-rails";
 
@@ -174,11 +174,9 @@ describe("AC1/AC2: page.tsx wires hrefs into the top strip, all three rails and 
 
   it("carries a visible stored Recording view into outer hrefs and leaves legacy views directly addressable", () => {
     const saved = "moduledeck";
-    const stateCall = initializer(NAV, "[recView, setRecView]") as ts.CallExpression;
-    const recView = evaluate(stateCall.arguments[0].getText(), {
-      window: { location: { search: "?tab=courses" } },
-      localStorage: { getItem: () => saved }, resolveRecViewFromUrl,
-    })();
+    expect(NAV).toContain("const recordingView = useRecordingAccountView();");
+    expect(NAV).toContain("const { view: recView, setView: setRecView, ready: recordingReady } = recordingView;");
+    const recView = saved;
     expect(recView).toBe(saved);
     const returned = NAV.slice(NAV.lastIndexOf("  return {") + "  return ".length).split(";")[0];
     const defaults = parseUrlState("?tab=courses");

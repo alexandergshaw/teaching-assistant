@@ -52,21 +52,18 @@ describe("MessageRepliesPanel is actually mounted by RecordingTab (M1 reachabili
   });
 });
 
-describe('"messages" is wired into BOTH the recView union AND the SEPARATE restore guard (the trap)', () => {
-  it('"messages" is a member of the recView useState union type', () => {
-    // Anchor on the union literal's own line - it is unique text in this
-    // file - deliberately NOT a bare `source.includes('"messages"')` check,
-    // which the restore guard's own occurrence would also satisfy and could
-    // never fail independently of it. The union's own line is anchored on
-    // the literal `"record" | "discussions" | "speed"`, which section 3/M1
-    // requires to keep matching so module-deck-capture.structure.test.ts's
-    // own identical anchor stays valid too.
-    expect(recordingTabSource).toMatch(/useState<RecView>/);
+describe('"messages" is wired through the controlled view and account restore', () => {
+  it('"messages" is accepted by the controlled Recording view', () => {
+    expect(recordingTabSource).toContain("storedRecView: RecView;");
+    expect(recordingTabSource).toContain('announcementsActive ? "announcement" : storedRecView');
     expect(isRecView("messages")).toBe(true);
   });
 
-  it('"messages" is a member of the SEPARATE localStorage restore guard\'s v === chain (the actual trap: this can be missing while the test above still passes)', () => {
-    expect(recordingTabSource).toContain('return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));');
+  it('account restoration normalizes the stored value while explicit URLs remain supported', () => {
+    expect(recordingTabSource).not.toContain('localStorage.getItem("ta-rec-view")');
+    const accountViewSource = sourceCode(fs.readFileSync(path.resolve(process.cwd(), "src/app/components/home/useRecordingAccountView.ts"), "utf8"));
+    expect(accountViewSource).toContain("normalizeRecordingEntry(saved?.value)");
+    expect(accountViewSource).toContain("resolveRecViewFromUrl(search, null)");
     expect(normalizeRecView("messages")).toBe("messages");
   });
 

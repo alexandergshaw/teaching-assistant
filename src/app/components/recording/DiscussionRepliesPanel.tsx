@@ -1,4 +1,5 @@
 "use client";
+import { RecordingAccountBoundary } from "@/context/RecordingAccountStorage";
 
 // Manual > Recording > "Discussion replies" (AC1-AC4). This is the ONLY
 // import from useDiscussionReplies.ts (set C3) - the panel takes exactly one
@@ -100,7 +101,19 @@ const REDRAFT_CONSEQUENCE_ID = "discussion-redraft-consequence";
 // was extracted from.
 const REPLY_NOUN = { one: "post", many: "posts" };
 
+const DISCUSSION_LEGACY_KEYS = [
+  "ta-rec-disc-audience", "ta-rec-disc-course", "ta-rec-disc-save-video", "ta-rec-disc-auto-download",
+  "ta-rec-disc-ingredients", "ta-rec-disc-address-name", "ta-rec-disc-formality", "ta-rec-disc-answer-questions",
+  "ta-rec-disc-resource-kinds", "ta-rec-disc-video-min", "ta-rec-disc-video-max", "ta-rec-disc-kb-context-label",
+  "ta-rec-disc-table", "ta-rec-disc-sort", "ta-rec-disc-filter", "ta-rec-disc-status-filter", "ta-rec-disc-flags",
+];
 export default function DiscussionRepliesPanel({ active }: { active: boolean }) {
+  return <RecordingAccountBoundary namespace="discussions" legacyKeys={DISCUSSION_LEGACY_KEYS}>
+    <DiscussionRepliesSession active={active} />
+  </RecordingAccountBoundary>;
+}
+
+function DiscussionRepliesSession({ active }: { active: boolean }) {
   const {
     audience,
     setAudience,

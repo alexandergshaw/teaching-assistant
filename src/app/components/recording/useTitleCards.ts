@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useRef, useState } from "react";
 
 export interface UseTitleCardsReturn {
@@ -30,6 +32,7 @@ export interface UseTitleCardsReturn {
 }
 
 export function useTitleCards(): UseTitleCardsReturn {
+  const localStorage = useLegacyRecordingStorage();
   // Feature 2: Card notice (title/closing countdown)
   const [cardNotice, setCardNotice] = useState<{ kind: "title" | "closing"; secondsLeft: number } | null>(null);
   const cardNoticeTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -90,7 +93,7 @@ export function useTitleCards(): UseTitleCardsReturn {
     localStorage.setItem("ta-rec-card-secs", cardSeconds);
     localStorage.setItem("ta-rec-card-bg", cardBg);
     localStorage.setItem("ta-rec-card-text", cardText);
-  }, [cardsOn, cardTitle, cardSubtitle, cardClosing, cardSeconds, cardBg, cardText]);
+  }, [cardsOn, cardTitle, cardSubtitle, cardClosing, cardSeconds, cardBg, cardText, localStorage]);
 
   // Mirror Feature 3: card refs
   useEffect(() => {

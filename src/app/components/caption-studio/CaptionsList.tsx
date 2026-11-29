@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import type { CaptionPosition } from "@/lib/caption-burn";
@@ -47,6 +49,7 @@ export function CaptionsList({
   onDownloadVtt,
   onCopyCaptions,
 }: CaptionsListProps) {
+  const localStorage = useLegacyRecordingStorage();
   // docs/recording-controls-ux-acceptance-criteria.md CC5: ONE
   // armedCueIndex state for the whole list (a plain index, not a signature -
   // "the thing confirmed cannot change" once a cue is armed, since the
@@ -97,7 +100,7 @@ export function CaptionsList({
 
   const hasCaptions = captions.length > 0;
   const shiftDisabled = captions.length === 0 || Number(shiftSecs) === 0 || isNaN(Number(shiftSecs));
-  const cardSeconds = gatherRecordingContext().cardSeconds;
+  const cardSeconds = gatherRecordingContext(localStorage).cardSeconds;
 
   return (
     <fieldset className={controls.section}>

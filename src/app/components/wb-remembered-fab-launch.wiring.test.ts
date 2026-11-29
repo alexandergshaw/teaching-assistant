@@ -28,8 +28,8 @@ describe("W-B-3: AiChatFab handler lands on the remembered sub-view", () => {
   });
 });
 
-describe("W-B-4: RecordingTab resolves the sentinel as an ordinary Recording entry", () => {
-  const src = read("src/app/components/RecordingTab.tsx");
+describe("W-B-4: the page resolves the sentinel through account navigation", () => {
+  const src = read("src/app/page.tsx");
   const start = src.indexOf("const handler = (e: Event) => {");
   const end = src.indexOf("window.addEventListener(RECORDING_LAUNCH_EVENT, handler);", start);
 
@@ -40,12 +40,8 @@ describe("W-B-4: RecordingTab resolves the sentinel as an ordinary Recording ent
 
   it("handles the sentinel separately from explicit Recording launches", () => {
     const slice = withoutLineComments(src.slice(start, end));
-    const guard = slice.indexOf('detail.view === "remembered"');
-    const set = slice.indexOf("setRecView(detail.view)");
-    expect(guard).toBeGreaterThan(-1);
-    expect(set).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(set);
-    expect(slice).toMatch(/if \(detail\.view === "remembered"\) \{\s*restoreRememberedRecordingView\(\);\s*return;\s*\}/);
-    expect(slice).not.toMatch(/setRecView\("record"\)/);
+    expect(slice).toMatch(/if \(isRecView\(detail\.view\)\) setRecordingView\(detail\.view\);/);
+    expect(slice).toMatch(/if \(detail\.view === "remembered"\) restoreRememberedRecordingView\(\);/);
+    expect(slice).not.toMatch(/setRecordingView\("record"\)/);
   });
 });

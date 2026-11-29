@@ -1,3 +1,4 @@
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 import { useCallback, useRef, useState } from "react";
 import { describeScreenRecordingAction } from "@/app/actions";
 import { awaitVideoFrameData, awaitVideoMetadata, ensureFiniteDuration, seekVideoTo } from "@/lib/caption-burn";
@@ -10,6 +11,7 @@ export function useCaptionGeneration(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   fileName: string
 ) {
+  const localStorage = useLegacyRecordingStorage();
   const [captions, setCaptions] = useState<EditableCaption[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"idle" | "sampling" | "describing">("idle");
@@ -75,7 +77,7 @@ export function useCaptionGeneration(
         setBusy("sampling");
         const { frames, dur } = await extractFrames();
         setBusy("describing");
-        const page = usePageContext ? gatherRecordingContext().text : "";
+        const page = usePageContext ? gatherRecordingContext(localStorage).text : "";
         const combined = [context.trim(), page].filter(Boolean).join("\n\n");
         const r = await describeScreenRecordingAction(frames, dur, combined, getStoredProvider());
         setBusy("idle");
@@ -93,7 +95,7 @@ export function useCaptionGeneration(
         setError(err instanceof Error ? err.message : "An error occurred");
       }
     },
-    [videoUrl, cueAudio, extractFrames]
+    [videoUrl, extractFrames, localStorage, cueAudio]
   );
 
   const handleDownloadVtt = useCallback(() => {

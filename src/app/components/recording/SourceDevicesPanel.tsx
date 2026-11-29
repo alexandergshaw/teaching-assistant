@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useState } from "react";
 import { Button, TextField, MenuItem, FormControlLabel, Checkbox } from "@mui/material";
 import { backupSupported, clearBackupDir, pickBackupDir } from "@/lib/backup-dir";
@@ -57,7 +59,7 @@ interface SourceDevicesPanelProps {
 // <details> onToggle event only.
 const OPTIONS_OPEN_KEY = "ta-rec-options-open";
 
-function readOptionsOpen(): boolean {
+function readOptionsOpen(localStorage: Pick<Storage, "getItem">): boolean {
   if (typeof window === "undefined") return false;
   try {
     return localStorage.getItem(OPTIONS_OPEN_KEY) === "true";
@@ -81,6 +83,7 @@ export default function SourceDevicesPanel({
   hasDisplayAudioTrack,
   screenAudioNotice,
 }: SourceDevicesPanelProps) {
+  const localStorage = useLegacyRecordingStorage();
   const {
     source,
     setSource,
@@ -157,12 +160,12 @@ export default function SourceDevicesPanel({
     void (async () => {
       await Promise.resolve();
       if (cancelled) return;
-      setOptionsOpen(readOptionsOpen());
+      setOptionsOpen(readOptionsOpen(localStorage));
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [localStorage]);
 
   return (
     <div className={styles.adaptPanel}>

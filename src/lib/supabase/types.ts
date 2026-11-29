@@ -517,6 +517,12 @@ export interface Database {
         Update: Expand<InstitutionDirectoryDeckUpdate>;
         Relationships: [];
       };
+      recording_account_state: {
+        Row: { user_id: string; namespace: string; entry_key: string; value: Json; revision: number; updated_at: string };
+        Insert: { user_id: string; namespace: string; entry_key: string; value: Json; revision?: number; updated_at?: string };
+        Update: { value?: Json; revision?: number; updated_at?: string };
+        Relationships: [];
+      };
       institution_knowledge_questions: {
         Row: Expand<InstitutionKnowledgeQuestionsRow>;
         Insert: Expand<InstitutionKnowledgeQuestionsInsert>;

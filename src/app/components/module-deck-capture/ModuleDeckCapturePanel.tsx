@@ -1,4 +1,5 @@
 "use client";
+import { RecordingAccountBoundary, useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
 // Manual > Recording > "Module walkthrough" - the assembly panel for
 // docs/module-walkthrough-deck-acceptance-criteria.md. Section 7 (DE1-DE21)
@@ -95,6 +96,7 @@ const STORAGE_KEY_COURSE = "ta-rec-mod-course";
 const STORAGE_KEY_TEMPLATE = "ta-rec-mod-template";
 const STORAGE_KEY_CONTEXT = "ta-rec-mod-context";
 const STORAGE_KEY_MODULE = "ta-rec-mod-module";
+const LEGACY_KEYS = [STORAGE_KEY_COURSE, STORAGE_KEY_MODULE, STORAGE_KEY_TEMPLATE, STORAGE_KEY_CONTEXT];
 
 // AM-L: the context box's own character cap, with a visible counter.
 const MAX_CONTEXT_CHARS = 2000;
@@ -121,6 +123,13 @@ function fmt(seconds: number): string {
 }
 
 export default function ModuleDeckCapturePanel({ active }: { active: boolean }) {
+  return <RecordingAccountBoundary namespace="moduledeck" legacyKeys={LEGACY_KEYS}>
+    <ModuleDeckCaptureSession active={active} />
+  </RecordingAccountBoundary>;
+}
+
+function ModuleDeckCaptureSession({ active }: { active: boolean }) {
+  const localStorage = useRecordingAccountStorage();
   const [provider] = useLlmProvider();
 
   // AC13/point 3: saveVideo is ALWAYS false below - a recording blob never
@@ -134,42 +143,42 @@ export default function ModuleDeckCapturePanel({ active }: { active: boolean }) 
   // --- Persisted controls (AC2/AC12) --------------------------------------
 
   const [courseId, setCourseId] = useState<string>(() =>
-    typeof window === "undefined" ? "" : (window.localStorage.getItem(STORAGE_KEY_COURSE) ?? "")
+    typeof window === "undefined" ? "" : (localStorage.getItem(STORAGE_KEY_COURSE) ?? "")
   );
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      window.localStorage.setItem(STORAGE_KEY_COURSE, courseId);
+      localStorage.setItem(STORAGE_KEY_COURSE, courseId);
     } catch {
       // Best-effort, mirrors GradingRecordingPanel.tsx's own low-stakes
       // course-id persistence - losing this does not affect the session.
     }
-  }, [courseId]);
+  }, [courseId, localStorage]);
 
   const [moduleLabel, setModuleLabel] = useState<string>(() =>
-    typeof window === "undefined" ? "" : (window.localStorage.getItem(STORAGE_KEY_MODULE) ?? "")
+    typeof window === "undefined" ? "" : (localStorage.getItem(STORAGE_KEY_MODULE) ?? "")
   );
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      window.localStorage.setItem(STORAGE_KEY_MODULE, moduleLabel);
+      localStorage.setItem(STORAGE_KEY_MODULE, moduleLabel);
     } catch {
       // Best-effort - same posture as courseId above.
     }
-  }, [moduleLabel]);
+  }, [moduleLabel, localStorage]);
 
   const [templateId, setTemplateId] = useState<string>(() => {
     if (typeof window === "undefined") return DECK_PRESETS[0]?.id ?? "";
-    return (window.localStorage.getItem(STORAGE_KEY_TEMPLATE) ?? "").trim() || (DECK_PRESETS[0]?.id ?? "");
+    return (localStorage.getItem(STORAGE_KEY_TEMPLATE) ?? "").trim() || (DECK_PRESETS[0]?.id ?? "");
   });
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      window.localStorage.setItem(STORAGE_KEY_TEMPLATE, templateId);
+      localStorage.setItem(STORAGE_KEY_TEMPLATE, templateId);
     } catch {
       // Best-effort.
     }
-  }, [templateId]);
+  }, [templateId, localStorage]);
 
   // AC2/AM-L: the free-text context box - optional, capped, and it must
   // ACTUALLY reach the extraction prompt (buildModuleContentExtractionPrompt's
@@ -177,7 +186,7 @@ export default function ModuleDeckCapturePanel({ active }: { active: boolean }) 
   // below) rather than merely existing on screen.
   const [contextText, setContextTextState] = useState<string>(() => {
     if (typeof window === "undefined") return "";
-    return (window.localStorage.getItem(STORAGE_KEY_CONTEXT) ?? "").slice(0, MAX_CONTEXT_CHARS);
+    return (localStorage.getItem(STORAGE_KEY_CONTEXT) ?? "").slice(0, MAX_CONTEXT_CHARS);
   });
   const [contextPersistError, setContextPersistError] = useState<string | null>(null);
   // react-hooks/set-state-in-effect: the setState below must be reached only
@@ -193,13 +202,13 @@ export default function ModuleDeckCapturePanel({ active }: { active: boolean }) 
     if (typeof window === "undefined") return;
     let nextStatus: string | null = null;
     try {
-      window.localStorage.setItem(STORAGE_KEY_CONTEXT, contextText);
+      localStorage.setItem(STORAGE_KEY_CONTEXT, contextText);
     } catch {
       // DE19: retry with a reduced payload (drop the text) before giving up,
       // two distinct messages - useGradingRows.ts:189-203's shape, never
       // useReplyRows.ts's throw-and-save-nothing one.
       try {
-        window.localStorage.removeItem(STORAGE_KEY_CONTEXT);
+        localStorage.removeItem(STORAGE_KEY_CONTEXT);
         nextStatus = CONTEXT_STORAGE_REDUCED_MESSAGE;
       } catch {
         nextStatus = CONTEXT_STORAGE_FULL_MESSAGE;
@@ -209,7 +218,7 @@ export default function ModuleDeckCapturePanel({ active }: { active: boolean }) 
       setContextPersistError(nextStatus);
     }
     contextPersistStatusRef.current = nextStatus;
-  }, [contextText]);
+  }, [contextText, localStorage]);
 
   // --- Templates (AC3/AM-C) ------------------------------------------------
 

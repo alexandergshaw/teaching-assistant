@@ -1,9 +1,11 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useState } from "react";
 import { avatarStudioConfiguredAction } from "@/app/actions";
 
-function readPersisted(key: string): string {
+function readPersisted(localStorage: Pick<Storage, "getItem">, key: string): string {
   if (typeof window === "undefined") return "";
   return localStorage.getItem(key) ?? "";
 }
@@ -23,6 +25,7 @@ export interface UseAvatarConfigReturn {
  * UseAvatarStudioReturn for the full contract these fields are part of.
  */
 export function useAvatarConfig(): UseAvatarConfigReturn {
+  const localStorage = useLegacyRecordingStorage();
   // ---- configuration gating ------------------------------------------------
   const [configured, setConfigured] = useState<boolean | null>(null);
 
@@ -44,17 +47,17 @@ export function useAvatarConfig(): UseAvatarConfigReturn {
   // device in this view silently started the hidden Record view's camera or
   // microphone too - this hook only ever reads the device LIST from the
   // useDevices instance in RecordingTab.tsx, never its selection.
-  const [cameraId, setCameraId] = useState<string>(() => readPersisted("ta-rec-avatar-camera"));
-  const [micId, setMicId] = useState<string>(() => readPersisted("ta-rec-avatar-mic"));
+  const [cameraId, setCameraId] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-camera"));
+  const [micId, setMicId] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-mic"));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-camera", cameraId);
-  }, [cameraId]);
+  }, [cameraId, localStorage]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-mic", micId);
-  }, [micId]);
+  }, [localStorage, micId]);
 
   return { configured, cameraId, setCameraId, micId, setMicId };
 }

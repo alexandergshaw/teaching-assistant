@@ -136,7 +136,7 @@ describe("Files view deep links", () => {
   it("restores both component and navigation on Back/Forward without pushing another entry", () => {
     const componentPop = between(filesTab, "const onPopState =", "}, []);");
     expect(componentPop).toMatch(/if \(location\.tab === "files" && location\.librarySection === "files"\) \{\s*setFilesViewState\(parseFilesView\(window\.location\.search\)\);\s*\}/);
-    const navPop = between(navigation, "const onPopState =", "}, [setKbInstitution]);");
+    const navPop = between(navigation, "const onPopState =", "}, [setKbInstitution, setRecView]);");
     expect(navPop).toMatch(/const restoredFilesView = parseFilesView\(window\.location\.search\);\s*lastKnownSearchRef\.current = buildUrlSearch\(\{ \.\.\.parsed, filesView: restoredFilesView, recView: normalizeRecView\(parsed\.recView\) \}\);\s*setActiveTab\(parsed\.tab\);/);
     expect(navPop).toMatch(/if \(parsed\.tab === "files"\) \{\s*setLibrarySection\(parsed\.librarySection\);\s*if \(parsed\.librarySection === "files"\) setFilesView\(restoredFilesView\);/);
     for (const pop of [componentPop, navPop]) {

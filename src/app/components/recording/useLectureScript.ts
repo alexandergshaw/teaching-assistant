@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useState } from "react";
 import { generateLectureScriptAction } from "../../actions";
 import { getStoredProvider } from "@/lib/llm-provider";
@@ -25,6 +27,7 @@ export interface UseLectureScriptReturn {
 }
 
 export function useLectureScript(): UseLectureScriptReturn {
+  const localStorage = useLegacyRecordingStorage();
   // Lecture script generation and teleprompter
   const [scriptTopic, setScriptTopic] = useState<string>(() => {
     if (typeof window === "undefined") return "";
@@ -66,7 +69,7 @@ export function useLectureScript(): UseLectureScriptReturn {
     localStorage.setItem("ta-rec-script-objectives", scriptObjectives);
     localStorage.setItem("ta-rec-script-minutes", scriptMinutes);
     localStorage.setItem("ta-rec-script", script);
-  }, [scriptTopic, scriptObjectives, scriptMinutes, script]);
+  }, [scriptTopic, scriptObjectives, scriptMinutes, script, localStorage]);
 
   const handleGenerateScript = async () => {
     setScriptBusy(true);

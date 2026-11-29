@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
 import { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon, NavTabLabel } from "./components/home/HomeIcons";
 import CoursePlanningTab from "./components/CoursePlanningTab";
@@ -68,7 +68,7 @@ import {
   type ActiveTab,
 } from "./components/tabs/tab-sections";
 import { RECORDING_LAUNCH_EVENT, parseRecordingLaunch, resolveRecordingLaunchRoute, navigateToRecordingTool } from "@/lib/recording-launch";
-import { legacyRecViewRedirect } from "@/lib/rec-view-migration";
+import { isRecView } from "./components/recording/rec-views";
 import { KNOWLEDGE_RETURN_EVENT } from "@/lib/knowledge-return";
 import { MESSAGE_DRAFTS_NAV_EVENT } from "@/lib/drafts-nav";
 import { ANNOUNCEMENTS_NAV_EVENT } from "@/lib/announcements-nav";
@@ -82,6 +82,12 @@ export default function Home() {
   // Everything about "where in the app am I", including the URL two-way bind
   // and Back/Forward restore. See useAppNavigation.ts.
   const nav = useAppNavigation();
+  const setRecordingView = nav.recordingView.setView;
+  const restoreRememberedRecordingView = useEffectEvent(() => {
+    if (!nav.recordingView.ready) return;
+    const view = normalizeRecordingEntry(nav.recView);
+    if (view !== nav.recView) setRecordingView(view);
+  });
   const { activeTab, setActiveTab, coursesSection, setCoursesSection, toolsSection, setToolsSection, librarySection, setLibrarySection, manualView, setManualView, buildView, setBuildView, contentView, setContentView, gradingView, setGradingView, presentationsView, setPresentationsView, announcementsView, setAnnouncementsView, automateView, setAutomateView, tasksView, setTasksView } = nav;
   const autoBuildVisible = activeTab === "manual" && toolsSection === "manual" && manualView === "course-planning" && buildView === "auto";
   const [autoBuildVisited, setAutoBuildVisited] = useState(false);
@@ -175,14 +181,8 @@ export default function Home() {
   // Launch seam: this is the ONLY place that can call setActiveTab/
   // setManualView (see useAppNavigation.ts - setActiveTab is never a prop
   // and never in a context, and every programmatic tab switch already
-  // happens inside this component, e.g. openWorkflow below). The Recording
-  // tab's own inner-view switch (recView) is handled independently by
-  // RecordingTab's own listener on the SAME event - see
-  // src/lib/recording-launch.ts's header comment for why one event serves
-  // both listeners rather than threading a callback prop through
-  // KnowledgeTab or exposing setActiveTab to the fab (which lives outside
-  // this component entirely, in layout.tsx, and cannot receive a prop from
-  // here at all).
+  // happens inside this component, e.g. openWorkflow below). This listener
+  // also selects the Recording view through the account navigation hook.
   // GRAD-SUBTAB wave 2: view-aware. A "grading"/"snapgrade" launch (the
   // Knowledge base's "Grade via recording" button, KnowledgeTab.tsx; the
   // fab's grading entries) must land on Tools > Grading now that the two
@@ -193,6 +193,8 @@ export default function Home() {
       const detail = e instanceof CustomEvent ? parseRecordingLaunch(e.detail) : null;
       if (!detail) return;
       const route = resolveRecordingLaunchRoute(detail.view);
+      if (isRecView(detail.view)) setRecordingView(detail.view);
+      if (detail.view === "remembered") restoreRememberedRecordingView();
       // TOOLS-IA-REORG W2: "announcement" launches (and the R-b1 migration)
       // land on Announcements > From a recording, not on a Recording sub-tab.
       if (detail.view === "announcement") {
@@ -209,32 +211,11 @@ export default function Home() {
     };
     window.addEventListener(RECORDING_LAUNCH_EVENT, handler);
     return () => window.removeEventListener(RECORDING_LAUNCH_EVENT, handler);
-  }, [setManualView, setToolsSection, setActiveTab, setAnnouncementsView]);
+  }, [setManualView, setToolsSection, setActiveTab, setAnnouncementsView, setRecordingView]);
 
   // TOOLS-IA-REORG W2: Tools > Announcements > From a recording is showing.
   const announcementsRecordingShown =
     activeTab === "manual" && toolsSection === "manual" && manualView === "announcements" && announcementsView === "recording";
-
-  // TOOLS-IA-REORG W2 (R-b1): a returning user whose persisted
-  // ta-rec-view is the retired "announcement" sub-view and who lands on the
-  // Recording chip is sent to Announcements > From a recording. The stored value
-  // is read in a lazy initializer (pure read, idempotent under StrictMode)
-  // BEFORE RecordingTab's own persist effect rewrites the key to "record". The
-  // redirect rides the launch event so setState happens in the listener above,
-  // not synchronously in this effect.
-  const [legacyRecRedirect] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return legacyRecViewRedirect(localStorage.getItem("ta-rec-view"), manualView, window.location.search) !== null;
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    if (legacyRecRedirect) navigateToRecordingTool("announcement");
-    // Once, at mount: the decision was captured by the initializer above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // ANNOUNCEMENTS-TAB wave A-W2: the Recording tab's record-announcement
   // cross-link (openAnnouncementsTab, src/lib/announcements-nav.ts) lands on
@@ -854,6 +835,10 @@ export default function Home() {
           <RecordingTab
             active={activeTab === "manual" && toolsSection === "manual" && manualView === "recording"}
             announcementsActive={announcementsRecordingShown}
+            storedRecView={nav.recView}
+            navigationReady={nav.recordingView.ready}
+            navigationError={nav.recordingView.error}
+            retryNavigation={nav.recordingView.retry}
           />
         </div>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageSegmenter as ImageSegmenterT } from "@mediapipe/tasks-vision";
 
@@ -14,6 +16,7 @@ export interface UseBackgroundEffectReturn {
 }
 
 export function useBackgroundEffect({ source }: { source: "camera" | "screen" | "audio" }): UseBackgroundEffectReturn {
+  const localStorage = useLegacyRecordingStorage();
   // Background effect state
   const [bgMode, setBgMode] = useState<"none" | "blur" | "image">(() => {
     if (typeof window === "undefined") return "none";

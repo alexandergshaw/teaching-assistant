@@ -66,25 +66,18 @@ describe("ModuleDeckCapturePanel is actually mounted by RecordingTab (AC1 reacha
   });
 });
 
-describe('"moduledeck" is wired into BOTH the recView union AND the SEPARATE restore guard (the trap)', () => {
-  it('"moduledeck" is a member of the recView useState union type', () => {
-    // Anchor on the union literal's own line - it is unique text in this
-    // file - deliberately NOT a bare `source.includes('"moduledeck"')`
-    // check, which the restore guard's own occurrence would also satisfy
-    // and could never fail independently of it.
-    expect(recordingTabSource).toMatch(/useState<RecView>/);
+describe('"moduledeck" is wired through the controlled view and account restore', () => {
+  it('"moduledeck" is accepted by the controlled Recording view', () => {
+    expect(recordingTabSource).toContain("storedRecView: RecView;");
+    expect(recordingTabSource).toContain('announcementsActive ? "announcement" : storedRecView');
     expect(isRecView("moduledeck")).toBe(true);
   });
 
-  it('"moduledeck" is a member of the SEPARATE localStorage restore guard\'s v === chain (the actual trap: this can be missing while the test above still passes)', () => {
-    // The restore guard is `v === "discussions" || ... ? v : "record"`, a
-    // second, independent list a few lines below the union. Isolate JUST
-    // that block - from its own `localStorage.getItem` read to its own
-    // closing `: "record";` fallback - so this assertion cannot be
-    // satisfied by the union line above happening to contain the same
-    // literal, and can genuinely fail on its own when only the guard is
-    // broken.
-    expect(recordingTabSource).toContain('return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));');
+  it('account restoration normalizes the stored value while explicit URLs remain supported', () => {
+    expect(recordingTabSource).not.toContain('localStorage.getItem("ta-rec-view")');
+    const accountViewSource = sourceCode(fs.readFileSync(path.resolve(process.cwd(), "src/app/components/home/useRecordingAccountView.ts"), "utf8"));
+    expect(accountViewSource).toContain("normalizeRecordingEntry(saved?.value)");
+    expect(accountViewSource).toContain("resolveRecViewFromUrl(search, null)");
     expect(normalizeRecView("moduledeck")).toBe("moduledeck");
   });
 

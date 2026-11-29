@@ -54,7 +54,8 @@ const boundedFetch: typeof fetch = (input, init) => {
     && new URL(requestUrl).pathname.startsWith(`/storage/v1/object/upload/sign/${INSTITUTION_BRANDED_DECKS_BUCKET}/staging/`);
   // The up-to-25 MB transfer has a separate bound from ordinary application requests.
   const timeout = AbortSignal.timeout(deckUpload ? INSTITUTION_DECK_UPLOAD_TIMEOUT_MS : BROWSER_FETCH_TIMEOUT_MS);
-  return fetch(input, { ...init, signal: timeout });
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  return fetch(input, { ...init, signal: signal ? AbortSignal.any([timeout, signal]) : timeout });
 };
 
 /**

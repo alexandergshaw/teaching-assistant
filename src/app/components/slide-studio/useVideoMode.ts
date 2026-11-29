@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generateVideoNarrationAction, synthesizeNarrationAction } from "@/app/actions";
 import { extractVideoFrames, renderNarratedVideo, type NarrationClip } from "@/lib/narrate-video";
@@ -65,6 +67,7 @@ export interface UseVideoModeReturn {
 }
 
 export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { supabase, user } = useSupabase();
 
   const [vidUrl, setVidUrl] = useState<string | null>(null);
@@ -127,17 +130,17 @@ export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-video-context", videoContext);
-  }, [videoContext]);
+  }, [localStorage, videoContext]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-video-mode", applyMode);
-  }, [applyMode]);
+  }, [applyMode, localStorage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-video-name", resultName);
-  }, [resultName]);
+  }, [localStorage, resultName]);
 
   const adoptVideo = useCallback(
     (blob: Blob, name: string) => {
@@ -236,7 +239,7 @@ export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
       setVoBusyV("one");
       try {
         const { resolveVoiceId } = await import("@/lib/voice-id");
-        const voiceId = await resolveVoiceId();
+        const voiceId = await resolveVoiceId(localStorage);
         const r = await synthesizeNarrationAction(text, voiceId ?? undefined);
         if ("error" in r) {
           throw new Error(r.error);
@@ -258,7 +261,7 @@ export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
         setVoBusyV(null);
       }
     },
-    [segAudio]
+    [localStorage, segAudio]
   );
 
   const handleGenerateAllVoices = useCallback(async () => {
@@ -266,7 +269,7 @@ export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
     setVoBusyV("all");
     try {
       const { resolveVoiceId } = await import("@/lib/voice-id");
-      const voiceId = await resolveVoiceId();
+      const voiceId = await resolveVoiceId(localStorage);
       const newAudio = { ...segAudio };
       for (let i = 0; i < segments.length; i++) {
         const seg = segments[i];
@@ -287,7 +290,7 @@ export function useVideoMode(voiceReady: boolean): UseVideoModeReturn {
     } finally {
       setVoBusyV(null);
     }
-  }, [segments, segAudio]);
+  }, [segments, localStorage, segAudio]);
 
   const handleApplyNarration = useCallback(async () => {
     if (!vidBlob || !segments) return;

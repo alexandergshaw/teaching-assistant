@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useRef, useState } from "react";
 import type { Stroke } from "./types";
 
@@ -23,6 +25,7 @@ export interface UseAnnotationsReturn {
 }
 
 export function useAnnotations(): UseAnnotationsReturn {
+  const localStorage = useLegacyRecordingStorage();
   const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<Stroke[]>([]);
   const drawingRef = useRef(false);

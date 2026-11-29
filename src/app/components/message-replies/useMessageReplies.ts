@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Message replies (Manual > Recording > Message replies) - the orchestrator
 // hook. Composes useDiscussionCapture() (device-lifetime capture, imported
 // as-is per docs/message-replies-acceptance-criteria.md section 0),
@@ -52,7 +54,7 @@ import { listConversationsAction } from "@/app/actions/canvas-inbox";
 import type { CanvasConversationSummary } from "@/lib/canvas/inbox";
 import type { RecordingKnowledgeContext } from "@/lib/recording-launch";
 import type { MessageCompositionSettings } from "@/lib/message-reply-prompt";
-import { writeLocalStorage, type MessageSort } from "./message-capture";
+import { type MessageSort } from "./message-capture";
 import { useMessagePersistedControls } from "./useMessagePersistedControls";
 import { useMessageRows } from "./useMessageRows";
 import { useMessageKnowledgeContext } from "./useMessageKnowledgeContext";
@@ -243,6 +245,7 @@ export interface UseMessageRepliesReturn {
 const CONVERSATIONS_CACHE_TTL_MS = 60_000;
 
 export function useMessageReplies(active: boolean): UseMessageRepliesReturn {
+  const localStorage = useLegacyRecordingStorage();
   const controls = useMessagePersistedControls();
   const {
     courseId,
@@ -409,10 +412,10 @@ export function useMessageReplies(active: boolean): UseMessageRepliesReturn {
     (next: RecordingKnowledgeContext | null) => {
       setKnowledgeContextState(next);
       if (hasWrittenKbLabelRef.current) {
-        writeLocalStorage(STORAGE_KEY_KB_CONTEXT_LABEL, next ? knowledgeContextLabelFor(next) ?? "Knowledge Base pages" : "");
+        localStorage.setItem(STORAGE_KEY_KB_CONTEXT_LABEL, next ? knowledgeContextLabelFor(next) ?? "Knowledge Base pages" : "");
       }
     },
-    [setKnowledgeContextState]
+    [localStorage, setKnowledgeContextState]
   );
 
   // --- The wake-ticker mechanism (imported as-is per section 0). ---
@@ -603,7 +606,7 @@ export function useMessageReplies(active: boolean): UseMessageRepliesReturn {
     setLogStartedAt((prev) => prev || new Date().toISOString());
     setLogEndedAt("");
     if (knowledgeContextRef.current) {
-      writeLocalStorage(STORAGE_KEY_KB_CONTEXT_LABEL, knowledgeContextLabelFor(knowledgeContextRef.current) ?? "Knowledge Base pages");
+      localStorage.setItem(STORAGE_KEY_KB_CONTEXT_LABEL, knowledgeContextLabelFor(knowledgeContextRef.current) ?? "Knowledge Base pages");
       hasWrittenKbLabelRef.current = true;
     }
     try {
@@ -615,7 +618,7 @@ export function useMessageReplies(active: boolean): UseMessageRepliesReturn {
     } catch (err) {
       pushNotice(`Could not start the screen capture: ${err instanceof Error ? err.message : "unknown error"}`);
     }
-  }, [pushNotice, knowledgeContextRef]);
+  }, [knowledgeContextRef, localStorage, pushNotice]);
 
   const stop = useCallback(() => {
     setLogEndedAt(new Date().toISOString());
@@ -666,14 +669,14 @@ export function useMessageReplies(active: boolean): UseMessageRepliesReturn {
     rowsApiRef.current.clearTable();
     captureRef.current.clearRecording();
     setKnowledgeContextState(null);
-    writeLocalStorage(STORAGE_KEY_KB_CONTEXT_LABEL, "");
+    localStorage.setItem(STORAGE_KEY_KB_CONTEXT_LABEL, "");
     hasWrittenKbLabelRef.current = false;
     // A deleted table must not leave a stale drafting queue, or a save/send
     // spinner, hanging around for ids that no longer exist.
     draftQueueRef.current = [];
     setDraftQueueSize(0);
     delivery.clearDeliveryState();
-  }, [setKnowledgeContextState, delivery]);
+  }, [setKnowledgeContextState, localStorage, delivery]);
 
   // --- M18: status/text filtering. ---
   const filtering = useMessageReplyFiltering({

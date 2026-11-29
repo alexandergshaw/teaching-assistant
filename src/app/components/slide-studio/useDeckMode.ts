@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { extractPptxSlidesAction, generateSlideNarrationAction, voiceConfiguredAction, synthesizeNarrationAction, avatarConfiguredAction, generateAvatarVideoAction, getAvatarVideoStatusAction, type SlideNarration } from "@/app/actions";
 import { getStoredProvider } from "@/lib/llm-provider";
@@ -65,6 +67,7 @@ export interface UseDeckModeReturn {
 }
 
 export function useDeckMode(): UseDeckModeReturn {
+  const localStorage = useLegacyRecordingStorage();
 
   const [mode, setMode] = useState<"deck" | "video">(() => {
     if (typeof window === "undefined") return "deck";
@@ -175,17 +178,17 @@ export function useDeckMode(): UseDeckModeReturn {
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-mode", mode);
-  }, [mode]);
+  }, [localStorage, mode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-file-name", fileName);
-  }, [fileName]);
+  }, [fileName, localStorage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-stitch-name", stitchName);
-  }, [stitchName]);
+  }, [localStorage, stitchName]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -194,7 +197,7 @@ export function useDeckMode(): UseDeckModeReturn {
     } else {
       localStorage.setItem("ta-slides-slides", JSON.stringify(slides));
     }
-  }, [slides]);
+  }, [localStorage, slides]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -203,12 +206,12 @@ export function useDeckMode(): UseDeckModeReturn {
     } else {
       localStorage.setItem("ta-slides-narrations", JSON.stringify(narrations));
     }
-  }, [narrations]);
+  }, [localStorage, narrations]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-output", outputMode);
-  }, [outputMode]);
+  }, [localStorage, outputMode]);
 
   const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -250,7 +253,7 @@ export function useDeckMode(): UseDeckModeReturn {
     if (typeof window !== "undefined") {
       localStorage.setItem("ta-slides-output", mode);
     }
-  }, []);
+  }, [localStorage]);
 
   const handleDraftNarration = useCallback(async () => {
     if (!slides) return;
@@ -293,7 +296,7 @@ export function useDeckMode(): UseDeckModeReturn {
     setGenBusy(true);
     setGenError(null);
     const { resolveVoiceId } = await import("@/lib/voice-id");
-    const voiceId = await resolveVoiceId();
+    const voiceId = await resolveVoiceId(localStorage);
     const next: Record<number, string> = { ...audioBySlide };
     for (const n of narrations) {
       if (!n.narration.trim()) continue;
@@ -310,7 +313,7 @@ export function useDeckMode(): UseDeckModeReturn {
     }
     setGenProgress(null);
     setGenBusy(false);
-  }, [narrations, audioBySlide]);
+  }, [narrations, localStorage, audioBySlide]);
 
   const handleGenerateAvatar = useCallback(async () => {
     if (!narrations) return;

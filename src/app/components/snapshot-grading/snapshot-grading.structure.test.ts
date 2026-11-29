@@ -90,12 +90,16 @@ describe("SnapshotGradingPanel is no longer mounted by page.tsx (nav-only remova
 // "snapshots" registration in manual-rail.ts is covered by
 // manual-rail.test.ts (getInnerDestinations exact-list, derived
 // GRADING_VIEWS guard) - not duplicated here.
-describe('"snapgrade" is fully retired from RecordingTab (recView union, restore guard, and the strip)', () => {
-  it('"snapgrade" is NOT in the recView union, NOT in the SEPARATE restore guard\'s v === chain, and NOT in the strip', () => {
+describe('"snapgrade" is fully retired from the controlled Recording view and account restore', () => {
+  it('"snapgrade" is rejected by navigation normalization and absent from the strip', () => {
     expect(isRecView("snapgrade")).toBe(false);
     expect(normalizeRecView("snapgrade")).toBe("lecturevideos");
-    expect(recordingTabSource).toMatch(/useState<RecView>/);
-    expect(recordingTabSource).toContain('return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));');
+    expect(recordingTabSource).toContain("storedRecView: RecView;");
+    expect(recordingTabSource).toContain('announcementsActive ? "announcement" : storedRecView');
+    expect(recordingTabSource).not.toContain('localStorage.getItem("ta-rec-view")');
+    const accountViewSource = sourceCode(fs.readFileSync(path.resolve(process.cwd(), "src/app/components/home/useRecordingAccountView.ts"), "utf8"));
+    expect(accountViewSource).toContain("normalizeRecordingEntry(saved?.value)");
+    expect(accountViewSource).toContain("resolveRecViewFromUrl(search, null)");
     expect(recordingTabSource).not.toMatch(/\["snapgrade",\s*"[^"]+"\]/);
   });
 });

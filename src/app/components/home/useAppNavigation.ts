@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type VcSubTab, type VcOrgView, isVcSubTab, isVcOrgView, VC_SUB_TAB_CHANGE_EVENT, VC_ORG_VIEW_CHANGE_EVENT } from "../vc-views";
 import { resolveVcSubTabFromUrl, resolveVcOrgViewFromUrl, normalizeVcSubTab, normalizeVcOrgView } from "../../url-state";
 import { initializeManualView } from "./navigation-initial-state";
-import { isRecView, type RecView } from "../recording/rec-views";
-import { DEFAULT_REC_VIEW, REC_VIEW_CHANGE_EVENT, normalizeRecView, resolveRecViewFromUrl } from "../../url-state";
+import { isRecView } from "../recording/rec-views";
+import { REC_VIEW_CHANGE_EVENT, normalizeRecView } from "../../url-state";
+import { useRecordingAccountView } from "./useRecordingAccountView";
 import { VIEW_KEY, type ContentView } from "../content-tab/constants";
 import {
   type AnnouncementsView,
@@ -293,10 +294,8 @@ export function useAppNavigation() {
     if (typeof window === "undefined") return "library";
     return resolveFilesViewFromUrl(window.location.search, localStorage.getItem(FILES_VIEW_KEY));
   });
-  const [recView, setRecView] = useState<RecView>(() => {
-    if (typeof window === "undefined") return DEFAULT_REC_VIEW;
-    return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));
-  });
+  const recordingView = useRecordingAccountView();
+  const { view: recView, setView: setRecView, ready: recordingReady } = recordingView;
   const [vcSubTab, setVcSubTab] = useState<VcSubTab>(() => {
     if (typeof window === "undefined") return "orgs";
     return resolveVcSubTabFromUrl(window.location.search, localStorage.getItem("ta-vc-subtab"));
@@ -647,17 +646,13 @@ export function useAppNavigation() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("ta-rec-view", recView);
-  }, [recView]);
-
-  useEffect(() => {
     const onRecViewChange = (event: Event) => {
       const view = (event as CustomEvent<unknown>).detail;
       if (isRecView(view)) setRecView(view);
     };
     window.addEventListener(REC_VIEW_CHANGE_EVENT, onRecViewChange);
     return () => window.removeEventListener(REC_VIEW_CHANGE_EVENT, onRecViewChange);
-  }, []);
+  }, [setRecView]);
 
   useEffect(() => { localStorage.setItem("ta-vc-subtab", vcSubTab); }, [vcSubTab]);
   useEffect(() => { localStorage.setItem("ta-vc-org-view", vcOrgView); }, [vcOrgView]);
@@ -750,6 +745,7 @@ export function useAppNavigation() {
       kbPageId,
     });
 
+    if (activeTab === "manual" && toolsSection === "manual" && manualView === "recording" && !recordingReady) return;
     if (isFirstUrlSyncRef.current) {
       isFirstUrlSyncRef.current = false;
       // replaceState, never pushState: this is the load itself, not a
@@ -778,6 +774,7 @@ export function useAppNavigation() {
     librarySection,
     filesView,
     recView,
+    recordingReady,
     vcSubTab,
     vcOrgView,
     manualView,
@@ -886,7 +883,7 @@ export function useAppNavigation() {
     // setKbInstitution is memoized by useKbInstitutionSelection, so listing it
     // keeps this effect mount-only in practice while satisfying the lint rule -
     // which is why it no longer needs a ref of its own.
-  }, [setKbInstitution]);
+  }, [setKbInstitution, setRecView]);
 
   // FilesTab remounts on entry and reads shared storage again. Refresh the
   // navigation mirror in the same selection event, before URL synchronization.
@@ -911,6 +908,7 @@ export function useAppNavigation() {
     manualView,
     setManualView,
     recView,
+    recordingView,
     vcSubTab,
     vcOrgView,
     buildView,

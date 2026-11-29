@@ -149,7 +149,8 @@ describe("recording-split structure", () => {
     ));
 
     it("accepts all visible and legacy URL destinations", () => {
-      expect(recordingTabContent).toContain('return resolveRecViewFromUrl(window.location.search, localStorage.getItem("ta-rec-view"));');
+      expect(recordingTabContent).toContain("storedRecView: RecView");
+      expect(recordingTabContent).toContain('announcementsActive ? "announcement" : storedRecView');
       for (const [value] of REC_VIEWS) expect(normalizeRecView(value)).toBe(value);
       for (const value of ["record", "messages", "speed", "captions", "slides", "avatar"]) expect(normalizeRecView(value)).toBe(value);
     });
@@ -223,7 +224,7 @@ describe("recording-split structure", () => {
 
     const files = fs.readdirSync(recordingDir);
     const tsFiles = files.filter(
-      (f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts")
+      (f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts") && f !== "legacy-recording-storage.ts"
     );
     const recordingTabContent = fs.readFileSync(recordingTabPath, "utf-8");
 
@@ -264,10 +265,10 @@ describe("recording-split structure", () => {
     function isWired(key: string, callKind: "read" | "write" | "remove"): boolean {
       const directPattern =
         callKind === "read"
-          ? new RegExp(`(readLocalStorage|readPersisted|localStorage\\.getItem)\\(\\s*["']${key}["']\\s*\\)`)
+            ? new RegExp(`(readLocalStorage|readPersisted|(?:localStorage|storage)\\.getItem)\\(\\s*["']${key}["']\\s*\\)`)
           : callKind === "remove"
           ? new RegExp(`localStorage\\.removeItem\\(\\s*["']${key}["']\\s*\\)`)
-          : new RegExp(`(writeLocalStorage|localStorage\\.setItem)\\(\\s*["']${key}["']\\s*,`);
+            : new RegExp(`(writeLocalStorage|(?:localStorage|storage)\\.setItem)\\(\\s*["']${key}["']\\s*,`);
       if (directPattern.test(combinedRecordingSource)) return true;
 
       const constNames = Array.from(
@@ -356,7 +357,7 @@ describe("recording-split structure", () => {
         "ta-rec-source",
         "ta-rec-speed-rate",
         "ta-rec-use-countdown",
-        "ta-rec-view",
+        "ta-rec-view", // The raw scan also sees the data-rec-view attribute.
         "ta-rec-walk-keep-source-audio",
         "ta-rec-walk-mode",
       ];
@@ -407,10 +408,10 @@ describe("recording-split structure", () => {
           // mode: a write call deleted outright while the read (and the key
           // string itself) survives untouched.
           const readPattern = new RegExp(
-            `(readPersisted|localStorage\\.getItem)\\(\\s*["']${key}["']\\s*\\)`
+            `(readPersisted|(?:localStorage|storage)\\.getItem)\\(\\s*(?:localStorage,\\s*)?["']${key}["']\\s*\\)`
           );
           const writePattern = new RegExp(
-            `localStorage\\.setItem\\(\\s*["']${key}["']\\s*,`
+            `(?:localStorage|storage)\\.setItem\\(\\s*["']${key}["']\\s*,`
           );
           expect(
             combinedRecordingSource,

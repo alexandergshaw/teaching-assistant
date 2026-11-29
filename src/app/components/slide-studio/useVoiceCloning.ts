@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createVoiceCloneAction, listElevenVoicesAction } from "@/app/actions";
 import { resolveVoiceId, setVoiceId } from "@/lib/voice-id";
@@ -54,6 +56,7 @@ export interface UseVoiceCloningReturn {
 }
 
 export function useVoiceCloning(): UseVoiceCloningReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { supabase, user } = useSupabase();
 
   const [cloneVoiceId, setCloneVoiceId] = useState<string>(() => {
@@ -91,13 +94,13 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
     let cancelled = false;
     (async () => {
       if (cloneVoiceId) return;
-      const id = await resolveVoiceId();
+      const id = await resolveVoiceId(localStorage);
       if (!cancelled && id) setCloneVoiceId(id);
     })();
     return () => {
       cancelled = true;
     };
-  }, [cloneVoiceId]);
+  }, [cloneVoiceId, localStorage]);
 
   useEffect(() => {
     return () => {
@@ -123,12 +126,12 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-slides-clone-name", cloneName);
-  }, [cloneName]);
+  }, [cloneName, localStorage]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-sample-mic-id", sampleMicId);
-  }, [sampleMicId]);
+  }, [localStorage, sampleMicId]);
 
   const enumerateSampleMics = useCallback(async () => {
     try {
@@ -322,7 +325,7 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
         return;
       }
       setCloneVoiceId(r.voiceId);
-      setVoiceId(r.voiceId);
+      setVoiceId(r.voiceId, localStorage);
       setCloneNote(`Voice created. All audio generation now uses "${cloneName.trim()}".`);
       handleDiscardSample();
     } catch (err) {
@@ -330,7 +333,7 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
     } finally {
       setCloneBusy(false);
     }
-  }, [sampleBlob, cloneName, handleDiscardSample]);
+  }, [sampleBlob, cloneName, localStorage, handleDiscardSample]);
 
   const handleCreateClone = useCallback(async (fileList: FileList | null) => {
     const picked = Array.from(fileList ?? []);
@@ -358,7 +361,7 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
       const r = await createVoiceCloneAction(cloneName, files);
       if ("error" in r) { setCloneError(r.error); return; }
       setCloneVoiceId(r.voiceId);
-      setVoiceId(r.voiceId);
+      setVoiceId(r.voiceId, localStorage);
       setCloneNote(`Voice created. All audio generation now uses "${cloneName.trim()}".`);
       if (user && supabase) {
         for (const f of picked) {
@@ -381,7 +384,7 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
     } finally {
       setCloneBusy(false);
     }
-  }, [cloneName, user, supabase]);
+  }, [cloneName, localStorage, user, supabase]);
 
   const handleLoadStockVoices = useCallback(async () => {
     setStockLoading(true);
@@ -405,10 +408,10 @@ export function useVoiceCloning(): UseVoiceCloningReturn {
     const selected = stockVoices.find((v) => v.voiceId === stockSel);
     if (!selected) return;
     setCloneVoiceId(stockSel);
-    setVoiceId(stockSel);
+    setVoiceId(stockSel, localStorage);
     setCloneNote(`Voice set to ${selected.name}. All narration will use it.`);
     setStockSel("");
-  }, [stockSel, stockVoices]);
+  }, [localStorage, stockSel, stockVoices]);
 
   return {
     cloneVoiceId,

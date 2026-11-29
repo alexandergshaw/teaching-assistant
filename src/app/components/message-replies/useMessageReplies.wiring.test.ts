@@ -100,7 +100,7 @@ describe("useMessageReplies.ts wiring", () => {
   });
 
   it("clearTable drains the draft queue and the delivery hook's own in-flight state", () => {
-    const fn = STRIPPED_SOURCE.match(/const clearTable = useCallback\(\(\) => \{[\s\S]*?\n  \}, \[setKnowledgeContextState, delivery\]\);/)?.[0] ?? "";
+    const fn = STRIPPED_SOURCE.match(/const clearTable = useCallback\(\(\) => \{[\s\S]*?\n  \}, \[setKnowledgeContextState, localStorage, delivery\]\);/)?.[0] ?? "";
     expect(fn).not.toBe("");
     expect(fn).toMatch(/draftQueueRef\.current = \[\];/);
     expect(fn).toMatch(/setDraftQueueSize\(0\);/);

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import React, { useEffect, useRef } from "react";
 import { Button, TextField, FormControlLabel, Checkbox } from "@mui/material";
 import type { DirHandle } from "@/lib/backup-dir";
@@ -18,6 +20,7 @@ import { variantFor } from "../ui/buttonVariant";
 import controls from "../recording/RecordingControls.module.css";
 
 export default function CaptionStudio({ takes = [], backupDir = null }: { takes?: Take[]; backupDir?: DirHandle | null }) {
+  const localStorage = useLegacyRecordingStorage();
   const { supabase, user } = useSupabase();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -73,7 +76,7 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-cap-shift-secs", shiftSecs);
-  }, [shiftSecs]);
+  }, [localStorage, shiftSecs]);
 
   useEffect(() => {
     videoUrlRef.current = videoImport.videoUrl;

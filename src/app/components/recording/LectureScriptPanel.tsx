@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useState } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
@@ -17,7 +19,7 @@ import type { UseLectureScriptReturn } from "./useLectureScript";
 // onToggle event only.
 const SCRIPT_OPEN_KEY = "ta-rec-script-open";
 
-function readScriptOpen(): boolean {
+function readScriptOpen(localStorage: Pick<Storage, "getItem">): boolean {
   if (typeof window === "undefined") return false;
   try {
     return localStorage.getItem(SCRIPT_OPEN_KEY) === "true";
@@ -43,6 +45,7 @@ export default function LectureScriptPanel({
   setPrompterSize,
   handleGenerateScript,
 }: UseLectureScriptReturn) {
+  const localStorage = useLegacyRecordingStorage();
   // REGRESSION FIX (group R, hydration): reading localStorage inside the
   // useState initializer made the server (and the client's first render,
   // before hydration) always compute `false`, while a returning instructor's
@@ -64,12 +67,12 @@ export default function LectureScriptPanel({
     void (async () => {
       await Promise.resolve();
       if (cancelled) return;
-      setOpen(readScriptOpen());
+      setOpen(readScriptOpen(localStorage));
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [localStorage]);
 
   return (
     <details

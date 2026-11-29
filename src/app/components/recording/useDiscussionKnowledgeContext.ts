@@ -69,7 +69,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { readLocalStorage } from "./discussion-draft-loop";
+import { useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 import {
   RECORDING_LAUNCH_EVENT,
   parseRecordingLaunch,
@@ -99,6 +99,7 @@ export function useDiscussionKnowledgeContext(
   args: UseDiscussionKnowledgeContextArgs
 ): UseDiscussionKnowledgeContextReturn {
   const { rawRowsLength, pushNotice } = args;
+  const { getItem: readLocalStorage } = useRecordingAccountStorage();
 
   const [knowledgeContext, setKnowledgeContext] = useState<RecordingKnowledgeContext | null>(null);
   const knowledgeContextRef = useRef<RecordingKnowledgeContext | null>(knowledgeContext);
@@ -147,7 +148,7 @@ export function useDiscussionKnowledgeContext(
         `Earlier replies in this table were drafted using Knowledge Base context (${priorLabel}). That context does not survive a reload - redrafting now will not include it unless you relaunch "Start recording" from the Knowledge Base with the same pages selected.`
       );
     }
-  }, [knowledgeContext, rawRowsLength, pushNotice]);
+  }, [knowledgeContext, rawRowsLength, pushNotice, readLocalStorage]);
 
   return { knowledgeContext, setKnowledgeContext, knowledgeContextRef, knowledgeContextLabel };
 }

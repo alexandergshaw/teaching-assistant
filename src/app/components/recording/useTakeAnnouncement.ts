@@ -1,5 +1,5 @@
 "use client";
-
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 // Group D: draft, review and post an announcement built from a recorded
 // take's audio. Owns the whole pipeline - obtain audio, transcribe it in
 // sequential chunks, draft a subject/body, let the instructor review and
@@ -302,6 +302,7 @@ export function useTakeAnnouncement({
   cachedTranscript,
   onTranscriptCached, hasSelectedFormat = false,
 }: UseTakeAnnouncementOptions): UseTakeAnnouncementReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { active: activeInstitution } = useInstitutionSelection();
 
   const [stage, setStage] = useState<AnnouncementStage>(() => ({ phase: initialTakeStage(!!posted) }));
@@ -315,7 +316,7 @@ export function useTakeAnnouncement({
   const { courses, coursesError, coursesLoading, coursesNeedSignIn, retryCourses } = useTakeCourses();
   const [courseId, setCourseId] = useState<string>(() => {
     if (typeof window === "undefined") return "";
-    return window.localStorage.getItem("ta-rec-ann-course") ?? "";
+    return localStorage.getItem("ta-rec-ann-course") ?? "";
   });
 
   // docs/reply-composition-controls-acceptance-criteria.md C5, this group's
@@ -326,15 +327,15 @@ export function useTakeAnnouncement({
   const [composition, setCompositionState] = useState<AnnouncementCompositionSettings>(() => {
     if (typeof window === "undefined") return DEFAULT_ANNOUNCEMENT_COMPOSITION;
     return coerceAnnouncementComposition(
-      window.localStorage.getItem("ta-rec-ann-ingredients"),
-      window.localStorage.getItem("ta-rec-ann-formality")
+      localStorage.getItem("ta-rec-ann-ingredients"),
+      localStorage.getItem("ta-rec-ann-formality")
     );
   });
   function setComposition(next: AnnouncementCompositionSettings) {
     setCompositionState(next);
     if (typeof window === "undefined") return;
-    window.localStorage.setItem("ta-rec-ann-ingredients", JSON.stringify(next.ingredients));
-    window.localStorage.setItem("ta-rec-ann-formality", next.formality);
+    localStorage.setItem("ta-rec-ann-ingredients", JSON.stringify(next.ingredients));
+    localStorage.setItem("ta-rec-ann-formality", next.formality);
   }
 
   const [subject, setSubject] = useState("");

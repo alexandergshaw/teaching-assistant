@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useEffect, useRef, useState } from "react";
 
 export interface UsePipWebcamReturn {
@@ -35,6 +37,7 @@ export function usePipWebcam({
   cameraId: string;
   setError: React.Dispatch<React.SetStateAction<string | null>>;
 }): UsePipWebcamReturn {
+  const localStorage = useLegacyRecordingStorage();
   // Picture-in-Picture webcam bubble
   const [pipEnabled, setPipEnabled] = useState(() => {
     if (typeof window === "undefined") return false;

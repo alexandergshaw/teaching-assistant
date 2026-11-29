@@ -9,10 +9,11 @@ type Props = {
   disabled?: boolean;
   onCapturingChange?: (capturing: boolean) => void;
   onCaptured: (file: File, hasSystemAudio: boolean) => void;
+  shareSystemAudio?: boolean;
+  onShareSystemAudioChange?: (checked: boolean) => void;
 };
 
-export default function LectureScreenCapture({ active, disabled, onCapturingChange, onCaptured }: Props) {
-  const [shareSystemAudio, setShareSystemAudio] = useState(false);
+export default function LectureScreenCapture({ active, disabled, onCapturingChange, onCaptured, shareSystemAudio = false, onShareSystemAudioChange }: Props) {
   const [state, setState] = useState<ScreenCaptureState>({ phase: "idle" });
   const callbacks = useRef({ onCapturingChange, onCaptured });
   const capture = useRef<ReturnType<typeof createLectureScreenCapture> | null>(null);
@@ -62,7 +63,7 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
             <FormControlLabel
               label="Include shared screen audio"
               control={<Checkbox checked={shareSystemAudio} disabled={!active || disabled}
-                onChange={(_, checked) => setShareSystemAudio(checked)} />}
+                onChange={(_, checked) => onShareSystemAudioChange?.(checked)} />}
             />
           </>
         )}

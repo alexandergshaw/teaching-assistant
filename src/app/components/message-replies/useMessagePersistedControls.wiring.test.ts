@@ -46,8 +46,9 @@ describe("useMessagePersistedControls.ts wiring", () => {
   // distinction recording-split.structure.test.ts's own C5c comment
   // documents for this directory's STORAGE_KEY_* convention.
   it("A20: a STORAGE_KEY_AUTO_DOWNLOAD const bound to \"ta-rec-msg-auto-download\", read AND written through that identifier", () => {
+    expect(SOURCE).toContain("const localStorage = useLegacyRecordingStorage();");
     expect(SOURCE).toMatch(/const STORAGE_KEY_AUTO_DOWNLOAD = "ta-rec-msg-auto-download";/);
-    expect(SOURCE).toMatch(/readLocalStorage\(STORAGE_KEY_AUTO_DOWNLOAD\)/);
-    expect(SOURCE).toMatch(/writeLocalStorage\(STORAGE_KEY_AUTO_DOWNLOAD,/);
+    expect(SOURCE).toMatch(/localStorage\.getItem\(STORAGE_KEY_AUTO_DOWNLOAD\)/);
+    expect(SOURCE).toMatch(/localStorage\.setItem\(STORAGE_KEY_AUTO_DOWNLOAD,/);
   });
 });

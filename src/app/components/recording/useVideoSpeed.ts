@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // The "Change speed" view's render/save state machine: rate selection
 // (persisted), probing the picked source's duration for the AC11 cost line,
 // and driving renderSpeedAdjustedVideo() through to a saved Files-tab row.
@@ -158,6 +160,7 @@ export interface UseVideoSpeedReturn {
 }
 
 export function useVideoSpeed({ videoUrl, fileName }: UseVideoSpeedOptions): UseVideoSpeedReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { supabase, user } = useSupabase();
 
   const [rate, setRate] = useState<SpeedRate>(() =>
@@ -166,7 +169,7 @@ export function useVideoSpeed({ videoUrl, fileName }: UseVideoSpeedOptions): Use
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem(SPEED_RATE_STORAGE_KEY, String(rate));
-  }, [rate]);
+  }, [localStorage, rate]);
 
   // AC11: probed fresh whenever the picked source changes, from a throwaway
   // element - never the visible preview, which must keep playing wherever

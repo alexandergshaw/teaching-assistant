@@ -33,7 +33,7 @@
 // effect (useDiscussionLoopStarter.ts) latches - that symmetry is the actual
 // fix. Before that original fix, nothing ever reset `loopsStartedRef`, so on
 // any first mount where the loop-start condition already held (the ordinary
-// returning-user case: a persisted table with rows, or `ta-rec-view`
+// returning-user case: a saved table with rows, or the saved Recording view
 // restored to "discussions"), React StrictMode's simulated destroy-then-
 // create ran this cleanup (stopping and nulling the ticker) and then the
 // loop-start effect's setup again - which returned early on the still-

@@ -1,8 +1,8 @@
 "use client";
+import { useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
-// Set C2 - the TABLE-lifetime hook for discussion reply capture
-// (docs/discussion-reply-capture-acceptance-criteria.md, sections 5-7,
-// AC40-AC45, AC52-AC58). Knows nothing about streams, the LLM, or server
+// Table-lifetime state (discussion-reply-capture AC40-45 and AC52-58).
+// Knows nothing about streams, the LLM, or server
 // actions: it owns `rows`, `sort`, the sorted-for-display array, the
 // editSeq/tableEpoch generation guards, the row mutators, and the
 // `ta-rec-disc-table` / `ta-rec-disc-sort` persistence. The orchestrator
@@ -408,6 +408,7 @@ export interface UseReplyRowsReturn {
  * repo shipped that shape twice this week. Required makes it error TS2554.
  * Pass the course_hub uuid; "" still legally means "no course selected". */
 export function useReplyRows(courseId: string): UseReplyRowsReturn {
+  const localStorage = useRecordingAccountStorage();
   // D21d: "" -> the same `undefined` scope an untagged row carries.
   const courseScope = courseId.length > 0 ? courseId : undefined;
 
@@ -416,18 +417,18 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
   // after one. D21d: reads the WHOLE table - scoped below, in `scopedRawRows`.
   const [rawRows, setRawRows] = useState<ReplyRow[]>(() => {
     if (typeof window === "undefined") return [];
-    return deserializeReplyTable(window.localStorage.getItem(STORAGE_KEY_TABLE));
+    return deserializeReplyTable(localStorage.getItem(STORAGE_KEY_TABLE));
   });
   const [sort, setSortState] = useState<ReplySort>(() => {
     if (typeof window === "undefined") return DEFAULT_SORT;
-    const stored = window.localStorage.getItem(STORAGE_KEY_SORT);
+    const stored = localStorage.getItem(STORAGE_KEY_SORT);
     return isReplySort(stored) ? stored : DEFAULT_SORT;
   });
   // F10: same read-once-in-the-initializer pattern as `sort` above - the
   // filter is not owned by a capture session either.
   const [filterText, setFilterTextState] = useState<string>(() => {
     if (typeof window === "undefined") return "";
-    return window.localStorage.getItem(STORAGE_KEY_FILTER) ?? "";
+    return localStorage.getItem(STORAGE_KEY_FILTER) ?? "";
   });
   const [persistError, setPersistError] = useState<string | null>(null);
 
@@ -453,14 +454,14 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
 
   const persistTableNow = useCallback(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(rowsRef.current));
+      localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(rowsRef.current));
       setPersistError(null);
     } catch {
       // AC23a: caught by catching, never by err.name - Firefox and Safari
       // private mode each throw something different here.
       setPersistError(STORAGE_FULL_MESSAGE);
     }
-  }, []);
+  }, [localStorage]);
 
   const scheduleSave = useCallback(
     (debounceMs: number) => {
@@ -484,12 +485,12 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
         saveTimerRef.current = null;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(rowsRef.current));
+        localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(rowsRef.current));
       } catch {
         // Unmounting - there is nowhere left to surface this.
       }
     };
-  }, []);
+  }, [localStorage]);
 
   const commitRows = useCallback((next: ReplyRow[]) => {
     rowsRef.current = next;
@@ -521,38 +522,38 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
   // double-invoke: the second pass finds the key already gone.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const legacyRaw = window.localStorage.getItem(LEGACY_FLAGS_KEY);
+    const legacyRaw = localStorage.getItem(LEGACY_FLAGS_KEY);
     if (legacyRaw === null) return; // nothing to migrate
     const merged = mergeLegacyReplyFlags(rowsRef.current, legacyRaw);
     if (merged !== rowsRef.current) {
       commitRows(merged);
       try {
-        window.localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(merged));
+        localStorage.setItem(STORAGE_KEY_TABLE, serializeReplyTable(merged));
         setPersistError(null);
       } catch {
         setPersistError(STORAGE_FULL_MESSAGE);
       }
     }
     try {
-      window.localStorage.removeItem(LEGACY_FLAGS_KEY);
+      localStorage.removeItem(LEGACY_FLAGS_KEY);
     } catch {
       // Best-effort - a stale, unreadable key left behind is harmless: the
       // merge above already applied, and a future load re-merging the same
       // legacy data onto rows that already carry it is a no-op (see
       // mergeLegacyReplyFlags's own "does not overwrite" rule).
     }
-  }, [commitRows]);
+  }, [commitRows, localStorage]);
 
   const setSort = useCallback((next: ReplySort) => {
     sortRef.current = next;
     setSortState(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY_SORT, next);
+      localStorage.setItem(STORAGE_KEY_SORT, next);
       setPersistError(null);
     } catch {
       setPersistError(STORAGE_FULL_MESSAGE);
     }
-  }, []);
+  }, [localStorage]);
 
   // F10: debounced on the typing timer - a filter keystroke is exactly as
   // frequent as a reply edit, and not worth a persistence write per
@@ -568,7 +569,7 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
     filterSaveTimerRef.current = setTimeout(() => {
       filterSaveTimerRef.current = null;
       try {
-        window.localStorage.setItem(STORAGE_KEY_FILTER, next);
+        localStorage.setItem(STORAGE_KEY_FILTER, next);
       } catch {
         // Best-effort. `persistError` is reserved for the table's own
         // storage failures (AC23a) - overloading it for this low-stakes
@@ -576,7 +577,7 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
         // own persistence, with the table itself unaffected.
       }
     }, TYPING_DEBOUNCE_MS);
-  }, []);
+  }, [localStorage]);
 
   useEffect(() => {
     return () => {
@@ -585,13 +586,13 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
         filterSaveTimerRef.current = null;
       }
       try {
-        window.localStorage.setItem(STORAGE_KEY_FILTER, filterTextRef.current);
+        localStorage.setItem(STORAGE_KEY_FILTER, filterTextRef.current);
       } catch {
         // Unmounting - nowhere left to surface this, mirrors the table
         // flush effect above.
       }
     };
-  }, []);
+  }, [localStorage]);
 
   const mergeIncoming = useCallback(
     (
@@ -682,14 +683,14 @@ export function useReplyRows(courseId: string): UseReplyRowsReturn {
         sortRef.current = result.sort;
         setSortState(result.sort);
         try {
-          window.localStorage.setItem(STORAGE_KEY_SORT, result.sort);
+          localStorage.setItem(STORAGE_KEY_SORT, result.sort);
           setPersistError(null);
         } catch {
           setPersistError(STORAGE_FULL_MESSAGE);
         }
       }
     },
-    [commitRows, scheduleSave, courseScope]
+    [commitRows, scheduleSave, courseScope, localStorage]
   );
 
   const editReply = useCallback(

@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 // Group C (screen-recording-and-walkthrough-acceptance-criteria.md AC15-AC20):
 // talk over a finished take, capturing camera+mic or mic-only narration and
 // re-compositing through the SAME bubble draw helper Group B ships, so the
@@ -119,6 +121,7 @@ export function useWalkthrough({
   recordPreviewActive,
   stopRecordPreview,
 }: UseWalkthroughOptions): UseWalkthroughReturn {
+  const localStorage = useLegacyRecordingStorage();
   const [mode, setMode] = useState<WalkthroughMode>(() => {
     if (typeof window === "undefined") return "video";
     return localStorage.getItem("ta-rec-walk-mode") === "audio" ? "audio" : "video";

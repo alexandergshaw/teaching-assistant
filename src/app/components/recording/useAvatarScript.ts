@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listAvatarCourseOptionsAction, generateAvatarScriptAction } from "@/app/actions";
 // The purpose catalogue (values, labels, and the guidance text that actually
@@ -13,7 +15,7 @@ export interface AvatarCourseOption {
   label: string;
 }
 
-function readPersisted(key: string): string {
+function readPersisted(localStorage: Pick<Storage, "getItem">, key: string): string {
   if (typeof window === "undefined") return "";
   return localStorage.getItem(key) ?? "";
 }
@@ -42,20 +44,21 @@ export interface UseAvatarScriptReturn {
  * purpose steering that refines it - split out of useAvatarStudio.ts.
  */
 export function useAvatarScript(): UseAvatarScriptReturn {
+  const localStorage = useLegacyRecordingStorage();
   // ---- generation (F4) ---------------------------------------------------
-  const [prompt, setPrompt] = useState<string>(() => readPersisted("ta-rec-avatar-prompt"));
-  const [script, setScript] = useState<string>(() => readPersisted("ta-rec-avatar-script"));
+  const [prompt, setPrompt] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-prompt"));
+  const [script, setScript] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-script"));
   const [scriptBusy, setScriptBusy] = useState(false);
   const [scriptError, setScriptError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-prompt", prompt);
-  }, [prompt]);
+  }, [localStorage, prompt]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-script", script);
-  }, [script]);
+  }, [localStorage, script]);
 
   // ---- course + purpose (F4 extension) -----------------------------------
   // Both refine the prompt above rather than replacing it, so they persist
@@ -63,17 +66,17 @@ export function useAvatarScript(): UseAvatarScriptReturn {
   // literal persisted values; courseId/purpose (below) are the sanitized
   // values actually exposed to the panel and sent to the model, so a stale
   // or unrecognised persisted value never reaches either.
-  const [courseIdRaw, setCourseIdRaw] = useState<string>(() => readPersisted("ta-rec-avatar-course"));
-  const [purposeRaw, setPurposeRaw] = useState<string>(() => readPersisted("ta-rec-avatar-purpose"));
+  const [courseIdRaw, setCourseIdRaw] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-course"));
+  const [purposeRaw, setPurposeRaw] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-purpose"));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-course", courseIdRaw);
-  }, [courseIdRaw]);
+  }, [courseIdRaw, localStorage]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-purpose", purposeRaw);
-  }, [purposeRaw]);
+  }, [localStorage, purposeRaw]);
 
   const [courses, setCourses] = useState<AvatarCourseOption[]>([]);
   const [coursesError, setCoursesError] = useState<string | null>(null);

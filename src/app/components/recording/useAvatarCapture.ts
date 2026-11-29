@@ -1,5 +1,7 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
+
 import { useCallback, useRef, useState, useEffect } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { saveRecordingFile } from "@/lib/recording-files";
@@ -26,7 +28,7 @@ export interface SavedSample {
   name: string;
 }
 
-function readPersisted(key: string): string {
+function readPersisted(localStorage: Pick<Storage, "getItem">, key: string): string {
   if (typeof window === "undefined") return "";
   return localStorage.getItem(key) ?? "";
 }
@@ -103,6 +105,7 @@ export interface UseAvatarCaptureReturn {
  * in explicitly rather than read from context or a module singleton.
  */
 export function useAvatarCapture(cameraId: string, micId: string): UseAvatarCaptureReturn {
+  const localStorage = useLegacyRecordingStorage();
   const { supabase, user } = useSupabase();
 
   // ---- capture --------------------------------------------------------------
@@ -147,7 +150,7 @@ export function useAvatarCapture(cameraId: string, micId: string): UseAvatarCapt
   // Declared up here (ahead of discardTake, which resets them) rather than
   // down by saveTake, so nothing below references a setter before its state
   // is declared.
-  const [likenessName, setLikenessName] = useState<string>(() => readPersisted("ta-rec-avatar-name"));
+  const [likenessName, setLikenessName] = useState<string>(() => readPersisted(localStorage, "ta-rec-avatar-name"));
   const [saveState, setSaveState] = useState<AvatarSaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedSample, setSavedSample] = useState<SavedSample | null>(null);
@@ -155,7 +158,7 @@ export function useAvatarCapture(cameraId: string, micId: string): UseAvatarCapt
   useEffect(() => {
     if (typeof window === "undefined") return;
     localStorage.setItem("ta-rec-avatar-name", likenessName);
-  }, [likenessName]);
+  }, [likenessName, localStorage]);
 
   const clearStageTimer = useCallback(() => {
     if (stageTimerRef.current !== null) {

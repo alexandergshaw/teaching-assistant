@@ -1,5 +1,6 @@
 "use client";
 
+import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 import React, { useRef, useState } from "react";
 import { Button, TextField } from "@mui/material";
 import styles from "@/app/page.module.css";
@@ -16,6 +17,7 @@ export function VoiceCloneSection({
   voiceCloning,
   voiceReady,
 }: VoiceCloneSectionProps) {
+  const localStorage = useLegacyRecordingStorage();
   const {
     cloneVoiceId,
     cloneName,
@@ -43,7 +45,7 @@ export function VoiceCloneSection({
 
   const confirmStop = () => {
     setCloneVoiceId("");
-    clearVoiceId();
+    clearVoiceId(localStorage);
     setStopArmed(false);
   };
 

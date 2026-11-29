@@ -74,6 +74,8 @@ export type LectureProject = {
   announcementEvidence?: LectureAnnouncementEvidence[];
   resourceUrl: string;
   starterUrl: string;
+  announcementScope?: string;
+  shareSystemAudio?: boolean;
 };
 
 export function emptyProject(): LectureProject {
@@ -98,8 +100,6 @@ export function usesNarratedCaptionVideo(part: LecturePart): boolean {
 
 type StoredProject = { revision: number; project: LectureProject };
 
-export class LectureSaveConflict extends Error {}
-
 function decodeProject(stored?: StoredProject | LectureProject): StoredProject {
   if (stored && "revision" in stored) {
     return { revision: stored.revision, project: { ...emptyProject(), ...stored.project } };
@@ -123,31 +123,6 @@ export async function loadLectureProject(account: string): Promise<StoredProject
       const request = db.transaction("projects").objectStore("projects").get(account);
       request.onsuccess = () => resolve(decodeProject(request.result));
       request.onerror = () => reject(request.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-export async function saveLectureProject(account: string, project: LectureProject, revision: number): Promise<number> {
-  const db = await openProjectDb();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = db.transaction("projects", "readwrite");
-      const store = transaction.objectStore("projects");
-      const request = store.get(account);
-      const next = revision + 1;
-      request.onsuccess = () => {
-        if (decodeProject(request.result).revision !== revision) {
-          reject(new LectureSaveConflict("Another tab has saved changes to this project."));
-          transaction.abort();
-          return;
-        }
-        store.put({ revision: next, project }, account);
-      };
-      transaction.oncomplete = () => resolve(next);
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
     });
   } finally {
     db.close();

@@ -282,6 +282,10 @@ describe("recording evidence actions", () => {
     const candidate = { title: `${icons[0]} From promising options to explainable recommendations`, message, evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"] };
     vi.mocked(callLlm).mockResolvedValueOnce(result(candidate)).mockResolvedValueOnce(result(acceptedReview));
     expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message: candidate.message, issues: [] });
+    const evidencePayload = (index: number) => JSON.parse((vi.mocked(callLlm).mock.calls[index][0].contents[0].parts[0] as { text: string }).text);
+    expect(JSON.stringify(evidencePayload(0))).not.toContain("optimization_engine.ipynb");
+    expect(JSON.stringify(evidencePayload(0))).toContain("Submit your public GitHub repository URL");
+    expect(JSON.stringify(evidencePayload(1).originalSourceQuotes)).toContain("optimization_engine.ipynb");
     expect(candidate.message.indexOf("Clear constraints remove")).toBeLessThan(candidate.message.indexOf("Submit"));
     expect(candidate.message).not.toMatch(/recording covers|this video|Forum|Friday|Holiday reminder/);
     expect(candidate.message.split(/\s+/).length).toBeLessThanOrEqual(260);
@@ -303,6 +307,18 @@ describe("recording evidence actions", () => {
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(3);
     expect(JSON.stringify(vi.mocked(callLlm).mock.calls[1][0])).toContain("correctionRequired");
+  });
+  it("requests a measured compression of an over-budget candidate without weakening the final review", async () => {
+    const good = { title: "Connect practice to evidence", message: "Hi everyone,\n\n" + concept + "\n\n## Put the ideas into practice\n\nSubmit a photo and a 120-180-word reflection.", evidenceIds: ["s0_0"] };
+    const bad = { ...good, message: good.message + " More detail.".repeat(160) };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
+    const parts = vi.mocked(callLlm).mock.calls[1][0].contents[0].parts;
+    const { draftingBudget, correction } = JSON.parse((parts[2] as { text: string }).text).candidateData;
+    const actual = [bad.title, bad.message].join(" ").trim().split(/\s+/).length;
+    expect(draftingBudget.targetTotalWords).toBeLessThan(draftingBudget.maximumTotalWords);
+    expect(correction).toMatchObject({ previousTotalWords: actual, previousCandidate: bad, reduceByAtLeastWords: actual - draftingBudget.targetTotalWords });
+    expect(vi.mocked(callLlm).mock.calls[2][0].systemInstruction).toBe(ANNOUNCEMENT_REVIEW_RULES);
   });
   it("uses independent semantic review to reject misclassified actions and permits one corrective writer/reviewer round", async () => {
     const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };

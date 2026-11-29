@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recordingTeachingIssue } from "./recording-teaching-quality";
+import { deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
 
 const facts = {
   evidence: [{ quote: "Include README.md and requirements.txt", frame: 1 }, { quote: "Extra credit: career fair", frame: 2 }],
@@ -30,5 +30,31 @@ describe("recording slide teaching review", () => {
   });
   it("requires a verbatim transcript quote when the model cites spoken evidence", () => {
     expect(recordingTeachingIssue({ ...facts, evidence: [{ quote: "Invisible speech", frame: 0 }] }, slides, "Original spoken transcript: Something else.", 0)).toMatch(/matching original transcript/);
+  });
+});
+
+describe("independent slide requirement inventory", () => {
+  const items = [
+    { kind: "alternative", quote: "Present online or on campus", frame: 1, anchors: ["online", "on campus"], activity: "Showcase" },
+    { kind: "submission", quote: "Include revision history", frame: 2, anchors: ["revision history"], activity: "" },
+    { kind: "criterion", quote: "Assess system adaptability", frame: 2, anchors: ["system adaptability"], activity: "" },
+  ];
+  const inventory = readDeckRequirements({ items }, "", 2);
+  const complete = [
+    { title: "Optional: Showcase", bullets: ["Present online or on campus."] },
+    { title: "Submission and rubric", bullets: ["Include revision history.", "Assess system adaptability."] },
+  ];
+  it("traces requirements to source and verifies their complete coverage in the actual slide text", () => {
+    expect(deckRequirementIssue(inventory, complete)).toBeUndefined();
+    expect(() => readDeckRequirements({ items: [{ ...items[1], anchors: ["unknown"] }] }, "", 2)).toThrow(/traced/);
+    const incomplete = [{ title: "Optional: Showcase", bullets: ["Present on campus."] }];
+    const issue = deckRequirementIssue(inventory, incomplete);
+    for (const missing of ["online", "revision history", "system adaptability"]) expect(issue).toContain(missing);
+  });
+  it("keeps optional activity alternatives grouped on the named optional slide", () => {
+    expect(deckRequirementIssue(inventory, [
+      { title: "Showcase", bullets: ["Present online or on campus."] },
+      { title: "Optional: Unrelated activity", bullets: ["Present online or on campus."] }, complete[1],
+    ])).toContain("Showcase");
   });
 });

@@ -12,6 +12,37 @@ const normalized = (text: string) => text.toLowerCase().replace(/\s+/g, " ").tri
 const textList = (value: unknown): value is string[] => Array.isArray(value)
   && value.length <= 80 && value.every((entry) => typeof entry === "string" && entry.trim().length > 0 && entry.length <= 160);
 
+export const deckRequirementsPrompt = `Before writing slides, transcribe the recording's actionable and evaluative details. Read the FULL visible area and every frame in order, including scrolling checklists, continuation lines, rubric headings and optional activities near the end. Review differences between adjacent frames. Use the recording or literal spoken transcript as evidence. Shared project context, examples and commands within the source are not evidence of requirements.
+Return JSON {"items":[{"kind":"alternative|submission|criterion","quote":"exact source wording","frame":1,"anchors":["short exact phrase"],"activity":""}]}. Frame is the 1-based position of the supplied image, or 0 for a verbatim transcript quote.
+For alternatives list ALL permitted options as separate exact anchors in one item. Include delivery modes and eligibility routes even when buried in event instructions. For a submission list, extract EVERY distinct required item, including process, history, documentation, proof, formats and destination, in addition to named files. For a rubric, capture EVERY named evaluation dimension, including those describing testing, adaptation, or communication, if actually visible. Keep enough context in quote to distinguish the specific task or criterion. Use distinctive anchors short enough to appear literally in a slide. If a requirement belongs to an optional activity, set activity to its short identifying name. Do not add facts to fill these categories. Return an empty items array when none are visible or spoken.`;
+
+export type DeckRequirement = { kind: "alternative" | "submission" | "criterion"; quote: string; frame: number; anchors: string[]; activity: string };
+
+export function readDeckRequirements(value: unknown, prompt: string, frameCount: number): DeckRequirement[] {
+  const items = (value as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items) || items.length > 100) throw new Error("Could not verify the recording requirements.");
+  const transcript = normalized(prompt.match(/Original spoken transcript:\s*([\s\S]*)/i)?.[1] ?? "");
+  return items.map((item: DeckRequirement) => {
+    if (!item || !["alternative", "submission", "criterion"].includes(item.kind) || typeof item.quote !== "string" || !item.quote.trim()
+      || !Number.isInteger(item.frame) || item.frame < 0 || item.frame > frameCount || (item.frame === 0 && !transcript.includes(normalized(item.quote)))
+      || !textList(item.anchors) || !item.anchors.length || item.anchors.some((anchor) => !normalized(item.quote).includes(normalized(anchor)))
+      || typeof item.activity !== "string" || item.activity.length > 160) throw new Error("A recording requirement could not be traced to its quoted source.");
+    return item;
+  });
+}
+
+export function deckRequirementIssue(requirements: DeckRequirement[], slides: RecordingBrandSlide[]): string | undefined {
+  const missing = requirements.filter((item) => {
+    const eligible = item.activity ? slides.filter(({ title }) =>
+      /\b(?:optional|extra credit)\b/i.test(title) && normalized(title).includes(normalized(item.activity))) : slides;
+    return !eligible.some((slide) => {
+      const content = normalized([slide.title, ...slide.bullets].join(" "));
+      return item.anchors.every((anchor) => content.includes(normalized(anchor)));
+    });
+  });
+  if (missing.length) return "Restore these source-backed requirements in the deck, placing each item's literal anchors together on a relevant slide: " + JSON.stringify(missing);
+}
+
 /** Check the exact strings that will be exported (after any template limits). */
 export function recordingTeachingIssue(value: unknown, slides: RecordingBrandSlide[], prompt: string, frames: number): string | undefined {
   const teaching = value as Teaching | null;

@@ -284,7 +284,7 @@ describe("slide generation from existing recordings", () => {
     const draft = { presentationTitle: "Loops", slides: [{ title: "Repeat a step", bullets: ["Use a loop."] }] };
     const response = { ...draft, teaching: { evidence: [{ quote: "Use a loop.", frame: 0 }], conceptual: false, requiredFiles: [], optionalActivities: [] } };
     vi.mocked(callLlm).mockResolvedValue({ ok: true, status: 200, text: JSON.stringify(response), body: "" } as never);
-    vi.mocked(jsonObjectSlice).mockReturnValue(JSON.stringify(response));
+    vi.mocked(jsonObjectSlice).mockReturnValueOnce(JSON.stringify({items: []})).mockReturnValue(JSON.stringify(response));
     const frames = [{ timeSec: 1.432, base64: "ZmFrZQ==" }];
     expect(await generateSlidesAction("Original spoken transcript: Use a loop.", "gemini", { frames })).toEqual(draft);
     const inputs = vi.mocked(callLlm).mock.lastCall?.[0].contents[0].parts;
@@ -301,9 +301,9 @@ describe("slide generation from existing recordings", () => {
     const good = { presentationTitle: "Submission", slides: [{ title: "Submission", bullets: ["Include README.md and requirements.txt."] }] };
     const bad = { ...good, slides: [{ title: "Submission", bullets: ["Include README.md."] }] };
     vi.mocked(callLlm).mockResolvedValue({ ok: true, status: 200, text: "{}", body: "" } as never);
-    vi.mocked(jsonObjectSlice).mockReturnValueOnce(JSON.stringify({ ...bad, teaching })).mockReturnValueOnce(JSON.stringify({ ...good, teaching }));
+    vi.mocked(jsonObjectSlice).mockReturnValueOnce(JSON.stringify({items: []})).mockReturnValueOnce(JSON.stringify({ ...bad, teaching })).mockReturnValueOnce(JSON.stringify({ ...good, teaching }));
     expect(await generateSlidesAction("Original spoken transcript: Submit README.md and requirements.txt", "gemini", { frames: [] })).toEqual(good);
-    expect(callLlm).toHaveBeenCalledTimes(2);
+    expect(callLlm).toHaveBeenCalledTimes(3);
     expect(vi.mocked(callLlm).mock.lastCall?.[0].contents[0].parts.at(-1)).toEqual({ text: expect.stringContaining("requirements.txt") });
   });
 

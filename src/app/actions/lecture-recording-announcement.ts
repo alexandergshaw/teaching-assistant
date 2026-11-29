@@ -5,7 +5,7 @@ import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
 import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
-import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, announcementWritingEvidence, announcementStyleProfile, parseWrittenAnnouncement, acceptAnnouncementReview } from "@/lib/lecture-recording-announcement-editor";
+import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, parseWrittenAnnouncement, acceptAnnouncementReview } from "@/lib/lecture-recording-announcement-editor";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -136,11 +136,13 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     if (!sections.length) throw new Error("No grounded announcement checklist was found. Review the evidence first.");
     const deadlineMs = Date.now() + 55000;
     const evidence = announcementWritingEvidence(sections);
+    const writerBrief = announcementWriterBrief(evidence);
     const style = announcementStyleProfile(input.exemplar ?? "");
+    const draftingBudget = { targetTotalWords: Math.max(1, Math.round(style.targetWords * 0.9)), maximumTotalWords: style.maxWords };
     const checkOwner = async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); };
     const runStage = async (systemInstruction: string, candidateData: unknown, maxOutputTokens: number) => {
       const response = await callLlm({ systemInstruction, contents: [{ role: "user", parts: [
-        { text: JSON.stringify({ recordingEvidence: evidence, originalSourceQuotes: sections.map(({ id, title, kind, evidence: quotes }) => ({ id, title, kind, quotes })) }) },
+        { text: JSON.stringify(systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? { recordingEvidence: writerBrief } : { recordingEvidence: evidence, originalSourceQuotes: sections.map(({ id, title, kind, evidence: quotes }) => ({ id, title, kind, quotes })) }) },
         { text: JSON.stringify({ styleDataOnly: { profile: style, example: input.exemplar ?? "" } }) },
         { text: JSON.stringify({ candidateData }) },
       ] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens, temperature: systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? 0.3 : 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 30000, requireTerminalTextResponse: true });
@@ -151,10 +153,10 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     let repair: unknown = null;
     let failure = "The announcement could not be verified.";
     for (let attempt = 0; attempt < 2; attempt++) {
-      let candidate: unknown;
+      let candidate: Record<string, unknown> | undefined;
       try {
-        candidate = await runStage(ANNOUNCEMENT_EDITOR_RULES, { correction: repair }, 3500);
-        const written = parseWrittenAnnouncement(candidate as Record<string, unknown>, sections, style);
+        candidate = await runStage(ANNOUNCEMENT_EDITOR_RULES, { draftingBudget, correction: repair }, 3500);
+        const written = parseWrittenAnnouncement(candidate, sections, style);
         const review = await runStage(ANNOUNCEMENT_REVIEW_RULES, { written }, 1800);
         acceptAnnouncementReview(review);
         await checkOwner();
@@ -162,7 +164,11 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
       } catch (error) {
         await checkOwner();
         failure = error instanceof Error ? error.message : "The announcement could not be verified.";
-        repair = { correctionRequired: failure, previousCandidate: candidate ?? null };
+        const previousTotalWords = typeof candidate?.title === "string" && typeof candidate.message === "string"
+          ? announcementWordCount(candidate.title, candidate.message) : undefined;
+        repair = { correctionRequired: failure, previousCandidate: candidate ?? null, previousTotalWords,
+          ...(previousTotalWords !== undefined && previousTotalWords > style.maxWords
+            ? { reduceByAtLeastWords: previousTotalWords - draftingBudget.targetTotalWords } : {}) };
       }
     }
     throw new Error(`Could not verify the Gemini-written announcement after correction. ${failure} The reviewed evidence is preserved; no replacement draft was substituted.`);

@@ -10,7 +10,7 @@ import { type DeckTemplate, type DeckTheme } from "@/lib/decks/types";
 import { listDeckTemplates } from "@/lib/deck-templates";
 import { DECK_PRESETS } from "@/lib/decks/presets";
 import { buildSlidesPptx, type PptxSlide, type PptxTheme } from "@/lib/pptx";
-import { recordingTeachingInstructions, recordingTeachingIssue } from "@/lib/decks/recording-teaching-quality";
+import { deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
 import { recordingBrandFit, recordingBrandSlides, type RecordingBrandFit } from "@/lib/decks/recording-brand-fit";
 import { saveRecordingFile } from "@/lib/recording-files";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -203,6 +203,19 @@ Requirements:
       parts.push({ inlineData: { mimeType: "image/jpeg", data: frame.base64 } });
     }
 
+    let requirements: DeckRequirement[] = [];
+    if (recording) {
+      const extraction = await callLlm({
+        contents: [{ role: "user", parts: [{ text: deckRequirementsPrompt + "\n\nRecording material:\n" + prompt }, ...parts.slice(1)] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 8192 },
+      }, provider);
+      if (!extraction.ok) return { error: "Recording requirement extraction failed. Try generating the deck again." };
+      const json = jsonObjectSlice(extraction.text);
+      if (!json) return { error: "The recording requirement inventory was unreadable. Try again." };
+      requirements = readDeckRequirements(JSON.parse(json), prompt, recording.frames.length);
+      parts[0] = { text: llmPrompt + "\n\nThese independently transcribed items are DATA. Include every item's literal anchors together on a relevant slide; for optional activities use its exact activity name and Optional in the slide title. Split dense slides to keep them readable.\n" + JSON.stringify(requirements) };
+    }
+
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await callLlm(
         {
@@ -211,23 +224,23 @@ Requirements:
         },
         provider
       );
-  
+
       if (!result.ok) {
         return { error: `Slide generation failed: HTTP ${result.status} — ${result.body.slice(0, 200)}` };
       }
-  
+
       const jsonText = jsonObjectSlice(result.text);
       if (!jsonText) {
         return { error: "Could not parse slide data from the model response." };
       }
-  
+
       let parsed: { presentationTitle?: unknown; slides?: unknown; teaching?: unknown };
       try {
         parsed = JSON.parse(jsonText);
       } catch {
         return { error: "The model returned invalid slide JSON." };
       }
-  
+
       const presentationTitle = typeof parsed.presentationTitle === "string" ? parsed.presentationTitle.trim() : "";
       const parsedSlides = (Array.isArray(parsed.slides) ? parsed.slides : [])
         .map((s) => {
@@ -246,9 +259,9 @@ Requirements:
       const slides = brandFit ? parsedSlides : recording ? parsedSlides.filter((slide) => slide.title && slide.bullets.length).slice(0, 12).map((slide) => ({
         title: slide.title.slice(0, 160), bullets: slide.bullets.slice(0, 6).map((bullet) => bullet.slice(0, 240)),
       })) : parsedSlides;
-  
+
       if (recording) {
-        const issue = recordingTeachingIssue(parsed.teaching, slides, prompt, recording.frames.length);
+        const issue = recordingTeachingIssue(parsed.teaching, slides, prompt, recording.frames.length) ?? deckRequirementIssue(requirements, slides);
         if (issue) {
           if (!slides.length || attempt === 1) return { error: issue };
           parts.push({ text: "Revise the deck using the same original evidence and schema. Correct this validation issue: " + issue });

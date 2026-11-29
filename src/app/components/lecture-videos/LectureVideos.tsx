@@ -15,6 +15,7 @@ import LecturePartEditor, { type RunLectureTask } from "./LecturePartEditor";
 import LectureDownloads from "./LectureDownloads";
 import LectureScreenCapture from "./LectureScreenCapture";
 import LectureRecordingPlayer from "./LectureRecordingPlayer";
+import RecordingInstitutionPicker from "./RecordingInstitutionPicker";
 import LectureVoiceManager from "./LectureVoiceManager";
 import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin, lectureStickyTop } from "./lectureControls";
 import { LECTURE_VIDEO_ACCEPT, partFromVideo, readBase64 } from "./lectureMedia";
@@ -88,7 +89,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   }, [active]);
   const index = project.parts.findIndex((part) => part.id === project.selectedId);
   const selected = project.parts[index];
-  const institutionDecks = useLectureInstitutionDecks(account, active && !!selected);
+  const institutionDecks = useLectureInstitutionDecks(account, active);
   const disabled = Boolean(busy) || capturing;
 
   const run: RunLectureTask = (label, task) => {
@@ -412,6 +413,18 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
               <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
             </Stack>
+            <RecordingInstitutionPicker account={account} active={active} disabled={disabled || institutionDecks.loading || Boolean(institutionDecks.error)}
+              value={project.institutionAcronym ?? project.slideDeckBranding?.acronym ?? ""}
+              onChange={(acronym) => update((previous) => {
+                const file = institutionDecks.files.find((item) => item.acronym === acronym);
+                const branding = previous.slideDeckBranding?.acronym === acronym ? previous.slideDeckBranding
+                  : file ? { acronym, fileId: file.id, fileName: file.name } : undefined;
+                return { ...previous, institutionAcronym: acronym, slideDeckBranding: branding };
+              })} />
+            {institutionDecks.error && <Alert severity="warning" action={<Button onClick={institutionDecks.refresh}>Retry</Button>}>{institutionDecks.error}</Alert>}
+            {canManageVoices && <LectureVoiceManager active={active} disabled={disabled || Boolean(confirmation)} selectedVoice={project.voice}
+              selectionRequired={project.voiceSelectionRequired}
+              onSelectVoice={selectProjectVoice} onVoiceSaved={voiceSaved} onVoiceDeleted={voiceDeleted} />}
             <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
               shareSystemAudio={project.shareSystemAudio ?? false}
               onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
@@ -455,7 +468,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         outputActions={outputActions}
         update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} seekRecording={seekRecording}
         institutionDecks={institutionDecks}
-        onDeckBrandingChange={(value) => field("slideDeckBranding", value)} />}
+        onDeckBrandingChange={(value) => update((previous) => ({ ...previous, slideDeckBranding: value, institutionAcronym: value?.acronym ?? previous.institutionAcronym }))} />}
 
       <LectureDownloads parts={project.parts} disabled={disabled} />
 
@@ -494,9 +507,6 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               Choose ElevenLabs voice{project.voice ? ` (${project.voice.name})` : ""}
             </Button>}
             {voiceListError && <Alert severity="error">{voiceListError}</Alert>}
-            {canManageVoices && <LectureVoiceManager active={active} disabled={disabled || Boolean(confirmation)} selectedVoice={project.voice}
-              selectionRequired={project.voiceSelectionRequired}
-              onSelectVoice={selectProjectVoice} onVoiceSaved={voiceSaved} onVoiceDeleted={voiceDeleted} />}
             {project.voiceSelectionRequired && <Alert severity="info">
               Choose a replacement voice before generating more narration. Your existing audio and exports are available.
             </Alert>}

@@ -134,6 +134,25 @@ Protocol references: [stdio transports](https://modelcontextprotocol.io/specific
 A host with terminal access can invoke the CLI directly. A host with neither
 terminal nor an MCP connection cannot dispatch; an open chat is not a supervisor.
 
+## Cleanup at task close
+
+- When you create a temporary resource, record it in the task handoff. For a
+  Supabase branch, record the parent project and branch ID. For a Chrome tab
+  group, record the browser profile, window, group ID when available, and the
+  tabs the task opened. Collect the same records from workers.
+- After verification and before the final report, delete each task-created
+  Supabase branch using the project's branch controls. Refresh the branch list
+  and confirm its ID is gone, including when an integration removes it.
+- Close each task-created Chrome tab group. Move any pre-existing user tabs
+  out of the group first, then close only tabs opened for the task. Confirm
+  the group is gone. Keep resources the owner explicitly asked to retain.
+- Apply the checklist after cancellation once work has stopped. If access,
+  ownership or required approval prevents cleanup, record the remaining
+  resource and the action needed. Report it as outstanding.
+
+The host performs this checklist with its authorized tools. The local CLI and
+MCP supervisor do not manage Supabase branches or Chrome tab groups by themselves.
+
 ## Manual adapter and offline demonstration
 
 Manual mode makes the active host responsible for the entire handoff chain.

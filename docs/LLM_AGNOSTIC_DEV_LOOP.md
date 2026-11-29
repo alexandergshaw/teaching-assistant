@@ -93,6 +93,7 @@ The engine or operator maintains these records outside conversation history:
 - Owner disposition: original checked hash and verdict, decision authority and
   scope, resulting artifact hash, independent transcription verification and residuals.
 - Residual: requirement, owner, instrument, receiving step and closure condition.
+- Temporary resources: task, creator, exact resource identity and cleanup status.
 - Event: durable transition, reason and references to supporting records.
 
 Artifacts MUST exist and be readable before their results are consumed.
@@ -251,6 +252,17 @@ candidate or an explicit validated dependency-completeness and independence proo
 Delivery records what changed, the exact revision, verification limits and all
 residuals. Reconcile the queue: close discharged items and persist new obligations.
 History remains in the event ledger; open queues SHOULD remain concise.
+
+### 7. Clean up temporary resources
+
+Before reporting completion, the coordinator MUST verify cleanup of every
+Supabase branch and Chrome tab group created for the task, including those
+created by workers. On cancellation, reconcile these resources once the work
+has stopped. Scope cleanup to resources the run can prove it created. Preserve
+resources the owner explicitly asked to keep. Record any blocked cleanup with
+the exact remaining resource, the reason and who can resolve it.
+
+Follow the [operator cleanup checklist](AGNOSTIC_LOOP_USAGE.md#cleanup-at-task-close).
 
 ## Review budget and owner decisions
 

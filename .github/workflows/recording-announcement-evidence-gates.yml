@@ -23,21 +23,27 @@ jobs:
         run: |
           base64 -d > "$RUNNER_TEMP/candidate.bundle" <<'BUNDLE'
           IyB2MiBnaXQgYnVuZGxlCi1mYjIzZTNiZTVkZGI3OWFmNTViZGIyNjZlNjAzOGFhZGM2MzQ0OTEwIFNoYXJlIHN1cHBvcnRlZCByZWNvcmRpbmcgdXBsb2Fk
-          IGZvcm1hdHMKMDAyZjAzY2U1MmQ1MTk3MDAwM2I1NTMwZTEyZTU4N2UwYWNmOTI4MCByZWZzL2hlYWRzL21haW4KClBBQ0sAAAACAAAAD5UQeJydzEFqwzAQ
-          RuG9TjEXqJFk2fJACYWus856RvrdBDuRkWVIbt/mCl09eIuvVYAy2947cU5TYNHsvEiMAU5mO7spxL7nYYKaTSoejYIkzUEH7h3PnLMox4h51BHjAA/PLJNa
-          b+Ro11Lpu2Q86TO983XsqHv3KBXb+up+bu16aJfK/UQu8pucoqcPO1pr/u791hr+L5izLKCKVGpGpgv0TNsqL5W00A4soivML0gMUmSeEHicncxNSgQxEEDh
-          fU5RF7DJfycgIgjeI0lVZgIzyVBdjc7t1Su4evAtnjAReF2rTcXsZFvq2rjUTSD0OmGzPWcKyZIJXj0K0xTo1TpylQJi3XPpIVSsNkaK2qVSsEXnfTZalVOu
-          i+FjIX3Da/vL+3kQH9tcTI/bc7sMuZ51a+v+BmbPITuzGw0vOmqtfvU+ROj/B/U5BCZ93Z6AXLoQwizMRcaaIAuY2mIc8wLtpEP9ACGiVfLwAi7UXYouHtAJ
-          3qid7GiXS1snhtuzeJwBIADf/50GnQawPwIUvuK1i7rsVyGZfEm2PBGSqJAbZYyTUwLK6KoOM/cCLDmeOHAmatyYljyEuJrC9UjaNuh4nJvKOpVVzsQACBQS
-          CwoYDnVuuZr5f+NknbcTfDddzF/4Qe3oxY1y5UwAM8ERpfECNMsZQbsHf2OYnGZ4papvgh+/da14nAEhAN7/4QnhCbASARSO2dGtlgV++v5ko6+plg3qU1tR
-          ZbMmAbsDEZwPivECdr0zDOo762WlIqITe3VGj9OxZhd4nLticcViw25xEamiY898WKQVdnnyVfT9MuNS2K/8afN58VYWAPDWDdn8BWSfsL+czydgphVAitOl
-          qpy915NueJwBXACj/8wTzBOQ5hSzsPHkLfSbPAYuzLejtyjCTOXZMbH6BAUUOfQNPoYL8oVkgyRUfW9cvmQUbDWTngUWk+sFDBZzACuLu+lIESy9Evq25BFy
-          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
+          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
@@ -79,16 +85,23 @@ jobs:
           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
-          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
+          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
           BUNDLE
           git bundle verify "$RUNNER_TEMP/candidate.bundle"
           git fetch "$RUNNER_TEMP/candidate.bundle" refs/heads/main
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "002f03ce52d51970003b5530e12e587e0acf9280"
-          test "$(git rev-parse 'HEAD^{tree}')" = "d90321a11bc49abd12aa774e1af0f184733958eb"
+          test "$(git rev-parse HEAD)" = "866f7ef93b776d7ee9196bb8155df8d983f82352"
+          test "$(git rev-parse 'HEAD^{tree}')" = "cc63c441f010c285e907819af156d9d18131a4c0"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -124,21 +137,27 @@ jobs:
         run: |
           base64 -d > "$RUNNER_TEMP/candidate.bundle" <<'BUNDLE'
           IyB2MiBnaXQgYnVuZGxlCi1mYjIzZTNiZTVkZGI3OWFmNTViZGIyNjZlNjAzOGFhZGM2MzQ0OTEwIFNoYXJlIHN1cHBvcnRlZCByZWNvcmRpbmcgdXBsb2Fk
-          IGZvcm1hdHMKMDAyZjAzY2U1MmQ1MTk3MDAwM2I1NTMwZTEyZTU4N2UwYWNmOTI4MCByZWZzL2hlYWRzL21haW4KClBBQ0sAAAACAAAAD5UQeJydzEFqwzAQ
-          RuG9TjEXqJFk2fJACYWus856RvrdBDuRkWVIbt/mCl09eIuvVYAy2947cU5TYNHsvEiMAU5mO7spxL7nYYKaTSoejYIkzUEH7h3PnLMox4h51BHjAA/PLJNa
-          b+Ro11Lpu2Q86TO983XsqHv3KBXb+up+bu16aJfK/UQu8pucoqcPO1pr/u791hr+L5izLKCKVGpGpgv0TNsqL5W00A4soivML0gMUmSeEHicncxNSgQxEEDh
-          fU5RF7DJfycgIgjeI0lVZgIzyVBdjc7t1Su4evAtnjAReF2rTcXsZFvq2rjUTSD0OmGzPWcKyZIJXj0K0xTo1TpylQJi3XPpIVSsNkaK2qVSsEXnfTZalVOu
-          i+FjIX3Da/vL+3kQH9tcTI/bc7sMuZ51a+v+BmbPITuzGw0vOmqtfvU+ROj/B/U5BCZ93Z6AXLoQwizMRcaaIAuY2mIc8wLtpEP9ACGiVfLwAi7UXYouHtAJ
-          3qid7GiXS1snhtuzeJwBIADf/50GnQawPwIUvuK1i7rsVyGZfEm2PBGSqJAbZYyTUwLK6KoOM/cCLDmeOHAmatyYljyEuJrC9UjaNuh4nJvKOpVVzsQACBQS
-          CwoYDnVuuZr5f+NknbcTfDddzF/4Qe3oxY1y5UwAM8ERpfECNMsZQbsHf2OYnGZ4papvgh+/da14nAEhAN7/4QnhCbASARSO2dGtlgV++v5ko6+plg3qU1tR
-          ZbMmAbsDEZwPivECdr0zDOo762WlIqITe3VGj9OxZhd4nLticcViw25xEamiY898WKQVdnnyVfT9MuNS2K/8afN58VYWAPDWDdn8BWSfsL+czydgphVAitOl
-          qpy915NueJwBXACj/8wTzBOQ5hSzsPHkLfSbPAYuzLejtyjCTOXZMbH6BAUUOfQNPoYL8oVkgyRUfW9cvmQUbDWTngUWk+sFDBZzACuLu+lIESy9Evq25BFy
-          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
+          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
@@ -180,15 +199,22 @@ jobs:
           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
-          0AneqJ3saJdLWyeG27N4nAEgAN//nQadBrA/AhSh1wK23Jf8frmXdcE9GYn4Svx4y5NTAsr2RBAB9wIsOZ44cCZq3JiWPIS4msL1SNo26Hicm8o6lVXOxAAI
-          FBILChjuRDrIbXm2/MmsJGU5ruTOOVNuL5mzUa6cCQAMdw8m8QI0yxlBuwd/Y5icZnilqm+CH791rXicASEA3v/hCeEJsBIBFLIewwi7nAreR96WnrWVji2l
-          jz4WsyYBuwPy/g4E8QJ2vTMM6jvrZaUiohN7dUaP07FmF3icu2JxxWLDbnERm6CziYw2vpxHJSS/RVw59ElGcZLo5vPirSwA7zUN0O8BonB4nAEfAOD/zBPM
-          E5DmFHJ9cdGhzMM14wLxaKyWn02Vo4gOsfrSCAanEJ53j+JZQ+9sze+fm+peR0ZCln9eJw==
+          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
           BUNDLE
           git bundle verify "$RUNNER_TEMP/candidate.bundle"
           git fetch "$RUNNER_TEMP/candidate.bundle" refs/heads/main
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "002f03ce52d51970003b5530e12e587e0acf9280"
-          test "$(git rev-parse 'HEAD^{tree}')" = "d90321a11bc49abd12aa774e1af0f184733958eb"
+          test "$(git rev-parse HEAD)" = "866f7ef93b776d7ee9196bb8155df8d983f82352"
+          test "$(git rev-parse 'HEAD^{tree}')" = "cc63c441f010c285e907819af156d9d18131a4c0"
       - name: Stage tested commit
-        run: git push origin HEAD:refs/heads/codex/recording-announcement-candidate-002f03ce
+        run: git push origin HEAD:refs/heads/codex/recording-announcement-candidate-866f7ef9

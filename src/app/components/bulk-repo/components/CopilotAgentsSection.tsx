@@ -67,7 +67,7 @@ export function CopilotAgentsSection({
         sx={{ mb: "var(--space-3)" }}
       />
 
-      <div style={{ display: "flex", gap: "var(--space-2)" }}>
+      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         <Button
           type="button"
           variant="contained"
@@ -104,7 +104,7 @@ export function CopilotAgentsSection({
               <div
                 key={row.repo}
                 style={{
-                  display: "flex",
+                  display: "grid", gridAutoFlow: "column", alignContent: "start",
                   alignItems: "center",
                   gap: "var(--space-2)",
                   fontSize: "var(--font-size-md)",
@@ -150,7 +150,7 @@ export function CopilotAgentsSection({
       <div style={{ marginTop: "var(--space-5)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
         <h4 style={{ margin: "0 0 var(--space-3)" }}>Running agents</h4>
 
-        <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
           <Button
             type="button"
             variant="outlined"
@@ -229,8 +229,8 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                   <div
                     key={task.number}
                     style={{
-                      display: "flex",
-                      flexDirection: "column",
+                      display: "grid", alignContent: "start",
+                      gridAutoFlow: "row",
                       gap: "var(--space-1)",
                       fontSize: "var(--font-size-sm)",
                       marginBottom: "var(--space-2)",
@@ -238,7 +238,7 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                       borderBottom: "1px solid var(--field-border)",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
                       <a
                         href={task.htmlUrl}
                         target="_blank"
@@ -255,8 +255,8 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                     </div>
 
                     {task.pr && (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", marginLeft: "var(--space-2)" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)", marginLeft: "var(--space-2)" }}>
+                        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
                           <a
                             href={task.pr.url}
                             target="_blank"

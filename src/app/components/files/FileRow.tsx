@@ -247,7 +247,7 @@ export function FileRow({
               Pick an institution in the top bar first.
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <CoursePicker
                 activeInstitution={activeInstitution}
                 courseUrl={courseUrl}
@@ -283,7 +283,7 @@ export function FileRow({
                     )}
                   </TextField>
 
-                  <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                  <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     <Button
                       variant="contained"
                       size="small"

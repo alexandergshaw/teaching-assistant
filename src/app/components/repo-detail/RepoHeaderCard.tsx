@@ -42,7 +42,7 @@ export function RepoHeaderCard({
         {selectedRepoInfo.updatedAt && <span>updated {formatRelative(selectedRepoInfo.updatedAt)}</span>}
       </div>
       {frontendChecked && frontend && (
-        <div style={{ marginTop: "var(--space-3)", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
           <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{frontend.framework}</span>
           <Button size="small" variant="outlined" component="a" href={sandboxUrls(selectedRepoInfo.fullName).stackblitz} target="_blank" rel="noreferrer">
             Spin up in StackBlitz
@@ -56,7 +56,7 @@ export function RepoHeaderCard({
         </div>
       )}
       {frontendChecked && backend && (
-        <div style={{ marginTop: "var(--space-3)", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
           <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{backend.framework}</span>
           {backend.runtime === "node" ? (
             <>

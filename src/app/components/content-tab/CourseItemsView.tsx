@@ -616,7 +616,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
 
   return (
     <div className={styles.form}>
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
         <Button variant="outlined" size="small" onClick={() => void reload()} disabled={busy}>
           Refresh
         </Button>
@@ -626,7 +626,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
           placeholder={`Search ${kindLabelPlural} by title…`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          sx={{ flex: "1 1 200px", maxWidth: 300 }}
+          sx={{ maxWidth: 300, minWidth: 0 }}
         />
         <span className={styles.fieldHint} style={{ margin: 0 }}>
           {search.trim() || filtersActive ? `${shown.length} of ${items.length}` : items.length}{" "}
@@ -644,7 +644,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
           actually answer (due date, points), plus quiz kind on the Quizzes
           tab only (D1's isNewQuiz), never a facet invented past what a
           BulkItem carries. */}
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           select
           size="small"
@@ -765,7 +765,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
         <div className={styles.ccModule}>
           <FormControlLabel
             className={styles.fieldHint}
-            style={{ display: "inline-flex", gap: "var(--space-1)", alignItems: "center", margin: 0, padding: "var(--space-2) var(--space-3)" }}
+            style={{ display: "inline-grid", gap: "var(--space-1)", alignItems: "center", margin: 0, padding: "var(--space-2) var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
             control={
               <Checkbox
                 size="small"

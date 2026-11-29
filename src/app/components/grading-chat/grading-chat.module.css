@@ -9,8 +9,7 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-3) 0 var(--space-4);
   background: var(--card-background);
@@ -31,19 +30,18 @@
   position: sticky;
   top: var(--chat-session-top);
   z-index: 3;
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-2) 0;
   background: var(--card-background);
   border-bottom: 1px solid var(--border-soft);
+  justify-content: start;
 }
 
 /* Results region: keeps the provenance hint and rubric card close to the table. */
 .stream {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
 }
 
@@ -55,13 +53,11 @@
 
 /* Composer rows inside the dock. */
 .composer {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .composerGrow {
-  flex: 1 1 240px;
   min-width: 0;
 }
 
@@ -74,16 +70,11 @@
   overflow-y: auto !important;
 }
 
-.composerLabel {
-  flex: 0 1 180px;
-}
-
 /* Setup field wrapper that replaces styles.field on the two setup fields. It
    re-supplies the layout, label, border, focus and placeholder treatment that
    .field gave, and drops only the 220px textarea floor. */
 .compactField {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -105,7 +96,7 @@
 
 /* One-line strip shown in place of the setup fields once the session is ready. */
 .setupSummary {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
@@ -122,15 +113,14 @@
 .splitList {
   margin: 0;
   padding-left: var(--space-5);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .splitActions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
+  justify-content: start;
 }
 
 /* Every shrink constraint is local to grading chat; the sticky ancestor chain
@@ -168,10 +158,6 @@
   overflow-wrap: anywhere;
 }
 
-.panel :global(.MuiToggleButtonGroup-root) {
-  flex-wrap: wrap;
-}
-
 .panel button {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -184,8 +170,7 @@
 }
 
 .setupGrid, .settingsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
@@ -225,18 +210,13 @@
 }
 
 .auxiliary {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
 }
 
 .auxiliary > *, .stream > *, .composerRow > * {
   min-width: 0;
   max-width: 100%;
-}
-
-.composerRow {
-  flex-wrap: wrap;
 }
 
 .composerLabel {

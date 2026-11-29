@@ -1,7 +1,6 @@
 .page {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1640px);
+  align-items: start;
   justify-content: center;
   padding: var(--space-10) var(--space-6) var(--space-12);
   background: var(--page-background);
@@ -14,8 +13,7 @@
 .tabContainer {
   width: min(100%, 96vw);
   max-width: 1640px;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: 0;
   background: var(--card-background);
   border: 1px solid var(--card-border);
@@ -29,15 +27,13 @@
 .card {
   width: 100%;
   max-width: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-6);
   padding: var(--space-6);
 }
 
 .header {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid color-mix(in srgb, var(--field-border) 72%, transparent 28%);
@@ -97,14 +93,13 @@
 }
 
 .form {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-5);
 }
 
 .loadingState {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
@@ -146,8 +141,7 @@
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -168,8 +162,7 @@
 }
 
 .fileField {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-5);
   border-style: dashed;
@@ -197,12 +190,12 @@
 }
 
 .savedFileNote {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   font-size: var(--font-size-md);
   color: var(--text-primary);
+  justify-content: start;
 }
 
 .savedFileNote strong {
@@ -342,8 +335,7 @@
 }
 
 .syllabusSectionCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-5) var(--space-6);
   border: 1px solid var(--field-border);
@@ -362,14 +354,14 @@
 }
 
 .syllabusSectionTopRow {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
 .syllabusSectionActions {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
@@ -377,7 +369,7 @@
 .syllabusSectionActionButton {
   width: 28px;
   height: 28px;
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -414,15 +406,14 @@
 }
 
 .fieldLabelRow {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
 .fieldEditWrap {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -448,9 +439,9 @@
 }
 
 .fieldEditActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-1);
-  justify-content: flex-end;
+  justify-content: end;
 }
 
 .fieldEditSaveBtn {
@@ -493,8 +484,8 @@
 }
 
 .submitButton {
-  align-self: flex-start;
-  display: inline-flex;
+  align-self: start;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -516,7 +507,6 @@
 .btnSpinner {
   width: 15px;
   height: 15px;
-  flex-shrink: 0;
   border-radius: var(--radius-round);
   border: 2px solid color-mix(in srgb, var(--text-on-accent) 40%, transparent);
   border-top-color: var(--text-on-accent);
@@ -546,8 +536,7 @@
 }
 
 .checklistCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--field-border);
@@ -569,7 +558,7 @@
   font-weight: 600;
   color: var(--text-primary);
   list-style: none;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   user-select: none;
@@ -659,8 +648,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   font-size: var(--font-size-sm);
   line-height: var(--line-snug);
@@ -734,14 +722,14 @@
 }
 
 .scheduleActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   margin-top: var(--space-4);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .scheduleModeToggle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: 0;
   margin-bottom: var(--space-5);
   border: 1px solid var(--field-border);
@@ -820,11 +808,10 @@
 }
 
 .adaptSectionsHeader {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
   margin-top: var(--space-5);
 }
 
@@ -836,11 +823,11 @@
 
 /* Action bar shown beneath the reviewed sections (download / save / etc.). */
 .adaptActionBar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
-  flex-wrap: wrap;
   align-items: center;
   margin-top: var(--space-3);
+  justify-content: start;
 }
 
 /* Collapsible panel (native <details>) for optional secondary actions such as
@@ -855,7 +842,7 @@
 .adaptDisclosure > summary {
   cursor: pointer;
   list-style: none;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
@@ -888,10 +875,10 @@
 /* A horizontal, wrapping row of inputs that bottom-align (the Canvas placement
    controls). */
 .adaptRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
   gap: var(--space-2);
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: end;
+  justify-content: start;
 }
 
 .adaptRow + .adaptRow {
@@ -901,8 +888,7 @@
 /* A titled stage of the syllabus form (Start from a base / Course details /
    Supporting materials). */
 .adaptPanel {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
   border: 1px solid var(--field-border);
@@ -911,13 +897,12 @@
 }
 
 .adaptPanelHeader {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .adaptPanelTitle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   margin: 0;
@@ -927,7 +912,7 @@
 }
 
 .adaptPanelStep {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   min-width: 24px;
@@ -971,24 +956,22 @@
 
 /* Library of saved finalized syllabi (the completed .docx outputs). */
 .finalizedList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
   padding: var(--space-1) var(--space-3);
 }
 
 .finalizedLoading {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   justify-content: center;
   padding: var(--space-3);
 }
 
 .finalizedRow {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   padding: var(--space-2) 0;
   border-top: 1px solid var(--field-border);
 }
@@ -998,7 +981,6 @@
 }
 
 .finalizedRowMain {
-  flex: 1;
   min-width: 0;
 }
 
@@ -1016,14 +998,12 @@
 
 /* ── Courses hub ── */
 .courseGrid {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
 .courseCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-5) var(--space-5);
   border: 1px solid var(--field-border);
@@ -1032,11 +1012,10 @@
 }
 
 .courseCardHead {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .courseCardTitle {
@@ -1054,14 +1033,12 @@
 }
 
 .courseCardActions {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-1);
-  flex-shrink: 0;
 }
 
 .courseResourceGroup {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -1074,14 +1051,12 @@
 }
 
 .courseResources {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: var(--space-3);
 }
 
 .courseResource {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-3);
   border: 1px solid var(--field-border);
@@ -1139,13 +1114,12 @@ button.courseResourceValue:disabled {
 
 /* Per-course notifications tile: a small stack of "sub-part: count" rows. */
 .courseNotif {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .notifSub {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -1161,9 +1135,9 @@ button.courseResourceValue:disabled {
 
 /* One repository row in the course form: the picker plus a Remove button. */
 .courseRepoRow {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
-  align-items: flex-start;
+  align-items: start;
 }
 
 .courseRepoRow + .courseRepoRow {
@@ -1172,21 +1146,21 @@ button.courseResourceValue:disabled {
 
 /* Preview / Download links under a course's linked syllabus. */
 .courseResourceActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-3);
   align-items: center;
 }
 
 /* Tile header row: label + inline-edit pencil. */
 .courseResourceHead {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1);
 }
 
 .tileEditBtn {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 22px;
@@ -1224,7 +1198,7 @@ button.courseResourceValue:disabled {
 /* Per-course tile remove button: hidden until the tile is hovered or the
    button is keyboard-focused; sits beside the drag handle. */
 .tileHideBtn {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 18px;
@@ -1265,7 +1239,7 @@ button.courseResourceValue:disabled {
 
 /* Drag-and-drop tiles: grab handle, drag ghost, insertion indicator, group target. */
 .tileGrabHandle {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   margin-right: var(--space-1);
   vertical-align: -1px;
@@ -1297,14 +1271,14 @@ button.courseResourceValue:disabled {
 
 /* Group label row: label + hover-revealed rename/delete/add-tile actions. */
 .courseResourceGroupHead {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-height: 22px;
 }
 
 .courseResourceGroupActions {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
   opacity: 0;
   pointer-events: none;
@@ -1329,16 +1303,15 @@ button.courseResourceValue:disabled {
 
 /* Per-institution "Common fields" panel above a section's course cards. */
 .instFieldsPanel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
+  align-items: start;
   gap: var(--space-2);
   margin-bottom: var(--space-1);
+  justify-content: start;
 }
 
 .instFieldChip {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 150px;
   padding: var(--space-2) var(--space-3);
@@ -1376,13 +1349,12 @@ a.instFieldValue:hover {
 
 /* Inline tile editor (input + save/cancel). */
 .tileEditor {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .tileEditorActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-1);
 }
 
@@ -1437,12 +1409,12 @@ a.instFieldValue:hover {
 
 /* "Open in ..." row at the foot of a course card. */
 .courseOpenBar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-3);
   align-items: center;
-  flex-wrap: wrap;
   padding-top: var(--space-3);
   border-top: 1px solid var(--field-border);
+  justify-content: start;
 }
 
 /* Pull-request changed-file diffs (Version Control > Repos > Pull requests). */
@@ -1454,7 +1426,7 @@ a.instFieldValue:hover {
 }
 
 .prFileHead {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
@@ -1472,7 +1444,6 @@ a.instFieldValue:hover {
 .prFileStat {
   font-family: var(--font-mono);
   white-space: nowrap;
-  flex: none;
 }
 
 .prDiff {
@@ -1516,38 +1487,34 @@ a.instFieldValue:hover {
 }
 
 .ghPanelHead {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   margin-bottom: var(--space-3);
 }
 
 .ghPanelHeadRight {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
 }
 
 .ghRow {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) 0;
   border-top: 1px solid var(--field-border);
 }
 
 .ghRowTop {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .ghRowTitle {
-  flex: 1 1 240px;
   min-width: 0;
 }
 
@@ -1572,22 +1539,21 @@ a.instFieldValue:hover {
 }
 
 .ghActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
-  flex: none;
+  justify-content: start;
 }
 
 .ghBadges {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .ghBadge {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   font-size: var(--font-size-xs);
@@ -1670,13 +1636,11 @@ a.instFieldValue:hover {
   height: 7px;
   border-radius: var(--radius-round);
   background: currentColor;
-  flex: none;
 }
 
 /* A ghPanel that stacks form controls vertically. */
 .ghPanelStack {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -1686,36 +1650,33 @@ a.instFieldValue:hover {
   margin-left: var(--space-1);
   padding-left: var(--space-3);
   border-left: 1px solid var(--border-soft);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 /* A horizontal metadata strip under a row title. */
 .ghMetaRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 /* Resizable two-column split (file tree | editor) with a draggable divider. */
 .ghSplit {
-  display: flex;
+  display: grid; grid-template-columns: auto 6px minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-4);
   align-items: stretch;
 }
 
 .ghSplitTree {
-  flex: none;
   min-width: 0;
 }
 
 .ghSplitDivider {
-  flex: none;
   width: 6px;
   border-radius: var(--radius-pill);
   cursor: col-resize;
@@ -1730,10 +1691,7 @@ a.instFieldValue:hover {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-@media (max-width: 920px) {
-  .ghSplit {
-    flex-wrap: wrap;
-  }
+@media (max-width: 920px) {.ghSplit { grid-template-columns: minmax(0, 1fr); }
 
   .ghSplitDivider {
     display: none;
@@ -1771,13 +1729,11 @@ a.instFieldValue:hover {
   max-height: 58vh;
   overflow-y: auto;
   margin-top: var(--space-2);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 
 /* Read-only rendering of a syllabus .docx inside the preview modal. */
 .syllabusPreviewDoc {
-  flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-2) var(--space-4) var(--space-4);
@@ -1836,8 +1792,7 @@ a.instFieldValue:hover {
   margin: 0;
   padding-left: var(--space-5);
   color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -1846,13 +1801,12 @@ a.instFieldValue:hover {
 }
 
 .results {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-5);
 }
 
 .resultsHeader {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
@@ -1869,8 +1823,7 @@ a.instFieldValue:hover {
 /* "What earns full credit" checklist, shown inside the grading pane above the
    results table. */
 .resultsChecklist {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--field-border);
@@ -1890,8 +1843,7 @@ a.instFieldValue:hover {
   margin: 0;
   padding-left: var(--space-5);
   color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -1900,7 +1852,7 @@ a.instFieldValue:hover {
 }
 
 .downloadButton {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   padding: var(--space-2) var(--space-3);
@@ -1923,8 +1875,7 @@ a.instFieldValue:hover {
 }
 
 .resultFiles {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-5);
   border: 1px solid var(--field-border);
@@ -1953,8 +1904,7 @@ a.instFieldValue:hover {
 }
 
 .fileList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   list-style: none;
   margin: 0;
@@ -1962,7 +1912,7 @@ a.instFieldValue:hover {
 }
 
 .fileItem {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -2010,8 +1960,7 @@ a.instFieldValue:hover {
 
 .libHead,
 .libRow {
-  display: grid;
-  grid-template-columns: 36px 92px 72px minmax(180px, 1fr) 70px 84px 150px auto;
+  display: grid; grid-template-columns: 36px 92px 72px minmax(180px, 1fr) 70px 84px 150px auto;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--space-3);
@@ -2048,10 +1997,9 @@ a.instFieldValue:hover {
 }
 
 .libActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  justify-content: end;
 }
 
 .libExpand {
@@ -2084,7 +2032,7 @@ a.instFieldValue:hover {
    schedule/trigger row's Details disclosure ─────────────────────────────── */
 
 .automationRunsHeader {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -2112,8 +2060,7 @@ a.instFieldValue:hover {
 
 .automationRunsHead,
 .automationRunsRow {
-  display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) 70px 70px 110px minmax(150px, 1.6fr) 48px;
+  display: grid; grid-template-columns: minmax(120px, 1.2fr) 70px 70px 110px minmax(150px, 1.6fr) 48px;
   gap: var(--space-2);
   align-items: start;
   padding: var(--space-1) var(--space-2);
@@ -2138,8 +2085,7 @@ a.instFieldValue:hover {
 }
 
 .automationRunsArtifactList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -2157,7 +2103,7 @@ a.instFieldValue:hover {
 /* ── Lecture-plan document editor ─────────────────────────────────────────── */
 
 .weekNav {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-1);
@@ -2210,13 +2156,13 @@ a.instFieldValue:hover {
 }
 
 .editorToolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--field-border);
   margin-bottom: var(--space-1);
+  justify-content: start;
 }
 
 .editorFieldLabel {
@@ -2234,15 +2180,13 @@ a.instFieldValue:hover {
 }
 
 .docEditWrap {
-  display: flex;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
 .docEditArea {
-  flex: 1 1 50%;
   min-width: 0;
   resize: none;
   padding: var(--space-3) var(--space-4);
@@ -2262,7 +2206,6 @@ a.instFieldValue:hover {
 }
 
 .docPreviewPane {
-  flex: 1 1 50%;
   min-width: 0;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4);
@@ -2272,7 +2215,6 @@ a.instFieldValue:hover {
 }
 
 .docPreviewFull {
-  flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-4) var(--space-5);
@@ -2323,7 +2265,7 @@ a.instFieldValue:hover {
 }
 
 .docPreviewListItem {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
   margin: 0 0 var(--space-1);
   font-size: var(--font-size-md);
@@ -2332,7 +2274,6 @@ a.instFieldValue:hover {
 }
 
 .docPreviewMarker {
-  flex-shrink: 0;
   min-width: 18px;
   color: var(--accent-ink);
   font-weight: 600;
@@ -2348,21 +2289,21 @@ a.instFieldValue:hover {
 
 @media (max-width: 720px) {
   .docEditWrap {
-    flex-direction: column;
     overflow: visible;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start;
   }
 }
 
 /* ── Notification badges (tab labels + institution chips) ─────────────────── */
 
 .tabLabelWrap {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
 }
 
 .navBadge {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   min-width: 18px;
@@ -2465,10 +2406,10 @@ a.instFieldValue:hover {
 /* ── Live Feed toolbar + grading banner ───────────────────────────────────── */
 
 .liveFeedToolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: center;
+  justify-content: start;
 }
 
 .gradingBanner {
@@ -2485,8 +2426,7 @@ a.instFieldValue:hover {
    because it hosts the editable, light-themed grading results table. */
 
 .lfLayout {
-  display: grid;
-  grid-template-columns: minmax(300px, 410px) minmax(320px, 1fr);
+  display: grid; grid-template-columns: minmax(300px, 410px) minmax(320px, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -2498,8 +2438,7 @@ a.instFieldValue:hover {
 }
 
 .lfRail {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   min-width: 0;
   background: var(--navy);
@@ -2517,11 +2456,10 @@ a.instFieldValue:hover {
 }
 
 .lfRailHeader {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .lfRailHeader h2 {
@@ -2532,17 +2470,17 @@ a.instFieldValue:hover {
 }
 
 .lfRailHeaderActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-3);
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .lfRailHint {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--on-navy-muted);
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-1);
   align-items: center;
 }
@@ -2570,13 +2508,13 @@ a.instFieldValue:hover {
 }
 
 .lfSummary {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--on-navy-muted);
+  justify-content: start;
 }
 
 .lfSummary b {
@@ -2619,10 +2557,10 @@ a.instFieldValue:hover {
 }
 
 .lfChips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
+  justify-content: start;
 }
 
 .lfChip {
@@ -2667,14 +2605,14 @@ a.instFieldValue:hover {
 }
 
 .lfBulkBar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--on-navy) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--on-navy) 18%, transparent);
+  justify-content: start;
 }
 
 .lfBulkCount {
@@ -2685,7 +2623,7 @@ a.instFieldValue:hover {
 }
 
 .lfRailLoading {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
@@ -2706,16 +2644,15 @@ a.instFieldValue:hover {
 }
 
 .lfCardList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .lfCard {
   position: relative;
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: flex-start;
+  align-items: start;
   padding: var(--space-3) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--on-navy) 10%, transparent);
   border-radius: var(--radius-md);
@@ -2757,19 +2694,17 @@ a.instFieldValue:hover {
   height: 16px;
   accent-color: var(--accent);
   cursor: pointer;
-  flex-shrink: 0;
 }
 
 .lfCardBody {
-  flex: 1;
   min-width: 0;
 }
 
 .lfCardTitleRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .lfCardTitle {
@@ -2779,17 +2714,16 @@ a.instFieldValue:hover {
 }
 
 .lfCardMeta {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
   margin-top: var(--space-1);
   font-size: var(--font-size-sm);
   color: var(--on-navy-muted);
+  justify-content: start;
 }
 
 .lfGradeBtn {
-  flex-shrink: 0;
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 650;
@@ -2812,7 +2746,7 @@ a.instFieldValue:hover {
 }
 
 .lfBadge {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   font-size: var(--font-size-xs);
   /* 600, not AM11's badge-default 500 - see .ghBadge's comment above
@@ -2859,16 +2793,15 @@ a.instFieldValue:hover {
 }
 
 .lfDetailHead {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .lfDetailTitleRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .lfDetailTitle {
@@ -2886,10 +2819,10 @@ a.instFieldValue:hover {
 }
 
 .lfDetailLinks {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
-  flex-wrap: wrap;
   margin-top: var(--space-1);
+  justify-content: start;
 }
 
 .lfLink {
@@ -2903,7 +2836,7 @@ a.instFieldValue:hover {
   background: transparent;
   color: var(--on-navy);
   text-decoration: none;
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
@@ -2916,13 +2849,13 @@ a.instFieldValue:hover {
 }
 
 .lfFooter {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
   padding-top: var(--space-4);
   margin-top: var(--space-1);
   border-top: 1px solid color-mix(in srgb, var(--on-navy) 14%, transparent);
+  justify-content: start;
 }
 
 .lfSeq {
@@ -2932,10 +2865,8 @@ a.instFieldValue:hover {
 }
 
 .lfDetailEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center;
+  align-items: stretch;
   text-align: center;
   gap: var(--space-2);
   min-height: 280px;
@@ -3106,8 +3037,7 @@ a.instFieldValue:hover {
 /* ── Inbox list + thread ──────────────────────────────────────────────────── */
 
 .inboxItem {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
   background: var(--field-background);
@@ -3123,9 +3053,9 @@ a.instFieldValue:hover {
 }
 
 .inboxItemMain {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
-  align-items: flex-start;
+  align-items: start;
   text-align: left;
   background: transparent;
   border: none;
@@ -3136,11 +3066,10 @@ a.instFieldValue:hover {
 }
 
 .inboxAvatar {
-  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: var(--radius-round);
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   background: var(--accent);
@@ -3150,15 +3079,13 @@ a.instFieldValue:hover {
 }
 
 .inboxItemBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  flex: 1;
 }
 
 .inboxItemTop {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
@@ -3173,7 +3100,6 @@ a.instFieldValue:hover {
 }
 
 .inboxItemTime {
-  flex-shrink: 0;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
@@ -3188,7 +3114,7 @@ a.instFieldValue:hover {
 }
 
 .inboxItemActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
   padding: 0 var(--space-3) var(--space-2) var(--space-6);
 }
@@ -3196,8 +3122,7 @@ a.instFieldValue:hover {
 .inboxReplyBox {
   position: sticky;
   bottom: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding-top: var(--space-3);
   background: var(--card-background);
@@ -3247,7 +3172,7 @@ a.instFieldValue:hover {
 }
 
 .sortButton {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   border: 0;
@@ -3306,8 +3231,7 @@ a.instFieldValue:hover {
 
 .matrixCellDetail {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-1);
   padding-right: var(--space-6);
@@ -3318,21 +3242,19 @@ a.instFieldValue:hover {
   margin: 0;
   padding-left: var(--space-4);
   list-style-position: outside;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .matrixFileItem {
   margin: 0;
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-1);
 }
 
 .matrixFileName {
-  flex: 1;
   min-width: 0;
   font-size: var(--font-size-sm);
   line-height: var(--line-snug);
@@ -3346,7 +3268,7 @@ a.instFieldValue:hover {
    .scorePercent in repo-grades.module.css and .draftRubricAreaScore below),
    never a progress bar or meter. */
 .rubricAreaCell {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
@@ -3359,8 +3281,7 @@ a.instFieldValue:hover {
 }
 
 .fileIconGroup {
-  display: flex;
-  flex-shrink: 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-1);
   padding-top: var(--space-1);
 }
@@ -3368,7 +3289,7 @@ a.instFieldValue:hover {
 .fileIconButton {
   width: 22px;
   height: 22px;
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -3398,15 +3319,15 @@ a.instFieldValue:hover {
 }
 
 .chipRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-1);
   min-width: 0;
+  justify-content: start;
 }
 
 .fileChip,
 .typeChip {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   max-width: 100%;
   padding: var(--space-1) var(--space-2);
@@ -3461,7 +3382,7 @@ a.instFieldValue:hover {
   right: 0;
   width: 22px;
   height: 22px;
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -3491,7 +3412,7 @@ a.instFieldValue:hover {
 }
 
 .scoreBadge {
-  align-self: flex-start;
+  align-self: start;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   border: 1px solid var(--field-border);
@@ -3548,7 +3469,7 @@ a.instFieldValue:hover {
 .previewBackdrop {
   position: fixed;
   inset: 0;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   padding: var(--space-6);
@@ -3572,8 +3493,7 @@ a.instFieldValue:hover {
 .previewModal {
   width: min(100%, 980px);
   height: min(90vh, 860px);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
@@ -3588,12 +3508,13 @@ a.instFieldValue:hover {
      inheritance. page.module.css already carries ~15 ".lfDetail .x"
      dark-theming overrides for that pane; this element was simply missed by
      that sweep. Reset back to the default (theme-aware) ring here. */
-  --focus-ring-color: var(--focus-ring-default);
+  --focus-ring-color: var(--focus-ring-default); grid-auto-rows: max-content;
+  overflow: auto;
 }
 
 .previewHeader {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-4);
   padding-bottom: var(--space-2);
@@ -3645,7 +3566,6 @@ a.instFieldValue:hover {
 }
 
 .previewIframe {
-  flex: 1;
   min-height: 0;
   width: 100%;
   border: 1px solid var(--field-border);
@@ -3655,8 +3575,8 @@ a.instFieldValue:hover {
 .previewImageWrap {
   overflow: auto;
   max-height: min(66vh, 620px);
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
+  align-items: start;
   justify-content: center;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
@@ -3674,8 +3594,7 @@ a.instFieldValue:hover {
 .lessonPreviewModal {
   width: min(100%, 780px);
   max-height: min(90vh, 860px);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-lg);
@@ -3685,10 +3604,8 @@ a.instFieldValue:hover {
 }
 
 .lessonSlideList {
-  flex: 1;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -3696,8 +3613,7 @@ a.instFieldValue:hover {
 }
 
 .lessonSlideCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
@@ -3725,8 +3641,7 @@ a.instFieldValue:hover {
 .lessonSlideBullets {
   margin: 0;
   padding-left: var(--space-4);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   color: var(--text-secondary);
   font-size: var(--font-size-md);
@@ -3734,16 +3649,16 @@ a.instFieldValue:hover {
 }
 
 .lessonInnerTabs {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   /* docs/recording-controls-ux-acceptance-criteria.md CC9: the Recording
      tab's strip carries nine tabs; with `width: fit-content` and no wrap
      it overflowed its column instead of folding to a second row. */
-  flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--field-border) 40%, transparent 60%);
   width: fit-content;
+  justify-content: start;
 }
 
 .lessonInnerTab {
@@ -3766,10 +3681,8 @@ a.instFieldValue:hover {
 }
 
 .assignmentContent {
-  flex: 1;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-5);
 }
 
@@ -3781,8 +3694,7 @@ a.instFieldValue:hover {
 }
 
 .assignmentSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -3828,8 +3740,7 @@ a.instFieldValue:hover {
 }
 
 .assignmentStepList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -3838,8 +3749,7 @@ a.instFieldValue:hover {
 }
 
 .assignmentStepCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-3);
   border-radius: var(--radius-md);
@@ -3862,7 +3772,7 @@ a.instFieldValue:hover {
   color: var(--text-on-accent);
   font-size: var(--font-size-xs);
   font-weight: 700;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
 }
@@ -3884,8 +3794,7 @@ a.instFieldValue:hover {
 .assignmentList {
   margin: 0;
   padding-left: var(--space-4);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   font-size: var(--font-size-md);
   line-height: var(--line-normal);
@@ -3904,8 +3813,7 @@ a.instFieldValue:hover {
 }
 
 .exampleList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -3914,8 +3822,7 @@ a.instFieldValue:hover {
 }
 
 .exampleCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
@@ -3932,8 +3839,7 @@ a.instFieldValue:hover {
 }
 
 .exampleSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -3979,7 +3885,7 @@ a.instFieldValue:hover {
 
 
 .lessonPreviewFooter {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   padding-top: var(--space-1);
@@ -3987,15 +3893,14 @@ a.instFieldValue:hover {
 }
 
 .lessonRevisionRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--field-border) 80%, transparent 20%);
 }
 
 .lessonRevisionArea {
-  flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
@@ -4030,7 +3935,7 @@ a.instFieldValue:hover {
   border: none;
   background: var(--accent);
   color: var(--text-on-accent);
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -4066,8 +3971,7 @@ a.instFieldValue:hover {
   height: 420px;
   min-width: 280px;
   min-height: 300px;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: stretch; grid-auto-rows: auto;
   background: var(--card-background);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
@@ -4090,7 +3994,7 @@ a.instFieldValue:hover {
   position: absolute;
   inset: 0;
   z-index: 5;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -4105,13 +4009,12 @@ a.instFieldValue:hover {
 }
 
 .selectionChatHeader {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-3);
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--border-soft);
-  flex-shrink: 0;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -4122,7 +4025,7 @@ a.instFieldValue:hover {
 }
 
 .selectionChatHeaderLeft {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   color: var(--accent-ink);
@@ -4150,7 +4053,7 @@ a.instFieldValue:hover {
    .selectionChatClose so LiveClassWindow's raw x and the Weekly Checklist
    modal's Refresh/close buttons keep their current treatment. */
 .selectionChatCloseIcon {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -4167,7 +4070,6 @@ a.instFieldValue:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex-shrink: 0;
 }
 
 /* Writing-tone status chip (FAB chat). Stacked as its own strip below the
@@ -4207,11 +4109,9 @@ a.instFieldValue:hover {
 }
 
 .selectionChatMessages {
-  flex: 1;
   overflow-y: auto;
   padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   min-height: 72px;
 }
@@ -4225,7 +4125,7 @@ a.instFieldValue:hover {
 }
 
 .selectionChatUserMsg {
-  align-self: flex-end;
+  align-self: end;
   background: var(--accent);
   color: var(--text-on-accent);
   padding: var(--space-2) var(--space-3);
@@ -4241,7 +4141,7 @@ a.instFieldValue:hover {
 }
 
 .selectionChatAiMsg {
-  align-self: flex-start;
+  align-self: start;
   background: var(--surface-muted);
   color: var(--text-primary);
   padding: var(--space-2) var(--space-3);
@@ -4262,8 +4162,7 @@ a.instFieldValue:hover {
 }
 
 .selectionChatMsgGroup {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -4291,15 +4190,15 @@ a.instFieldValue:hover {
 }
 
 .selectionChatMsgActionsAi {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   padding-left: var(--space-1);
 }
 
 .selectionChatMsgActionsUser {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
-  justify-content: flex-end;
+  justify-content: end;
   padding-right: var(--space-1);
 }
 
@@ -4310,7 +4209,7 @@ a.instFieldValue:hover {
   color: var(--text-muted);
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-xs);
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   line-height: 1;
   transition: color 0.1s, background 0.1s;
@@ -4367,7 +4266,7 @@ a.instFieldValue:hover {
      own comment already required, just against the corrected numbers. */
   z-index: 10001;
   box-sizing: border-box;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
@@ -4407,7 +4306,7 @@ a.instFieldValue:hover {
      .fabLiveBadge exactly as before the renumbering. */
   z-index: 10002;
   box-sizing: border-box;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   min-width: 20px;
@@ -4434,10 +4333,9 @@ a.instFieldValue:hover {
 /* Names of files a user message carried, shown above its bubble so the
    transcript is honest about what rode along with the question. */
 .selectionChatMsgAttachments {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-1);
-  justify-content: flex-end;
+  justify-content: end;
   padding-right: var(--space-1);
 }
 
@@ -4457,16 +4355,15 @@ a.instFieldValue:hover {
    sent. Never inline with the two context/tone chips (which live above the
    message list) — this row lives at the bottom, so nothing there ever shifts. */
 .attachmentChips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3) 0;
   background: var(--surface-subtle);
-  flex-shrink: 0;
+  justify-content: start;
 }
 
 .attachmentChip {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1);
   background: var(--field-background);
@@ -4492,6 +4389,7 @@ a.instFieldValue:hover {
    breathing room. */
 .attachmentChipWithThumb {
   padding-left: var(--space-1);
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .attachmentChipThumb {
@@ -4499,13 +4397,11 @@ a.instFieldValue:hover {
   height: 22px;
   border-radius: var(--radius-xs);
   object-fit: cover;
-  flex-shrink: 0;
   display: block;
 }
 
 .attachmentChipRemove {
-  flex-shrink: 0;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 16px;
@@ -4545,7 +4441,6 @@ a.instFieldValue:hover {
    composer on a short window. */
 .institutionTypeaheadAnchor {
   position: relative;
-  flex-shrink: 0;
 }
 
 /* max-height is a FIXED px, never a percentage: a percentage here would
@@ -4570,13 +4465,12 @@ a.instFieldValue:hover {
   list-style: none;
   margin: 0;
   padding: var(--space-1);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: 2px;
 }
 
 .institutionTypeaheadOption {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -4595,7 +4489,6 @@ a.instFieldValue:hover {
 .institutionTypeaheadMeta {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
-  flex-shrink: 0;
 }
 
 .institutionTypeaheadOption[aria-selected="true"] .institutionTypeaheadMeta {
@@ -4649,17 +4542,15 @@ a.instFieldValue:hover {
 }
 
 .selectionChatInputRow {
-  display: flex;
-  align-items: flex-end;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   background: var(--surface-subtle);
-  flex-shrink: 0;
 }
 
 .selectionChatInput {
-  flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
@@ -4685,14 +4576,13 @@ a.instFieldValue:hover {
 }
 
 .selectionChatSend {
-  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: var(--radius-sm);
   border: none;
   background: var(--accent);
   color: var(--text-on-accent);
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -4712,13 +4602,12 @@ a.instFieldValue:hover {
 /* ── Suggestion bubbles ─────────────────────────────────────────────────── */
 
 .suggestionBubbles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3) var(--space-1);
   border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   background: var(--surface-subtle);
-  flex-shrink: 0;
+  justify-content: start;
 }
 
 .suggestionBubble {
@@ -4761,13 +4650,13 @@ a.instFieldValue:hover {
 /* ── Deadlines & Events window ──────────────────────────────────────────────── */
 
 .deadlinesHeaderActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
 
 .deadlinesAddIconBtn {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   background: none;
@@ -4785,17 +4674,15 @@ a.instFieldValue:hover {
 }
 
 .deadlinesAddForm {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   background: var(--surface-subtle);
-  flex-shrink: 0;
 }
 
 .deadlinesInputRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
@@ -4818,9 +4705,9 @@ a.instFieldValue:hover {
 }
 
 .deadlinesFormActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
-  justify-content: flex-end;
+  justify-content: end;
 }
 
 .deadlinesAddBtn {
@@ -4868,7 +4755,7 @@ a.instFieldValue:hover {
 }
 
 .deadlinesUploadStatus {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -4917,8 +4804,8 @@ a.instFieldValue:hover {
 }
 
 .deadlineItem {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -4928,8 +4815,7 @@ a.instFieldValue:hover {
 }
 
 .deadlineItemLeft {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -4981,7 +4867,6 @@ a.instFieldValue:hover {
   font-size: var(--font-size-xl);
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
-  flex-shrink: 0;
   line-height: 1;
   transition: color 0.1s, background 0.1s;
 }
@@ -5000,10 +4885,6 @@ a.instFieldValue:hover {
   .matrix td {
     padding: var(--space-2) var(--space-2);
     font-size: var(--font-size-sm);
-  }
-
-  .resultsHeader {
-    flex-wrap: wrap;
   }
 }
 
@@ -5031,8 +4912,8 @@ a.instFieldValue:hover {
   }
 
   .resultsHeader {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start; justify-items: start;
   }
 
   .matrix {
@@ -5051,7 +4932,7 @@ a.instFieldValue:hover {
   border: none;
   background: var(--accent);
   color: var(--text-on-accent);
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   cursor: grab;
@@ -5084,8 +4965,7 @@ a.instFieldValue:hover {
   height: 440px;
   min-width: 280px;
   min-height: 300px;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: stretch; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--field-background);
   border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
   border-radius: var(--radius-lg);
@@ -5096,13 +4976,12 @@ a.instFieldValue:hover {
 }
 
 .chatModalHeader {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-3);
   background: var(--surface-subtle);
   border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-  flex-shrink: 0;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -5113,7 +4992,7 @@ a.instFieldValue:hover {
 }
 
 .chatModalHeaderLeft {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   color: var(--accent-ink);
@@ -5130,7 +5009,6 @@ a.instFieldValue:hover {
   line-height: 1;
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-xs);
-  flex-shrink: 0;
 }
 
 .chatModalClose:hover {
@@ -5139,11 +5017,9 @@ a.instFieldValue:hover {
 }
 
 .chatModalMessages {
-  flex: 1;
   overflow-y: auto;
   padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   min-height: 0;
 }
@@ -5157,7 +5033,7 @@ a.instFieldValue:hover {
 }
 
 .chatModalUserMsg {
-  align-self: flex-end;
+  align-self: end;
   background: var(--accent);
   color: var(--text-on-accent);
   padding: var(--space-2) var(--space-3);
@@ -5173,7 +5049,7 @@ a.instFieldValue:hover {
 }
 
 .chatModalAiMsg {
-  align-self: flex-start;
+  align-self: start;
   background: var(--surface-muted);
   color: var(--text-primary);
   padding: var(--space-2) var(--space-3);
@@ -5194,17 +5070,15 @@ a.instFieldValue:hover {
 }
 
 .chatModalInputRow {
-  display: flex;
-  align-items: flex-end;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
   background: var(--surface-subtle);
-  flex-shrink: 0;
 }
 
 .chatModalInput {
-  flex: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
@@ -5228,14 +5102,13 @@ a.instFieldValue:hover {
 }
 
 .chatModalSend {
-  flex-shrink: 0;
   height: 34px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   border: none;
   background: var(--accent);
   color: var(--text-on-accent);
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -5258,8 +5131,7 @@ a.instFieldValue:hover {
    A compact, navy-accented action bar. Controls are intentionally small and
    uniform so a dense set of bulk actions still reads as calm and minimal. */
 .bulkBar {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--card-background);
@@ -5268,7 +5140,7 @@ a.instFieldValue:hover {
 }
 
 .bulkBarHead {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -5291,8 +5163,7 @@ a.instFieldValue:hover {
    not a defect; each scrolls independently and the handle's own behaviour
    is unchanged. */
 .bulkBarBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   max-height: min(60vh, 640px);
   overflow-y: auto;
 }
@@ -5304,10 +5175,9 @@ a.instFieldValue:hover {
 }
 
 .bulkRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
 }
 
@@ -5316,7 +5186,6 @@ a.instFieldValue:hover {
 }
 
 .bulkLabel {
-  flex: 0 0 76px;
   font-size: var(--font-size-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -5340,18 +5209,14 @@ a.instFieldValue:hover {
    inside that one bar, and only once a real per-group heading (BulkBarGroup,
    wave 2) actually exists to make the per-row label redundant - the same
    moment D0's justification becomes true. */
-.bulkBarBody .bulkLabel {
-  flex: 0 0 auto;
-}
 
 .bulkField {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
 
 .bulkHint {
-  flex: 1 1 240px;
   min-width: 240px;
   margin: var(--space-1) 0 0;
   font-size: var(--font-size-xs);
@@ -5366,7 +5231,6 @@ a.instFieldValue:hover {
    for its generationError text. Matches the house error vocabulary at
    .error above (color: var(--danger)), not a new red. */
 .bulkError {
-  flex: 1 1 240px;
   min-width: 240px;
   margin: var(--space-1) 0 0;
   font-size: var(--font-size-xs);
@@ -5433,7 +5297,7 @@ a.instFieldValue:hover {
    in BulkItemsSection.tsx/BulkModulesSection.tsx, built directly rather
    than through BulkBarGroup.tsx per D6). */
 .bulkGroupHeading {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-weight: 600;
@@ -5466,8 +5330,7 @@ a.instFieldValue:hover {
 }
 
 .bulkGroupBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   padding: 0 var(--space-4) var(--space-4);
 }
 
@@ -5478,7 +5341,7 @@ a.instFieldValue:hover {
    before an unconfirmed fan-out write. Default treatment matches the
    fan-out tier; .bulkGroupDanger overrides it to the danger tier. */
 .bulkGroupTag {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
@@ -5535,17 +5398,16 @@ a.instFieldValue:hover {
    block - the single-line .bulkRow every other bulk-bar section uses never
    needs this. */
 .bulkRowStacked {
-  flex-direction: column;
   align-items: stretch;
   gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch;
 }
 
 /* The indented detail block under one of that modal's review rows - the
    resolved pattern/example, the create/skip/blocked counts, or the {n}
    override field for a blocked row. */
 .carryReviewDetail {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding-left: var(--space-6);
 }
@@ -5558,8 +5420,7 @@ a.instFieldValue:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -5576,8 +5437,8 @@ a.instFieldValue:hover {
    above), for a future preview-style modal's own footer to reuse rather
    than re-inlining this layout again. */
 .previewFooter {
-  display: flex;
-  justify-content: flex-end;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
+  justify-content: end;
   gap: var(--space-2);
   padding: var(--space-2) 0;
 }
@@ -5588,18 +5449,18 @@ a.instFieldValue:hover {
    dividers rather than boxed cards, and every control shares one compact, flat
    style so the row reads as calm and professional. */
 .ccBar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-3);
-  flex-wrap: wrap;
   padding: var(--space-1) 0;
+  justify-content: start;
 }
 
 .ccBarGroup {
-  display: inline-flex;
+  display: inline-grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .ccBarLabel {
@@ -5629,8 +5490,7 @@ a.instFieldValue:hover {
      below both), so the header's top isn't hidden behind any of them. */
   top: calc(var(--topbar-height) + var(--in-session-banner-height, 0px) + 44px);
   z-index: 30;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   padding: var(--space-2) 0 0;
   background: var(--card-background);
   backdrop-filter: blur(10px);
@@ -5646,19 +5506,17 @@ a.instFieldValue:hover {
 /* The header's controls. When the user drags the resize handle shorter, this body
    gets a max-height and scrolls, freeing vertical space for the module list. */
 .ccHeaderBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding-bottom: var(--space-2);
 }
 
 /* Drag handle pinned at the header's bottom edge (outside the scrolling body). */
 .ccHeaderResize {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   height: 12px;
-  flex-shrink: 0;
   cursor: ns-resize;
   touch-action: none;
 }
@@ -5678,11 +5536,10 @@ a.instFieldValue:hover {
 }
 
 .ccHeaderTop {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  flex-wrap: wrap;
 }
 
 .ccCourseTitle {
@@ -5696,8 +5553,7 @@ a.instFieldValue:hover {
    Quiet cards with edit-in-place name fields and small, low-contrast controls,
    so a dense list of modules and items still feels calm. Navy is the only accent. */
 .ccModule {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--field-background);
@@ -5705,11 +5561,11 @@ a.instFieldValue:hover {
 }
 
 .ccHead {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
+  justify-content: start; grid-auto-flow: column; grid-auto-columns: max-content;
 }
 
 /* Groups the module checkbox with its "Select items" button as one visual
@@ -5726,7 +5582,7 @@ a.instFieldValue:hover {
    pair inside .ccHead has no divider to stand next to. Sits inline in
    .ccHead's flex-wrap row like any other child - no special positioning. */
 .ccSelectGroup {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
@@ -5740,7 +5596,6 @@ a.instFieldValue:hover {
   color: var(--text-muted);
   user-select: none;
   padding: 0 var(--space-1);
-  flex-shrink: 0;
   font-size: var(--font-size-lg);
   line-height: 1;
   transition: color 0.15s ease;
@@ -5751,17 +5606,15 @@ a.instFieldValue:hover {
 }
 
 .ccCheckbox {
-  flex-shrink: 0;
   accent-color: var(--navy);
 }
 
 .ccIconBtn {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -5784,7 +5637,6 @@ a.instFieldValue:hover {
 }
 
 .ccName {
-  flex: 1 1 200px;
   min-width: 140px;
   height: 32px;
   padding: 0 var(--space-2);
@@ -5805,14 +5657,13 @@ a.instFieldValue:hover {
 }
 
 .ccCount {
-  flex-shrink: 0;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .ccBtn {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   height: 28px;
   padding: 0 var(--space-2);
@@ -5860,7 +5711,7 @@ a.instFieldValue:hover {
 }
 
 .ccPublish {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
@@ -5868,7 +5719,6 @@ a.instFieldValue:hover {
   /* Fixed width so "Published" and "Unpublished" occupy the same space and never
      shift the surrounding columns. */
   min-width: 112px;
-  flex-shrink: 0;
   padding: 0 var(--space-3);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-pill);
@@ -5910,8 +5760,7 @@ a.instFieldValue:hover {
 }
 
 .ccItems {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   border-top: 1px solid var(--card-border);
   padding: var(--space-1) var(--space-2) var(--space-2);
@@ -5921,14 +5770,13 @@ a.instFieldValue:hover {
 }
 
 .ccItem {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(90px, 1fr) auto auto auto;
   align-items: center;
   gap: var(--space-2);
   /* No wrap: the title field absorbs shrink, keeping every column in one row. */
-  flex-wrap: nowrap;
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-md);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease; grid-auto-flow: column; grid-auto-columns: max-content;
 }
 
 .ccItem:hover {
@@ -5964,10 +5812,9 @@ a.instFieldValue:hover {
    grouped into one tight cluster, set apart from the aligned info columns, so a
    busy row still reads as "content … | actions". */
 .ccItemActions {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
-  flex-shrink: 0;
   margin-left: var(--space-1);
 }
 
@@ -5984,7 +5831,6 @@ a.instFieldValue:hover {
 }
 
 .ccType {
-  flex-shrink: 0;
   /* Fixed width so every row's title field starts at the same x (column align). */
   width: 96px;
   text-align: center;
@@ -6006,7 +5852,6 @@ a.instFieldValue:hover {
 }
 
 .ccItemName {
-  flex: 1 1 90px;
   min-width: 70px;
   height: 30px;
   padding: 0 var(--space-2);
@@ -6026,13 +5871,13 @@ a.instFieldValue:hover {
 }
 
 .ccAddRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
   gap: var(--space-2);
-  flex-wrap: wrap;
   align-items: center;
   margin-top: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px solid var(--card-border);
+  justify-content: start;
 }
 
 .ccDrop {
@@ -6040,12 +5885,12 @@ a.instFieldValue:hover {
   border: 1px dashed var(--field-border);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 .ccDropEnd {
@@ -6073,9 +5918,8 @@ a.instFieldValue:hover {
 }
 
 .ccDue {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
-  flex-shrink: 0;
   height: 26px;
   padding: 0 var(--space-2);
   border: 1px solid transparent;
@@ -6111,7 +5955,6 @@ a.instFieldValue:hover {
 }
 
 .ccDueInput {
-  flex-shrink: 0;
   /* X8 (AM24): 28px already matched the closed set - token-ized rather than
      left as a literal. */
   height: var(--control-height-sm);
@@ -6142,15 +5985,13 @@ a.instFieldValue:hover {
    Rendered on every item row (empty for non-dated types) to keep rows aligned. */
 .ccDueSlot {
   width: 172px;
-  flex-shrink: 0;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
 }
 
 .ccPointsSlot {
   width: 92px;
-  flex-shrink: 0;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
 }
 
@@ -6192,15 +6033,15 @@ a.instFieldValue:hover {
   position: sticky;
   top: 0;
   z-index: 2;
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30px), max-content));
   align-items: center;
   gap: var(--space-1);
-  flex-wrap: wrap;
   padding: var(--space-1) var(--space-2);
   margin-bottom: var(--space-2);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-md);
   background: var(--surface-subtle);
+  justify-content: start; container-type: inline-size;
 }
 .rteToolbarBtn {
   min-width: 30px;
@@ -6279,8 +6120,7 @@ a.instFieldValue:hover {
 
 /* ── Rich text section editor (shared by syllabus + Office file editors) ────── */
 .rteSectionList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   overflow-y: auto;
   padding-right: var(--space-1);
@@ -6301,12 +6141,11 @@ a.instFieldValue:hover {
   color: var(--text-secondary);
 }
 .rteSectionRow {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
-  align-items: flex-start;
+  align-items: start;
 }
 .rteSectionMain {
-  flex: 1;
   min-width: 0;
 }
 .rteSectionLabel {
@@ -6319,10 +6158,8 @@ a.instFieldValue:hover {
   color: var(--accent-ink);
 }
 .rteSectionActions {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
-  flex-shrink: 0;
 }
 .rteSectionActionBtn {
   width: 26px;
@@ -6348,7 +6185,7 @@ a.instFieldValue:hover {
 
 /* Per-section paragraph-style control in the rich text section editor */
 .rteSectionTop {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-1);
@@ -6370,12 +6207,11 @@ a.instFieldValue:hover {
 /* Copy Repository Panel */
 
 .copyTreeWrap {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 
 .copyTreeRow {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
@@ -6387,7 +6223,6 @@ a.instFieldValue:hover {
 }
 
 .copyTreeName {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6395,21 +6230,19 @@ a.instFieldValue:hover {
 }
 
 .copyTreeSize {
-  flex: none;
   font-variant-numeric: tabular-nums;
 }
 
 .copyTreeToolbar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
   padding: var(--space-1) 0;
+  justify-content: start;
 }
 
 .copySummary {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -6426,30 +6259,28 @@ a.instFieldValue:hover {
   }
 
   .ccBarGroup {
-    flex-wrap: wrap;
     row-gap: var(--space-2);
   }
 
   .ccItem {
-    flex-wrap: wrap;
     gap: var(--space-1);
   }
 
   .ccItemActions {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     margin-top: var(--space-1);
+    grid-row: 2;
   }
 }
 
 @media (max-width: 800px) {
   .ccBar {
-    flex-direction: column;
     gap: var(--space-2);
-    align-items: flex-start;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start; justify-items: start;
   }
 
   .ccBarGroup {
-    flex-wrap: wrap;
     width: 100%;
     row-gap: var(--space-2);
   }
@@ -6465,12 +6296,8 @@ a.instFieldValue:hover {
   }
 
   .bulkRow {
-    flex-direction: column;
     gap: var(--space-2);
-  }
-
-  .bulkLabel {
-    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start;
   }
 
   .ccType {
@@ -6482,18 +6309,14 @@ a.instFieldValue:hover {
     width: auto;
   }
 
-  .ccItem {
-    flex-wrap: wrap;
-  }
-
   .ccItemName {
-    flex: 1 1 0;
     min-width: 50px;
   }
 
   .ccItemActions {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     margin-top: var(--space-1);
+    grid-row: 2;
   }
 
   .ccStickyHeader {
@@ -6501,8 +6324,8 @@ a.instFieldValue:hover {
   }
 
   .ccHeaderTop {
-    flex-direction: column;
     align-items: stretch;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start; justify-items: stretch;
   }
 }
 
@@ -6569,8 +6392,7 @@ a.instFieldValue:hover {
 
 /* Grade Drafts tab */
 .draftList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
@@ -6581,14 +6403,13 @@ a.instFieldValue:hover {
 }
 
 .draftSectionHead {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: color-mix(in srgb, var(--field-border) 14%, transparent);
   border-bottom: 1px solid var(--card-border);
-  flex-wrap: wrap;
 }
 
 .draftSectionTitle {
@@ -6604,27 +6425,26 @@ a.instFieldValue:hover {
 }
 
 .draftSectionActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .draftExpand {
   padding: var(--space-2) var(--space-4) var(--space-3);
   background: color-mix(in srgb, var(--field-background) 60%, transparent);
   border-top: 1px solid color-mix(in srgb, var(--card-border) 55%, transparent);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .draftRubricArea {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: baseline;
   font-size: var(--font-size-sm);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .draftRubricAreaName {
@@ -6673,30 +6493,27 @@ a.instFieldValue:hover {
    the light/dark theme automatically. */
 
 .kbEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start;
+  align-items: stretch;
   gap: var(--space-2);
 }
 
 .kbInstitutionPicker {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-1);
 }
 
 .kbAddInstitution {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
 
 .kbLayout {
-  display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(360px, 1fr);
+  display: grid; grid-template-columns: minmax(260px, 320px) minmax(360px, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -6708,8 +6525,7 @@ a.instFieldValue:hover {
 }
 
 .kbTreePane {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   min-width: 0;
   border: 1px solid var(--field-border);
@@ -6719,14 +6535,13 @@ a.instFieldValue:hover {
 }
 
 .kbTreeToolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .kbTreeScroll {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   max-height: 560px;
   overflow-y: auto;
@@ -6740,7 +6555,7 @@ a.instFieldValue:hover {
 }
 
 .kbNodeRow {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1);
   border-radius: var(--radius-md);
@@ -6751,10 +6566,9 @@ a.instFieldValue:hover {
 }
 
 .kbNodeToggle {
-  flex-shrink: 0;
   width: 18px;
   height: 18px;
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   border: none;
@@ -6766,13 +6580,11 @@ a.instFieldValue:hover {
 }
 
 .kbNodeToggleSpacer {
-  flex-shrink: 0;
   width: 18px;
 }
 
 .kbNodeButton {
-  flex: 1;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
@@ -6801,7 +6613,6 @@ a.instFieldValue:hover {
 }
 
 .kbRenameInput {
-  flex: 1;
   min-width: 0;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--accent);
@@ -6818,8 +6629,7 @@ a.instFieldValue:hover {
 }
 
 .kbSearchPanel {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   border: 1px solid var(--accent-border-soft);
   background: var(--accent-surface);
@@ -6830,8 +6640,7 @@ a.instFieldValue:hover {
 }
 
 .kbSearchHit {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
@@ -6859,8 +6668,7 @@ a.instFieldValue:hover {
 }
 
 .kbWarnBanner {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-3);
   border-radius: var(--radius-md);
@@ -6872,22 +6680,19 @@ a.instFieldValue:hover {
 }
 
 .kbWarnActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
 }
 
 .kbDetailPane {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   min-width: 0;
 }
 
 .kbDetailEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center;
+  align-items: stretch;
   gap: var(--space-2);
   min-height: 260px;
   border: 1px dashed var(--field-border);
@@ -6898,12 +6703,12 @@ a.instFieldValue:hover {
 }
 
 .kbBreadcrumb {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-1);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 .kbBreadcrumb button {
@@ -6922,11 +6727,10 @@ a.instFieldValue:hover {
 }
 
 .kbTitleRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .kbTitle {
@@ -6937,9 +6741,9 @@ a.instFieldValue:hover {
 }
 
 .kbActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .kbMeta {
@@ -6949,13 +6753,13 @@ a.instFieldValue:hover {
 }
 
 .kbTags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
+  justify-content: start;
 }
 
 .kbTag {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
@@ -7073,3 +6877,126 @@ a.instFieldValue:hover {
   background: none;
   padding: 0;
 }
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(1 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(2 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(1, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(3 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(2, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(4 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(3, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(5 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(4, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(6 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(5, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(7 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(8 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(7, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(9 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(8, auto) minmax(0, 1fr);
+}
+
+.selectionChatWindow:has(> .selectionChatMessages:nth-child(10 of :not([hidden]):not([aria-live]):not(.selectionChatDropOverlay))) {
+  grid-template-rows: repeat(9, auto) minmax(0, 1fr);
+}
+
+.copyTreeRow:has(> .copyTreeName:nth-child(3)) {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+
+.ccItem:has(> .ccItemName:nth-child(1)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ccItem:has(> .ccItemName:nth-child(2)) {
+  grid-template-columns: repeat(1, auto) minmax(0, 1fr);
+}
+
+.ccItem:has(> .ccItemName:nth-child(3)) {
+  grid-template-columns: repeat(2, auto) minmax(0, 1fr);
+}
+
+.ccItem:has(> .ccItemName:nth-child(4)) {
+  grid-template-columns: repeat(3, auto) minmax(0, 1fr);
+}
+
+.ccItem:has(> .ccItemName:nth-child(5)) {
+  grid-template-columns: repeat(4, auto) minmax(0, 1fr);
+}
+
+.ccItem:has(> .ccItemName:nth-child(6)) {
+  grid-template-columns: repeat(5, auto) minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(1)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(2)) {
+  grid-template-columns: repeat(1, auto) minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(3)) {
+  grid-template-columns: repeat(2, auto) minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(4)) {
+  grid-template-columns: repeat(3, auto) minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(5)) {
+  grid-template-columns: repeat(4, auto) minmax(0, 1fr);
+}
+
+.ccHead:has(> .ccName:nth-child(6)) {
+  grid-template-columns: repeat(5, auto) minmax(0, 1fr);
+}
+
+.teleprompterLayout {
+  container-type: inline-size;
+}
+
+.teleprompterColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@container (min-width: 756px) { .teleprompterColumns { grid-template-columns: minmax(280px, 1fr) minmax(320px, 2fr); } }
+
+.rteToolbar > :global(.MuiTextField-root) { grid-column: span 3;
+}
+
+.rteToolbar > div:not(:global(.MuiTextField-root)) { grid-column: 1 / -1;
+}
+
+.rteToolbar:has(> .rteToolbarBtn) > :last-child { grid-column: -2 / -1; justify-self: end;
+}
+
+@container (min-width: 400px) { .rteToolbar > div:not(:global(.MuiTextField-root)) { grid-column: span 5; } }
+
+/* A PDF preview has a known header/body shape; other modal content scrolls as a whole. */
+.previewModal:has(> .previewIframe:nth-child(2)) {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+}
+.previewIframe { height: 100%; }

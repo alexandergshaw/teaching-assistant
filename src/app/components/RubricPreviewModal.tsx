@@ -45,7 +45,7 @@ export default function RubricPreviewModal({
             <h3>{name}</h3>
             <p className={styles.previewMeta}>{metaLabel}</p>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             {onEditDocument && (
               <button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
                 Edit with AI

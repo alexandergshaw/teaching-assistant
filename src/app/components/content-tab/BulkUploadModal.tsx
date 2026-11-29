@@ -142,17 +142,18 @@ export function BulkUploadModal({
                 <div
                   key={`${f.name}-${i}`}
                   style={{
-                    display: "flex",
+                    display: "grid",
                     alignItems: "center",
                     gap: "var(--space-2)",
                     padding: "var(--space-2) var(--space-3)",
                     borderTop: i === 0 ? "none" : "1px solid var(--field-border)",
-                    flexWrap: "wrap",
+                    gridAutoFlow: "row",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+                    justifyContent: "start",
                   }}
                 >
                   <span
                     style={{
-                      flex: "1 1 200px",
                       minWidth: 0,
                       fontWeight: 600,
                       overflow: "hidden",
@@ -172,7 +173,7 @@ export function BulkUploadModal({
                         a.map((v, idx) => (idx === i ? (e.target.value === "" ? "" : Number(e.target.value)) : v))
                       )
                     }
-                    sx={{ flex: "0 0 220px", maxWidth: 220 }}
+                    sx={{ maxWidth: 220, width: "220px" }}
                   >
                     <MenuItem value="">Skip</MenuItem>
                     {modules.map((m) => (
@@ -199,7 +200,7 @@ export function BulkUploadModal({
           </div>
         )}
 
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"

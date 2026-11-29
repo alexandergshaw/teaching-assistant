@@ -9,7 +9,7 @@ import {
   updateRubricAction,
 } from "../../actions";
 import type { RubricCriterionInput } from "@/lib/canvas-modules";
-import { Button, IconButton, TextField } from "@mui/material";
+import { Box, Button, IconButton, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import type { EditCriterion, EditRating } from "./types";
 import { defaultCriterion, nextRubricKey } from "./utils";
@@ -223,7 +223,7 @@ export function RubricBuilderModal({
           </button>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           <div className={styles.field}>
             <label htmlFor="rubric-title">Title</label>
             <TextField id="rubric-title" type="text" size="small" fullWidth value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Essay rubric" />
@@ -233,8 +233,8 @@ export function RubricBuilderModal({
 
           {!editing && (
             <>
-              <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
-                <span className={styles.bulkLabel} style={{ flex: "0 0 auto" }}>Mode</span>
+              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                <span className={styles.bulkLabel} style={{ minWidth: 0 }}>Mode</span>
                 <Button variant={mode === "percent" ? "contained" : "outlined"} size="small" onClick={() => setMode("percent")}>
                   Percentage
                 </Button>
@@ -256,10 +256,10 @@ export function RubricBuilderModal({
           )}
 
           {criteria.map((c, ci) => (
-            <div key={c.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div key={c.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <span className={styles.ccCount}>Criterion {ci + 1}</span>
-                <span style={{ flex: 1 }} />
+                <span style={{ minWidth: 0 }} />
                 <span className={styles.bulkField}>
                   <TextField
                     type="number"
@@ -290,12 +290,12 @@ export function RubricBuilderModal({
               />
               <span className={styles.ccCount}>Rating tiers</span>
               {c.ratings.map((r) => (
-                <div key={r.key} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
-                  <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                <div key={r.key} style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
+                  <Box sx={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", "& > .MuiTextField-root": { width: "100%" }, "@container (min-width: 340px)": { gridTemplateColumns: `minmax(0, 1fr) auto${c.ratings.length > 1 ? " auto" : ""}`, justifyItems: "stretch" } }}>
                     <TextField
                       type="text"
                       size="small"
-                      style={{ flex: "1 1 200px", minWidth: 150 }}
+                      style={{ minWidth: 150 }}
                       placeholder="Tier label (e.g. Excellent)"
                       value={r.description}
                       onChange={(e) => patchRating(c.key, r.key, { description: e.target.value })}
@@ -316,7 +316,7 @@ export function RubricBuilderModal({
                         &times;
                       </IconButton>
                     )}
-                  </div>
+                  </Box>
                   <TextField
                     multiline
                     minRows={3}
@@ -329,13 +329,13 @@ export function RubricBuilderModal({
                   />
                 </div>
               ))}
-              <Button variant="outlined" size="small" style={{ alignSelf: "flex-start" }} onClick={() => addRating(c.key)}>
+              <Button variant="outlined" size="small" style={{ justifySelf: "start" }} onClick={() => addRating(c.key)}>
                 Add tier
               </Button>
             </div>
           ))}
 
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="outlined" size="small" onClick={addCriterion}>
               Add criterion
             </Button>
@@ -344,7 +344,7 @@ export function RubricBuilderModal({
             </span>
           </div>
 
-          <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)" }}>
+          <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="contained" size="small" onClick={() => void handleCreate()} disabled={saving || loading || !title.trim()}>
               {saving
                 ? "Saving…"

@@ -83,8 +83,8 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
             borderRadius: "var(--radius-sm)",
             padding: "var(--space-3)",
             marginTop: "var(--space-2)",
-            display: "flex",
-            flexDirection: "column",
+            display: "grid", alignContent: "start",
+            gridAutoFlow: "row",
             gap: "var(--space-2)",
           }}
         >
@@ -125,7 +125,7 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                 label="Publish page"
               />
 
-              <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
                 <Button
                   variant="contained"
                   size="small"

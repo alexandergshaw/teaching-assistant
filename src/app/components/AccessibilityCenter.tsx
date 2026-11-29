@@ -313,8 +313,8 @@ export default function AccessibilityCenter() {
     // surface) and is reported as a token gap rather than left as a literal.
     boxShadow: "var(--shadow-lg)",
     zIndex: 10000,
-    display: "flex",
-    flexDirection: "column",
+    display: "grid", alignContent: "start",
+    gridAutoFlow: "row",
     transform: shown ? "translateX(0)" : "translateX(100%)",
     transition: `transform ${TRANSITION_MS}ms ${EASE}`,
     willChange: "transform",
@@ -339,7 +339,7 @@ export default function AccessibilityCenter() {
       <aside style={panel} role="dialog" aria-modal="true" aria-label="Accessibility Center" tabIndex={-1} ref={containerRef}>
         {/* Header */}
         <div style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)" }}>
             <div style={{ minWidth: 0 }}>
               {/* AC7: a top-level panel's title is --font-size-xl. */}
               <h2 style={{ margin: 0, fontSize: "var(--font-size-xl)", fontWeight: 700, color: "var(--text-primary)" }}>Accessibility</h2>
@@ -352,7 +352,7 @@ export default function AccessibilityCenter() {
                 </div>
               )}
             </div>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -389,20 +389,20 @@ export default function AccessibilityCenter() {
               </Button>
             </div>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-3)", marginTop: "var(--space-2)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginTop: "var(--space-2)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.error.color} /> {a11y.errorCount} errors
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)" }}>
+            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.warning.color} /> {a11y.warningCount} warnings
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)" }}>
+            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.suggestion.color} /> {a11y.suggestionCount} suggestions
             </span>
           </div>
 
           {bulkItems.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--field-border)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--field-border)" }}>
               <FormControlLabel
                 control={<Checkbox checked={allSelected} onChange={toggleSelectAll} size="small" aria-label="Select all fixable items" />}
                 label={selectedCount > 0 ? `${selectedCount} selected` : `Select all (${bulkItems.length})`}
@@ -525,7 +525,7 @@ function ItemBlock({
   const issues = [...item.issues].sort((a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity]);
   return (
     <div style={{ marginBottom: "var(--space-3)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
-      <div style={{ padding: "var(--space-2) var(--space-3)", background: "var(--surface-subtle)", borderBottom: "1px solid var(--field-border)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+      <div style={{ padding: "var(--space-2) var(--space-3)", background: "var(--surface-subtle)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
         {onToggleSelect && (
           <Checkbox
             checked={!!selected}
@@ -548,7 +548,7 @@ function ItemBlock({
         {issues.map((issue, i) => (
           <li
             key={i}
-            style={{ padding: "var(--space-2) var(--space-3)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}
+            style={{ padding: "var(--space-2) var(--space-3)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}
           >
             <span style={{ marginTop: "var(--space-1)" }}>
               <Dot color={SEVERITY[issue.severity].color} />

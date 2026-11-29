@@ -49,7 +49,7 @@ export default function CsvPreviewModal({
               {truncated ? ` - showing the first ${MAX_BODY_ROWS}` : ""}
             </p>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             {onEditDocument && (
               <button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
                 Edit with AI

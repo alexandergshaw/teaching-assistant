@@ -324,7 +324,7 @@ export function OfficeEditorModal({
                 ],
               }))}
             />
-            <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button
                 type="button"
                 variant="contained"
@@ -347,7 +347,7 @@ export function OfficeEditorModal({
     {movingSection && (
       <div
         onClick={() => setMovingSection(null)}
-        style={{ position: "fixed", inset: 0, background: "color-mix(in srgb, var(--navy) 45%, transparent)", zIndex: 10001, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--space-4)" }}
+        style={{ position: "fixed", inset: 0, background: "color-mix(in srgb, var(--navy) 45%, transparent)", zIndex: 10001, display: "grid", alignItems: "center", justifyContent: "center", padding: "var(--space-4)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}
       >
         <div
           ref={moveSectionContainerRef}
@@ -356,7 +356,7 @@ export function OfficeEditorModal({
           aria-modal="true"
           aria-label="Move section to another file"
           onClick={(e) => e.stopPropagation()}
-          style={{ width: "min(440px, 96vw)", maxHeight: "80vh", background: "var(--field-background)", border: "1px solid var(--card-border)", borderRadius: "var(--radius-md)", display: "flex", flexDirection: "column", boxShadow: "var(--shadow-lg)" }}
+          style={{ width: "min(440px, 96vw)", maxHeight: "80vh", background: "var(--field-background)", border: "1px solid var(--card-border)", borderRadius: "var(--radius-md)", display: "grid", boxShadow: "var(--shadow-lg)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}
         >
           <div style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
             <div style={{ fontWeight: 700, color: "var(--text-primary)" }}>Move section to another file</div>
@@ -386,7 +386,7 @@ export function OfficeEditorModal({
             )}
             {moveError && <p className={styles.error} style={{ marginTop: "var(--space-2)" }}>{moveError}</p>}
           </div>
-          <div style={{ padding: "var(--space-2) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "flex", justifyContent: "flex-end" }}>
+          <div style={{ padding: "var(--space-2) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", justifyContent: "flex-end", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
             <Button
               type="button"
               variant="outlined"

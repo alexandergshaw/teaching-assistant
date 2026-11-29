@@ -804,7 +804,7 @@ export function ModulesView({
           modulesListFallbackRef.current = el;
         }}
         tabIndex={-1}
-        style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)" }}
+        style={{ display: "grid", gap: "var(--space-5)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}
       >
         {displayModules.map((m, mi) => {
           if (!displayModuleMatches(m)) return null;

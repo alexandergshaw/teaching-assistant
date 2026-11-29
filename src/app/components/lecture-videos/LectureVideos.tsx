@@ -408,7 +408,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       <Section title="Recordings" id="lecture-recordings">
         <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
           <Stack spacing={1} sx={{ minWidth: 0 }}>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
               <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
             </Stack>
@@ -426,12 +426,12 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                   </ListItemButton>
                 ))}
               </List>
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                 <Button disabled={disabled || index < 1} onClick={() => movePart(-1)}>Move part up</Button>
                 <Button disabled={disabled || index < 0 || index >= project.parts.length - 1} onClick={() => movePart(1)}>Move part down</Button>
                 <Button color="error" disabled={disabled || !selected} onClick={(event) => removePart(event.currentTarget)}>Remove part</Button>
               </Stack>
-              {project.parts.length > 1 && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              {project.parts.length > 1 && <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                 <Button variant="outlined" disabled={disabled || !project.parts.some((part) => part.audioMode === "cues" && !part.cues.length)} onClick={draftMissingCues}>
                   Draft cues for remaining parts
                 </Button>
@@ -490,7 +490,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                 )}
                 {voices.map((voice) => <MenuItem key={voice.voiceId} value={voice.voiceId}>{voice.name}{voice.category === "cloned" ? " (cloned)" : ""}</MenuItem>)}
               </TextField>
-            ) : <Button variant="outlined" onClick={loadVoices} disabled={disabled} sx={{ alignSelf: "flex-start" }}>
+            ) : <Button variant="outlined" onClick={loadVoices} disabled={disabled} sx={{ justifySelf: "start" }}>
               Choose ElevenLabs voice{project.voice ? ` (${project.voice.name})` : ""}
             </Button>}
             {voiceListError && <Alert severity="error">{voiceListError}</Alert>}
@@ -530,7 +530,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
       <Section title="Student announcement" id="video-announcement">
           <Stack spacing={2}>
-            <Button variant="outlined" disabled={disabled || !project.parts.length || (announcementScope === "selected" && !selected)} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ alignSelf: "flex-start" }}>Draft announcement</Button>
+            <Button variant="outlined" disabled={disabled || !project.parts.length || (announcementScope === "selected" && !selected)} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ justifySelf: "start" }}>Draft announcement</Button>
             <TextField label="Announcement subject" value={project.announcementTitle} disabled={disabled}
               onChange={(event) => field("announcementTitle", event.target.value)} />
             <TextField fullWidth multiline minRows={4} label="Announcement message" value={project.announcementBody} disabled={disabled}
@@ -566,7 +566,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             {!!project.parts.length && <Typography variant="body2" color="text.secondary">
               Copies links for this draft: {announcementParts(project).filter((part) => watchLink(part.watchUrl)).length} of {announcementParts(project).length} watch links added. Missing links are omitted; add them before sending.
             </Typography>}
-            <Button variant="contained" disabled={disabled || !project.announcementBody.trim()} onClick={copyAnnouncement} sx={{ alignSelf: "flex-start" }}>Copy announcement</Button>
+            <Button variant="contained" disabled={disabled || !project.announcementBody.trim()} onClick={copyAnnouncement} sx={{ justifySelf: "start" }}>Copy announcement</Button>
           </Stack>
       </Section>
 
@@ -576,7 +576,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
           <Stack spacing={2} sx={{ p: 3 }}>
             <Typography component="h3" variant="h6">{confirmation.title}</Typography>
             <Typography>{confirmation.message}</Typography>
-            <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+            <Stack direction="row" spacing={1} sx={{ justifyContent: "end" }}>
               <Button onClick={() => setConfirmation(null)}>Cancel</Button>
               <Button variant="contained" onClick={() => {
                 setConfirmation(null);

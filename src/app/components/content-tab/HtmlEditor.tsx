@@ -156,7 +156,7 @@ export function HtmlEditor({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+    <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* The toolbar always renders so the HTML toggle can exit source mode;
           only the formatting controls are hidden while viewing source. */}
       <div className={styles.rteToolbar} role="toolbar" aria-label="Text formatting">
@@ -206,7 +206,7 @@ export function HtmlEditor({
 
           <span className={styles.rteToolbarSep} aria-hidden="true" />
 
-          <div style={{ display: "flex", gap: "var(--space-1)", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Text:</span>
             {textColorSwatches.map((swatch) => (
               <button
@@ -231,7 +231,7 @@ export function HtmlEditor({
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: "var(--space-1)", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Highlight:</span>
             {highlightSwatches.map((swatch) => (
               <button
@@ -263,7 +263,6 @@ export function HtmlEditor({
         </>
         )}
 
-        <span style={{ flex: 1 }} />
 
         {toolbarBtn(isSourceMode ? "Visual" : "HTML", isSourceMode ? "Back to the visual editor" : "Edit the raw HTML", handleToggleSourceMode)}
       </div>

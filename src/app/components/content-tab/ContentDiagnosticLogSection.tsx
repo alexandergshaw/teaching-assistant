@@ -98,7 +98,7 @@ export default function ContentDiagnosticLogSection({
     <div className={styles.bulkRow}>
       <RunLogRow summary={contentDiagnosticLogSummaryLine(summary)} onDownload={handleDownload} />
       {recent.length > 0 && (
-        <ul style={{ flex: "1 1 100%", margin: "var(--space-1) 0 0", padding: 0, listStyle: "none" }}>
+        <ul style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
           {recent.map((entry, index) => (
             // The key pairs the timestamp with the operation and the index
             // within this rendered slice: two entries CAN share a
@@ -106,7 +106,7 @@ export default function ContentDiagnosticLogSection({
             <li
               key={`${entry.at}-${entry.operation}-${index}`}
               className={styles.bulkHint}
-              style={{ minWidth: 0, flex: "none" }}
+              style={{ minWidth: 0 }}
             >
               {formatEntryTime(entry.at)} - {describeEntryLine(entry)}
             </li>

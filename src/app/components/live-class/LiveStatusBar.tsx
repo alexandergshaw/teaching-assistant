@@ -52,8 +52,8 @@ export default function LiveStatusBar({
         background: "var(--danger-surface)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-4)", alignContent: "start" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
           <span aria-hidden className={styles.liveRecordingDot} />
           {/* Reported exception to the weight rule (700 only for h1/h2 and
               the tracked-uppercase label idiom): this is the persistent,

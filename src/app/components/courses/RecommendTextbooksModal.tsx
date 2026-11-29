@@ -125,7 +125,7 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
       </div>
 
       <DialogContent sx={{ padding: "0 var(--space-4)", overflow: "auto", flex: 1 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }} role="status" aria-live="polite">
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }} role="status" aria-live="polite">
           <Button
             size="small"
             variant="contained"
@@ -180,7 +180,7 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
                     key={`${rec.title}-${index}`}
                     style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)" }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-3)", alignItems: "flex-start" }}>
+                    <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", gap: "var(--space-3)", alignItems: "flex-start" }}>
                       <div>
                         <strong>{rec.title}</strong>
                         {rec.authors && <p className={styles.previewMeta}>{rec.authors}</p>}
@@ -208,7 +208,7 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
                       </p>
                     )}
 
-                    <div style={{ marginTop: "var(--space-3)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                    <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
                       <Button
                         size="small"
                         variant="outlined"

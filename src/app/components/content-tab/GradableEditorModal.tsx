@@ -200,7 +200,7 @@ export function GradableEditorModal({
           </button>
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+        <div style={{ minHeight: 0, overflowY: "auto", display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 , alignContent: "start"}}>
         {loading ? (
           <div className={styles.loadingState} role="status" aria-live="polite">
             <span className={styles.spinner} aria-hidden="true" />
@@ -224,8 +224,8 @@ export function GradableEditorModal({
               />
             </div>
 
-            <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap" }}>
-              <div className={styles.field} style={{ flex: "1 1 220px" }}>
+            <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
+              <div className={styles.field} style={{ minWidth: 0 }}>
                 <TextField
                   id="gradable-due"
                   type="datetime-local"
@@ -237,13 +237,13 @@ export function GradableEditorModal({
                   slotProps={{ inputLabel: { shrink: true } }}
                 />
                 {due && (
-                  <Button type="button" size="small" variant="outlined" style={{ alignSelf: "flex-start", marginTop: "var(--space-1)" }} onClick={() => setDue("")}>
+                  <Button type="button" size="small" variant="outlined" style={{ justifySelf: "start", marginTop: "var(--space-1)" }} onClick={() => setDue("")}>
                     Clear due date
                   </Button>
                 )}
               </div>
               {showPoints && (
-                <div className={styles.field} style={{ flex: "0 0 140px" }}>
+                <div className={styles.field} style={{ width: "140px" }}>
                   <TextField
                     id="gradable-points"
                     type="number"
@@ -256,7 +256,7 @@ export function GradableEditorModal({
                 </div>
               )}
               {kind === "Assignment" && (
-                <div className={styles.field} style={{ flex: "0 0 180px" }}>
+                <div className={styles.field} style={{ width: "180px" }}>
                   <TextField
                     id="gradable-submission-type"
                     select
@@ -290,7 +290,7 @@ export function GradableEditorModal({
               />
             )}
 
-            <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button variant="contained" size="small" onClick={handleSave} disabled={busy || !title.trim()}>
                 {saving ? "Saving…" : "Save to Canvas"}
               </Button>
@@ -298,13 +298,15 @@ export function GradableEditorModal({
 
             <div
               style={{
-                display: "flex",
+                display: "grid",
                 gap: "var(--space-2)",
                 alignItems: "center",
-                flexWrap: "wrap",
                 paddingTop: "var(--space-3)",
                 marginTop: "var(--space-1)",
                 borderTop: "1px solid var(--field-border)",
+                gridAutoFlow: "row",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))",
+                justifyContent: "start",
               }}
             >
               <span className={styles.fieldHint} style={{ margin: 0 }}>

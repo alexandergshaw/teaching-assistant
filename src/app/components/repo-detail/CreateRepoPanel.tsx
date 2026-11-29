@@ -70,7 +70,7 @@ export function CreateRepoPanel({
         onChange={(e) => setCreateDescription(e.target.value)}
         onKeyDown={submitOnEnter(handleCreateRepo)}
       />
-      <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
         <FormControlLabel
           control={<Checkbox size="small" checked={createPrivate} onChange={(e) => setCreatePrivate(e.target.checked)} />}
           label="Private"

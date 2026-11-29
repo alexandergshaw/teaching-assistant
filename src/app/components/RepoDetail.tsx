@@ -74,7 +74,7 @@ export default function RepoDetail() {
 
   return (
     <div className={styles.field}>
-      <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "flex-end", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignItems: "flex-end", alignContent: "start" }}>
         <div style={{ flex: "1 1 320px" }}>
           <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-1)" }}>Repository</label>
           <Typeahead

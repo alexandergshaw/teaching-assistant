@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, TextField, MenuItem } from "@mui/material";
+import { Box, Button, TextField, MenuItem } from "@mui/material";
 import type { RefObject } from "react";
 import { useRef } from "react";
 import { FILES_FILTER_KIND_OPTIONS, type FilesFilterKind } from "./filter-sort";
@@ -81,8 +81,10 @@ export function FilterToolbar({
         if (containerRef) containerRef.current = el;
       }}
       tabIndex={-1}
-      style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap" }}
+      style={{ containerType: "inline-size", marginBottom: "var(--space-4)" }}
     >
+      <Box sx={{ display: "grid", gap: "var(--space-2)", alignItems: "start", gridTemplateColumns: "minmax(0, 1fr)", "@container (min-width: 1204px)": { gridTemplateColumns: "auto minmax(0, 1fr)" } }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "max-content", justifyContent: "start" }}>
       <Button
         variant="outlined"
         size="small"
@@ -120,7 +122,8 @@ export function FilterToolbar({
       >
         Refresh
       </Button>
-      <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+      </div>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))" }}>
         <TextField
           size="small"
           type="search"
@@ -128,7 +131,7 @@ export function FilterToolbar({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           aria-label="Search files by name"
-          sx={{ flex: "1 1 200px", maxWidth: 300 }}
+          sx={{ maxWidth: 300, minWidth: 0 }}
         />
         <TextField
           select
@@ -180,6 +183,7 @@ export function FilterToolbar({
           <MenuItem value="grouped">Group by workflow</MenuItem>
         </TextField>
       </div>
+      </Box>
     </div>
   );
 }

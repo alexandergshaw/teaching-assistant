@@ -71,7 +71,7 @@ export function TriggerEditForm({
     ? editingIsHeadlessSafe && !!source?.serverEvaluable
     : selectedHeadlessSafe && !!source?.serverEvaluable;
   return (
-    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {editingTriggerId ? (
         <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
           Editing {editingTrigger?.workflowName}&apos;s trigger
@@ -149,7 +149,7 @@ export function TriggerEditForm({
             ? []
             : val.split(",").map((s) => s.trim()).filter(Boolean);
           return (
-            <div key={field.key} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", minWidth: 300 }}>
+            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 300, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <FormControlLabel
                 control={
                   <Checkbox
@@ -221,7 +221,7 @@ export function TriggerEditForm({
             );
           }
           return (
-            <div key={field.key} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", minWidth: 260 }}>
+            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <span className={styles.fieldHint}>{field.label}</span>
               <CoursePicker
                 activeInstitution={activeInstitution}
@@ -236,7 +236,7 @@ export function TriggerEditForm({
         }
         if (field.type === "org") {
           return (
-            <div key={field.key} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", minWidth: 220 }}>
+            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 220, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <span className={styles.fieldHint}>{field.label}</span>
               <Typeahead
                 options={(orgs ?? []).map((o) => ({ value: o, label: o }))}
@@ -298,7 +298,7 @@ export function TriggerEditForm({
         </p>
       ) : null}
 
-      <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField select size="small" label="Course (optional)" value={triggerForm.courseId} onChange={(e) => setTriggerForm((p) => (p ? { ...p, courseId: e.target.value } : p))} sx={{ minWidth: 180 }}>
           <MenuItem value="">None</MenuItem>
           {(hubCourses ?? []).map((c) => (

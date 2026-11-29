@@ -678,7 +678,7 @@ export default function TaskCell({
               </button>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-1)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "flex-end", gap: "var(--space-1)" }}>
               <Button size="small" variant="contained" onClick={closeAndCommit}>
                 Done
               </Button>

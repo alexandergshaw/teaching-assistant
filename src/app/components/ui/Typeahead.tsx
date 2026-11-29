@@ -79,7 +79,7 @@ export default function Typeahead({
       }}
       renderOption={(props, o) => (
         <li {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.value}>
-          <span style={{ display: "flex", flexDirection: "column" }}>
+          <span style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
             <span>{o.label}</span>
             {o.hint ? (
               <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{o.hint}</span>

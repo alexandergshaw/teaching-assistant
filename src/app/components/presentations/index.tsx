@@ -142,7 +142,7 @@ export default function PresentationsTab() {
   const kinds = selectedKinds(selection);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
+    <div style={{ display: "grid", gap: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TabHeader
         eyebrow="Presentations"
         title="Slide Deck Creation"
@@ -158,9 +158,9 @@ export default function PresentationsTab() {
 
       <DeckTemplatePicker selectedId={templateFileId} onSelectId={setTemplateFileId} />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <strong>Generate</strong>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)" }}>
+        <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           {(["outline", "activities", "deck"] as ContentArtifactKind[]).map((kind) => (
             <FormControlLabel
               key={kind}
@@ -191,7 +191,7 @@ export default function PresentationsTab() {
       </div>
 
       {kinds.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+        <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {kinds.map((kind) => (
             <ArtifactCard
               key={kind}

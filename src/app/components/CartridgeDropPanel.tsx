@@ -541,7 +541,7 @@ export default function CartridgeDropPanel() {
           </p>
         )}
         {!triggersLoading && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-4)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-4)" }}>
             <div style={{ flex: 1 }}>
               {findAutoGradeTrigger()?.enabled ? (
                 <>

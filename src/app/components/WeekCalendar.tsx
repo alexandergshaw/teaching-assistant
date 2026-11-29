@@ -161,7 +161,7 @@ export default function WeekCalendar({
     <div>
       <div
         style={{
-          display: "flex",
+          display: "grid", gridAutoFlow: "column", alignContent: "start",
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: "var(--space-2)",

@@ -118,7 +118,7 @@ export default function ArtifactDesignTab() {
         </TextField>
       </div>
 
-      <div style={{ display: "flex", gap: "var(--space-8)", marginTop: "var(--space-6)" }}>
+      <div style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-6)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <TemplateSelector
           kind={kind}
           custom={custom}
@@ -132,7 +132,7 @@ export default function ArtifactDesignTab() {
           loading={loading}
         />
 
-        <div style={{ flex: 1 }}>
+        <div style={{ minWidth: 0 }}>
           {!EDITABLE_KINDS.includes(kind) ? (
             <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
               {ARTIFACT_TEMPLATE_KIND_LABELS[kind]} templates are stored but have no editable fields
@@ -161,7 +161,7 @@ export default function ArtifactDesignTab() {
                 </div>
               )}
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginBottom: "var(--space-4)" }}>
+              <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                 <TextField
                   label="Template name"
                   size="small"

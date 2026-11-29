@@ -4,8 +4,7 @@
    (aesthetics pass 2026-09-01, AC9). */
 
 .page {
-  flex: 1;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   justify-content: center;
   padding: var(--space-10) var(--space-6) var(--space-12);
   /* Flat neutral, matching every other page - not a navy backdrop behind a
@@ -19,8 +18,7 @@
 .card {
   width: 100%;
   max-width: 48rem;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 
 .title {
@@ -80,7 +78,7 @@
 
 /* Loading state (AC8): the app's spinner idiom, never a bare paragraph. */
 .loadingRow {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) 0;
@@ -102,13 +100,11 @@
      globals.css now defines the whole shorthand as --ta-spin-animation,
      which is not scoped because idents inside var() are untouched. */
   animation: var(--ta-spin-animation);
-  flex-shrink: 0;
 }
 
 .factorList {
   list-style: none;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -116,8 +112,7 @@
    settings pages (AC9/AC10): same border, radius, padding and hover. */
 .factor,
 .migrationRow {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-soft);
@@ -136,15 +131,14 @@
    screen (per this pass's brief). */
 .factorMain,
 .migrationHeader {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .factorName {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-weight: 600;
@@ -163,7 +157,7 @@
    token surface + matching ink - deliberately NOT the tracked-uppercase
    micro-label idiom (AM5 reserves that for section/field labels only). */
 .pill {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -243,26 +237,26 @@ input[type="file"].input {
 
 /* Standalone action row below a field/section. */
 .row {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
   margin-top: var(--space-4);
+  justify-content: start;
 }
 
 /* Action cluster nested inside a row - same gap, no extra top margin. */
 .actions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .primary,
 .secondary,
 .remove {
   height: var(--control-height-md);
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   font-size: var(--font-size-md);
   font-weight: 600;
@@ -388,7 +382,7 @@ input[type="file"].input {
 /* Canvas diagnostics screen (Settings -> Diagnostics). */
 
 .migrationBadge {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   margin-left: var(--space-2);
   font-size: var(--font-size-xs);
@@ -438,7 +432,7 @@ input[type="file"].input {
 }
 
 .charCountRow {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);

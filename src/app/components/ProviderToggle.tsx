@@ -21,8 +21,8 @@ export default function ProviderToggle() {
       role="radiogroup"
       aria-label="LLM provider"
       style={{
-        display: "inline-flex",
-        flexWrap: "wrap",
+        display: "inline-grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
+        alignContent: "start",
         gap: "var(--space-1)",
         padding: "var(--space-1)",
         borderRadius: "var(--radius-sm)",
@@ -41,7 +41,7 @@ export default function ProviderToggle() {
             onClick={() => setProvider(opt.value)}
             style={{
               font: "inherit",
-              display: "inline-flex",
+              display: "inline-grid", gridAutoFlow: "column", alignContent: "start",
               alignItems: "center",
               justifyContent: "center",
               height: "var(--control-height-sm)",

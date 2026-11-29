@@ -35,8 +35,8 @@ export default function FrameEditor({
   const [draft, setDraft] = useState<PinnedFrame>(() => frame ?? EMPTY_FRAME);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Typography variant="subtitle2">Mental model (stage 3): one model reused throughout</Typography>
         <TextField
           label="Model name"
@@ -64,7 +64,7 @@ export default function FrameEditor({
         />
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Typography variant="subtitle2">Running example (stage 4): one example threaded throughout</Typography>
         <TextField
           label="Example name"
@@ -91,7 +91,7 @@ export default function FrameEditor({
       <Button
         variant="outlined"
         size="small"
-        sx={{ textTransform: "none", alignSelf: "start" }}
+        sx={{ textTransform: "none", justifySelf: "start" }}
         onClick={() => onCommit(draft)}
       >
         Save frame edit

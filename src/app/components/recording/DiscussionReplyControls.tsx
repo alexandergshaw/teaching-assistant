@@ -131,7 +131,7 @@ export default function DiscussionReplyControls({
           pairs - `controls.stack` (RecordingControls.module.css) gives 8px
           between them and 0 within each (a plain <div>, not a flex child,
           carries no gap of its own); `controls.fieldGrow`
-          (`flex: 1 1 300px`) is the same flex-grow rule the other rows in
+          uses the same responsive grid sizing as the other rows in
           this cluster use on their own taller composite block. */}
       <div className={`${controls.stack} ${controls.fieldGrow}`}>
         <div>

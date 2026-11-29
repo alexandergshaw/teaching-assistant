@@ -4,8 +4,7 @@
    table with no images and no armed-role toggle. */
 
 .panelRoot {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
@@ -25,16 +24,15 @@
 }
 
 .captureBar {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .captureRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-3);
+  justify-content: start;
 }
 
 .disclosure {
@@ -62,14 +60,12 @@
 }
 
 .trayContainer {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
 .roleGroup {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -83,8 +79,7 @@
 }
 
 .tileGrid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fill, 96px);
   gap: var(--space-2);
 }
 
@@ -130,13 +125,13 @@
 }
 
 .actionRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-muted);
+  justify-content: start;
 }
 
 .roleChoice {
@@ -170,8 +165,7 @@
    confirmed-state box in this file, so a suggestion is never visually
    confusable with a role the instructor actually set (AC-5/item 8). */
 .suggestionsBox {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px dashed var(--field-border);
@@ -179,8 +173,7 @@
 }
 
 .suggestionsList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -188,8 +181,7 @@
 }
 
 .suggestionItem {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 

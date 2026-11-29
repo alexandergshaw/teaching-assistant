@@ -102,7 +102,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
   const narratedDownload = downloads.find((file) => file.kind === "captioned-narrated");
 
   return <Section title="Captions" id="lecture-captions">
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} useFlexGap sx={{ flexWrap: "wrap" }}>
+    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
       <TextField select size="small" label="Caption track" value={mode} disabled={disabled} onChange={(event) => setMode(event.target.value as LectureCaptionSettings["mode"])}>
         <MenuItem value="off">Off</MenuItem>
         {part.audioMode === "cues" && <MenuItem value="narration">From voiced narration cues</MenuItem>}
@@ -115,7 +115,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
     {!audio && <Typography variant="body2" color="text.secondary">Render the narrated audio mix before transcribing it.</Typography>}
 
     {error && <Alert severity="warning">{error}</Alert>}
-    {mode !== "off" && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+    {mode !== "off" && <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
       <Button variant="outlined" disabled={disabled || !cues.length} onClick={() => burn("original")}>Make captioned copy of original</Button>
       {part.audioMode !== "source" && <Button variant="outlined" disabled={disabled || !part.output || !cues.length}
         onClick={() => burn("narrated")}>Make captioned copy with narration</Button>}
@@ -124,7 +124,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
       {narratedDownload && <LectureDownloadButton file={narratedDownload} label="Download captioned narrated video" disabled={disabled} />}
     </Stack>}
     {mode !== "off" && cues.length > 0 && part.audioMode !== "source" && !part.output && (
-      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Typography variant="body2" color="text.secondary">Render the narration video before burning captions into that version.</Typography>
         <Button size="small" aria-controls="lecture-export" onClick={() => focusLectureSection("lecture-export")}>Open narration export</Button>
       </Stack>
@@ -132,7 +132,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
     {burnProgress !== null && <LinearProgress aria-label="Burning captions into video" variant="determinate" value={burnProgress} />}
     {mode === "custom" && <>
       <Typography variant="body2" color="text.secondary">Review automatic caption timing against the audible track before exporting.</Typography>
-      <Button variant="outlined" disabled={disabled || custom.length >= MAX_CAPTION_CUES} onClick={addCue} sx={{ alignSelf: "flex-start" }}>Add caption</Button>
+      <Button variant="outlined" disabled={disabled || custom.length >= MAX_CAPTION_CUES} onClick={addCue} sx={{ justifySelf: "start" }}>Add caption</Button>
       {custom.map((draft, index) => <Paper variant="outlined" sx={{ p: 1.5 }} key={draft.id}>
         <Stack spacing={1}>
           <TextField multiline size="small" label={`Caption ${index + 1}`} value={draft.text} disabled={disabled}

@@ -811,7 +811,7 @@ export default function WorkflowsTab({ autoBuild = false }: { autoBuild?: boolea
         subtitle={autoBuild ? "Build a course from the description on a course tile." : "Kick off multi-step jobs that chain the app's tools together: schedules, repos, lecture materials, and LMS population in one run."}
       />
 
-      <div style={{ display: "flex", gap: "var(--space-5)", alignItems: "flex-start", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-5)", alignItems: "flex-start", alignContent: "start" }}>
         {!autoBuild && <WorkflowListSidebar
           workflows={workflows}
           selectedWorkflowId={selectedWorkflowId}

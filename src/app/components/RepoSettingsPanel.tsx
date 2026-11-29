@@ -74,7 +74,7 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
 
   return (
     <div className={`${styles.field} ${styles.ghPanel}`}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
         <FormControlLabel
           control={
             <Checkbox

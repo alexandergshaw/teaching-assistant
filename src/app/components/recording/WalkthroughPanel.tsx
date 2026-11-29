@@ -112,7 +112,7 @@ export default function WalkthroughPanel({
           // capture-stage rule, rather than the raw #0f172a this carried
           // before.
           background: "var(--navy)",
-          display: "flex",
+          display: "grid",
           justifyContent: "center",
         }}
       >

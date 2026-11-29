@@ -25,12 +25,15 @@ export default function DeckSettingsPanel({
       <div
         onClick={() => onSettingsOpenChange(!settingsOpen)}
         style={{
-          display: "flex",
+          display: "grid",
           alignItems: "center",
           cursor: "pointer",
           marginBottom: "var(--space-2)",
           padding: "var(--space-2)",
           borderRadius: "var(--radius-xs)",
+          gridAutoFlow: "column",
+          gridAutoColumns: "minmax(0, max-content)",
+          justifyContent: "start",
         }}
       >
         <span style={{ fontSize: "var(--font-size-lg)", marginRight: "var(--space-2)", color: "var(--text-secondary)" }} aria-hidden="true">
@@ -50,7 +53,7 @@ export default function DeckSettingsPanel({
         </h3>
       </div>
       <Collapse in={settingsOpen}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+        <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           <TextField
             label="Name"
             value={selected.name}
@@ -100,7 +103,7 @@ export default function DeckSettingsPanel({
                 >
                   Theme
                 </h4>
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                   <div>
                     <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                       Background

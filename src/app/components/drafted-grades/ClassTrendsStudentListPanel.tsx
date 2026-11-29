@@ -94,7 +94,7 @@ export default function ClassTrendsStudentListPanel({
         Students to contact - instructor only, never post this to the class
       </div>
       <ul
-        style={{ margin: 0, paddingLeft: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}
+        style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
       >
         {instructorAttribution.map((attribution) => (
           <li key={attribution.area} className={styles.draftFeedback} style={{ margin: 0 }}>

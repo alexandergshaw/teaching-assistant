@@ -9,14 +9,13 @@
    names because this is a different feature's own stylesheet. */
 
 .askSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .askRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
 }
 
@@ -28,8 +27,7 @@
 }
 
 .answerBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -82,8 +80,7 @@
    than incidental. A hairline border, never a shadow (AC4 of the aesthetics
    doc: shadows are reserved for things that float above the page). */
 .signalStrip {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--border-soft);
@@ -92,10 +89,10 @@
 }
 
 .signalRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .signalName {
@@ -105,18 +102,17 @@
 }
 
 .signalBadges {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   align-items: center;
   gap: var(--space-1);
+  justify-content: start;
 }
 
 /* AC6/D6 - what was omitted, stated rather than dropped silently. */
 .omissionsList {
   margin: 0;
   padding-left: var(--space-5);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -138,8 +134,7 @@
    alert), grouped so the list reads as one statement rather than as loose
    bullets beside the omissions list below it. */
 .coverageBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding-left: var(--space-2);
   border-left: 2px solid var(--border-soft);
@@ -152,8 +147,7 @@
    feature's own stylesheet - matching the precedent this file's own header
    already set for .answerBlock/.answerProse/.signalStrip above. */
 .historySection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-soft);
@@ -166,7 +160,7 @@
 }
 
 .historyToggle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -183,7 +177,6 @@
 
 .historyChevron,
 .historyChevronOpen {
-  flex-shrink: 0;
   width: 0;
   height: 0;
   border-left: 4px solid transparent;
@@ -198,14 +191,13 @@
 }
 
 .historyBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: 0 var(--space-3) var(--space-3);
 }
 
 .historyHeaderRow {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
 }

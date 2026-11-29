@@ -62,10 +62,10 @@ const detailBoxStyle: React.CSSProperties = {
   border: "1px solid var(--field-border)",
   borderRadius: "var(--radius-sm)",
   padding: "var(--space-3)",
-  display: "flex",
-  flexDirection: "column",
+  display: "grid",
   gap: "var(--space-1)",
-};
+  gridTemplateColumns: "minmax(0, 1fr)",
+        alignContent: "start"};
 
 /** Name cell: the workflow link plus its category badge, if any. Repeats per
  * row (one row per schedule/trigger, not per workflow) now that grouping is
@@ -84,7 +84,7 @@ function NameCell({
   const category = workflows.find((w) => w.id === workflowId)?.category;
   return (
     <td>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", alignItems: "flex-start" }}>
+      <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "flex-start", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
         <button
           type="button"
           className={styles.linkButton}
@@ -169,7 +169,7 @@ function ActionsCell({
 }) {
   return (
     <td>
-      <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "flex-start" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <button type="button" className={styles.linkButton} onClick={onToggleExpanded}>
           {expanded ? "Hide" : "Details"}
         </button>

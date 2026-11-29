@@ -45,7 +45,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         select
         label="Course type"
@@ -64,7 +64,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
       </TextField>
 
       {heading("Case study")}
-      <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "flex-start" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -98,7 +98,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
         onChange={(e) => setDiscussion({ prompt: e.target.value })}
         helperText="Blank asks students to respond to the week's case study."
       />
-      <div style={{ display: "flex", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           label="Minimum words"
           size="small"
@@ -139,7 +139,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
         value={spec.assignment.goal}
         onChange={(e) => setAssignment({ goal: e.target.value })}
       />
-      <div style={{ display: "flex", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Technical aptitude"
@@ -177,7 +177,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           onChange={(e) => setAssignment({ points: Math.max(0, Number(e.target.value) || 0) })}
         />
       </div>
-      <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "flex-start" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -203,7 +203,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
       </div>
 
       {heading("Quiz")}
-      <div style={{ display: "flex", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           label="Questions"
           size="small"

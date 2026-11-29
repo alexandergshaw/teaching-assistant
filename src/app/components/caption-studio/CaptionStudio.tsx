@@ -161,7 +161,7 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
 
       {videoImport.videoUrl && (
         <div className={styles.field}>
-          <div style={{ position: "relative", maxWidth: "100%", display: "inline-block" }}>
+          <div style={{ position: "relative", maxWidth: "100%", display: "inline-grid" }}>
             <video
               key={videoImport.videoUrl}
               ref={videoRef}
@@ -190,7 +190,7 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
                       left: 0,
                       right: 0,
                       pointerEvents: "none",
-                      display: "flex",
+                      display: "grid",
                       justifyContent: "center",
                       ...positionStyle,
                     }}

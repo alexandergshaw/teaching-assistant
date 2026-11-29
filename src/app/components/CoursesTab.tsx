@@ -303,7 +303,7 @@ export default function CoursesTab({ onNavigate, focusCourseId = null, onFocusHa
           </p>
           <div className={tableStyles.stackXs}>
             {calendarSyncResult.perCourse.map((c) => (
-              <div key={c.courseId} style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <div key={c.courseId} style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "flex-start", gap: "var(--space-2)", alignContent: "start" }}>
                 <span
                   className={`${styles.ghBadge} ${
                     c.outcome === "synced" ? styles.ghBadgeSuccess : c.outcome === "error" ? styles.ghBadgeDanger : styles.ghBadgeNeutral

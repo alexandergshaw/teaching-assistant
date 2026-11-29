@@ -26,7 +26,7 @@ export function StudentNameCell({ student, ungradedRowLabel, speedGraderHref, un
           target="_blank"
           rel="noopener noreferrer"
           className={styles.fieldHint}
-          style={{ display: "inline-block", marginTop: "var(--space-1)" }}
+          style={{ display: "inline-grid", marginTop: "var(--space-1)" }}
         >
           Open in SpeedGrader
         </a>

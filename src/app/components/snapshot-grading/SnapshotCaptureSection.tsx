@@ -101,7 +101,7 @@ export default function SnapshotCaptureSection({
           drop target on the panel's own root - same handleFiles/handleZipFile
           calls, RubricInputModal.tsx's component="label" + role={undefined} recipe. */}
       <Button component="label" role={undefined} tabIndex={-1} className={controls.uploadLabel}
-        variant="outlined" size="small" sx={{ alignSelf: "flex-start", textTransform: "none" }}>
+        variant="outlined" size="small" sx={{ justifySelf: "start", textTransform: "none" }}>
         Choose files
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,.zip,application/zip" multiple style={visuallyHidden}
           onChange={(e) => {

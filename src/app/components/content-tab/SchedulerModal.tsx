@@ -142,8 +142,8 @@ export function SchedulerModal({
           discussion in that module and the modules after it gets a due date, stepped by the interval.
         </p>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap" }}>
-          <div className={styles.field} style={{ flex: "1 1 220px" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="sched-anchor"
               label="Start from module"
@@ -160,7 +160,7 @@ export function SchedulerModal({
               ))}
             </TextField>
           </div>
-          <div className={styles.field} style={{ flex: "1 1 220px" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="sched-first"
               label="First due date"
@@ -172,9 +172,9 @@ export function SchedulerModal({
               slotProps={{ inputLabel: { shrink: true } }}
             />
           </div>
-          <div className={styles.field} style={{ flex: "0 0 auto" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <label htmlFor="sched-interval" style={{ display: "block", marginBottom: "var(--space-2)" }}>Spacing</label>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <TextField
                 id="sched-interval"
                 type="number"
@@ -206,12 +206,14 @@ export function SchedulerModal({
               <div
                 key={r.m.id}
                 style={{
-                  display: "flex",
+                  display: "grid",
                   justifyContent: "space-between",
                   gap: "var(--space-3)",
                   padding: "var(--space-2) var(--space-3)",
                   borderTop: r.i === 0 ? "none" : "1px solid var(--field-border)",
                   opacity: r.willChange ? 1 : 0.5,
+                  gridAutoFlow: "column",
+                  gridAutoColumns: "minmax(0, max-content)",
                 }}
               >
                 <span style={{ fontWeight: 600 }}>
@@ -240,7 +242,7 @@ export function SchedulerModal({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"

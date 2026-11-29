@@ -367,7 +367,7 @@ export default function LecturePlanPreviewModal({
           <div key={tab.id} role="tabpanel" hidden id={`${tabsId}-panel-${tab.id}`} aria-labelledby={`${tabsId}-tab-${tab.id}`} />
         ))}
         <Box role="tabpanel" id={`${tabsId}-panel-${activeTab}`} aria-labelledby={`${tabsId}-tab-${activeTab}`} tabIndex={0}
-          sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+          sx={{ display: "grid", alignContent: "start", gridAutoFlow: "row", flex: 1, minHeight: 0 }}>
         {/* Slides: inline-editable cards */}
         {activeTab === "slides" && (
           <ul className={styles.lessonSlideList}>

@@ -328,7 +328,7 @@ export function FilesView({
           filesToolbarFallbackRef.current = el;
         }}
         tabIndex={-1}
-        style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}
+        style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}
       >
         <Button
           variant="outlined"
@@ -369,7 +369,7 @@ export function FilesView({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search files by name"
-          sx={{ flex: "1 1 200px", maxWidth: 300 }}
+          sx={{ maxWidth: 300, minWidth: 0 }}
         />
         <span className={styles.fieldHint} style={{ margin: 0 }}>
           {search.trim() ? `${shown.length} of ${files.length}` : files.length} file{files.length === 1 ? "" : "s"}
@@ -381,7 +381,7 @@ export function FilesView({
       </div>
 
       {uploads.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+        <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {uploads.map((row, idx) => (
             <span key={idx} className={styles.ccHint} style={{ color: row.status === "error" ? "var(--danger)" : undefined }}>
               {row.name}: {row.status === "uploading" ? "uploading…" : row.status === "done" ? "uploaded" : `failed (${row.error})`}
@@ -443,17 +443,19 @@ export function FilesView({
       {strayCount > 0 && (
         <div
           style={{
-            display: "flex",
+            display: "grid",
             alignItems: "center",
             gap: "var(--space-3)",
-            flexWrap: "wrap",
             padding: "var(--space-2) var(--space-3)",
             border: "1px solid var(--warning-border)",
             background: "var(--warning-surface)",
             borderRadius: "var(--radius-sm)",
+            gridAutoFlow: "row",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+            justifyContent: "start",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-md)", color: "var(--warning-ink)", flex: "1 1 240px" }}>
+          <span style={{ fontSize: "var(--font-size-md)", color: "var(--warning-ink)", minWidth: 0 }}>
             {strayCount} duplicate {strayCount === 1 ? "copy" : "copies"} found across{" "}
             {dupGroups.length} {dupGroups.length === 1 ? "file" : "files"} (e.g. &ldquo;{dupGroups[0].strays[0].displayName}&rdquo;).
             The newest copy of each is kept.
@@ -485,7 +487,7 @@ export function FilesView({
         >
           <FormControlLabel
             className={styles.fieldHint}
-            style={{ display: "inline-flex", gap: "var(--space-1)", alignItems: "center", margin: 0, padding: "var(--space-2) var(--space-3)" }}
+            style={{ display: "inline-grid", gap: "var(--space-1)", alignItems: "center", margin: 0, padding: "var(--space-2) var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
             control={<Checkbox size="small" checked={allShownSelected} onChange={toggleSelectAll} disabled={shown.length === 0} />}
             label="Select all"
           />
@@ -525,13 +527,13 @@ export function FilesView({
                     <span
                       className={styles.ccCount}
                       title={mods.length ? `In: ${mods.join(", ")}` : "Not in any module"}
-                      style={{ width: 150, flexShrink: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      style={{ width: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                     >
                       {mods.length === 0 ? "—" : mods.length === 1 ? mods[0] : `${mods[0]} +${mods.length - 1}`}
                     </span>
                   );
                 })()}
-                <span className={styles.ccCount} style={{ width: 78, textAlign: "right", flexShrink: 0 }}>
+                <span className={styles.ccCount} style={{ width: 78, textAlign: "right" }}>
                   {formatBytes(f.size)}
                 </span>
                 <Button variant="outlined" size="small" onClick={(e) => void openPreview(f, e.currentTarget)}>

@@ -44,7 +44,7 @@ export default function LecturePlanCardList({
   onRegenerateClick,
 }: Props) {
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
       {plans.map((plan, i) => {
         const badges: string[] = [];
         if (!plan.slidesFailed) {
@@ -65,8 +65,8 @@ export default function LecturePlanCardList({
               border: "1px solid var(--field-border)",
               borderRadius: "var(--radius-md)",
               padding: "var(--space-3) var(--space-4)",
-              display: "flex",
-              flexDirection: "column",
+              display: "grid", alignContent: "start",
+              gridAutoFlow: "row",
               gap: "var(--space-1)",
             }}
           >
@@ -80,8 +80,8 @@ export default function LecturePlanCardList({
                 font: "inherit",
                 textAlign: "left",
                 padding: 0,
-                display: "flex",
-                flexDirection: "column",
+                display: "grid", alignContent: "start",
+                gridAutoFlow: "row",
                 gap: "var(--space-1)",
                 width: "100%",
               }}
@@ -92,7 +92,7 @@ export default function LecturePlanCardList({
               <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", fontWeight: 500 }}>
                 {plan.assignmentName}
               </span>
-              <div style={{ display: "flex", gap: "var(--space-1)", flexWrap: "wrap", marginTop: "var(--space-1)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-1)", alignContent: "start", marginTop: "var(--space-1)" }}>
                 {plan.slidesFailed && (
                   <span
                     style={{

@@ -140,7 +140,7 @@ export default function LecturePartEditor({ outputActions, part, project, index,
                 <FormControlLabel value="take" control={<Radio size="small" />} label="Imported narration" />
               </RadioGroup>
             </FormControl>
-            <Stack component="nav" aria-label="Selected recording sections" direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap" }}>
+            <Stack component="nav" aria-label="Selected recording sections" direction="row" spacing={0.5} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               {!originalAudioOnly && <Button size="small" aria-controls="lecture-narration" onClick={() => focusLectureSection("lecture-narration")}>Narration</Button>}
               {!originalAudioOnly && <Button size="small" aria-controls="lecture-export" onClick={() => focusLectureSection("lecture-export")}>Export</Button>}
               <Button size="small" aria-controls="lecture-captions" onClick={() => focusLectureSection("lecture-captions")}>Captions</Button>
@@ -151,7 +151,7 @@ export default function LecturePartEditor({ outputActions, part, project, index,
         </Box>
 
         {part.audioMode === "cues" && <Section title="Narration cues" id="lecture-narration">
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
             <Button variant="contained" disabled={disabled} onClick={(event) => outputActions.draftNarration(event.currentTarget)}>Draft cues</Button>
             <Button variant="outlined" onClick={addCue} disabled={disabled}>Add cue</Button>
             <Button disabled={disabled || !part.cues.some((cue) => cue.text.trim())} onClick={() => run("Copying cue script", async () => {
@@ -225,7 +225,7 @@ export default function LecturePartEditor({ outputActions, part, project, index,
         {part.audioMode === "cues" && !blocker && silentTail > 1 && (
           <Alert severity="info">Narration ends {silentTail.toFixed(1)} s before the video ends.</Alert>
         )}
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+        <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
           <Button variant="contained" onClick={render} disabled={disabled || Boolean(blocker)}>
             {part.output ? "Render narration again" : "Render narration video"}
           </Button>

@@ -87,7 +87,7 @@ export default function LessonPlanPreview({
           <div key={id} role="tabpanel" hidden id={`${tabsId}-panel-${id}`} aria-labelledby={`${tabsId}-tab-${id}`} />
         ))}
         <Box role="tabpanel" id={`${tabsId}-panel-${previewTab}`} aria-labelledby={`${tabsId}-tab-${previewTab}`} tabIndex={0}
-          sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+          sx={{ display: "grid", alignContent: "start", gridAutoFlow: "row", flex: 1, minHeight: 0 }}>
         {previewTab === "intro" && (
           <LessonPlanPreviewIntroTab
             introPreview={introPreview}

@@ -104,7 +104,7 @@ export default function FilePreviewModal({
               <p className={styles.previewMeta}>Type: {selectedPreview.extension}</p>
             )}
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
             {isRunnable && (
               <Button
                 variant="outlined"

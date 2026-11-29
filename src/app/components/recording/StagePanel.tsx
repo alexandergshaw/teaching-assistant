@@ -335,7 +335,7 @@ export default function StagePanel({
         )}
         {source === "audio" && hasStream && (
           <div style={{
-            display: "flex",
+            display: "grid",
             alignItems: "center",
             justifyContent: "center",
             minHeight: "200px",
@@ -368,7 +368,7 @@ export default function StagePanel({
           }}
         />
         {countdown !== null && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--navy) 45%, transparent)", pointerEvents: "none" }}>
+          <div style={{ position: "absolute", inset: 0, display: "grid", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--navy) 45%, transparent)", pointerEvents: "none" }}>
             {/* Reported gap (see this group's report): the 3-2-1 countdown
                 numeral is a deliberately huge, glance-from-across-the-room
                 display size (6rem/96px) with no home in the closed 8-value
@@ -385,7 +385,7 @@ export default function StagePanel({
           </div>
         )}
         {cardNotice && (
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--space-2) var(--space-4)", background: "color-mix(in srgb, var(--navy) 72%, transparent)", pointerEvents: "none" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "grid", alignItems: "center", justifyContent: "center", padding: "var(--space-2) var(--space-4)", background: "color-mix(in srgb, var(--navy) 72%, transparent)", pointerEvents: "none" }}>
             <span style={{ color: "var(--on-navy)", fontWeight: 600, fontSize: "var(--font-size-lg)" }}>
               {cardNotice.kind === "title"
                 ? `Title card is recording - your video starts in ${cardNotice.secondsLeft}…`
@@ -406,10 +406,11 @@ export default function StagePanel({
               left: 0,
               right: 0,
               bottom: 0,
-              display: "flex",
+              display: "grid",
               alignItems: "center",
               justifyContent: "center",
-              flexWrap: "wrap",
+              gridAutoFlow: "row",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))",
               gap: "var(--space-2)",
               padding: "var(--space-2) var(--space-4)",
               background: "color-mix(in srgb, var(--navy) 72%, transparent)",

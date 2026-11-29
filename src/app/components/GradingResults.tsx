@@ -789,7 +789,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                               {label}
                             </Typography>
                           )}
-                          <div style={{ display: "flex", gap: "var(--space-1)", marginTop: "var(--space-1)" }}>
+                          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)", marginTop: "var(--space-1)" }}>
                             <Button
                               variant="outlined"
                               size="small"

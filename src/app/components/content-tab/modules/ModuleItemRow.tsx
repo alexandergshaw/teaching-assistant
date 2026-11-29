@@ -240,7 +240,7 @@ export function ModuleItemRow({
           {it.added && (
             <span
               style={{
-                display: "inline-flex",
+                display: "inline-grid",
                 alignItems: "center",
                 height: 22,
                 padding: "0 var(--space-2)",
@@ -251,6 +251,9 @@ export function ModuleItemRow({
                 fontWeight: 700,
                 lineHeight: 1,
                 whiteSpace: "nowrap",
+                gridAutoFlow: "column",
+                gridAutoColumns: "minmax(0, max-content)",
+                justifyContent: "start",
               }}
             >
               Added

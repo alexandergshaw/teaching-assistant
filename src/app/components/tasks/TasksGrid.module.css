@@ -27,8 +27,8 @@
 /* ---------------------------------------------------------------------- */
 /* Toolbar */
 
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 var(--space-3); }
-.toolbarGroup { display: flex; align-items: center; gap: var(--space-1); }
+.toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content)); align-items: center; gap: var(--space-2); margin: var(--space-1) 0 var(--space-3); justify-content: start; }
+.toolbarGroup { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; gap: var(--space-1); }
 .toolbarDivider { width: 1px; align-self: stretch; background: var(--border-soft); margin: var(--space-1) var(--space-1); }
 
 /* AC-E item 225: the active-filter chip row, under the toolbar - reuses the
@@ -37,10 +37,10 @@
    unfiltered one, so this row is the one place every active constraint
    (search/institution/term/outstanding-only/column filters) is listed
    together, regardless of which control set it. */
-.filterChipRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-2); }
+.filterChipRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content)); align-items: center; gap: var(--space-1); margin: 0 0 var(--space-2); justify-content: start; }
 
 .filterChip {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
@@ -55,7 +55,7 @@
 .filterChipLabel { white-space: nowrap; }
 
 .filterChipRemove {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   width: 18px;
@@ -82,13 +82,13 @@
 }
 
 .summaryBar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-md);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 .summaryFigure { font-weight: 700; color: var(--text-primary); }
@@ -109,7 +109,7 @@
 .emptyState { padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); font-size: var(--font-size-md); }
 
 .errorBanner {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -297,7 +297,7 @@
      supply one. */
 }
 
-.taskHeaderInner { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.taskHeaderInner { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; align-items: stretch; gap: var(--space-1); }
 
 .taskHeaderLabel {
   font-weight: 600;
@@ -313,7 +313,7 @@
    below the task label rather than beside it - the label already clamps to
    3 lines at its own width, and a fixed-height row here keeps every task
    header the same height whether or not it currently shows an indicator. */
-.taskHeaderIndicators { display: flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 11px; color: var(--accent-ink); }
+.taskHeaderIndicators { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; justify-content: center; gap: var(--space-1); min-height: 11px; color: var(--accent-ink); }
 
 .cornerCell {
   position: sticky;
@@ -334,7 +334,7 @@
    padding onto this button (the button, not the cell, is now the click/
    focus target). */
 .cornerHeaderButton {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   width: 100%;
@@ -447,7 +447,7 @@
   height: 100%;
   border: 0;
   background: transparent;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -702,8 +702,7 @@
    menu share this simple list styling) */
 
 .columnList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   max-height: 340px;
   overflow-y: auto;
@@ -720,7 +719,7 @@
 }
 
 .taskRow {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   height: var(--control-height-md);
@@ -735,7 +734,6 @@
 }
 
 .taskRowLabel {
-  flex: 1;
   font-size: var(--font-size-md);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -753,17 +751,16 @@
 }
 
 .dialogSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
 
 .dialogFormRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
   gap: var(--space-2);
-  align-items: flex-end;
-  flex-wrap: wrap;
+  align-items: end;
+  justify-content: start;
 }
 
 .inlineError {
@@ -777,21 +774,18 @@
 .editorPopover {
   padding: var(--space-3);
   width: 260px;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .editorStatusRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
 .editorStatusButton {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center;
+  align-items: stretch;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-1);
   border-radius: var(--radius-sm);
@@ -826,13 +820,11 @@
   width: 240px;
   max-height: 70vh;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 
 .colMenuSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   padding: var(--space-1) 0;
 }
 
@@ -848,7 +840,7 @@
 /* 34px item height (--control-height-md), one row height for every item in
    this menu regardless of icon/checkmark content. */
 .colMenuItem {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   width: 100%;

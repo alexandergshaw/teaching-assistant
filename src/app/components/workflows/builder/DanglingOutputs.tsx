@@ -150,8 +150,8 @@ function DanglingOutputRow({
 
   return (
     <div style={{ marginBottom: "var(--space-3)" }}>
-      <div style={{ marginBottom: 0, display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
-        <label style={{ flex: 0, minWidth: "200px", fontSize: "var(--font-size-md)" }}>
+      <div style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
+        <label style={{ minWidth: "200px", fontSize: "var(--font-size-md)" }}>
           Source step {danglingOutput.droppedIndex + 1}&apos;s&nbsp;{danglingOutput.outputLabel} comes from
         </label>
         <TextField
@@ -171,7 +171,7 @@ function DanglingOutputRow({
               onRemapChange({ source: "step", stepIndex: j, outputKey: k });
             }
           }}
-          style={{ flex: 1, minWidth: "200px" }}
+          style={{ minWidth: "200px" }}
         >
           {options.map((opt) => (
             <MenuItem key={opt.value} value={opt.value}>

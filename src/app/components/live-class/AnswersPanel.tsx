@@ -106,14 +106,14 @@ function renderAnswerBody(answer: string): ReactNode[] {
 function AnswerLinksRow({ links }: { links: AnswerLink[] }) {
   if (!links || links.length === 0) return null;
   return (
-    <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center", margin: "var(--space-1) 0 var(--space-1)" }}>
+    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center", margin: "var(--space-1) 0 var(--space-1)" }}>
       {links.map((link) => (
         <a
           key={link.url}
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)", color: "var(--accent-ink)", textDecoration: "none" }}
+          style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)", color: "var(--accent-ink)", textDecoration: "none" }}
         >
           <span className={`${styles.ghBadge} ${link.kind === "visualizer" ? styles.ghBadgeAccent : styles.ghBadgeNeutral}`}>
             {link.kind === "visualizer" ? "Visualizer" : "Docs"}
@@ -226,7 +226,7 @@ export default function AnswersPanel({
         )}
       </h3>
 
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
         <TextField
           size="small"
           fullWidth
@@ -250,7 +250,7 @@ export default function AnswersPanel({
           clicking jumps back to the top and reports that visibility change
           through the same single path every other visibility change uses. */}
       {!newestVisible && unreadAnswerIds.length > 0 && (
-        <div style={{ display: "flex", justifyContent: "center" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }}>
           <Button variant="outlined" size="small" onClick={jumpToNewest}>
             {unreadAnswerIds.length} new answer{unreadAnswerIds.length === 1 ? "" : "s"} - jump to newest
           </Button>
@@ -277,7 +277,7 @@ export default function AnswersPanel({
               </div>
               {renderAnswerBody(entry.answer)}
               <AnswerLinksRow links={entry.links} />
-              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center" }}>
                 <span className={styles.ghMeta}>
                   Asked {formatOffset(entry.askedAtMs)} - answered {formatOffset(entry.answeredAtMs)}
                 </span>

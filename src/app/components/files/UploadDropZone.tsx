@@ -16,7 +16,7 @@ export function UploadDropZone({ uploads, onDrop, fileCount }: UploadDropZonePro
       </div>
 
       {uploads.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+        <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {uploads.map((row, idx) => (
             <span key={idx} className={styles.ccHint} style={{ color: row.status === "error" ? "var(--danger)" : undefined }}>
               {row.name}: {row.status === "uploading" ? "uploading…" : row.status === "done" ? "uploaded" : `failed (${row.error})`}
@@ -25,7 +25,7 @@ export function UploadDropZone({ uploads, onDrop, fileCount }: UploadDropZonePro
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+      <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <span className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
           {fileCount} file{fileCount === 1 ? "" : "s"}
         </span>

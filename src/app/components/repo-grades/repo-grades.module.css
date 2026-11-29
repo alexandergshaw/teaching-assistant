@@ -29,9 +29,8 @@
   left: 0;
   z-index: 4;
   background: var(--field-background);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: end;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-soft);
@@ -39,7 +38,6 @@
 
 /* One input recipe for the search box and the grade-set typeahead. */
 .headerInput {
-  flex: 0 0 auto;
   min-width: 0;
   height: var(--control-height-md);
   padding: 0 var(--space-3);
@@ -52,17 +50,15 @@
 }
 
 .headerField {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: 2px;
-  flex: 1 1 200px;
   max-width: 320px;
   min-width: 0;
 }
 
 /* Refresh: centred on the same 34px band, at the control font size. */
 .headerAction {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   height: var(--control-height-md);
   font-size: var(--font-size-md);
@@ -71,12 +67,11 @@
 /* Trailing full-width line for non-controls (banner, folder notices, grade-set
    chips and status); order: 1 draws it after every control. */
 .headerFullRow {
-  flex: 0 0 100%;
   order: 1;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-1) var(--space-2);
+  justify-content: start;
 }
 
 .headerInputLabel {
@@ -95,15 +90,14 @@
 }
 
 .gradeSet {
-  display: flex;
+  display: grid;
   position: relative;
-  flex: 1 1 200px;
   max-width: 320px;
-  min-width: 0;
+  min-width: 0; grid-template-columns: minmax(0, 1fr);
 }
 
 .gradeSetStatus {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
@@ -161,25 +155,23 @@
 
 .columnSelectionHeading,
 .repoSelectionRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-1);
   min-width: 0;
 }
 
 .columnSelectionHeading > :last-child,
 .repoSelectionRow > :last-child {
-  flex: 1 1 auto;
   min-width: 0;
 }
 
 .grid .selectionCheckbox {
-  flex: 0 0 auto;
   padding: var(--space-1);
 }
 
 .repoIdentityControls {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
@@ -213,8 +205,7 @@
    worded badge plus, for ambiguous/unbound, a picker), never by colour alone -
    see AC2 item 5. Colour is an additional cue layered on top. */
 .bindingCell {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   white-space: normal;
 }
@@ -225,7 +216,7 @@
 }
 
 .mergeBadgeNotMerged {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   width: fit-content;
   padding: var(--space-1) var(--space-2);
@@ -241,23 +232,22 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .candidateItem {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   justify-content: space-between;
 }
 
 .unboundPicker {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-1);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 .unboundPicker select {
@@ -310,10 +300,9 @@
 /* AC5 items 25-26 - one column header's folder name, Canvas assignment
    picker, and bulk actions, stacked so a header cell reads top-to-bottom. */
 .columnHeader {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start;
   gap: var(--space-1);
-  align-items: flex-start;
+  align-items: stretch;
   white-space: normal;
   font-weight: 600;
 }
@@ -324,10 +313,8 @@
 
 .actionHeading {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start;
+  align-items: stretch;
   width: 100%;
   min-height: 30px;
   padding-inline-end: 34px;
@@ -341,7 +328,6 @@
 
 /* Keep the MUI sort arrow beside the title, even in the stacked controls. */
 .grid .sortHeaderButton {
-  flex-direction: row;
   align-items: center;
   gap: var(--space-1);
   font: inherit;
@@ -349,6 +335,7 @@
   line-height: 1.35;
   text-align: left;
   max-width: 100%;
+  grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
 }
 
 .columnTitle {
@@ -372,8 +359,7 @@
 /* AC4 items 20-21 - one cell's editable score/comment plus its Grade action
    and post-status text, rendered by RepoGradeCellControl.tsx. */
 .cellControl {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 170px;
   width: 100%;
@@ -381,8 +367,7 @@
 }
 
 .cellInputs {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -397,7 +382,7 @@
    instructor never has to do the division by eye across differing rubric
    totals. */
 .scoreRow {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1);
 }
@@ -428,7 +413,7 @@
 
 .rubricBreakdownArea {
   gap: var(--space-2);
-  align-items: flex-start;
+  align-items: start;
   padding-block: var(--space-1);
 }
 
@@ -438,7 +423,7 @@
 }
 
 .rubricBreakdownHeading {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   justify-content: space-between;
   gap: var(--space-2);
 }
@@ -457,7 +442,6 @@
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   text-align: end;
-  flex: 0 0 auto;
 }
 
 /* Item 3 (docs for this feature): an execution-influenced grade must be
@@ -471,8 +455,7 @@
    modal already uses for this exact data shape (CodeRunResult) - no new
    visual language invented for the same kind of content. */
 .codeRunSummary {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   margin-top: var(--space-1);
 }
@@ -490,10 +473,10 @@
    posture repo-grades.module.css already takes for other inline control
    groups in this file. */
 .codeRunControls {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-1);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 /* B3 (docs/repo-grades-posting-and-reflow-acceptance-criteria.md) - a purely
@@ -585,8 +568,8 @@
   }
 
   .candidateItem {
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start; justify-items: start;
   }
 }
 
@@ -611,8 +594,7 @@
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--surface-subtle);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -629,10 +611,10 @@
 }
 
 .linkPanelRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .linkPanelRow select {
@@ -648,8 +630,7 @@
    visible here, not only reachable via a download, so they get their own
    labelled lists rather than folding into the summary line. */
 .linkResult {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-1);
 }
@@ -670,8 +651,7 @@
 .linkNoteList {
   margin: 0;
   padding-left: var(--space-4);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
@@ -688,8 +668,7 @@
    rhythm as .linkResult, since both are "everything about one thing" blocks
    stacked below a control. */
 .linkSourceSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-1);
 }

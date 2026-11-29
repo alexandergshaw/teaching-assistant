@@ -54,7 +54,7 @@ export function RepoGradeReservationRecovery() {
     <Box component="section" className={styles.profileSettings}>
       <Typography variant="subtitle2">Grading reservation recovery</Typography>
       <p>Inspect reservations across this account. Recovery releases only expired attempts that the database confirms never dispatched.</p>
-      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
+      <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Button size="small" variant="outlined" onClick={inspect} disabled={pending}>Check reservations</Button>
         <Button size="small" variant="outlined" onClick={recover} disabled={pending || !canRecover}>Release expired unstarted attempts</Button>
       </Stack>

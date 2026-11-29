@@ -161,9 +161,9 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
   };
 
   return (
-    <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
       {state === "loading" && (
-        <div style={{ display: "flex", justifyContent: "center", padding: "var(--space-3)" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center", padding: "var(--space-3)" }}>
           <CircularProgress size={20} />
         </div>
       )}
@@ -179,10 +179,10 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
             <div
               key={t.id}
               style={{
-                display: "flex",
+                display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
                 alignItems: "center",
                 gap: "var(--space-2)",
-                flexWrap: "wrap",
+                alignContent: "start",
                 // 6px rounds down to the 4px step (AM4 tie rule).
                 padding: "var(--space-1) 0",
                 borderTop: "1px solid var(--field-border)",
@@ -214,7 +214,7 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
           );
         })}
 
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-2)" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-2)" }}>
         <TextField size="small" placeholder="New template name" value={newName} onChange={(e) => setNewName(e.target.value)} disabled={creating} sx={{ flex: "1 1 180px" }} />
         <input ref={createFileRef} type="file" accept=".docx" disabled={creating} />
         <Button variant="outlined" size="small" onClick={handleCreate} disabled={creating || !newName.trim()}>

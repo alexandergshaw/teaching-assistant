@@ -127,7 +127,7 @@ export default function RemediationEditor({
         inset: 0,
         background: "color-mix(in srgb, var(--text-primary) 45%, transparent)",
         zIndex: 10001,
-        display: "flex",
+        display: "grid", gridAutoFlow: "column", alignContent: "start",
         alignItems: "center",
         justifyContent: "center",
         padding: "var(--space-4)",
@@ -140,8 +140,8 @@ export default function RemediationEditor({
           maxHeight: "90vh",
           background: "var(--field-background)",
           borderRadius: "var(--radius-md)",
-          display: "flex",
-          flexDirection: "column",
+          display: "grid", alignContent: "start",
+          gridAutoFlow: "row",
           boxShadow: "var(--shadow-lg)",
         }}
         role="dialog"
@@ -158,7 +158,7 @@ export default function RemediationEditor({
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "var(--text-secondary)",
-              display: "flex",
+              display: "grid", gridAutoFlow: "column", alignContent: "start",
               justifyContent: "space-between",
               gap: "var(--space-2)",
             }}
@@ -173,7 +173,7 @@ export default function RemediationEditor({
 
         <div style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
               <span className={styles.spinner} aria-hidden="true" />
               Preparing the fix…
             </div>
@@ -234,7 +234,7 @@ export default function RemediationEditor({
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderTop: "1px solid var(--border-soft)",
-            display: "flex",
+            display: "grid", gridAutoFlow: "column", alignContent: "start",
             justifyContent: "flex-end",
             gap: "var(--space-2)",
           }}

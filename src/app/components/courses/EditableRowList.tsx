@@ -87,10 +87,12 @@ export function EditableRowList<T extends { id: string }>({
   }, [focusRowId]);
 
   const order = displayOrder ?? rows.map((_, i) => i);
+  const tracks = { gridTemplateColumns: ["22px", ...columns.map((column) =>
+    column.width ? `${column.width}px` : "minmax(0, 1fr)"), "76px"].join(" ") };
 
   return (
     <>
-      <div className={tableStyles.editorHeadRow}>
+      <div className={tableStyles.editorHeadRow} style={tracks}>
         <span className={`${styles.ghMeta} ${rosterEditorStyles.rowNumberCol}`} aria-hidden="true">
           #
         </span>
@@ -98,7 +100,6 @@ export function EditableRowList<T extends { id: string }>({
           <span
             key={col.key}
             className={styles.ghMeta}
-            style={col.width ? { width: col.width } : { flex: 1 }}
           >
             {col.label}
           </span>
@@ -113,7 +114,7 @@ export function EditableRowList<T extends { id: string }>({
           const armed = armedId === row.id;
           return (
             <div key={row.id} className={tableStyles.stackXs}>
-              <div className={tableStyles.editorRow}>
+              <div className={tableStyles.editorRow} style={tracks}>
                 <span className={rosterEditorStyles.rowNumberCol} aria-hidden="true">
                   {rowIndex + 1}
                 </span>
@@ -133,7 +134,7 @@ export function EditableRowList<T extends { id: string }>({
                       size="small"
                       value={value}
                       onChange={(e) => onChangeRow(row.id, { [col.key]: e.target.value } as Partial<T>)}
-                      sx={col.width ? { width: col.width } : { flex: 1 }}
+                      sx={{ minWidth: 0 }}
                       placeholder={col.placeholder}
                       error={Boolean(hint)}
                       slotProps={{ htmlInput: { "aria-label": `${col.label} for ${label}` } }}

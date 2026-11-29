@@ -150,9 +150,12 @@ export function RunInputTable({
                         cursor: "pointer",
                         font: "inherit",
                         color: "inherit",
-                        display: "inline-flex",
+                        display: "inline-grid",
                         alignItems: "center",
                         gap: "var(--space-1)",
+                        gridAutoFlow: "column",
+                        gridAutoColumns: "minmax(0, max-content)",
+                        justifyContent: "start",
                       }}
                     >
                       {col.label}

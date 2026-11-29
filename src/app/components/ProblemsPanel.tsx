@@ -256,7 +256,7 @@ export default function ProblemsPanel() {
         </button>
       </div>
 
-      <div style={{ marginBottom: "var(--space-3)", display: "flex", gap: "var(--space-2)" }}>
+      <div style={{ marginBottom: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         {(["open", "resolved", "all"] as const).map((f) => (
           <button
             key={f}
@@ -278,7 +278,7 @@ export default function ProblemsPanel() {
           role="status"
           aria-live="polite"
           style={{
-            display: "flex",
+            display: "grid", gridAutoFlow: "column", alignContent: "start",
             alignItems: "center",
             justifyContent: "center",
             gap: "var(--space-2)",
@@ -323,7 +323,7 @@ export default function ProblemsPanel() {
 
               <div
                 style={{
-                  display: "flex",
+                  display: "grid", gridAutoFlow: "column", alignContent: "start",
                   gap: "var(--space-2)",
                   marginTop: "var(--space-2)",
                   marginBottom: "var(--space-2)",

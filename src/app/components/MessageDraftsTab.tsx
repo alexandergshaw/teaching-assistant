@@ -319,7 +319,7 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
 
       {status === "ready" && drafts !== null && (
         <>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)" }}>
             <Button
               variant="outlined"
               size="small"

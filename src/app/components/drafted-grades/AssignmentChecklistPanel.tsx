@@ -22,7 +22,7 @@ type DeriveState = { status: "idle" } | { status: "loading" } | { status: "error
  * src/lib/grade/rubric.ts) - this panel mostly just displays it, as a single
  * inline toggle so it never adds height to the group header unless the
  * instructor opens it. When open, the checklist body renders full-width
- * (flexBasis: 100%) so it wraps onto its own line below the header's flex
+ * (gridColumn: 1 / -1) so it occupies its own row below the header's grid
  * row rather than squeezing the title and student-count chip.
  *
  * For drafts that predate the checklist field, or that came from a grading
@@ -94,7 +94,7 @@ export default function AssignmentChecklistPanel({
           {state.status === "loading" ? "Deriving checklist…" : "Derive checklist"}
         </Button>
         {state.status === "error" && (
-          <span className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)", flexBasis: "100%" }}>
+          <span className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)", gridColumn: "1 / -1" }}>
             {state.error}
           </span>
         )}
@@ -108,11 +108,11 @@ export default function AssignmentChecklistPanel({
         {expanded ? "Hide checklist" : `Checklist (${section.checklist.length})`}
       </Button>
       {expanded && (
-        <div className={styles.draftExpand} style={{ flexBasis: "100%", marginTop: "var(--space-1)" }}>
+        <div className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
           <div className={styles.fieldHint} style={{ margin: 0 }}>
             For full credit, a submission should:
           </div>
-          <ul style={{ margin: 0, paddingLeft: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <ul style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}>
             {section.checklist.map((item, idx) => (
               <li key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>
                 {item}

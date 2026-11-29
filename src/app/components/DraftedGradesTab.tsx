@@ -446,7 +446,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
 
       {status === "ready" && drafts !== null && (
         <>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)", alignContent: "start" }}>
             <Button
               variant="outlined"
               size="small"
@@ -468,7 +468,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                 {sections.every((s) => collapsedDrafts.has(s.draft.id)) ? "Expand all" : "Collapse all"}
               </Button>
             )}
-            <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ marginLeft: "auto", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 size="small"
                 type="search"
@@ -527,7 +527,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                 <div key={draft.id} className={styles.draftSection}>
                   <div className={styles.draftSectionHead}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
                         <button
                           type="button"
                           className={styles.linkButton}
@@ -758,7 +758,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                                         {areaPercent && (
                                                           <span className={styles.draftRubricAreaPercent}>{areaPercent}</span>
                                                         )}
-                                                        <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-2)", flex: 1 }}>
+                                                        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "flex-start", gap: "var(--space-2)", flex: 1 }}>
                                                           <span className={styles.fieldHint} style={{ margin: 0, flex: 1 }}>
                                                             {area.comment}
                                                           </span>

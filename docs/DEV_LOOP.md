@@ -298,6 +298,11 @@ nothing in the suite reads `docs/`.
 
 ## Standing rules
 
+**Use CSS Grid for app-owned UI positioning.** Check the changed views at
+narrow and wide widths, including wrapping controls, scroll regions, and
+keyboard order. Keep native table semantics and the positioning contracts for
+anchored overlays and coordinate-driven content. See [the repository rule](../AGENTS.md#position-app-ui-with-css-grid).
+
 - **While `docs/BACKLOG.md` has ANY item in it, the loop does not stop.**
   Owner's rule, 2026-09-13, and it supersedes the narrower "actionable work"
   wording this line used to carry. Finish a chunk, push it, and start the next

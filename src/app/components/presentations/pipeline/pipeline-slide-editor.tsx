@@ -50,7 +50,7 @@ export function PipelineSlideEditor({ state, setState, templateSelected, disable
     if (result.changed) { setState(result.state); onSaved(result.invalidated); }
   }
 
-  return <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+  return <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
     <Typography variant="subtitle2">Edit an individual slide</Typography>
     {slides.length === 0 ? <Alert severity="info">Generate a deck before editing slides.</Alert> : <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "var(--space-2)" }}>
@@ -62,7 +62,7 @@ export function PipelineSlideEditor({ state, setState, templateSelected, disable
         <TextField label="Speaker notes" multiline minRows={4} value={draft.notes} onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))} disabled={templateSelected || disabled} slotProps={{ htmlInput: { maxLength: 6000 } }} />
         {templateSelected && <Alert severity="info">Speaker-note editing is disabled while a template is selected. Template downloads preserve the template&apos;s existing notes.</Alert>}
         {error && <Alert severity="error">{error}</Alert>}
-        <div style={{ display: "flex", gap: "var(--space-2)" }}><Button variant="contained" onClick={save} disabled={disabled}>Save slide</Button><Button variant="outlined" onClick={() => { setDraft({ title: slide.title, bulletsText: slide.bullets.join("\n"), notes: slide.notes ?? "" }); setError(""); }}>Cancel</Button></div>
+        <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}><Button variant="contained" onClick={save} disabled={disabled}>Save slide</Button><Button variant="outlined" onClick={() => { setDraft({ title: slide.title, bulletsText: slide.bullets.join("\n"), notes: slide.notes ?? "" }); setError(""); }}>Cancel</Button></div>
       </>}
     </>}
   </div>;

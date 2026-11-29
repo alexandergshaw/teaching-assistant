@@ -23,7 +23,7 @@ export function ItemA11yBadge({ item }: { item: CanvasModuleItem }) {
       title={`${issues} accessibility issue${issues === 1 ? "" : "s"} — open Accessibility Center`}
       aria-label={`${issues} accessibility issue${issues === 1 ? "" : "s"} — open Accessibility Center`}
       sx={{
-        display: "inline-flex",
+        display: "inline-grid",
         alignItems: "center",
         gap: 0.5,
         height: 24,
@@ -36,6 +36,9 @@ export function ItemA11yBadge({ item }: { item: CanvasModuleItem }) {
         fontWeight: 700,
         lineHeight: 1,
         cursor: "pointer",
+        gridAutoFlow: "column",
+        gridAutoColumns: "minmax(0, max-content)",
+        justifyContent: "start",
       }}
     >
       <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: color }} />

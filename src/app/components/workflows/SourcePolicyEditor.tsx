@@ -51,19 +51,19 @@ export default function SourcePolicyEditor({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", flex: 1, minWidth: 260 }}>
+    <div style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {isDefaultShown && (
         <p style={{ margin: 0, fontSize: "var(--font-size-xs)", opacity: 0.65 }}>
           Default: live LMS, then the course export, then tile topics/description - first source that yields material.
         </p>
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+      <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         {policy.order.map((kind, i) => (
-          <div key={kind} style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+          <div key={kind} style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
             <FormControlLabel
               control={<Checkbox size="small" checked onChange={() => toggle(kind, false)} />}
               label={SOURCE_KIND_LABELS[kind]}
-              sx={{ flex: 1 }}
+              sx={{ minWidth: 0 }}
             />
             <Button size="small" disabled={i === 0} onClick={() => move(kind, -1)} sx={{ minWidth: 0, padding: "var(--space-1) var(--space-2)" }}>
               Up
@@ -105,7 +105,7 @@ export default function SourcePolicyEditor({
           type="button"
           onClick={() => onChange("")}
           style={{
-            alignSelf: "flex-start",
+            justifySelf: "start",
             background: "none",
             border: "none",
             padding: 0,

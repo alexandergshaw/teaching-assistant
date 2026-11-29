@@ -117,7 +117,7 @@ export default function AskAiModal({
               </button>
             ))}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-3)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-3)" }}>
             <Button
               size="small"
               variant="contained"

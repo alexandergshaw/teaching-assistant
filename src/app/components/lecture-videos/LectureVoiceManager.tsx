@@ -308,7 +308,7 @@ export default function LectureVoiceManager({
       <Button id="manage-elevenlabs-voices" ref={launchButton} variant="outlined" disabled={locked} onClick={() => {
         setOpened(true);
         if (!library) load();
-      }} sx={{ alignSelf: "flex-start" }}>Manage ElevenLabs voices</Button>
+      }} sx={{ justifySelf: "start" }}>Manage ElevenLabs voices</Button>
       {active && opened && (
         <ModalShell label="ElevenLabs voices" onDismiss={closeLibrary} restoreFocusRef={launchButton}
           contentStyle={{ width: "min(680px, calc(100vw - 32px))" }}>
@@ -319,7 +319,7 @@ export default function LectureVoiceManager({
               {library && selectedVoice && !library.voices.some(({ voiceId }) => voiceId === selectedVoice.id) ? " (unavailable)" : ""}
             </Typography>
             {!library && !working && <Button variant="outlined" disabled={locked} onClick={load}
-              sx={{ alignSelf: "flex-start" }}>Retry loading voices</Button>}
+              sx={{ justifySelf: "start" }}>Retry loading voices</Button>}
             {library && <>
               <Typography variant="body2" color="text.secondary">
                 Account default: {defaultVoice?.name ?? (library.hasAccountDefault ? "Unavailable" : "Workspace default")}
@@ -343,7 +343,7 @@ export default function LectureVoiceManager({
               {voice?.description && <Typography variant="body2">{voice.description}</Typography>}
               {voice?.verificationRequired && <Alert severity="warning">Verify this voice in ElevenLabs before using it.</Alert>}
               {voice && (
-                <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                   <Button variant="outlined" disabled={locked || voice.verificationRequired} onClick={() => auditionVoice(voice)}>Audition</Button>
                   <Button variant="contained" disabled={locked || voice.verificationRequired || selectedVoice?.id === voice.voiceId}
                     onClick={() => chooseProjectVoice(voice)}>Use in project</Button>
@@ -361,7 +361,7 @@ export default function LectureVoiceManager({
                 </Stack>
               )}
               {!editor && voice && audition?.id === voice.voiceId && <AudioPlayer blob={audition.audio} label={`Audition of ${voice.name}`} />}
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                 <Button variant="outlined" disabled={locked} onClick={(event) => open({
                   kind: "clone", name: "", description: "", files: [], consent: false, labels: [], labelsEdited: false,
                 }, event.currentTarget)}>Clone voice</Button>
@@ -379,7 +379,7 @@ export default function LectureVoiceManager({
             {!editor && error && <Alert severity="error">{error}</Alert>}
             {!editor && warning && <Alert severity="warning">{warning}</Alert>}
             {!editor && notice && <Alert severity="success">{notice}</Alert>}
-            <Button disabled={Boolean(working)} onClick={closeLibrary} sx={{ alignSelf: "flex-end" }}>Close</Button>
+            <Button disabled={Boolean(working)} onClick={closeLibrary} sx={{ justifySelf: "end" }}>Close</Button>
           </Stack>
         </ModalShell>
       )}
@@ -419,7 +419,7 @@ export default function LectureVoiceManager({
                     <AudioPlayer blob={file} label={`Sample ${index + 1}: ${file.name}`} />
                     <Button size="small" disabled={locked} onClick={() => setEditor({
                       ...editor, files: editor.files.filter((_, position) => position !== index), consent: false,
-                    })} aria-label={`Remove sample ${index + 1}: ${file.name}`} sx={{ alignSelf: "flex-start" }}>Remove</Button>
+                    })} aria-label={`Remove sample ${index + 1}: ${file.name}`} sx={{ justifySelf: "start" }}>Remove</Button>
                   </Stack>
                 </Paper>
               ))}
@@ -432,7 +432,7 @@ export default function LectureVoiceManager({
                 slotProps={{ htmlInput: { maxLength: DESCRIPTION_LIMIT } }}
                 helperText="Use at least 100 characters or leave blank to let ElevenLabs choose a script."
                 onChange={(event) => setEditor({ ...editor, text: event.target.value, previews: [], selectedPreviewId: "" })} />
-              <Button variant="outlined" onClick={() => design(editor)} sx={{ alignSelf: "flex-start" }}
+              <Button variant="outlined" onClick={() => design(editor)} sx={{ justifySelf: "start" }}
                 disabled={locked || editor.description.trim().length < DESIGN_MIN_DESCRIPTION
                   || Boolean(editor.text.trim() && editor.text.trim().length < DESIGN_MIN_TEXT)}>
                 Generate previews
@@ -445,7 +445,7 @@ export default function LectureVoiceManager({
                     <Button variant={editor.selectedPreviewId === preview.id ? "contained" : "outlined"}
                       aria-pressed={editor.selectedPreviewId === preview.id} disabled={locked}
                       onClick={() => setEditor({ ...editor, selectedPreviewId: preview.id })}
-                      sx={{ alignSelf: "flex-start" }}>Choose preview {index + 1}</Button>
+                      sx={{ justifySelf: "start" }}>Choose preview {index + 1}</Button>
                   </Stack>
                 </Paper>
               ))}
@@ -459,7 +459,7 @@ export default function LectureVoiceManager({
             </Typography>}
             {working && <Typography variant="body2" role="status">{working}…</Typography>}
             {error && <Alert severity="error">{error}</Alert>}
-            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <Box sx={{ display: "grid", gap: 1, justifyContent: "end", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               <Button disabled={Boolean(working)} onClick={close}>Cancel</Button>
               {editor.kind === "clone" && <Button variant="contained"
                 disabled={locked || !editor.name.trim() || !editor.files.length || !editor.consent || Boolean(invalidLabels)}
@@ -506,7 +506,7 @@ function VoiceLabels({ labels, disabled, error, onChange }: {
         </Stack>
       ))}
       {error && <Typography variant="body2" color="error">{error}</Typography>}
-      <Button size="small" disabled={disabled || labels.length >= LABEL_LIMIT} sx={{ alignSelf: "flex-start" }}
+      <Button size="small" disabled={disabled || labels.length >= LABEL_LIMIT} sx={{ justifySelf: "start" }}
         onClick={() => onChange([...labels, { id: crypto.randomUUID(), key: "", value: "" }])}>Add voice label</Button>
     </Stack>
   );

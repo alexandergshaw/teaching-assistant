@@ -282,7 +282,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
 
   return (
     <section ref={sectionRef} aria-labelledby="institution-directory-title" style={{ padding: "var(--space-4)" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-3)", flexWrap: "wrap", alignItems: "center" }}>
+      <header style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", gap: "var(--space-3)", alignContent: "start", alignItems: "center" }}>
         <div><h1 id="institution-directory-title">Institutions</h1><p className="field-hint">Keep institution contacts and links together. Passwords belong in Bitwarden; this directory never stores them.</p></div>
         <Button variant="contained" disabled={busy || !authenticated} onClick={() => openEditor(null)}>Add institution</Button>
       </header>
@@ -303,7 +303,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
           <Button disabled={busy} onClick={() => { (document.getElementById("institution-profile-editor") as HTMLFormElement | null)?.requestSubmit(); }}>Save and continue</Button>
         </DialogActions>
       </Dialog>
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", marginBlock: "var(--space-3)" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBlock: "var(--space-3)" }}>
         <Button variant="outlined" onClick={() => { setColumnForm(true); setError(null); }} disabled={busy || !authenticated}>Add column</Button>
         {columnForm && <>
           <TextField size="small" label="Column name" value={columnLabel} onChange={(e) => setColumnLabel(e.target.value)} disabled={busy} />
@@ -325,14 +325,14 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
                 {authenticated && decksStatus === "failed" && <div><span role="alert">Could not load slide decks.</span> <Button size="small" onClick={reloadDeckFiles}>Retry</Button></div>}
               </TableCell>
               {state.columns.map((column) => <TableCell key={column.id}>
-                {renameId === column.id ? <span style={{ display: "flex", gap: 4 }}><TextField size="small" label={`Rename ${column.label}`} value={renameLabel} onChange={(e) => setRenameLabel(e.target.value)} /><Button onClick={() => void saveColumn(column.id)} disabled={busy}>Save</Button><Button onClick={() => setRenameId(null)} disabled={busy}>Cancel</Button></span> : <>{column.label} <Button size="small" onClick={() => { setRenameId(column.id); setRenameLabel(column.label); }}>Rename</Button><Button size="small" color="error" onClick={() => void removeColumn(column.id, column.label)} disabled={busy}>Remove</Button></>}
+                {renameId === column.id ? <span style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><TextField size="small" label={`Rename ${column.label}`} value={renameLabel} onChange={(e) => setRenameLabel(e.target.value)} /><Button onClick={() => void saveColumn(column.id)} disabled={busy}>Save</Button><Button onClick={() => setRenameId(null)} disabled={busy}>Cancel</Button></span> : <>{column.label} <Button size="small" onClick={() => { setRenameId(column.id); setRenameLabel(column.label); }}>Rename</Button><Button size="small" color="error" onClick={() => void removeColumn(column.id, column.label)} disabled={busy}>Remove</Button></>}
               </TableCell>)}
               <TableCell>Actions</TableCell>
             </TableRow></TableHead>
             <TableBody>{state.records.map((record) => {
               const lms = resolveInstitutionLmsAction(record);
               return <TableRow key={record.profile.acronym}>
-                <TableCell><strong>{record.profile.acronym}</strong>{record.profile.fullName && <div>{record.profile.fullName}</div>}<div style={{ display: "flex", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></div></TableCell>
+                <TableCell><strong>{record.profile.acronym}</strong>{record.profile.fullName && <div>{record.profile.fullName}</div>}<div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></div></TableCell>
                 <TableCell>{record.commonValues.email || "Not set"}<div><Destination href={record.commonValues.outlookUrl} label="Open email" target="email" /></div></TableCell>
                 <TableCell>{record.profile.emailClient === "other" ? record.profile.emailClientOtherName : record.profile.emailClient || "Not set"}</TableCell>
                 <TableCell>{record.commonValues.lmsType === "other" ? record.profile.lmsOtherName : record.commonValues.lmsType || "Not set"}<div>{lms.kind === "open" ? <a href={lms.href} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "lms")}>Open LMS</a> : lms.kind === "not-set" ? <span>LMS link not set</span> : <span>LMS link unavailable; edit this row to correct it.</span>}</div></TableCell>

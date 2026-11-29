@@ -33,7 +33,7 @@ export function CopilotTab({
   } = copilot;
 
   return (
-    <div style={{ display: "flex", gap: "var(--space-4)", marginTop: "var(--space-3)", alignItems: "flex-start", flexWrap: "wrap" }}>
+    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", marginTop: "var(--space-3)", alignItems: "flex-start", alignContent: "start" }}>
       <div className={styles.ghPanel} style={{ flex: "1 1 320px", minWidth: 280 }}>
         <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-2)" }}>
           Assign a Copilot coding agent
@@ -101,7 +101,7 @@ export function CopilotTab({
           </div>
         </div>
         {copilotTasksState === "loading" && copilotTasks.length === 0 && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
             <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading Copilot tasks…</span>
           </div>

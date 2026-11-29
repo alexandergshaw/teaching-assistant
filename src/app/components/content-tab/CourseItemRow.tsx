@@ -98,7 +98,7 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
           DISCUSSION
         </span>
       )}
-      <span className={styles.ccItemName} title={item.title} style={{ display: "flex", alignItems: "center" }}>
+      <span className={styles.ccItemName} title={item.title} style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         {item.title}
       </span>
       <span
@@ -106,7 +106,6 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
         style={{
           width: 170,
           textAlign: "left",
-          flexShrink: 0,
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
@@ -117,10 +116,10 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
       >
         {moduleCell.text}
       </span>
-      <span className={styles.ccCount} style={{ width: 150, textAlign: "right", flexShrink: 0 }}>
+      <span className={styles.ccCount} style={{ width: 150, textAlign: "right" }}>
         {item.dueAt ? formatDueDate(item.dueAt) : "No due date"}
       </span>
-      <span className={styles.ccCount} style={{ width: 70, textAlign: "right", flexShrink: 0 }}>
+      <span className={styles.ccCount} style={{ width: 70, textAlign: "right" }}>
         {item.pointsPossible != null ? `${item.pointsPossible} pts` : "—"}
       </span>
     </div>

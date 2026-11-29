@@ -366,7 +366,7 @@ export function RuntimeFieldInput({
     return (
       <FieldShell field={field}>
         {({ id, required, "aria-describedby": ariaDescribedBy }) => (
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
             <TextField
               id={id}
               required={required}
@@ -376,7 +376,7 @@ export function RuntimeFieldInput({
               onChange={(e) => handleNumberChange(e.target.value)}
               size="small"
               slotProps={{ htmlInput: { min: 1, "aria-describedby": ariaDescribedBy } }}
-              sx={{ flex: 1, minWidth: 80 }}
+              sx={{ minWidth: 80 }}
             />
             <TextField
               select
@@ -385,7 +385,7 @@ export function RuntimeFieldInput({
               onChange={(e) =>
                 handleUnitChange(e.target.value as "days" | "weeks" | "months")
               }
-              sx={{ flex: 1, minWidth: 100 }}
+              sx={{ minWidth: 100 }}
             >
               <MenuItem value="days">days</MenuItem>
               <MenuItem value="weeks">weeks</MenuItem>
@@ -539,10 +539,12 @@ export function RuntimeFieldInput({
                   <li
                     key={idx}
                     style={{
-                      display: "flex",
+                      display: "grid",
                       justifyContent: "space-between",
                       alignItems: "center",
                       gap: "var(--space-2)",
+                      gridAutoFlow: "column",
+                      gridAutoColumns: "minmax(0, max-content)",
                     }}
                   >
                     {f.name}

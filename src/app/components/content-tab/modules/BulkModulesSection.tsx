@@ -398,7 +398,7 @@ export function BulkModulesSection({
           </TextField>
           <TextField
             size="small"
-            sx={{ flex: "1 1 200px", minWidth: 170 }}
+            sx={{ minWidth: 170 }}
             placeholder={
               bulkAddType === "File"
                 ? "File name pattern (for an AI-generated file)"
@@ -476,7 +476,7 @@ export function BulkModulesSection({
             <TextField
               select
               size="small"
-              sx={{ flex: "1 1 200px", maxWidth: 300 }}
+              sx={{ maxWidth: 300, minWidth: 0 }}
               value={bulkAddFileId}
               disabled={opBusy || bulkAddFileContent.trim() !== ""}
               onChange={(e) => setBulkAddFileId(e.target.value === "" ? "" : Number(e.target.value))}
@@ -651,7 +651,7 @@ export function BulkModulesSection({
             </span>
             <TextField
               size="small"
-              sx={{ flex: "1 1 260px", minWidth: 200 }}
+              sx={{ minWidth: 200 }}
               placeholder={
                 bulkAddType === "File"
                   ? bulkAddFileFormat === "pptx"

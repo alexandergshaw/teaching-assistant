@@ -44,12 +44,12 @@ export function BranchesTab({
   handleFork: () => void;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
       <div className={styles.ghPanel}>
         <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
           Fork this repository
         </label>
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
           <TextField
             size="small"
             placeholder="Target org (optional, blank = your account)"
@@ -86,7 +86,7 @@ export function BranchesTab({
         <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
           Create a branch
         </label>
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
           <TextField
             size="small"
             placeholder="new-branch-name"

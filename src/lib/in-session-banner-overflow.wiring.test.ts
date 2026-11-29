@@ -26,25 +26,29 @@ function ruleBody(css: string, selector: string): string {
 }
 
 describe("InSessionBanner overflow redesign: the expanded panel wraps instead of scrolling", () => {
-  it(".strip is a column flex container, not a horizontally-scrolling row", () => {
+  it(".strip stacks the labelled zones in one grid column", () => {
     const strip = ruleBody(CSS, ".strip");
-    expect(strip).toMatch(/flex-direction:\s*column/);
-    expect(strip).not.toMatch(/flex-wrap:\s*nowrap/);
+    expect(strip).toMatch(/display:\s*grid/);
+    expect(strip).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(strip).not.toMatch(/grid-auto-flow:\s*column/);
     expect(strip).not.toMatch(/overflow-x/);
   });
 
-  it(".courseList and .upcomingList wrap their own chips (not nowrap)", () => {
+  it("both lists reflow through responsive tracks within the available width", () => {
     const courseList = ruleBody(CSS, ".courseList");
     const upcomingList = ruleBody(CSS, ".upcomingList");
-    expect(courseList).toMatch(/flex-wrap:\s*wrap/);
+    expect(courseList).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*10rem\),\s*1fr\)\)/);
     expect(courseList).not.toMatch(/nowrap/);
-    expect(upcomingList).toMatch(/flex-wrap:\s*wrap/);
+    expect(upcomingList).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*14rem\),\s*1fr\)\)/);
     expect(upcomingList).not.toMatch(/nowrap/);
   });
 
-  it("the individual chip <li>s still refuse to shrink, so a wrapped row never squeezes a chip", () => {
-    expect(CSS).toMatch(/\.courseList\s*>\s*li\s*\{[^}]*flex-shrink:\s*0/);
-    expect(CSS).toMatch(/\.upcomingList\s*>\s*li\s*\{[^}]*flex-shrink:\s*0/);
+  it("individual entries fit the available track and retain readable text", () => {
+    expect(ruleBody(CSS, ".courseList > li")).toMatch(/min-width:\s*0/);
+    expect(ruleBody(CSS, ".upcomingList > li")).toMatch(/min-width:\s*0/);
+    expect(ruleBody(CSS, ".courseChip")).toMatch(/max-width:\s*100%/);
+    expect(ruleBody(CSS, ".courseChip")).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(ruleBody(CSS, ".upcomingItem")).toMatch(/max-width:\s*min\(100%,\s*28ch\)/);
   });
 
   it("the static edge fade is retired: no .stripFade rule in the stylesheet and no reference to it in the component", () => {

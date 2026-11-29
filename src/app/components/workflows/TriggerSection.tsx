@@ -127,7 +127,7 @@ export function TriggerSection({
 
       {webhookSetup && (
         <div style={{ padding: "var(--space-3)", marginBottom: "var(--space-3)", borderRadius: "var(--radius-xs)", backgroundColor: webhookSetup.ok ? "var(--success-bg)" : "var(--field-bg)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "var(--space-3)" }}>
+          <div style={{ display: "grid", justifyContent: "space-between", alignItems: "start", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
             <p style={{ margin: 0, fontSize: "var(--font-size-md)", lineHeight: "var(--line-snug)" }}>
               {webhookSetup.ok && !webhookSetup.alreadyExisted && (
                 <>Instant push webhook registered on <strong>{webhookSetup.org}</strong>. Pushes now fire this trigger immediately.</>
@@ -149,7 +149,6 @@ export function TriggerSection({
                 color: "var(--text-secondary)",
                 cursor: "pointer",
                 padding: 0,
-                flex: "none",
                 fontSize: "var(--font-size-md)",
               }}
             >
@@ -172,8 +171,8 @@ export function TriggerSection({
                 : null;
             const chip = lastRunChip(t.lastRunStatus, t.lastFiredAt);
             return (
-              <div key={t.id} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)" }}>
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+              <div key={t.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                   <span style={{ fontWeight: 600 }}>{t.workflowName}</span>
                   {t.unattended && (
                     <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</span>
@@ -187,7 +186,7 @@ export function TriggerSection({
                     {attachment ? ` - ${attachment}` : ""}
                     {t.lastFiredAt ? ` - last fired ${new Date(t.lastFiredAt).toLocaleString()}` : ""}
                   </span>
-                  <span style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
+                  <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     <button
                       type="button"
                       className={styles.linkButton}
@@ -221,7 +220,7 @@ export function TriggerSection({
                   </span>
                 </div>
                 {webhookUrl && (
-                  <code style={{ flexBasis: "100%", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", wordBreak: "break-all" }}>{webhookUrl}</code>
+                  <code style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", wordBreak: "break-all", gridColumn: "1 / -1" }}>{webhookUrl}</code>
                 )}
                 {t.lastRunDetail && (
                   <span className={styles.fieldHint} style={{ margin: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.lastRunDetail}>

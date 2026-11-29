@@ -45,7 +45,7 @@ export default function RecordingAnnouncementEditor({ value, onChange, disabled 
       onChange(safe);
     }
   }}>
-    <Stack direction="row" sx={{ flexWrap: "wrap" }} aria-label="Announcement formatting">
+    <Stack direction="row" sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }} aria-label="Announcement formatting">
       {button("Paragraph", "formatBlock", "p")}{button("Heading", "formatBlock", "h2")}
       {button("Bold", "bold")}{button("Italic", "italic")}
       {button("Bulleted list", "insertUnorderedList")}{button("Numbered list", "insertOrderedList")}

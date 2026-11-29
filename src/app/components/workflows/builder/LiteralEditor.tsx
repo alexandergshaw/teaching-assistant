@@ -26,7 +26,7 @@ function LiteralEditor({
   options?: string[];
   multi?: boolean;
 }) {
-  const sx = { flex: 1, minWidth: 200 };
+  const sx = { minWidth: 200 };
 
   // Checked before any `type` branch below, mirroring RuntimeFieldInput.tsx's
   // run-form control: usesMultiSelect is true only when BOTH options and
@@ -159,7 +159,7 @@ function LiteralEditor({
   }
   if (type === "repo") {
     return (
-      <div style={{ flex: 1, minWidth: 200 }}>
+      <div style={{ minWidth: 200 }}>
         <GithubRepoPicker value={value} onChange={onChange} />
       </div>
     );
@@ -252,7 +252,7 @@ function LiteralEditor({
     };
 
     return (
-      <div style={{ flex: 1, minWidth: 200, display: "flex", gap: "var(--space-2)" }}>
+      <div style={{ minWidth: 200, display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           type="number"
           size="small"
@@ -260,7 +260,7 @@ function LiteralEditor({
           value={decomposed.value}
           onChange={(e) => handleNumberChange(e.target.value)}
           slotProps={{ htmlInput: { min: 1 } }}
-          sx={{ flex: 1, minWidth: 80 }}
+          sx={{ minWidth: 80 }}
         />
         <TextField
           select
@@ -269,7 +269,7 @@ function LiteralEditor({
           onChange={(e) =>
             handleUnitChange(e.target.value as "days" | "weeks" | "months")
           }
-          sx={{ flex: 1, minWidth: 100 }}
+          sx={{ minWidth: 100 }}
         >
           <MenuItem value="days">days</MenuItem>
           <MenuItem value="weeks">weeks</MenuItem>

@@ -433,7 +433,7 @@ export function WorkflowPanel({
             </div>
           )}
 
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button size="small" variant="outlined" onClick={() => setEditing(true)}>
               Edit
             </Button>
@@ -569,7 +569,7 @@ export function WorkflowPanel({
             <>
               {validationError && <p className={styles.error}>{validationError}</p>}
 
-              <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
+              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button
                   variant="contained"
                   onClick={onRunClick}
@@ -620,7 +620,7 @@ export function WorkflowPanel({
                       control an instructor running against the wrong single
                       course previously had no way to reach at all. */}
                   {running && (
-                    <div style={{ marginBottom: "var(--space-3)", display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                    <div style={{ marginBottom: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                       {isCourseFanoutRun && (
                         <Button size="small" variant="outlined" onClick={onStopAfterCourse} disabled={stopRequested}>
                           {stopRequested ? "Stopping after this course…" : "Stop after this course"}
@@ -675,7 +675,7 @@ export function WorkflowPanel({
                             {runPause && runPause.groupIndex === g && runPause.stepIndex === i && (
                               <div style={{ marginTop: "var(--space-3)" }}>
                                 <p className={styles.fieldHint}>{runPause.message}</p>
-                                <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+                                <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                                   <Button
                                     size="small"
                                     variant="contained"
@@ -732,11 +732,13 @@ export function WorkflowPanel({
                           <div
                             key={group.courseId ?? g}
                             style={{
-                              display: "flex",
+                              display: "grid",
                               justifyContent: "space-between",
                               alignItems: "center",
                               padding: "var(--space-2) 0",
                               borderBottom: "1px solid var(--field-border)",
+                              gridAutoFlow: "column",
+                              gridAutoColumns: "minmax(0, max-content)",
                             }}
                           >
                             <span>{group.courseName}</span>

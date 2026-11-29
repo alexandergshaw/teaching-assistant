@@ -31,7 +31,7 @@
    block's own top edge. Composed alongside `.adaptRow` (never replacing it -
    the gap/wrap/margin declarations stay shared) on exactly those three rows. */
 .rowTop {
-  align-items: flex-start;
+  align-items: start;
 }
 
 /* Reply width UX pass (scratchpad note "reply-width-ux.md" section 2b/2c):
@@ -70,11 +70,10 @@
      case this value is actually tuned against. */
   --reply-block-height: 170px;
 
-  display: grid;
+  display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 680px);
   /* The reply grows to a capped, readable measure (~93 characters per line
      at this app's default font) and stops; every extra pixel of a wide
      monitor goes to the post, which is unbounded student prose. */
-  grid-template-columns: minmax(220px, 1fr) minmax(0, 680px);
   gap: var(--space-4);
   align-items: start;
 }
@@ -91,8 +90,7 @@
 
 .postBlock,
 .replyBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   min-width: 0;
 }
 
@@ -105,7 +103,7 @@
 }
 
 .blockHead {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -163,20 +161,19 @@ tr.bodyRow td {
    replacing it, so the app's button-row vocabulary is reused and only the
    alignment is new. */
 .rowActions {
-  justify-content: flex-end;
+  justify-content: end;
 }
 
 .resourceList {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
 .resourceItem {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
@@ -194,7 +191,7 @@ tr.bodyRow td {
    the moment the first row lands. */
 .reservedSlot {
   min-height: 30px;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
 }
 
@@ -289,8 +286,7 @@ tr.bodyRow td {
   z-index: 20;
   background: var(--card-background);
   padding-bottom: var(--space-1);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -305,7 +301,7 @@ tr.bodyRow td {
    which is for a corner-anchored overlay trigger and does not apply to this
    inline button pair sitting in normal flow inside the actions cell. */
 .hoverReveal {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   opacity: 0;
@@ -430,8 +426,8 @@ td:hover .hoverReveal,
    .resourceItem instead (the base gap/min-width stay; only the axis and
    alignment differ). */
 .resourceItemStacked {
-  flex-direction: column;
   align-items: stretch;
+  grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch;
 }
 
 /* Post-questions: composed with .resourceItem for a line whose text WRAPS
@@ -439,7 +435,7 @@ td:hover .hoverReveal,
    `align-items: center` was tuned for a single nowrap link; on a 3-5 line
    question it floats the badge and the controls at mid-paragraph. */
 .resourceItemTop {
-  align-items: flex-start;
+  align-items: start;
 }
 
 /* Post-questions: composed with .resourceList. Items here are 2-3 lines

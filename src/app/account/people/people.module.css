@@ -43,8 +43,7 @@
    ownership badge's own tooltip/warning text, or the "stored record still
    says..." note) - Role and Status both use this. */
 .stackCell {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -53,17 +52,16 @@
 }
 
 .actionButtons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
+  align-items: start;
   gap: var(--space-3);
+  justify-content: start;
 }
 
 /* One action's button plus its own disabled-reason text, kept together so
    the reason always reads as belonging to the control above it. */
 .actionSlot {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   max-width: 168px;
 }
@@ -88,7 +86,7 @@
 }
 
 .reloadBar {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-2);

@@ -216,16 +216,16 @@ export function RepoFoldersSection({
   return (
     <div
       style={{
-        display: "flex",
-        flexDirection: "column",
+        display: "grid",
         gap: "var(--space-3)",
         padding: "var(--space-4) var(--space-5)",
         border: "1px solid var(--card-border)",
         borderRadius: "var(--radius-lg)",
         background: "var(--card-background)",
-      }}
+        gridTemplateColumns: "minmax(0, 1fr)",
+        alignContent: "start"}}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+      <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <span className={styles.panelTitle}>Paired repository</span>
         <p style={mutedHint}>
           Pick a code repo to pair with this course. Its assignment folders are matched to modules by number, and the
@@ -258,8 +258,8 @@ export function RepoFoldersSection({
       )}
 
       {(githubState === "ready" || githubState === "loading") && (
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div style={{ flex: "1 1 260px" }}>
+        <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", justifyContent: "start" }}>
+          <div style={{ minWidth: 0 }}>
             <Typeahead
               options={repoOptions}
               value={repoRef}
@@ -271,7 +271,7 @@ export function RepoFoldersSection({
             />
           </div>
           {repoRef.trim() && (
-            <div style={{ flex: "0 1 200px" }}>
+            <div style={{ width: "200px" }}>
               <Typeahead
                 options={branchOptions}
                 value={branch}
@@ -301,7 +301,7 @@ export function RepoFoldersSection({
       )}
 
       {repoRef.trim() && treeState === "ready" && folders.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+        <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {folders.map((folder) => {
             const pairing = mapping.pairings.find((p) => p.folderPath === folder.path);
             const moduleKey = repoModuleKey(folder.path);
@@ -354,7 +354,7 @@ export function RepoFoldersSection({
                     {folder.files.length} file{folder.files.length === 1 ? "" : "s"}
                   </span>
                 </div>
-                <div className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)", display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+                <div className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                   <span>{pairingBadgeText(pairing, inactiveHere, courseModules)}</span>
                   {courseModules.length > 0 && (
                     <TextField
@@ -394,7 +394,7 @@ export function RepoFoldersSection({
                         <span className={styles.ccType}>File</span>
                         <span className={styles.ccItemName}>{file.name}</span>
                         <span className={styles.ccCount}>{formatBytes(file.size)}</span>
-                        <span style={{ ...mutedHint, flex: "1 1 auto" }}>
+                        <span style={{ ...mutedHint, minWidth: 0 }}>
                           {fileAssociationText(explicitFileModuleId, pairing, courseModules)}
                         </span>
                         {courseModules.length > 0 && (

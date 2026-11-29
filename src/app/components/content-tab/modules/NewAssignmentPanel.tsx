@@ -107,11 +107,11 @@ export function NewAssignmentPanel({
     <>
       <div className={styles.field}>
         <label htmlFor="content-new-module">Add a module</label>
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", justifyContent: "start" }}>
           <TextField
             id="content-new-module"
             size="small"
-            sx={{ flex: "1 1 240px" }}
+            sx={{ minWidth: 0 }}
             placeholder="New module name"
             value={newModuleName}
             onChange={(e) => setNewModuleName(e.target.value)}
@@ -131,7 +131,7 @@ export function NewAssignmentPanel({
       </div>
 
       <div className={styles.field}>
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="outlined"
             size="small"
@@ -152,15 +152,15 @@ export function NewAssignmentPanel({
           </Button>
         </div>
         {showNewAssignment && (
-          <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
-            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+          <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
               <TextField
                 size="small"
                 label="Assignment name"
                 required
                 value={naName}
                 onChange={(e) => setNaName(e.target.value)}
-                sx={{ flex: "1 1 220px" }}
+                sx={{ minWidth: 0 }}
               />
               <TextField
                 size="small"
@@ -194,7 +194,7 @@ export function NewAssignmentPanel({
                 sx={{ width: 210 }}
               />
             </div>
-            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <TextField
                 size="small"
                 type="datetime-local"
@@ -228,7 +228,7 @@ export function NewAssignmentPanel({
                 <MenuItem value="5">5</MenuItem>
               </TextField>
             </div>
-            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <TextField
                 select
                 size="small"
@@ -304,7 +304,7 @@ export function NewAssignmentPanel({
               value={naDescription}
               onChange={(e) => setNaDescription(e.target.value)}
             />
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button
                 variant="text"
                 size="small"
@@ -317,7 +317,7 @@ export function NewAssignmentPanel({
                 Uses the assignment name plus whatever is already in the description as guidance.
               </span>
             </div>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <Button
                 variant="contained"
                 size="small"

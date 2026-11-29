@@ -47,7 +47,7 @@ export function RunInputTableToolbar({
       <h3 className={styles.workflowReviewHeading}>
         {tableHasGrade ? "Grade review" : "Review table"}
       </h3>
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           size="small"
           placeholder="Search rows…"
@@ -74,13 +74,15 @@ export function RunInputTableToolbar({
             aria-label={`Grade distribution - ${tableGradeDist.ariaLabel}`}
             title={tableGradeDist.ariaLabel}
             style={{
-              display: "flex",
+              display: "grid",
               height: 8,
               width: 140,
               borderRadius: "var(--radius-pill)",
               overflow: "hidden",
               background: "var(--surface-subtle)",
-              flex: "none",
+              gridAutoFlow: "column",
+              gridAutoColumns: "minmax(0, max-content)",
+              justifyContent: "start",
             }}
           >
             {tableGradeDist.segments
@@ -96,7 +98,7 @@ export function RunInputTableToolbar({
               ))}
           </div>
         )}
-        <span style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
+        <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           {tableHasGrade && tableGradeStats && tableGradeStats.invalid > 0 && selectable && (
             <button type="button" className={styles.linkButton} onClick={onUncheckInvalid}>
               Uncheck invalid

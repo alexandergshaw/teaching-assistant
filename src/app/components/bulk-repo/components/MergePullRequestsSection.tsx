@@ -55,7 +55,7 @@ export function MergePullRequestsSection({
     <div>
       <h3 style={{ margin: "0 0 var(--space-3)" }}>Merge pull requests</h3>
 
-      <div style={{ display: "flex", gap: "var(--space-3)", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", marginBottom: "var(--space-3)", alignContent: "start" }}>
         <TextField
           size="small"
           label="Title contains"
@@ -102,7 +102,7 @@ export function MergePullRequestsSection({
         Draft pull requests (for example from Copilot agents) are listed too - merging marks them ready for review first.
       </p>
 
-      <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
         <Button
           type="button"
           variant="outlined"
@@ -134,7 +134,7 @@ export function MergePullRequestsSection({
               <div
                 key={`${match.repo}-${match.pr.number}`}
                 style={{
-                  display: "flex",
+                  display: "grid", gridAutoFlow: "column", alignContent: "start",
                   alignItems: "center",
                   gap: "var(--space-2)",
                   fontSize: "var(--font-size-md)",
@@ -214,7 +214,7 @@ export function MergePullRequestsSection({
 
       {prMatches.length > 0 && (
         <>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               type="button"
               variant="contained"

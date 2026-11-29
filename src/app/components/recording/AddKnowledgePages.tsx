@@ -216,7 +216,7 @@ function SummaryTreeRow({ node, depth, expanded, onToggleExpand, checked, existi
           disabled={alreadyCarried}
           onChange={() => onToggleChecked(node.id)}
           aria-label={alreadyCarried ? `${label} - already added to this run` : `Add ${label} to this run`}
-          sx={{ padding: "var(--space-1)", flexShrink: 0 }}
+          sx={{ padding: "var(--space-1)", minWidth: "max-content" }}
         />
         <span className={styles.kbNodeLabel}>
           {label}
@@ -357,8 +357,7 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
             border: "1px solid var(--card-border)",
             borderRadius: "var(--radius-md)",
             padding: "var(--space-2)",
-            display: "flex",
-            flexDirection: "column",
+            display: "grid",
             gap: "var(--space-1)",
           }}
         >

@@ -69,8 +69,7 @@
    one-line field's). 16px matches this file's own pre-existing "Run form"
    spacing. */
 .sectionFields {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
@@ -81,8 +80,7 @@
    .adaptFieldGrid2, restated here rather than imported so this module's
    grid rules live next to the rest of the run form's layout in one file. */
 .sectionFieldsGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
@@ -123,8 +121,7 @@
    radius/var(--field-border) border, page.module.css's .ghBadge family,
    this file's own 16-24px spacing scale). */
 .runProgressLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 260px;
   gap: var(--space-5);
   align-items: start;
   /* 28px sits exactly between --space-6 (24) and --space-8 (32); AM4 (mid-
@@ -171,7 +168,7 @@
    own borderTop/marginTop are sized for a top-level page section, not a
    card's first child (see RunProgressSidebar.tsx's own comment). */
 .runProgressToggle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   /* Icon-to-label gap (chevron + text) - AM11 pins this to --space-2
      regardless of the general tie-rounding rule. */
@@ -189,7 +186,6 @@
 
 .runProgressChevron {
   display: inline-block;
-  flex: none;
   width: 6px;
   height: 6px;
   transition: transform 0.2s;
@@ -209,8 +205,7 @@
 }
 
 .runProgressList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -218,7 +213,7 @@
 }
 
 .runProgressStepRow {
-  display: flex;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-1);
@@ -237,7 +232,6 @@
 }
 
 .runProgressStepIndex {
-  flex: none;
   width: 18px;
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -246,7 +240,6 @@
 }
 
 .runProgressStepName {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);

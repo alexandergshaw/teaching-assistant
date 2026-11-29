@@ -151,7 +151,7 @@ export default function ClassTrendsPanel({
         {expanded ? "Hide trends" : `Trends (${report.areas.length})`}
       </Button>
       {expanded && (
-        <div className={styles.draftExpand} style={{ flexBasis: "100%", marginTop: "var(--space-1)" }}>
+        <div className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
           <div className={styles.fieldHint} style={{ margin: 0, fontWeight: 600 }}>
             Counted trends, per rubric area
           </div>
@@ -160,7 +160,7 @@ export default function ClassTrendsPanel({
           ) : (
             <>
               <ul
-                style={{ margin: 0, paddingLeft: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}
+                style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
               >
                 {report.areas.map((area: AreaTrend) => (
                   <li key={area.area} className={styles.draftFeedback} style={{ margin: 0 }}>
@@ -205,7 +205,7 @@ export default function ClassTrendsPanel({
                   <span className={styles.fieldHint}>No clear concept-level pattern was found.</span>
                 ) : (
                   <ul
-                    style={{ margin: 0, paddingLeft: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}
+                    style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
                   >
                     {insight.observations.map((obs, idx) => (
                       <li key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>

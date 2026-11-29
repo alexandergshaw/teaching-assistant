@@ -128,10 +128,12 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
         </table>
         <div
           style={{
-            display: "flex",
+            display: "grid",
             gap: "var(--space-2)",
             marginTop: "var(--space-3)",
-            flexWrap: "wrap",
+            gridAutoFlow: "row",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))",
+            justifyContent: "start",
           }}
         >
           <Button

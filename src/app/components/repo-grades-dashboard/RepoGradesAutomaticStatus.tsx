@@ -56,7 +56,7 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
         ? hasQueuedClasses === false ? "No new run started. Select and save at least one class in the queue."
           : "No new run started. The worker already has a run queued or finishing."
         : "This run has already stopped or finished."}</Typography>}
-      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
+      <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Button type="button" variant="outlined" size="small" disabled={active || run?.settling || pending || !status.classQueue || hasQueuedClasses === false}
           onClick={() => void start()}>Start checks now</Button>
         <Button type="button" variant="outlined" size="small" disabled={!active || pending}

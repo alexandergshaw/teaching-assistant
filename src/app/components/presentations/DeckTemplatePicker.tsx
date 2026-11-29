@@ -105,14 +105,14 @@ export default function DeckTemplatePicker({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <strong>PowerPoint template (.pptx)</strong>
       <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
         Optional. Upload an existing .pptx to use as the template: the generated deck is written into its
         slides and design. This is the template, not source material. The template needs at least as many
         slides as the deck.
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", alignItems: "center" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <input
           ref={fileInputRef}
           type="file"

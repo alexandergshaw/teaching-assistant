@@ -193,7 +193,7 @@ export function AddItemRow({
           <>
             <TextField
               size="small"
-              sx={{ flex: "1 1 200px", minWidth: 160 }}
+              sx={{ minWidth: 160 }}
               placeholder={
                 (addFileFormat[mc.id] ?? "docx") === "pptx"
                   ? "Describe a deck to generate with AI"
@@ -240,14 +240,14 @@ export function AddItemRow({
             <TextField
               type="url"
               size="small"
-              sx={{ flex: "1 1 200px", maxWidth: 280 }}
+              sx={{ maxWidth: 280, minWidth: 0 }}
               placeholder="https://example.com"
               value={addUrl[mc.id] ?? ""}
               onChange={(e) => setAddUrl((p) => ({ ...p, [mc.id]: e.target.value }))}
             />
             <TextField
               size="small"
-              sx={{ flex: "1 1 140px", maxWidth: 200 }}
+              sx={{ maxWidth: 200, minWidth: 0 }}
               placeholder="Link text (optional)"
               value={addTitle[mc.id] ?? ""}
               onChange={(e) => setAddTitle((p) => ({ ...p, [mc.id]: e.target.value }))}
@@ -258,7 +258,7 @@ export function AddItemRow({
         {addType[mc.id] === "SubHeader" && (
           <TextField
             size="small"
-            sx={{ flex: "1 1 200px", maxWidth: 280 }}
+            sx={{ maxWidth: 280, minWidth: 0 }}
             placeholder="Header text"
             value={addTitle[mc.id] ?? ""}
             onChange={(e) => setAddTitle((p) => ({ ...p, [mc.id]: e.target.value }))}
@@ -266,14 +266,14 @@ export function AddItemRow({
         )}
 
         {addType[mc.id] === "VideoLibrary" && videoPickerModuleId === mc.id && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", flex: "1 1 100%", maxWidth: "100%" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
             {videoPickerLoading && <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your library…</span>}
             {videoPickerError && <span style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{videoPickerError}</span>}
             {!videoPickerLoading && videoPickerFiles && videoPickerFiles.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+              <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                 {videoPickerFiles.map((file) => (
-                  <div key={file.id} style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-xs)" }}>
-                    <div style={{ flex: "1 1 100%" }}>
+                  <div key={file.id} style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-xs)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+                    <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{file.name}</div>
                       <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                         {file.kind === "recording" ? "Recording" : "Captioned"} - {(file.sizeBytes / 1048576).toFixed(1)} MB - {new Date(file.createdAt).toLocaleDateString()}
@@ -298,7 +298,7 @@ export function AddItemRow({
         )}
 
         {addType[mc.id] === "RepoLink" && repoPickerModuleId === mc.id && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", flex: "1 1 100%", maxWidth: "100%" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
             {repoPickerLoading && <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your repositories…</span>}
             {repoPickerError && <span style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{repoPickerError}</span>}
             {!repoPickerLoading && ownedRepos && (
@@ -317,7 +317,7 @@ export function AddItemRow({
                   }}
                   renderInput={(params) => <TextField {...params} label="Repository" placeholder="owner/name" size="small" />}
                   disabled={repoPickerBusy || busy}
-                  sx={{ flex: "1 1 100%" }}
+                  sx={{ gridColumn: "1 / -1" }}
                 />
                 <TextField
                   size="small"
@@ -327,7 +327,7 @@ export function AddItemRow({
                   onChange={(e) => setAddRepoTitle((p) => ({ ...p, [mc.id]: e.target.value }))}
                   disabled={repoPickerBusy || busy}
                 />
-                <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                   <Button
                     variant="contained"
                     size="small"
@@ -347,7 +347,7 @@ export function AddItemRow({
 
         {addType[mc.id] === "NewAssignment" && (
           <>
-            <TextField size="small" placeholder="Assignment name" value={asgOf(mc.id).name} onChange={(e) => patchAsg(mc.id, { name: e.target.value })} disabled={busy} sx={{ flex: "1 1 180px" }} />
+            <TextField size="small" placeholder="Assignment name" value={asgOf(mc.id).name} onChange={(e) => patchAsg(mc.id, { name: e.target.value })} disabled={busy} sx={{ minWidth: 0 }} />
             <TextField size="small" type="number" label="Points" value={asgOf(mc.id).points} onChange={(e) => patchAsg(mc.id, { points: e.target.value })} disabled={busy} sx={{ width: 90 }} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size="small" type="datetime-local" label="Due" value={asgOf(mc.id).due} onChange={(e) => patchAsg(mc.id, { due: e.target.value })} disabled={busy} sx={{ width: 200 }} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField select size="small" label="Type" value={asgOf(mc.id).stype} onChange={(e) => patchAsg(mc.id, { stype: e.target.value })} disabled={busy} sx={{ minWidth: 140 }}>
@@ -394,7 +394,7 @@ export function AddItemRow({
         </label>
       </div>
       {(uploads[mc.id] ?? []).length > 0 && (
-        <div style={{ marginTop: "var(--space-1)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+        <div style={{ marginTop: "var(--space-1)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {(uploads[mc.id] ?? []).map((row, idx) => (
             <span
               key={`${mc.id}-up-${idx}`}

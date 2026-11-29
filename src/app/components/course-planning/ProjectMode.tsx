@@ -111,7 +111,7 @@ export default function ProjectMode({
               Creates the repo and commits the prompt to <code>.github/copilot-instructions.md</code>, ready to open in Copilot Agent mode.
             </p>
 
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", marginBottom: "var(--space-2)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBottom: "var(--space-2)" }}>
               <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Owner</span>
               <TextField
                 select
@@ -141,7 +141,7 @@ export default function ProjectMode({
               </Button>
             </div>
 
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 type="text"
                 size="small"

@@ -335,9 +335,9 @@ function InboxPanel() {
   }, [conversations, search, readFilter]);
 
   return (
-    <div style={{ display: "flex", gap: "var(--space-5)", alignItems: "flex-start", flexWrap: "wrap" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 330px), 1fr))", gap: "var(--space-5)", alignItems: "start" }}>
       {/* Conversation list */}
-      <div style={{ flex: "1 1 300px", minWidth: 260, maxWidth: 460, display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      <div style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-2)" }}>
         <div className={styles.resultsHeader} style={{ paddingTop: 0 }}>
           <h2>Inbox</h2>
           <Button
@@ -353,7 +353,7 @@ function InboxPanel() {
           </Button>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
           <TextField
             type="search"
             size="small"
@@ -439,7 +439,7 @@ function InboxPanel() {
       </div>
 
       {/* Thread + reply */}
-      <div style={{ flex: "2 1 360px", minWidth: 280, display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-3)" }}>
         {selectedId === null ? (
           <p className={styles.emptyState}>Select a conversation to read and reply.</p>
         ) : threadState.status === "loading" ? (
@@ -454,15 +454,15 @@ function InboxPanel() {
         ) : conversation ? (
           <>
             <h2 className={styles.lessonSlideTitle}>{conversation.subject}</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
               {conversation.messages.map((m) => {
                 const mine = conversation.selfId != null && m.authorId === conversation.selfId;
                 return (
                   <div
                     key={m.id}
                     style={{
-                      display: "flex",
-                      flexDirection: "column",
+                      display: "grid", alignContent: "start",
+                      gridAutoFlow: "row",
                       alignItems: mine ? "flex-end" : "flex-start",
                       gap: "var(--space-1)",
                     }}
@@ -480,12 +480,12 @@ function InboxPanel() {
 
             <div className={styles.inboxReplyBox}>
               <div className={styles.field}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-1)" }}>
+                <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginBottom: "var(--space-1)" }}>
                   <label htmlFor="canvas-reply-body" style={{ margin: 0 }}>Your reply</label>
                   {meetingHint && !plannerOpen && (
                     <span
                       style={{
-                        display: "inline-flex",
+                        display: "inline-grid", gridAutoFlow: "column", alignContent: "start",
                         alignItems: "center",
                         gap: "var(--space-1)",
                         background: "var(--accent-surface)",
@@ -523,8 +523,8 @@ function InboxPanel() {
                 />
               )}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
+                <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
                   <Button
                     variant="outlined"
                     size="small"
@@ -583,7 +583,7 @@ function InboxPanel() {
         >
             <div className={styles.previewHeader}>
               <h3>{studentName && studentName !== "student" ? `Schedule a call with ${studentName}` : "Schedule a call"}</h3>
-              <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center" }}>
                 <Button
                   size="small"
                   variant="text"
@@ -653,13 +653,13 @@ function InboxPanel() {
 
             <div
               style={{
-                display: "flex",
+                display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
                 gap: "var(--space-2)",
                 alignItems: "center",
                 marginTop: "var(--space-3)",
                 paddingTop: "var(--space-3)",
                 borderTop: "1px solid var(--border-soft)",
-                flexWrap: "wrap",
+                alignContent: "start",
               }}
             >
               <Button

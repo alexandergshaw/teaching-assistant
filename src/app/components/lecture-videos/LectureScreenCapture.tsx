@@ -47,7 +47,7 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
   const capturing = state.phase !== "idle";
   return (
     <Stack spacing={1}>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", alignItems: "center" }}>
+      <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))", alignItems: "center" }}>
         {capturing ? (
           <>
             <Button ref={stopButton} variant="contained" disabled={state.phase !== "recording"} onClick={() => capture.current?.stop()}>

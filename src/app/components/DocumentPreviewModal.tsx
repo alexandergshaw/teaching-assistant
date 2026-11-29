@@ -123,7 +123,7 @@ export default function DocumentPreviewModal({
           </button>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-2)", padding: "0 var(--space-4)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", padding: "0 var(--space-4)", alignContent: "start" }}>
           <Button size="small" variant="text" onClick={() => setEditing((v) => !v)} sx={{ textTransform: "none" }}>
             {editing ? "Preview" : "Edit"}
           </Button>
@@ -189,7 +189,7 @@ export default function DocumentPreviewModal({
             onChange={(e) => setInstructions(e.target.value)}
             disabled={busy !== null}
           />
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
             <Button
               size="small"
               variant="contained"

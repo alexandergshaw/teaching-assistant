@@ -680,7 +680,7 @@ export default function KnowledgeTab({
             <div className={styles.kbTreeToolbar} style={{ flexDirection: "column", alignItems: "flex-start", gap: "var(--space-1)" }}>
               <FormControlLabel
                 className={styles.fieldHint}
-                style={{ display: "inline-flex", gap: "var(--space-2)", alignItems: "center", margin: 0 }}
+                style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", margin: 0 }}
                 control={
                   <Checkbox
                     size="small"

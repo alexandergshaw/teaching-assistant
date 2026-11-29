@@ -88,7 +88,7 @@ export function BulkSelectionBar({
         </div>
       )}
       {bulkAdd && (
-        <div className={styles.bulkRow} style={{ flexDirection: "column", alignItems: "flex-start" }}>
+        <div className={styles.bulkRow} style={{ alignItems: "flex-start", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
           {!activeInstitution ? (
             <div className={styles.fieldHint}>
               Pick an institution in the top bar first.
@@ -128,7 +128,7 @@ export function BulkSelectionBar({
                       ]
                     )}
                   </TextField>
-                  <div style={{ marginTop: "var(--space-2)", display: "flex", gap: "var(--space-2)" }}>
+                  <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     <Button
                       variant="contained"
                       size="small"

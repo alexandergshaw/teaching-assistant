@@ -79,7 +79,7 @@ export function PullsTab({
   } = pullsTab;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
       <details className={styles.adaptDisclosure} style={{ marginTop: 0 }}>
         <summary>Open a pull request</summary>
         <div className={styles.adaptDisclosureBody}>
@@ -93,7 +93,7 @@ export function PullsTab({
           disabled={prBusy}
           sx={{ marginBottom: "var(--space-2)" }}
         />
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", alignContent: "start" }}>
           <div style={{ minWidth: 180 }}>
             <Typeahead
               options={branches.map((b) => ({ value: b, label: b }))}
@@ -166,7 +166,7 @@ export function PullsTab({
         </div>
 
         {pullsState === "loading" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
             <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading pull requests…</span>
           </div>
@@ -279,7 +279,7 @@ export function PullsTab({
                 {expandedPr === p.number && (
                   <div style={{ marginTop: "var(--space-2)" }}>
                     {filesLoadingPr === p.number && (
-                      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-3)" }} role="status" aria-live="polite">
+                      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-3)" }} role="status" aria-live="polite">
                         <CircularProgress size={20} />
                         <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file changes…</span>
                       </div>

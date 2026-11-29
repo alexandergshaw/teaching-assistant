@@ -177,7 +177,7 @@ export function AutomationsPanel({
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+    <div style={{ display: "grid", gap: "var(--space-8)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* The scheduler's own status, above both groups (H3 item 13) - this
           is the view that already answers "what is set to run
           automatically", so "is the runner alive at all" belongs at its

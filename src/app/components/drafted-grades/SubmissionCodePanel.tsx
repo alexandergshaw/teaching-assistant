@@ -111,7 +111,7 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
 
   return (
     <div>
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap", marginBottom: "var(--space-2)" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", marginBottom: "var(--space-2)" }}>
         <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>
           Live from GitHub - may not be the code this draft was graded against
         </span>
@@ -125,13 +125,13 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
         )}
       </div>
 
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <TextField
           select
           size="small"
           value={selectedPath}
           onChange={(e) => setSelectedPath(e.target.value)}
-          sx={{ minWidth: 220, flex: "1 1 220px" }}
+          sx={{ minWidth: 0, width: "100%" }}
         >
           {state.files.map((f) => (
             <MenuItem key={f.path} value={f.path}>

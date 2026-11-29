@@ -18,7 +18,7 @@ export default function RepoGradeRubricScores({ areas, label, criterionOrder, pl
         const percent = scorePercentValue(area.score) === null ? null : formatScorePercent(area.score);
         return (
           <ListItem key={index} disableGutters disablePadding className={styles.rubricBreakdownArea} data-rubric-index={index}
-            sx={{ alignItems: "flex-start", boxSizing: "border-box", justifyContent: "space-between", minHeight: `var(--rg-rubric-${index}, 2rem)` }}>
+            sx={{ alignItems: "start", boxSizing: "border-box", justifyContent: "space-between", minHeight: `var(--rg-rubric-${index}, 2rem)` }}>
             {!placeholderOnly && <Box className={styles.rubricBreakdownContent} data-rubric-content>
               <Box className={styles.rubricBreakdownHeading}>
                 <Typography component="span" variant="body2" className={styles.rubricBreakdownName}>{area.area}</Typography>

@@ -64,10 +64,13 @@ export function RunStepCard({
     >
       <div
         style={{
-          display: "flex",
+          display: "grid",
           alignItems: "center",
           gap: "var(--space-2)",
           marginBottom: "var(--space-2)",
+          gridAutoFlow: "column",
+          gridAutoColumns: "minmax(0, max-content)",
+          justifyContent: "start",
         }}
       >
         <span>

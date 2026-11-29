@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, IconButton, TextField, MenuItem, Checkbox, FormControlLabel, Radio } from "@mui/material";
+import { Box, Button, IconButton, TextField, MenuItem, Checkbox, FormControlLabel, Radio } from "@mui/material";
 import {
   createQuizQuestionAction,
   deleteQuizQuestionAction,
@@ -130,15 +130,15 @@ export function QuizQuestionsEditor({
       ) : loadError ? (
         <p className={styles.error}>{loadError}</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {questions.length === 0 && <p className={styles.fieldHint}>This quiz has no questions yet.</p>}
             {questions.map((q, qi) => {
               const single = q.type === "multiple_choice_question" || q.type === "true_false_question";
               const showAnswers = q.type !== "essay_question";
               const editableAnswers = q.type === "multiple_choice_question" || q.type === "short_answer_question";
               return (
-                <div key={q.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                  <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                <div key={q.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                  <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                     <span className={styles.ccCount}>Q{qi + 1}</span>
                     <TextField
                       select
@@ -167,7 +167,7 @@ export function QuizQuestionsEditor({
                       />
                       <span className={styles.ccCount}>pts</span>
                     </span>
-                    <span style={{ flex: 1 }} />
+                    <span style={{ minWidth: 0 }} />
                     <Button variant="contained" size="small" disabled={busyKey === q.key} onClick={() => void saveQuestion(q)}>
                       {busyKey === q.key ? "Saving…" : q.id === 0 ? "Add" : "Save"}
                     </Button>
@@ -196,10 +196,10 @@ export function QuizQuestionsEditor({
                     }}
                   />
                   {showAnswers && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+                    <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
                       <span className={styles.ccCount}>{q.type === "short_answer_question" ? "Accepted answers" : "Answers"}</span>
                       {q.answers.map((a, ai) => (
-                        <div key={ai} style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                        <Box key={ai} sx={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", "& > .MuiTextField-root": { width: "100%" }, "@container (min-width: 312px)": { gridTemplateColumns: `${q.type !== "short_answer_question" ? "auto " : ""}minmax(0, 1fr)${editableAnswers && q.answers.length > 1 ? " auto" : ""}`, justifyItems: "stretch" } }}>
                           {q.type !== "short_answer_question" && (
                             single ? (
                               <Radio
@@ -230,7 +230,7 @@ export function QuizQuestionsEditor({
                           )}
                           <TextField
                             size="small"
-                            sx={{ flex: "1 1 220px", minWidth: 160 }}
+                            sx={{ minWidth: 160 }}
                             value={a.text}
                             disabled={q.type === "true_false_question"}
                             placeholder={q.type === "short_answer_question" ? "An accepted answer" : "Answer choice"}
@@ -246,10 +246,10 @@ export function QuizQuestionsEditor({
                               &times;
                             </IconButton>
                           )}
-                        </div>
+                        </Box>
                       ))}
                       {editableAnswers && (
-                        <Button variant="outlined" size="small" sx={{ alignSelf: "flex-start" }} onClick={() => addAnswer(q.key)}>
+                        <Button variant="outlined" size="small" sx={{ justifySelf: "start" }} onClick={() => addAnswer(q.key)}>
                           Add answer
                         </Button>
                       )}
@@ -263,7 +263,7 @@ export function QuizQuestionsEditor({
                 </div>
               );
             })}
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button variant="contained" size="small" onClick={addQuestion}>
                 Add question
               </Button>

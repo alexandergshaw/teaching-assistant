@@ -67,7 +67,7 @@ export default function TemplateSelector({
   });
 
   return (
-    <div style={{ flex: "0 0 280px" }}>
+    <div style={{ width: "280px" }}>
       <div style={{ marginBottom: "var(--space-4)" }}>
         <h3
           style={{
@@ -130,7 +130,7 @@ export default function TemplateSelector({
         )}
       </div>
 
-      <div style={{ marginTop: "var(--space-6)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      <div style={{ marginTop: "var(--space-6)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Button
           variant="contained"
           size="small"
@@ -218,7 +218,7 @@ export default function TemplateSelector({
             e.target.value = "";
           }}
         />
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+        <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           <Button
             variant="outlined"
             size="small"

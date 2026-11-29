@@ -380,7 +380,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
           {membersState === "ready" && members.length === 0 && <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No members.</p>}
           {membersState === "ready" &&
             members.map((member) => (
-              <div key={member.login} style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
+              <div key={member.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
                 <span style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{member.login}</span>
                 <TextField
                   select
@@ -394,7 +394,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 </TextField>
               </div>
             ))}
-          <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
             <TextField
               size="small"
               fullWidth
@@ -445,7 +445,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
               {collaboratorsLoading && <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading collaborators…</p>}
               {!collaboratorsLoading &&
                 collaborators.map((collab) => (
-                  <div key={collab.login} style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                  <div key={collab.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
                     <span style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{collab.login}</span>
                     <TextField
                       select
@@ -471,7 +471,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                   </div>
                 ))}
 
-              <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
                 <TextField
                   size="small"
                   fullWidth
@@ -526,7 +526,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
 
           {prRepo && (
             <>
-              <div style={{ display: "flex", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
                 <div style={{ flex: 1 }}>
                   <Typeahead
                     options={prBranches.map((b) => ({ value: b, label: b }))}
@@ -616,14 +616,14 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 noOptionsText="No branches"
               />
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+              <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
                 <FormControlLabel
                   control={<Checkbox checked={bpRequirePr} onChange={(e) => setBpRequirePr(e.target.checked)} disabled={bpBusy} size="small" />}
                   label="Require pull request reviews"
                 />
 
                 {bpRequirePr && (
-                  <div style={{ marginLeft: "var(--space-6)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                  <div style={{ marginLeft: "var(--space-6)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
                     <label style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Required approvals:</label>
                     <TextField
                       type="number"
@@ -643,7 +643,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 />
 
                 {bpRequireChecks && (
-                  <div style={{ marginLeft: "var(--space-6)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                  <div style={{ marginLeft: "var(--space-6)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
                     <TextField
                       size="small"
                       fullWidth
@@ -718,7 +718,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                   }
                   label={<span style={{ fontSize: "var(--font-size-md)" }}>Select all{delFilter.trim() ? " (filtered)" : ""} ({filtered.length})</span>}
                 />
-                <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column" }}>
+                <div style={{ maxHeight: 220, overflowY: "auto", display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
                   {filtered.map((r) => (
                     <FormControlLabel
                       key={r.fullName}

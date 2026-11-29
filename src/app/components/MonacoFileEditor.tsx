@@ -79,7 +79,7 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
         loading={
           <div
             style={{
-              display: "flex",
+              display: "grid", gridAutoFlow: "column", alignContent: "start",
               alignItems: "center",
               gap: "var(--space-2)",
               padding: "var(--space-4)",

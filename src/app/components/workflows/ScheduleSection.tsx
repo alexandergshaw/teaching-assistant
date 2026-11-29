@@ -115,8 +115,8 @@ export function ScheduleSection({
             const attachment = [courseName, s.institution].filter(Boolean).join(", ");
             const chip = lastRunChip(s.lastRunStatus, s.lastRunAt);
             return (
-              <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)" }}>
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+              <div key={s.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                   <span style={{ fontWeight: 600 }}>{s.workflowName}</span>
                   {s.unattended && (
                     <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</span>
@@ -130,7 +130,7 @@ export function ScheduleSection({
                       : "disabled"}
                     {attachment ? ` - ${attachment}` : ""}
                   </span>
-                  <span style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
+                  <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     {workflows.find((w) => w.id === s.workflowId) ? (
                       <button
                         type="button"

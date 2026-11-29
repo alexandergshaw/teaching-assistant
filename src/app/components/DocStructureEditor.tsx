@@ -163,7 +163,7 @@ export default function DocStructureEditor({
         inset: 0,
         background: "color-mix(in srgb, var(--text-primary) 45%, transparent)",
         zIndex: 10001,
-        display: "flex",
+        display: "grid", gridAutoFlow: "column", alignContent: "start",
         alignItems: "center",
         justifyContent: "center",
         padding: "var(--space-4)",
@@ -176,8 +176,8 @@ export default function DocStructureEditor({
           maxHeight: "90vh",
           background: "var(--field-background)",
           borderRadius: "var(--radius-md)",
-          display: "flex",
-          flexDirection: "column",
+          display: "grid", alignContent: "start",
+          gridAutoFlow: "row",
           boxShadow: "var(--shadow-lg)",
         }}
         role="dialog"
@@ -194,7 +194,7 @@ export default function DocStructureEditor({
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "var(--text-secondary)",
-              display: "flex",
+              display: "grid", gridAutoFlow: "column", alignContent: "start",
               justifyContent: "space-between",
               gap: "var(--space-2)",
             }}
@@ -209,7 +209,7 @@ export default function DocStructureEditor({
 
         <div style={{ padding: "var(--space-3) var(--space-5)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <p role="status" aria-live="polite" style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+            <p role="status" aria-live="polite" style={{ color: "var(--text-secondary)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
               <span
                 aria-hidden="true"
                 style={{
@@ -249,7 +249,7 @@ export default function DocStructureEditor({
 
               {paragraphs.length > 0 && (
                 <>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1)" }}>
+                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1)" }}>
                     <FormControlLabel
                       control={<Checkbox checked={allSelected} onChange={toggleSelectAll} size="small" aria-label="Select all lines" />}
                       label="Headings"
@@ -267,10 +267,10 @@ export default function DocStructureEditor({
                   {selected.size > 0 && (
                     <div
                       style={{
-                        display: "flex",
+                        display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
                         alignItems: "center",
                         gap: "var(--space-2)",
-                        flexWrap: "wrap",
+                        alignContent: "start",
                         padding: "var(--space-2)",
                         background: "var(--surface-muted)",
                         borderRadius: "var(--radius-sm)",
@@ -310,7 +310,7 @@ export default function DocStructureEditor({
                       return (
                         <div
                           key={p.id}
-                          style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-1) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", background: isSelected ? "var(--accent-surface)" : undefined }}
+                          style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-1) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", background: isSelected ? "var(--accent-surface)" : undefined }}
                         >
                           <Checkbox
                             checked={isSelected}
@@ -350,11 +350,11 @@ export default function DocStructureEditor({
           )}
         </div>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
+        <div style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
           <span style={{ fontSize: "var(--font-size-sm)", color: headingCount > 0 ? "var(--success)" : "var(--warning)" }}>
             {headingCount > 0 ? `${headingCount} heading${headingCount === 1 ? "" : "s"} marked` : "No headings marked yet"}
           </span>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               variant="outlined"
               size="small"

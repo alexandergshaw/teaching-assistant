@@ -358,9 +358,9 @@ export default function WorkflowBuilder({
 
         <div
           style={{
-            display: "flex",
+            display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
             gap: "var(--space-2)",
-            flexWrap: "wrap",
+            alignContent: "start",
             alignItems: "flex-end",
           }}
         >
@@ -390,7 +390,7 @@ export default function WorkflowBuilder({
                 }}
                 renderOption={(props, o) => (
                   <li {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.type}>
-                    <span style={{ display: "flex", flexDirection: "column" }}>
+                    <span style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
                       <span>{o.name}</span>
                       <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
                         {o.description}

@@ -34,7 +34,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
   const modeHint = TEST_MODES.find((m) => m.value === spec.mode)?.hint ?? "";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         label="Goal"
         size="small"
@@ -76,7 +76,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         ))}
       </TextField>
 
-      <div style={{ display: "flex", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Technical aptitude"
@@ -126,10 +126,12 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
       <div>
         <div
           style={{
-            display: "flex",
+            display: "grid",
             alignItems: "center",
             justifyContent: "space-between",
             marginBottom: "var(--space-2)",
+            gridAutoFlow: "column",
+            gridAutoColumns: "minmax(0, max-content)",
           }}
         >
           <h4
@@ -156,12 +158,12 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         )}
 
         {spec.sections.map((section, i) => (
-          <div key={i} style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-2)", alignItems: "center" }}>
+          <div key={i} style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto", justifyContent: "start" }}>
             <TextField
               select
               label="Question kind"
               size="small"
-              sx={{ flex: 2 }}
+              sx={{ minWidth: 0 }}
               disabled={disabled}
               value={section.kind}
               onChange={(e) => setSection(i, { kind: e.target.value as TestSectionSpec["kind"] })}
@@ -176,7 +178,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
               label="How many"
               size="small"
               type="number"
-              sx={{ flex: 1 }}
+              sx={{ minWidth: 0 }}
               disabled={disabled}
               value={section.count}
               // Counts must stay whole numbers: coerceTestSpec DROPS a section
@@ -188,7 +190,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
               label="Points each"
               size="small"
               type="number"
-              sx={{ flex: 1 }}
+              sx={{ minWidth: 0 }}
               disabled={disabled}
               value={section.pointsEach}
               onChange={(e) => setSection(i, { pointsEach: Math.max(0, Number(e.target.value) || 0) })}
@@ -231,7 +233,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         onChange={(items) => set("allowedResources", items)}
       />
 
-      <div style={{ display: "flex", gap: "var(--space-6)" }}>
+      <div style={{ display: "grid", gap: "var(--space-6)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox

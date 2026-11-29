@@ -111,7 +111,7 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
       <span className={styles.ccCount}>Add item</span>
       <TextField
         size="small"
-        sx={{ flex: "1 1 180px", minWidth: 160 }}
+        sx={{ minWidth: 160 }}
         placeholder="Item title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -126,7 +126,7 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
       </TextField>
       <TextField
         size="small"
-        sx={{ flex: "1 1 220px", minWidth: 180 }}
+        sx={{ minWidth: 180 }}
         placeholder="Describe what to generate with AI (optional)"
         value={aiPrompt}
         onChange={(e) => setAiPrompt(e.target.value)}

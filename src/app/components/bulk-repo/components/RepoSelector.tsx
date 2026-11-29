@@ -39,7 +39,7 @@ export function RepoSelector({
         sx={{ mb: "var(--space-3)" }}
       />
 
-      <div style={{ display: "flex", gap: "var(--space-3)", marginBottom: "var(--space-2)", alignItems: "center" }}>
+      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-2)", alignItems: "center" }}>
         <Button size="small" variant="text" onClick={onSelectAll} disabled={shown.length === 0}>
           {allShownSelected ? "Clear all shown" : "Select all shown"}
         </Button>
@@ -65,7 +65,7 @@ export function RepoSelector({
           shown.map((repo) => (
             <FormControlLabel
               key={repo}
-              sx={{ display: "flex", marginBottom: "var(--space-1)" }}
+              sx={{ display: "grid", gridAutoFlow: "column", alignContent: "start", marginBottom: "var(--space-1)" }}
               control={
                 <Checkbox
                   size="small"
@@ -84,14 +84,14 @@ export function RepoSelector({
           <label style={{ display: "block", fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-1)", color: "var(--text-primary)" }}>
             Selected repositories ({selectedRepos.size})
           </label>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-1)" }}>
             {[...selectedRepos].sort().map((repo) => {
               const displayName = repo.includes("/") ? repo.split("/")[1] : repo;
               return (
                 <span
                   key={repo}
                   className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)", paddingRight: "var(--space-1)" }}
+                  style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", paddingRight: "var(--space-1)" }}
                   title={repo}
                 >
                   {displayName}
@@ -100,7 +100,7 @@ export function RepoSelector({
                     aria-label={`Remove ${repo}`}
                     onClick={() => onRemoveRepo(repo)}
                     style={{
-                      display: "inline-flex",
+                      display: "inline-grid", gridAutoFlow: "column", alignContent: "start",
                       alignItems: "center",
                       justifyContent: "center",
                       width: 16,

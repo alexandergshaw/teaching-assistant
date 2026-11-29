@@ -230,7 +230,7 @@ export function ModuleCard({
               {selectItemsButtonLabel(itemSelectionState)}
             </Button>
           </span>
-          <span className={styles.ccName} title={m.name} style={{ display: "inline-flex", alignItems: "center" }}>
+          <span className={styles.ccName} title={m.name} style={{ display: "inline-grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {m.name}
           </span>
           <span className={styles.ccCount}>

@@ -600,7 +600,7 @@ export function GeneratedPreviewModal({
               previewHeader's own space-between layout still sees exactly
               two children - see this file's own header comment for why
               this lives here rather than in the footer. */}
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {/* T1: offered only for a kind meant to be spoken aloud, gated
                 through kindDeliveredAloud - see this file's own import
                 comment. Hidden once teleprompter mode is open (the header
@@ -617,7 +617,7 @@ export function GeneratedPreviewModal({
               </Button>
             )}
             {downloadFormats.length > 0 && (
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+              <div style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 {downloadFormats.map((format) => {
                   const label = artifactDownloadFormatLabel(format);
                   return (
@@ -668,7 +668,7 @@ export function GeneratedPreviewModal({
                   ? "Discard your unsaved changes and regenerate?"
                   : `Discard your unsaved changes and switch to v${pendingVersion}?`}
             </p>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <Button
                 size="small"
                 variant="outlined"
@@ -725,7 +725,7 @@ export function GeneratedPreviewModal({
             "knowledgeChecks" get a short on-screen reason instead of a
             second, disagreeing editing surface. */}
         {canEditText ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "0 0 var(--space-2)", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "0 0 var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button size="small" variant="text" onClick={() => setEditing((v) => !v)} sx={{ textTransform: "none" }}>
               {editing ? "Preview" : "Edit"}
             </Button>
@@ -843,7 +843,7 @@ export function GeneratedPreviewModal({
             onChange={(e) => onInstructionsChange(e.target.value)}
             disabled={busy !== ""}
           />
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
+          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <Button
               size="small"
               variant="contained"

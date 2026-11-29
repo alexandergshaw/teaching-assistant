@@ -112,7 +112,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
   const runningLong = running && expectedDurationMs > 0 && elapsedMs > expectedDurationMs;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+    <div className={styles.teleprompterLayout} style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* T2: plainly states nothing is being recorded, so an instructor is
           never unsure. */}
       <p className={styles.previewMeta} style={{ margin: 0, fontWeight: 600 }}>
@@ -120,12 +120,12 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
         leave teleprompter mode.
       </p>
 
-      <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap" }}>
+      <div className={styles.teleprompterColumns}>
         {/* Camera preview column (T7: the canvas painted from
             useCameraPreview's own frame loop is what is mounted here - not
             the raw <video>, which stays off-screen and only feeds the
             canvas). */}
-        <div style={{ flex: "1 1 320px", minWidth: 280 }}>
+        <div style={{ minWidth: 280 }}>
           <video ref={videoRef} muted playsInline autoPlay style={{ display: "none" }} />
           <canvas
             ref={canvasRef}
@@ -152,7 +152,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             </p>
           )}
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <TextField
               select
               size="small"
@@ -225,7 +225,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
           </div>
 
           {(devices.cameras.length === 0 || devices.mics.length === 0) && (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <span className={styles.fieldHint}>Cameras and microphones appear here after the browser grants access.</span>
               <Button variant="outlined" size="small" onClick={requestDeviceAccess}>
                 Grant access
@@ -245,8 +245,8 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
         </div>
 
         {/* Script + feedback column. */}
-        <div style={{ flex: "2 1 420px", minWidth: 320, display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
+        <div style={{ minWidth: 320, display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             {/* T12: elapsed-since-start, formatted with the existing tested
                 fmt() - never a second time-formatting implementation - and
                 the expected duration alongside it so running long is visible
@@ -291,7 +291,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
           </div>
 
           {manualOverride && (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <span className={styles.fieldHint}>Auto-scroll paused - you scrolled manually.</span>
               <Button size="small" variant="text" onClick={() => setManualOverride(false)}>
                 Resume auto-scroll
@@ -319,7 +319,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             )}
           </div>
 
-          <div style={{ display: "flex", gap: "var(--space-5)", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gap: "var(--space-5)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <div>
               <strong style={{ fontSize: "var(--font-size-sm)" }}>Pace</strong>
               {/* T10: an explicit "not enough data" state - never a wild

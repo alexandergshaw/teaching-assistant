@@ -15,8 +15,7 @@
    field and the Instructions field read as two DIFFERENT scopes on the same
    popover, rather than one continuous form. */
 .instructionSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-soft);
@@ -61,13 +60,11 @@
    only supplies the list's own layout, matching .colMenuSection's column
    stacking. */
 .institutionPicker {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
 }
 
 .instructionField {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-3) var(--space-2);
 }

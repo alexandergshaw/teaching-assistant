@@ -150,8 +150,8 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)" }}>
+    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
         <div>
           <Typography variant="h6">Regenerate a slide</Typography>
           <Typography variant="body2" color="text.secondary">
@@ -159,7 +159,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
             Every other slide is left as it is.
           </Typography>
         </div>
-        <Button variant="outlined" onClick={() => { requestId.current += 1; onBack(); }} sx={{ textTransform: "none", flexShrink: 0 }}>
+        <Button variant="outlined" onClick={() => { requestId.current += 1; onBack(); }} sx={{ textTransform: "none" }}>
           Back to pipeline
         </Button>
       </div>
@@ -210,7 +210,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
             <TextField
               label={`What should change on slide ${selectedIndex + 1}?`}
               size="small"
@@ -223,7 +223,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
               variant="contained"
               onClick={handleGenerate}
               disabled={busy || sourcesDirty || pipelineState.deck.status !== "done" || instruction.trim() === ""}
-              sx={{ textTransform: "none", flexShrink: 0 }}
+              sx={{ textTransform: "none" }}
             >
               {busy ? "Generating..." : "Generate candidate"}
             </Button>
@@ -232,7 +232,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
           {error && <Alert severity="error">{error}</Alert>}
 
           {candidate && current && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <div
                 style={{
                   display: "grid",
@@ -253,7 +253,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
                   <SlideDeckPreview slides={[candidate]} startNumber={selectedIndex + 1} />
                 </div>
               </div>
-              <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 <Button variant="contained" onClick={handleAccept} disabled={Boolean(acceptPending) || sourcesDirty || pipelineState.deck.status !== "done"} sx={{ textTransform: "none" }}>
                   Accept
                 </Button>

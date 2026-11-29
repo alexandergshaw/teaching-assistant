@@ -21,5 +21,5 @@ export function StoredIndexActions({ observer, account, sourceDigest }: { observ
     } catch { if (token === generation.current) setMessage("The original index could not be accessed for this session."); }
     finally { authority.close(); if (token === generation.current) setBusy(false); }
   };
-  return <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}><Button disabled={busy} onClick={() => void run("download")}>Download original index</Button><Button disabled={busy} onClick={() => void run("delete")}>Delete local index</Button>{message && <Alert severity="info" role="status">{message}</Alert>}</Stack>;
+  return <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}><Button disabled={busy} onClick={() => void run("download")}>Download original index</Button><Button disabled={busy} onClick={() => void run("delete")}>Delete local index</Button>{message && <Alert severity="info" role="status">{message}</Alert>}</Stack>;
 }

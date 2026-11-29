@@ -18,7 +18,7 @@ import styles from "../../page.module.css";
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
   loading: () => (
-    <div role="status" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+    <div role="status" aria-live="polite" style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
       <span
         style={{
           width: 16,
@@ -151,7 +151,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             onKeyDown={submitOnEnter(handleCreateFile)}
             disabled={creatingFile}
           />
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button variant="contained" size="small" disabled={creatingFile || !newFilePath.trim()} onClick={handleCreateFile}>
               {creatingFile ? "Creating…" : `Create file on ${branch}`}
             </Button>
@@ -188,7 +188,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             sx={{ "& input": { fontFamily: "monospace", fontSize: "var(--font-size-sm)" } }}
           />
           {bulkFolders && (
-            <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
               <TextField
                 size="small"
                 type="number"
@@ -225,7 +225,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
               ? "Use {n} in the pattern for the number (otherwise it is appended). Each folder gets a .gitkeep since Git does not track empty folders."
               : "Git does not track empty folders, so a .gitkeep file is added inside the new folder."}
           </p>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button variant="contained" size="small" disabled={creatingFolder || !newFolderPath.trim()} onClick={handleCreateFolder}>
               {creatingFolder ? "Creating…" : bulkFolders ? `Create folders on ${branch}` : `Create folder on ${branch}`}
             </Button>
@@ -240,7 +240,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
 
       {selectedPaths.size > 0 && (
         <div className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
             <span style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>{selectedPaths.size} selected</span>
             <Button variant="outlined" size="small" color="error" disabled={bulkBusy} onClick={handleBulkDelete}>
               {bulkBusy ? "Working…" : "Delete"}
@@ -253,14 +253,14 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             </Button>
           </div>
           {showMove && (
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))", gap: "var(--space-2)", alignItems: "center" }}>
               <Autocomplete
                 freeSolo
                 options={folderOptions}
                 inputValue={moveDest}
                 onInputChange={(_, v) => setMoveDest(v)}
                 renderInput={(params) => <TextField {...params} label="Destination folder" size="small" placeholder="e.g. src/components (empty = repo root)" />}
-                sx={{ minWidth: 260, "& .MuiInputBase-input": { fontFamily: "monospace", fontSize: "var(--font-size-sm)" } }}
+                sx={{ minWidth: 0, "& .MuiInputBase-input": { fontFamily: "monospace", fontSize: "var(--font-size-sm)" } }}
               />
               <Button variant="contained" size="small" disabled={bulkBusy} onClick={handleBulkMove}>
                 {bulkBusy ? "Moving…" : `Move ${selectedPaths.size} to ${moveDest.trim() ? moveDest.trim() : "root"}`}
@@ -306,7 +306,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           />
           {treeState === "ready" && entryList.length > 0 && (
             <>
-              <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
                 <Button
                   variant="text"
                   size="small"
@@ -348,7 +348,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           )}
           <div className={styles.ghTreeList}>
             {treeState === "loading" && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                 <CircularProgress size={24} />
                 <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</span>
               </div>
@@ -364,7 +364,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                   <div
                     key={entry.path}
                     style={{
-                      display: "flex",
+                      display: "grid", gridAutoFlow: "column", alignContent: "start",
                       alignItems: "center",
                       gap: "var(--space-1)",
                       backgroundColor: selectedPath === entry.path ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "transparent",
@@ -378,7 +378,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                     />
                     {entry.type === "blob" ? (
                       <>
-                        <div style={{ width: 24, display: "flex", justifyContent: "center" }} />
+                        <div style={{ width: 24, display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }} />
                         <Button
                           variant="text"
                           onClick={() => setSelectedPath(entry.path)}
@@ -414,7 +414,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                             border: "none",
                             background: "transparent",
                             cursor: "pointer",
-                            display: "flex",
+                            display: "grid", gridAutoFlow: "column", alignContent: "start",
                             alignItems: "center",
                             justifyContent: "center",
                             color: "var(--text-secondary)",
@@ -467,8 +467,8 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           onPointerDown={startTreeResize}
         />
 
-        <div style={{ flex: 1, minWidth: 0, display: "flex", gap: "var(--space-3)", flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div className={styles.ghPanel} style={{ flex: "2 1 400px", minWidth: 320 }}>
+        <div style={{ minWidth: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))", gap: "var(--space-3)", alignItems: "start" }}>
+          <div className={styles.ghPanel} style={{ minWidth: 0 }}>
           {!selectedPath ? (
             <p className={styles.fieldHint} style={{ margin: 0 }}>Select a file to view and edit it.</p>
           ) : (
@@ -477,7 +477,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                 {selectedPath}
               </p>
               {fileState === "loading" ? (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+                <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                   <CircularProgress size={24} />
                   <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file…</span>
                 </div>
@@ -489,7 +489,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                     onChange={setEditContent}
                     height="60vh"
                   />
-                  <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-end", marginTop: "var(--space-3)", flexWrap: "wrap" }}>
+                  <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-end", marginTop: "var(--space-3)", alignContent: "start" }}>
                     <TextField
                       size="small"
                       fullWidth
@@ -523,7 +523,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           )}
           </div>
           {selectedPath && (
-            <div style={{ flex: "1 1 300px", minWidth: 280 }}>
+            <div style={{ minWidth: 0 }}>
               <CopilotChatPanel filePath={selectedPath} fileContent={editContent} />
             </div>
           )}

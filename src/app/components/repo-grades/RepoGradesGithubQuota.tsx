@@ -118,7 +118,7 @@ export function RepoGradesGithubQuotaReport({ accountId }: { accountId: string }
       </Button>
       <Popover id={detailsId} open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}>
-        <Stack role="dialog" aria-labelledby={headingId} spacing={1} sx={{ p: 2, maxWidth: 320, alignItems: "flex-start" }}>
+        <Stack role="dialog" aria-labelledby={headingId} spacing={1} sx={{ p: 2, maxWidth: 320, alignItems: "start" }}>
           <Typography component="h2" variant="body2" sx={{ fontWeight: 700 }}>GitHub API quota</Typography>
           <Typography variant="body2" role="status">
             {pending ? "Checking GitHub quota." : quotaStatus(result, stale)}

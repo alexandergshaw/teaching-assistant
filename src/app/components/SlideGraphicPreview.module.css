@@ -3,8 +3,7 @@
    rest of the page in both light and dark mode - no colors of its own. */
 
 .graphic {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   margin-top: var(--space-1);
 }
@@ -20,15 +19,12 @@
 }
 
 .matrixGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
   gap: var(--space-2);
 }
 
 .matrixQuadrant {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -47,23 +43,19 @@
 .matrixQuadrantItems {
   margin: 0;
   padding-left: var(--space-4);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
 .processRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: var(--space-2);
 }
 
 .processStep {
-  flex: 1 1 140px;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);

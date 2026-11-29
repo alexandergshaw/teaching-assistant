@@ -26,8 +26,7 @@
   margin: 0;
   padding: 0;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -44,8 +43,7 @@ fieldset.section + fieldset.section {
    fieldset reset and draws no hairline against a sibling, so it is safe to
    use for a div that just needs its children stacked with a gap. */
 .stack {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
@@ -83,12 +81,19 @@ fieldset.section + fieldset.section {
   min-width: 220px;
 }
 
-.fieldLg {
-  min-width: 320px;
+/* Flexible fields fill responsive grid tracks without overflowing narrow panels. */
+.fieldGrow {
+  min-width: 0;
+  width: 100%;
+  justify-self: stretch;
 }
 
-.fieldGrow {
-  flex: 1 1 300px;
+:has(> .fieldGrow) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.fieldLg {
+  min-width: 320px;
 }
 
 /* The formality slider wrapper - MUI Slider thumbs overhang ~10px each
@@ -112,8 +117,7 @@ fieldset.section + fieldset.section {
 /* A list-item card (caption cues, narration segments): .ghPanel is a panel
    (16px radius) and using it for e.g. 30 rendered cues drew 30 panels. */
 .itemCard {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
@@ -141,13 +145,13 @@ fieldset.section + fieldset.section {
    import - see docs/recording-controls-ux-acceptance-criteria.md section 2
    "Not reusable, and why"). */
 .segmented {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--field-border) 40%, transparent 60%);
   width: fit-content;
+  justify-content: start;
 }
 
 .segment {
@@ -187,17 +191,17 @@ fieldset.section + fieldset.section {
 
 /* `sm`, because the two text buttons beside it are 13px. */
 .runLogRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-1);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 .loadingLine {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-md);
@@ -222,8 +226,7 @@ fieldset.section + fieldset.section {
    .noticeWarning below carry the status colour, never red/amber prose on a
    plain surface. */
 .notice {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
@@ -245,7 +248,7 @@ fieldset.section + fieldset.section {
 }
 
 .recIndicator {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
   font-size: var(--font-size-xs);
@@ -326,16 +329,15 @@ fieldset.section + fieldset.section {
 }
 
 .statusRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
+  align-items: start;
   gap: var(--space-3);
-  flex-wrap: wrap;
   margin-bottom: var(--space-2);
+  justify-content: start;
 }
 
 .statusText {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   font-size: var(--font-size-md);
   color: var(--text-secondary);
@@ -357,15 +359,13 @@ fieldset.section + fieldset.section {
 /* Shared row/meta/sub-label idiom for the two video-library lists (Speed,
    Captions) that still spelled padding/flex/font-weight inline. */
 .listRow {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   padding: var(--space-2) 0;
 }
 
 .growMeta {
-  flex: 1 1 auto;
   min-width: 0;
 }
 

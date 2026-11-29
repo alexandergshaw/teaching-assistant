@@ -265,7 +265,8 @@ describe("REPO-PAGE-OVERHAUL W4: Grading settings and status disclosure", () => 
 
   it("VISUAL-A: the working header uses the compact padding, bottom-aligns its fields, captions Target branch (not Search) and names both", () => {
     expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/padding:\s*var\(--space-2\) var\(--space-3\)/);
-    expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/align-items:\s*flex-end/);
+    expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/display:\s*grid/);
+    expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/align-items:\s*end/);
     expect(HEADER).not.toMatch(/>Search</);
     expect(W_INDEX).toMatch(/<span className=\{styles\.headerInputLabel\}>Target branch<\/span>/);
     expect(W_INDEX).not.toMatch(/>Target branch \(merged to\)</);

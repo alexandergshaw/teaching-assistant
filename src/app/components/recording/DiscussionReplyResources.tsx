@@ -172,8 +172,8 @@ function DiscussionReplyResourcesImpl({
       {/* Resource-controls feature: per-row targeted search, sharing this
           component's own resourceState rendering for its pending/failed
           feedback. Disabled while already searching. CC3: the wrapping
-          `.ghActions` div is the "flex: none" authority that replaces the
-          old inline `alignSelf: "flex-start"` on the button itself. */}
+          `.ghActions` div owns action alignment rather than an inline
+          alignment rule on the button itself. */}
       <div className={styles.ghActions}>
         <Button
           size="small"

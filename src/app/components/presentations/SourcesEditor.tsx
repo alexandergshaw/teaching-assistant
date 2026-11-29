@@ -115,7 +115,7 @@ export default function SourcesEditor({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         label="Context"
         placeholder="Describe the lecture/module this presentation covers"
@@ -147,8 +147,7 @@ export default function SourcesEditor({
           }
         }}
         style={{
-          display: "flex",
-          flexDirection: "column",
+          display: "grid",
           alignItems: "center",
           gap: "var(--space-1)",
           padding: "var(--space-4)",
@@ -156,7 +155,8 @@ export default function SourcesEditor({
           borderRadius: "var(--radius-xs)",
           textAlign: "center",
           cursor: "pointer",
-        }}
+          gridTemplateColumns: "minmax(0, 1fr)",
+        alignContent: "start"}}
       >
         <Typography variant="body2">Drag and drop files here, or click to browse</Typography>
         <Typography variant="caption" color="text.secondary">
@@ -179,11 +179,11 @@ export default function SourcesEditor({
       </div>
 
       {uploads.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+        <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {uploads.map((u) => (
             <div
               key={u.id}
-              style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}
+              style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
             >
               {u.phase === "extracting" ? (
                 <Typography variant="body2">{u.name}: extracting...</Typography>
@@ -206,20 +206,20 @@ export default function SourcesEditor({
         </div>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         {sources.map((source, idx) => (
           <div
             key={idx}
             style={{
-              display: "flex",
-              flexDirection: "column",
+              display: "grid",
               gap: "var(--space-2)",
               padding: "var(--space-3)",
               border: "1px solid var(--card-border, rgba(0,0,0,0.1))",
               borderRadius: "var(--radius-xs)",
-            }}
+              gridTemplateColumns: "minmax(0, 1fr)",
+        alignContent: "start"}}
           >
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
               <TextField
                 label="Source name"
                 value={source.name}
@@ -246,7 +246,7 @@ export default function SourcesEditor({
             />
           </div>
         ))}
-        <Button variant="outlined" size="small" onClick={addSource} sx={{ textTransform: "none", alignSelf: "start" }}>
+        <Button variant="outlined" size="small" onClick={addSource} sx={{ textTransform: "none", justifySelf: "start" }}>
           Add pasted source
         </Button>
       </div>

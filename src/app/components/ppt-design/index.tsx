@@ -681,7 +681,7 @@ export default function PowerPointDesignTab() {
         subtitle="Build a reusable slide template - tag each slide with a role and let the assistant fill the specifics later."
       />
 
-      <div style={{ display: "flex", gap: "var(--space-8)", marginTop: "var(--space-8)" }}>
+      <div style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-8)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <TemplateSelector
           custom={custom}
           selectedId={selected.id}
@@ -702,7 +702,7 @@ export default function PowerPointDesignTab() {
         />
 
         {selected && (
-          <div style={{ flex: 1, minHeight: "100vh" }}>
+          <div style={{ minHeight: "100vh", minWidth: 0 }}>
             {isReadOnly && (
               <div style={{
                 padding: "var(--space-4)",
@@ -710,9 +710,11 @@ export default function PowerPointDesignTab() {
                 backgroundColor: "var(--surface-muted)",
                 border: "1px solid var(--border-soft)",
                 borderRadius: "var(--radius-md)",
-                display: "flex",
+                display: "grid",
                 justifyContent: "space-between",
                 alignItems: "center",
+                gridAutoFlow: "column",
+                gridAutoColumns: "minmax(0, max-content)",
               }}>
                 <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                   This is a built-in preset. Duplicate it to edit.

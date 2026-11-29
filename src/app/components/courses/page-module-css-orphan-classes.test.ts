@@ -316,7 +316,11 @@ const totalLocalOrphanCount = totalOrphanCount - totalGlobalSelectorOrphanCount;
 // this INTENDED recovery from an unintended loss.
 // docs/css-orphans.md identifies two of those 118 as global-only selectors.
 // The local-class ceiling preserves the same budget with those two removed.
-const PINNED_ORPHAN_CEILING = 116;
+// Lowered 116 -> 115 during the CSS Grid migration: CoursesTable.flex1
+// was an unreferenced flex-only utility and was removed. Confirmed against
+// docs/css-orphans.md and the import/reference scan in this test. The A42
+// exact tokenizer recovery oracle below remains unchanged.
+const PINNED_ORPHAN_CEILING = 115;
 
 // A42 R4: the frozen, measured delta this conversion is expected to produce -
 // distinguishes an intended reference recovery (this) from an unintended

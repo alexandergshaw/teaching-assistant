@@ -36,11 +36,14 @@ export function DisclosureToggle({
         color: "var(--text-primary)",
         fontWeight: 600,
         fontSize: "var(--font-size-md)",
-        display: "flex",
+        display: "grid",
         alignItems: "center",
         gap: "var(--space-2)",
         width: "100%",
         marginTop: "var(--space-3)",
+        gridAutoFlow: "column",
+        gridAutoColumns: "minmax(0, max-content)",
+        justifyContent: "start",
       }}
     >
       <span
@@ -50,7 +53,6 @@ export function DisclosureToggle({
           height: "6px",
           transform: open ? "rotate(0deg)" : "rotate(-90deg)",
           transition: "transform 0.2s",
-          flex: "none",
         }}
       >
         <svg width="6" height="6" viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg">

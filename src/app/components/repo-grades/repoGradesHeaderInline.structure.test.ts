@@ -1,7 +1,7 @@
 // Source/CSS-text pins for the repo-grading sticky working header's "controls in
 // line" pass (docs/repo-grades-header-controls-inline-scope.md, AC-1..AC-12).
 // Nothing renders under vitest, so these prove the MECHANISM is present (one
-// control height, one flex recipe, non-controls on a trailing line), not how it
+// control height, one responsive grid recipe, non-controls on a trailing line), not how it
 // looks: that is the owner walk (AC-OW). Helpers are duplicated on purpose
 // (importing from another test file would re-run its describe blocks).
 import { describe, it, expect } from "vitest";
@@ -53,24 +53,31 @@ describe("header inline: CSS", () => {
     expect(input![1]).toBe("var(--control-height-md)");
   });
 
-  it("AC-2: .headerField and .gradeSet share one flex basis (<= 240px) and a 320px cap", () => {
-    const bases: number[] = [];
+  it("AC-2: fields share responsive tracks (<= 240px minimum) and retain their 320px cap", () => {
+    const header = ruleBlock(CSS, ".stickyWorkingHeader");
+    const tracks = header.match(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*(\d+)px\),\s*1fr\)\)/);
+    expect(tracks, "shared tracks must wrap, fit narrow containers, and grow equally").not.toBeNull();
+    expect(Number(tracks![1])).toBeGreaterThan(0);
+    expect(Number(tracks![1])).toBeLessThanOrEqual(240);
     for (const sel of [".headerField", ".gradeSet"]) {
       const block = ruleBlock(CSS, sel);
-      const m = block.match(/flex:\s*1 1 (\d+)px/);
-      expect(m, `${sel} must use flex: 1 1 <n>px`).not.toBeNull();
-      bases.push(Number(m![1]));
+      expect(block, `${sel} fills its shared track`).toMatch(/display:\s*grid/);
+      expect(block, `${sel} input can shrink within that track`).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
       expect(block, `${sel} max-width`).toMatch(/max-width:\s*320px/);
+      expect(block, `${sel} can fit a narrow viewport`).toMatch(/min-width:\s*0/);
     }
-    expect(bases[0]).toBe(bases[1]);
-    expect(bases[0]).toBeLessThanOrEqual(240);
   });
 
-  it("AC-3: the working header still wraps, bottom-aligns and never clips", () => {
+  it("AC-3: the working header reflows, bottom-aligns and never clips", () => {
     const block = ruleBlock(CSS, ".stickyWorkingHeader");
-    expect(block).toMatch(/flex-wrap:\s*wrap/);
-    expect(block).toMatch(/align-items:\s*flex-end/);
+    expect(block).toMatch(/display:\s*grid/);
+    expect(block).toMatch(/grid-template-columns:\s*repeat\(auto-fit,/);
+    expect(block).toMatch(/align-items:\s*end/);
     expect(block).not.toMatch(/overflow/);
+    const action = ruleBlock(CSS, ".headerAction");
+    expect(action).toMatch(/display:\s*grid/);
+    expect(action).toMatch(/grid-auto-flow:\s*column/);
+    expect(action).toMatch(/align-items:\s*center/);
   });
 
   it("AC-4: .gradeSet is a plain popup anchor (no wrap, no centring)", () => {
@@ -87,7 +94,10 @@ describe("header inline: CSS", () => {
 
   it("AC-6: .headerFullRow spans the full width and is ordered after the controls", () => {
     const block = ruleBlock(CSS, ".headerFullRow");
-    expect(block).toMatch(/flex:\s*0 0 100%/);
+    expect(block).toMatch(/display:\s*grid/);
+    expect(block).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(block).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*10rem\),\s*max-content\)\)/);
+    expect(block).not.toMatch(/overflow/);
     expect(block).toMatch(/order:\s*1/);
   });
 
@@ -133,7 +143,7 @@ describe("header inline: markup", () => {
     expect(FOLDER).toContain("folderDropNotice");
   });
 
-  it("AC-9: the banner and Refresh wrappers are conditional (no phantom flex item)", () => {
+  it("AC-9: the banner and Refresh wrappers are conditional (no phantom grid item)", () => {
     expect(HEADER).toMatch(/\{statusBanner && \(\s*<div className=\{styles\.headerFullRow\}>\s*\{statusBanner\}/);
     expect(HEADER).toMatch(/\{rescanControl && \(\s*<div className=\{styles\.headerAction\}>\s*\{rescanControl\}/);
   });

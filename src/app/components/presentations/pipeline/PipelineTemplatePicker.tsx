@@ -182,11 +182,11 @@ export default function PipelineTemplatePicker({ effectiveChoice, rawTemplateFil
 
   return (
     <fieldset disabled={disabled} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <Typography variant="subtitle2">Effective PowerPoint template</Typography>
       <Typography variant="body2" color="text.secondary" aria-live="polite">{effectiveLabel}</Typography>
       <DeckTemplatePicker selectedId={rawTemplateFileId} onSelectId={selectRaw} />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", alignItems: "center" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField select size="small" id="pipeline-saved-library" label="Saved PowerPoint library" value={selectedLibraryId} disabled={disabled || choiceState.libraryLoading} onChange={(event) => void selectLibrary(event.target.value)} sx={{ minWidth: 240 }}>
           <MenuItem value="">Use no saved library</MenuItem>
           {currentChoice.kind === "library" && !selectedLibrary && <MenuItem value={currentChoice.libraryId}>{currentChoice.name} ({currentChoice.libraryId}) - not in loaded list</MenuItem>}

@@ -190,7 +190,7 @@ export function PageEditorModal({
                 }}
                 label="Revise with AI (optional)"
               />
-              <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
+              <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button
                   type="button"
                   variant="outlined"
@@ -220,12 +220,12 @@ export function PageEditorModal({
               </p>
             </div>
 
-            <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap" }}>
-              <div className={styles.field} style={{ flex: "1 1 360px", minWidth: 280 }}>
+            <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", justifyContent: "start" }}>
+              <div className={styles.field} style={{ minWidth: 280 }}>
                 <label>Page body</label>
                 <HtmlEditor value={body} onChange={setBody} minHeight={260} ariaLabel="Page body" />
               </div>
-              <div className={styles.field} style={{ flex: "1 1 360px", minWidth: 280 }}>
+              <div className={styles.field} style={{ minWidth: 280 }}>
                 <label>Live preview</label>
                 <iframe
                   title="Page preview"
@@ -244,13 +244,15 @@ export function PageEditorModal({
 
             <div
               style={{
-                display: "flex",
+                display: "grid",
                 gap: "var(--space-3)",
                 alignItems: "center",
-                flexWrap: "wrap",
                 marginTop: "var(--space-3)",
                 paddingTop: "var(--space-3)",
                 borderTop: "1px solid var(--field-border)",
+                gridAutoFlow: "row",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))",
+                justifyContent: "start",
               }}
             >
               <FormControlLabel

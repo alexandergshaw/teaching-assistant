@@ -227,11 +227,13 @@ export function RunInputPrompt({
       <div
         className={runInput.kind === "table" ? styles.workflowActionBar : undefined}
         style={{
-          display: "flex",
+          display: "grid",
           gap: "var(--space-2)",
           marginTop: "var(--space-2)",
           alignItems: "center",
-          flexWrap: "wrap",
+          gridAutoFlow: "row",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))",
+          justifyContent: "start",
         }}
       >
         <Button

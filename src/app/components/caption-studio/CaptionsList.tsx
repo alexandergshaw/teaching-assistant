@@ -157,7 +157,7 @@ export function CaptionsList({
               className={controls.itemCard}
             >
               <div className={styles.adaptRow}>
-                <span className={styles.ghMetaMono} style={{ flexShrink: 0 }}>
+                <span className={styles.ghMetaMono} style={{ minWidth: "max-content" }}>
                   {fmtTimeMs(c.start)}-{fmtTimeMs(c.end)}
                 </span>
                 <TextField

@@ -102,13 +102,15 @@ function StepCard({
       >
         <div
           style={{
-            display: "flex",
+            display: "grid",
             alignItems: "center",
             justifyContent: "space-between",
             marginBottom: isExpanded ? "var(--space-3)" : 0,
+            gridAutoFlow: "column",
+            gridTemplateColumns: "minmax(0, 1fr) auto",
           }}
         >
-          <div style={{ flex: 1 }}>
+          <div style={{ minWidth: 0 }}>
             <strong>
               {stepIndex + 1}. Include workflow: {includeSourceName ?? "unknown"}
             </strong>{" "}
@@ -121,7 +123,7 @@ function StepCard({
               </div>
             )}
           </div>
-          <div style={{ display: "flex", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <Button
               size="small"
               variant="outlined"
@@ -230,10 +232,12 @@ function StepCard({
     >
       <div
         style={{
-          display: "flex",
+          display: "grid",
           alignItems: "center",
           justifyContent: "space-between",
           marginBottom: "var(--space-3)",
+          gridAutoFlow: "column",
+          gridAutoColumns: "minmax(0, max-content)",
         }}
       >
         <div>
@@ -246,7 +250,7 @@ function StepCard({
             </div>
           )}
         </div>
-        <div style={{ display: "flex", gap: "var(--space-1)" }}>
+        <div style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           <Button
             size="small"
             variant="outlined"
@@ -322,8 +326,8 @@ function StepCard({
         const expected = runIf ? runIf.expected : true;
 
         return (
-          <div style={{ marginTop: "var(--space-2)", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
-            <label style={{ flex: 0, minWidth: "120px", fontSize: "var(--font-size-md)" }}>Run only if</label>
+          <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <label style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>Run only if</label>
             <TextField
               select
               size="small"

@@ -116,7 +116,7 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
 
       {loaded && (
         <>
-          <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap", marginTop: "var(--space-3)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", alignContent: "start", marginTop: "var(--space-3)" }}>
             <div style={{ flex: "1 1 280px", minWidth: 0 }}>
               <label style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>Canvas — {loaded.title}</label>
               <TextField
@@ -140,7 +140,7 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
               />
             </div>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
             <Button type="button" variant="contained" size="small" onClick={push} disabled={!!busy}>
               {busy === "push" ? "Pushing…" : "Push Canvas → Repo"}
             </Button>

@@ -609,7 +609,7 @@ export default function LecturePlanningTab() {
           <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "var(--space-2) 0 var(--space-1)" }}>
             or load one of your GitHub repositories:
           </p>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
             <div style={{ flex: "1 1 220px", minWidth: 0 }}>
               <GithubRepoPicker
                 value={githubRepo}
@@ -699,7 +699,7 @@ export default function LecturePlanningTab() {
 
       <div className={styles.field}>
         <label id="scopeGroupLabel">Scope</label>
-        <div role="group" aria-labelledby="scopeGroupLabel" style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div role="group" aria-labelledby="scopeGroupLabel" style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
           {(["all", "single"] as const).map((opt) => (
             <Button
               key={opt}
@@ -811,8 +811,8 @@ export default function LecturePlanningTab() {
       )}
 
       {plans.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", marginTop: "var(--space-2)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-3)" }}>
+        <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-5)", marginTop: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-3)" }}>
             <p style={{ margin: 0, fontWeight: 600, color: "var(--text-primary)" }}>
               Generated {plans.length} lecture plan{plans.length !== 1 ? "s" : ""}
             </p>

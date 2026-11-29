@@ -45,6 +45,23 @@ const theme = createTheme({
   shape: { borderRadius: 8 },
   typography: { fontFamily: "inherit", fontSize: 14 },
   components: {
+    MuiStack: {
+      defaultProps: { useFlexGap: true },
+      styleOverrides: {
+        root: ({ ownerState, theme }) => {
+          // Stack supplies responsive direction and spacing. Grid supplies the
+          // tracks, and the spacing values map to native gap.
+          const tracks = (direction: unknown) => direction === "row" ? "column" : "row";
+          const { direction } = ownerState;
+          const gridAutoFlow = Array.isArray(direction)
+            ? direction.map((value) => value == null ? null : tracks(value))
+            : direction && typeof direction === "object"
+              ? Object.fromEntries(Object.entries(direction).map(([key, value]) => [key, value == null ? null : tracks(value)]))
+              : tracks(direction);
+          return theme.unstable_sx({ display: "grid", gridAutoFlow, alignContent: "start" });
+        },
+      },
+    },
     // ButtonBase sets `outline: 0` and ships no `.Mui-focusVisible` rule at
     // all, and emotion injects after the Next stylesheet, so the app's
     // global `:focus-visible` rule (0,1,0) loses on source order and NO MUI

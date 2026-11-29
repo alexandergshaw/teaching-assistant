@@ -89,12 +89,12 @@ export default function LecturePlanningRubricSection({
       {rubricStatus === "done" && generatedRubric && (() => {
         const rows = parseGeneratedRubric(generatedRubric);
         return (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-2)" }}>
               <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)", color: "var(--text-primary)" }}>
                 Generated rubric — applies to all assignments
               </span>
-              <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
                 <Button variant="outlined" size="small" onClick={onCopy}>
                   {rubricCopied ? "Copied!" : "Copy Rubric"}
                 </Button>

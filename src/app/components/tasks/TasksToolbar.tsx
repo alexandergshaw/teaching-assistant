@@ -371,8 +371,8 @@ export default function TasksToolbar({
             style={{
               padding: "var(--space-3)",
               maxWidth: 320,
-              display: "flex",
-              flexDirection: "column",
+              display: "grid", alignContent: "start",
+              gridAutoFlow: "row",
               gap: "var(--space-1)",
               fontSize: "var(--font-size-sm)",
             }}

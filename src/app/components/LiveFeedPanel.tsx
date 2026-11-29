@@ -372,7 +372,7 @@ export default function LiveFeedPanel({
     const badge = urgencyBadge(urgencyOf(row.dueAt));
     const isUnwatched = unwatched.has(row.courseId);
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)" }}>
         <div className={styles.lfDetailHead}>
           <div className={styles.lfDetailTitleRow}>
             <h2 className={styles.lfDetailTitle}>{row.title}</h2>
@@ -464,7 +464,7 @@ export default function LiveFeedPanel({
             </div>
           </>
         ) : activeRun && activeRun.results.length === 0 ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", alignItems: "flex-start" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)", alignItems: "flex-start" }}>
             <p className={styles.emptyState} style={{ margin: 0 }}>
               No submissions were found to grade for this item.
             </p>
@@ -473,7 +473,7 @@ export default function LiveFeedPanel({
             </Button>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", alignItems: "flex-start" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", alignItems: "flex-start" }}>
             <Button variant="contained" size="small" onClick={() => onAutoGrade(row)} disabled={pending} sx={{ textTransform: "none" }}>
               {isGradingSelected ? "Grading…" : "Auto Grade"}
             </Button>

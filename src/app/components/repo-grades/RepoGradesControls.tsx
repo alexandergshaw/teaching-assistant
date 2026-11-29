@@ -282,8 +282,8 @@ const CHECKBOX_LABEL_SX = {
   },
 } as const;
 
-/** R4 regroup: each picker field flexes within the shared wrapping row. */
-const PICKER_FIELD_STYLE = { flex: "1 1 220px", minWidth: 0 } as const;
+/** R4 regroup: each picker field fills its shared responsive grid track. */
+const PICKER_FIELD_STYLE = { minWidth: 0 } as const;
 
 export default function RepoGradesControls({
   courses,
@@ -332,7 +332,7 @@ export default function RepoGradesControls({
   return (
     <>
       {/* A7 W3 R4: the cheap pickers (course, repo filter, folder) share one wrapping row so they sit together instead of stacking. */}
-      <div className={styles.adaptRow}>
+      <div className={styles.adaptRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <div className={styles.field} style={PICKER_FIELD_STYLE}>
           <label htmlFor="repo-grades-course">Course</label>
           <Typeahead
@@ -362,7 +362,7 @@ export default function RepoGradesControls({
         {showOrgPrefixFilter && (
           <div className={styles.field} style={PICKER_FIELD_STYLE}>
             <label htmlFor="repo-grades-org-prefix">Repo name filter (optional)</label>
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
               <TextField
                 size="small"
                 id="repo-grades-org-prefix"
@@ -370,7 +370,7 @@ export default function RepoGradesControls({
                 value={orgPrefix}
                 onChange={(e) => onOrgPrefixChange(e.target.value)}
                 placeholder="e.g. module"
-                sx={{ flex: "1 1 220px" }}
+                sx={{ minWidth: 0 }}
               />
             </div>
           </div>

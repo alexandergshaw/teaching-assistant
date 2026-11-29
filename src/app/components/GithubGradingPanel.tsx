@@ -70,7 +70,7 @@ function TestStatusCell({ test }: { test: TestState }) {
   const s = test.summary;
   const counts = s ? ` ${s.passed}/${s.tests}${s.skipped ? ` (+${s.skipped} skipped)` : ""}` : "";
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)" }}>
+    <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)" }}>
       <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "var(--radius-round)", background: dotColor }} />
       <strong style={{ color: textColor, fontVariantNumeric: "tabular-nums" }}>
         {base}
@@ -492,7 +492,7 @@ export default function GithubGradingPanel() {
       <div className={styles.field}>
         <label>Add a student repository</label>
         <GithubRepoPicker value={pickRepo} onChange={setPickRepo} branch={pickBranch} onBranchChange={setPickBranch} disabled={!!busy} />
-        <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
           <TextField
             size="small"
             value={pickLabel}
@@ -515,7 +515,7 @@ export default function GithubGradingPanel() {
       {orgs.length > 0 && (
         <div className={styles.field}>
           <label>Or import every repo from an organization</label>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
             <div style={{ flex: "1 1 200px" }}>
               <Typeahead
                 options={orgs.map((o) => ({ value: o, label: o }))}
@@ -553,7 +553,7 @@ export default function GithubGradingPanel() {
       {/* Queue table */}
       {queue.length > 0 && (
         <div className={styles.field}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", alignContent: "start" }}>
             <label style={{ margin: 0 }}>Queue ({queue.length})</label>
             <Button type="button" variant="contained" size="small" onClick={runAllTests}>
               Run all tests
@@ -563,7 +563,7 @@ export default function GithubGradingPanel() {
             {queue.map((row, i) => (
               <div
                 key={row.id}
-                style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-2) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", flexWrap: "wrap" }}
+                style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-2) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", alignContent: "start" }}
               >
                 <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                   <div style={{ fontSize: "var(--font-size-md)", fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -615,7 +615,7 @@ export default function GithubGradingPanel() {
               No <code>workflow_dispatch</code> workflow yet? Push a standard one (runs tests + uploads a JUnit
               report) into every queued repo. Needs the token&apos;s <code>workflow</code> scope.
             </p>
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 select
                 size="small"
@@ -649,7 +649,7 @@ export default function GithubGradingPanel() {
       {/* AC A: one common folder scopes grading for the whole queue. */}
       <div className={styles.field}>
         <label>Grading folder (applies to every repo in the queue)</label>
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
           <div style={{ flex: "1 1 240px" }}>
             <Autocomplete
               freeSolo

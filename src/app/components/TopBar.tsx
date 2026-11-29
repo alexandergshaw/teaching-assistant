@@ -234,7 +234,7 @@ function AccessibilityPill() {
       variant="outlined"
       size="small"
       sx={{
-        display: "inline-flex",
+        display: "inline-grid", gridAutoFlow: "column", alignContent: "center",
         alignItems: "center",
         // AM11: icon-to-label gap is pinned to var(--space-2) everywhere.
         gap: "var(--space-2)",
@@ -395,7 +395,7 @@ function SettingsMenu({ guardKbUnsavedEdits }: { guardKbUnsavedEdits: (code: str
         // property regardless of which one the browser applies first.
         className={styles.settingsButton}
         sx={{
-          display: "inline-flex",
+          display: "inline-grid", gridAutoFlow: "column", alignContent: "center",
           alignItems: "center",
           gap: "var(--space-2)",
           height: "var(--control-height-md)",

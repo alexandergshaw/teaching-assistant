@@ -63,8 +63,8 @@ export function AutomaticRepoGradeClassQueue({ queue, courses, pending, save }: 
           {rows.map(({ courseId, label }) => {
             const position = positions.get(courseId);
             const editable = known.has(courseId);
-            return <ListItem key={courseId} disableGutters sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-              <FormControlLabel sx={{ flex: "1 1 220px", m: 0 }}
+            return <ListItem key={courseId} disableGutters sx={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 1 }}>
+              <FormControlLabel sx={{ minWidth: 0, m: 0 }}
                 control={<Checkbox size="small" checked={position !== undefined} disabled={pending || !editable}
                   onChange={(_, checked) => edit(checked ? [...included, courseId] : included.filter((id) => id !== courseId),
                     checked ? `${label} added at position ${included.length + 1}.` : `${label} removed from the queue.`)} />}
@@ -86,7 +86,7 @@ export function AutomaticRepoGradeClassQueue({ queue, courses, pending, save }: 
         {included.length === 0 ? "No classes selected." : `${included.length} ${included.length === 1 ? "class" : "classes"} selected.`}
         {changed ? " Unsaved changes." : ""}
       </Typography>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+      <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <Button type="button" variant="contained" size="small" aria-disabled={pending || saving || !changed}
           sx={{ "&[aria-disabled=true]": { color: "text.disabled", bgcolor: "action.disabledBackground", cursor: "default" } }}
           onClick={() => void saveDraft()}>{saving ? "Saving queue" : "Save queue"}</Button>

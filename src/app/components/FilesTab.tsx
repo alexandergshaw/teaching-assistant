@@ -778,7 +778,7 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
       )}
 
       <div role="tabpanel" id="files-panel-library" aria-labelledby="files-tab-library" hidden={filesView !== "library"}
-        style={filesView === "library" ? { display: "flex", flexDirection: "column", gap: "var(--space-6)" } : undefined}>
+        style={filesView === "library" ? { display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-6)" } : undefined}>
         {filesView === "library" && (
         <>
           {status === "loading" && (

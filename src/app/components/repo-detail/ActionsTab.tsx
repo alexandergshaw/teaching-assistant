@@ -63,11 +63,11 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
   } = actions;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
       <div className={styles.ghPanel}>
         <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>Workflows</label>
         {actionsState === "loading" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
             <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading workflows…</span>
           </div>
@@ -110,13 +110,13 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
               ))}
             </TextField>
             {dispatchInputs.map((inp, i) => (
-              <div key={i} style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <div key={i} style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
                 <TextField size="small" placeholder="input name" value={inp.key} onChange={(e) => setDispatchInputs((rows) => rows.map((r, j) => (j === i ? { ...r, key: e.target.value } : r)))} />
                 <TextField size="small" placeholder="value" value={inp.value} onChange={(e) => setDispatchInputs((rows) => rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
                 <Button variant="text" size="small" color="error" onClick={() => setDispatchInputs((rows) => rows.filter((_, j) => j !== i))}>Remove</Button>
               </div>
             ))}
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
               <Button variant="text" size="small" onClick={() => setDispatchInputs((rows) => [...rows, { key: "", value: "" }])}>Add input</Button>
               <Button variant="contained" size="small" disabled={dispatchBusy || !dispatchWorkflowId} onClick={handleDispatchWithInputs}>
                 {dispatchBusy ? "Running…" : `Run on ${branch}`}
@@ -130,9 +130,9 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
       </div>
 
       <div className={styles.ghPanel}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-3)", gap: "var(--space-2)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-3)", gap: "var(--space-2)", alignContent: "start" }}>
           <label className={styles.panelTitle}>Runs</label>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
             <TextField select size="small" label="Workflow" value={filterWorkflowId} onChange={(e) => setFilterWorkflowId(e.target.value)} sx={{ minWidth: 150 }} slotProps={{ inputLabel: { shrink: true } }}>
               <MenuItem value="">All workflows</MenuItem>
               {workflows.map((w) => (
@@ -153,7 +153,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
           </div>
         </div>
         {actionsState === "loading" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
             <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading runs…</span>
           </div>
@@ -205,7 +205,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
               {pending && pending.length > 0 && (
                 <div className={styles.ghSubList}>
                   <span className={styles.ghMeta}>Waiting on: {pending.map((d) => d.environmentName).join(", ")}</span>
-                  <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
                     <Button variant="contained" size="small" disabled={runBusyId === run.id} onClick={() => handleReview(run.id, pending.map((d) => d.environmentId), "approved")}>Approve</Button>
                     <Button variant="outlined" size="small" color="error" disabled={runBusyId === run.id} onClick={() => handleReview(run.id, pending.map((d) => d.environmentId), "rejected")}>Reject</Button>
                   </div>
@@ -215,7 +215,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
               {expandedRun === run.id && (
                 <div className={styles.ghSubList}>
                   {jobsLoadingRun === run.id && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
+                    <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
                       <CircularProgress size={20} />
                       <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading jobs…</span>
                     </div>
@@ -252,7 +252,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
               {expandedArtifactsRun === run.id && (
                 <div className={styles.ghSubList}>
                   {artifactsLoadingRun === run.id && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
+                    <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
                       <CircularProgress size={20} />
                       <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading artifacts…</span>
                     </div>
@@ -260,7 +260,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
                   {artifactsByRun[run.id] && artifactsByRun[run.id].length === 0 && <p className={styles.fieldHint}>No artifacts.</p>}
                   {artifactsByRun[run.id] &&
                     artifactsByRun[run.id].map((a) => (
-                      <div key={a.id} style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", fontSize: "var(--font-size-md)" }}>
+                      <div key={a.id} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", fontSize: "var(--font-size-md)" }}>
                         <span style={{ flex: 1, minWidth: 0 }} className={styles.ghRowName}>{a.name}</span>
                         <span className={styles.ghMeta}>{Math.round(a.sizeInBytes / 1024)} KB</span>
                         {a.expired ? (

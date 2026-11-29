@@ -45,10 +45,13 @@ export function StepOverviewRow({
   return (
     <div
       style={{
-        display: "flex",
+        display: "grid",
         alignItems: "flex-start",
         gap: "var(--space-1)",
         opacity: disabled ? 0.6 : 1,
+        gridAutoFlow: "column",
+        gridAutoColumns: "minmax(0, max-content)",
+        justifyContent: "start",
       }}
     >
       <Checkbox

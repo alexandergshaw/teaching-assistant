@@ -75,8 +75,8 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "60vh", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
-      <div style={{ padding: "var(--space-2)", borderBottom: "1px solid var(--field-border)", display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", height: "60vh", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+      <div style={{ padding: "var(--space-2)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
         <span style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>Copilot chat</span>
         <TextField
           select
@@ -93,7 +93,7 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
           ))}
         </TextField>
       </div>
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--space-2)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--space-2)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
         {messages.length === 0 && <p className={styles.fieldHint}>Ask about {filePath}. The file contents are sent as context.</p>}
         {messages.map((m, i) => (
           <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "90%" }}>
@@ -102,7 +102,7 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
           </div>
         ))}
         {busy && (
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
             <CircularProgress size={16} />
             <span className={styles.fieldHint}>Thinking…</span>
           </div>
@@ -115,7 +115,7 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
           {usage.rateLimitRemaining != null ? ` - ${usage.rateLimitRemaining}${usage.rateLimitLimit ? `/${usage.rateLimitLimit}` : ""} requests left` : ""}
         </div>
       )}
-      <div style={{ padding: "var(--space-2)", borderTop: "1px solid var(--field-border)", display: "flex", gap: "var(--space-2)" }}>
+      <div style={{ padding: "var(--space-2)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         <TextField
           size="small"
           fullWidth

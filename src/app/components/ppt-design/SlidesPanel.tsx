@@ -78,27 +78,27 @@ export default function SlidesPanel({
                 }}
               >
                 <div style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
-                  <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "flex-start", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
+                  <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
                     <TextField
                       label="Label"
                       value={group?.label || ""}
                       onChange={(e) => onUpdateLoopGroup(gid, { label: e.target.value })}
                       disabled={isReadOnly}
                       size="small"
-                      sx={{ flex: "1 1 200px", minWidth: "150px" }}
+                      sx={{ minWidth: "150px" }}
                     />
                     <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", paddingTop: "var(--space-3)" }}>
                       Repeats these {members.length} slides for each item
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap", marginBottom: "var(--space-3)" }}>
+                  <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
                     <Select
                       value={group?.source || "runtime"}
                       onChange={(e) => onUpdateLoopGroup(gid, { source: e.target.value as LoopSourceKind })}
                       disabled={isReadOnly}
                       size="small"
-                      sx={{ flex: "1 1 200px", minWidth: "150px" }}
+                      sx={{ minWidth: "150px" }}
                     >
                       <MenuItem value="runtime">Ask at generate time</MenuItem>
                       <MenuItem value="literal">Fixed list</MenuItem>
@@ -109,7 +109,7 @@ export default function SlidesPanel({
                       onChange={(e) => onUpdateLoopGroup(gid, { breadth: e.target.value as "core" | "standard" | "full" })}
                       disabled={isReadOnly}
                       size="small"
-                      sx={{ flex: "1 1 200px", minWidth: "150px" }}
+                      sx={{ minWidth: "150px" }}
                     >
                       {SECTION_BREADTHS.map((b) => (
                         <MenuItem key={b.breadth} value={b.breadth}>
@@ -157,7 +157,7 @@ export default function SlidesPanel({
                     </FormHelperText>
                   )}
 
-                  <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                  <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                     <Button
                       variant="outlined"
                       size="small"
@@ -202,14 +202,14 @@ export default function SlidesPanel({
                       }}
                     >
                       <CardContent>
-                        <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-4)", flexWrap: "wrap" }}>
+                        <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
                           <Select
                             value={member.role}
                             onChange={(e) => onUpdateSlide(member.id, { role: e.target.value as SlideRole })}
                             disabled={isReadOnly}
                             fullWidth
                             size="small"
-                            sx={{ flex: "1 1 200px" }}
+                            sx={{ minWidth: 0 }}
                           >
                             {SLIDE_ROLES.map((r) => (
                               <MenuItem key={r.role} value={r.role}>
@@ -222,7 +222,7 @@ export default function SlidesPanel({
                             onChange={(e) => onUpdateSlide(member.id, { depth: e.target.value as "intro" | "standard" | "challenge" })}
                             disabled={isReadOnly}
                             size="small"
-                            sx={{ flex: "1 1 180px" }}
+                            sx={{ minWidth: 0 }}
                           >
                             {SLIDE_DEPTHS.map((d) => (
                               <MenuItem key={d.depth} value={d.depth}>
@@ -300,7 +300,7 @@ export default function SlidesPanel({
                           helperText={`Role default: ${getSlideRole(member.role)?.maxBulletsDefault ?? "N/A"}`}
                         />
 
-                        <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-4)" }}>
+                        <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                           <Button
                             variant="outlined"
                             size="small"
@@ -364,14 +364,14 @@ export default function SlidesPanel({
             items.push(
               <Card key={slide.id} variant="outlined" style={{ marginBottom: "var(--space-4)" }}>
                 <CardContent>
-                  <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-4)", flexWrap: "wrap" }}>
+                  <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
                     <Select
                       value={slide.role}
                       onChange={(e) => onUpdateSlide(slide.id, { role: e.target.value as SlideRole })}
                       disabled={isReadOnly}
                       fullWidth
                       size="small"
-                      sx={{ flex: "1 1 200px" }}
+                      sx={{ minWidth: 0 }}
                     >
                       {SLIDE_ROLES.map((r) => (
                         <MenuItem key={r.role} value={r.role}>
@@ -384,7 +384,7 @@ export default function SlidesPanel({
                       onChange={(e) => onUpdateSlide(slide.id, { depth: e.target.value as "intro" | "standard" | "challenge" })}
                       disabled={isReadOnly}
                       size="small"
-                      sx={{ flex: "1 1 180px" }}
+                      sx={{ minWidth: 0 }}
                     >
                       {SLIDE_DEPTHS.map((d) => (
                         <MenuItem key={d.depth} value={d.depth}>
@@ -462,7 +462,7 @@ export default function SlidesPanel({
                     helperText={`Role default: ${getSlideRole(slide.role)?.maxBulletsDefault ?? "N/A"}`}
                   />
 
-                  <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginTop: "var(--space-4)" }}>
+                  <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                     <Button
                       variant="outlined"
                       size="small"

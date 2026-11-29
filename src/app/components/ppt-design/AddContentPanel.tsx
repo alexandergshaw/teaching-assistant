@@ -36,12 +36,12 @@ export default function AddContentPanel({
       >
         Add content
       </h4>
-      <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", justifyContent: "start" }}>
         <Select
           defaultValue="concept"
           disabled={isReadOnly}
           size="small"
-          sx={{ flex: "1 1 150px", minWidth: "120px" }}
+          sx={{ minWidth: "120px" }}
           onChange={(e) => {
             onAddSlide(e.target.value);
             (e.target as HTMLSelectElement).value = "concept";

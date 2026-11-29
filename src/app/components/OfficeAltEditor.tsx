@@ -149,7 +149,7 @@ export default function OfficeAltEditor({
         inset: 0,
         background: "color-mix(in srgb, var(--text-primary) 45%, transparent)",
         zIndex: 10001,
-        display: "flex",
+        display: "grid", gridAutoFlow: "column", alignContent: "start",
         alignItems: "center",
         justifyContent: "center",
         padding: "var(--space-4)",
@@ -162,8 +162,8 @@ export default function OfficeAltEditor({
           maxHeight: "90vh",
           background: "var(--field-background)",
           borderRadius: "var(--radius-md)",
-          display: "flex",
-          flexDirection: "column",
+          display: "grid", alignContent: "start",
+          gridAutoFlow: "row",
           boxShadow: "var(--shadow-lg)",
         }}
         role="dialog"
@@ -180,7 +180,7 @@ export default function OfficeAltEditor({
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "var(--text-secondary)",
-              display: "flex",
+              display: "grid", gridAutoFlow: "column", alignContent: "start",
               justifyContent: "space-between",
               gap: "var(--space-2)",
             }}
@@ -190,7 +190,7 @@ export default function OfficeAltEditor({
           </div>
           <div
             style={{
-              display: "flex",
+              display: "grid", gridAutoFlow: "column", alignContent: "start",
               justifyContent: "space-between",
               alignItems: "center",
               gap: "var(--space-2)",
@@ -216,7 +216,7 @@ export default function OfficeAltEditor({
 
         <div style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
               <span className={styles.spinner} aria-hidden="true" />
               Loading images…
             </div>
@@ -229,7 +229,7 @@ export default function OfficeAltEditor({
               return (
                 <div
                   key={im.id}
-                  style={{ marginBottom: "var(--space-3)", display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}
+                  style={{ marginBottom: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}
                 >
                   {im.base64 ? (
                     // eslint-disable-next-line @next/next/no-img-element -- inline data-URL preview, not a remote image
@@ -255,7 +255,7 @@ export default function OfficeAltEditor({
                         border: "1px solid var(--field-border)",
                         borderRadius: "var(--radius-sm)",
                         background: "var(--surface-subtle)",
-                        display: "flex",
+                        display: "grid", gridAutoFlow: "column", alignContent: "start",
                         alignItems: "center",
                         justifyContent: "center",
                         // AM6: below the 0.68rem floor inside a fixed 64px box - a
@@ -271,7 +271,7 @@ export default function OfficeAltEditor({
                   <div style={{ flex: 1, minWidth: 0 }}>
                   <label
                     style={{
-                      display: "flex",
+                      display: "grid", gridAutoFlow: "column", alignContent: "start",
                       alignItems: "center",
                       gap: "var(--space-1)",
                       fontSize: "var(--font-size-sm)",
@@ -287,7 +287,7 @@ export default function OfficeAltEditor({
                     )}
                     {im.name}
                   </label>
-                  <div style={{ display: "flex", gap: "var(--space-1)" }}>
+                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)" }}>
                     <TextField
                       fullWidth
                       size="small"
@@ -330,7 +330,7 @@ export default function OfficeAltEditor({
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderTop: "1px solid var(--border-soft)",
-            display: "flex",
+            display: "grid", gridAutoFlow: "column", alignContent: "start",
             justifyContent: "space-between",
             alignItems: "center",
             gap: "var(--space-2)",
@@ -347,7 +347,7 @@ export default function OfficeAltEditor({
           >
             {missingCount > 0 ? `${missingCount} image${missingCount === 1 ? "" : "s"} still missing alt text` : "All images have alt text"}
           </span>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               variant="outlined"
               size="small"

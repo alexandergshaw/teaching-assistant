@@ -103,7 +103,7 @@ export function RowFeedbackBoxes({
 
   return (
     <div>
-      {showCopyAll && <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      {showCopyAll && <div style={{ display: "grid", justifyContent: "end" }}>
         <Button
           variant="text"
           size="small"

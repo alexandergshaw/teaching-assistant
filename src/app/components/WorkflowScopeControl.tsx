@@ -51,7 +51,7 @@ export default function WorkflowScopeControl({
     const isAll = value.trim() === ALL_SCOPE;
     const selected = isAll ? [] : value.split("\n").map((s) => s.trim()).filter(Boolean);
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
         <FormControlLabel
           control={
             <Checkbox size="small" checked={isAll} onChange={(e) => onVal(e.target.checked ? ALL_SCOPE : "")} />
@@ -76,7 +76,7 @@ export default function WorkflowScopeControl({
     );
   };
 
-  const cell = { display: "flex", flexDirection: "column" as const, gap: "var(--space-1)", minWidth: 240, flex: 1 };
+  const cell = { display: "grid", alignContent: "start", gap: "var(--space-1)", minWidth: 0 };
   const labelStyle = { fontSize: "var(--font-size-md)", fontWeight: 500 };
 
   return (
@@ -86,8 +86,8 @@ export default function WorkflowScopeControl({
         borderRadius: "var(--radius-sm)",
         padding: "var(--space-3)",
         marginBottom: "var(--space-4)",
-        display: "flex",
-        flexDirection: "column",
+        display: "grid", alignContent: "start",
+        gridAutoFlow: "row",
         gap: "var(--space-2)",
       }}
     >
@@ -95,10 +95,10 @@ export default function WorkflowScopeControl({
       <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
         Set the targets once - every step uses them, so a scheduled or triggered run needs no prompt. Leave a field blank to be asked for it at run time.
       </p>
-      <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
         <div style={cell}>
           <span style={labelStyle}>Institution</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <FormControlLabel
               control={
                 <Checkbox
@@ -168,7 +168,7 @@ export default function WorkflowScopeControl({
         </div>
         <div style={cell}>
           <span style={labelStyle}>Looking ahead</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             {(() => {
               const { value: displayValue, unit: displayUnit } = decomposeCanonicalDays(
                 scope.lookahead ?? ""
@@ -193,7 +193,7 @@ export default function WorkflowScopeControl({
                 }
               };
               return (
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+                <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
                   <TextField
                     type="number"
                     size="small"
@@ -226,7 +226,7 @@ export default function WorkflowScopeControl({
         </div>
         <div style={cell}>
           <span style={labelStyle}>Modules ahead</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <TextField
               type="number"
               size="small"
@@ -250,7 +250,7 @@ export default function WorkflowScopeControl({
         </div>
         <div style={cell}>
           <span style={labelStyle}>Concepts</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <TextField
               multiline
               minRows={3}
@@ -270,7 +270,7 @@ export default function WorkflowScopeControl({
         </div>
         <div style={cell}>
           <span style={labelStyle}>Material sources</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <SourcePolicyEditor value={scope.sourcePolicy ?? ""} onChange={(v) => set({ sourcePolicy: v })} />
             <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every lecture-building step&apos;s material-source policy.
@@ -279,7 +279,7 @@ export default function WorkflowScopeControl({
         </div>
         <div style={cell}>
           <span style={labelStyle}>Current module</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             {/* A live module picker would need a single concrete course tile
                 chosen at scope level, but "Course tiles" above supports one,
                 several, or all - so this is a name instead: it is matched by

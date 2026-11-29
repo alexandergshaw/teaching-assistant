@@ -114,7 +114,7 @@ export function WorkflowListSidebar({
   const [folderPicker, setFolderPicker] = useState<{ id: string; anchor: HTMLElement } | null>(null);
 
   return (
-    <div style={{ width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+    <div style={{ width: 220, display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <div style={{ fontWeight: 600, fontSize: "var(--font-size-md)", marginBottom: "var(--space-1)" }}>Workflows</div>
       <TextField
         size="small"
@@ -166,7 +166,7 @@ export function WorkflowListSidebar({
       {groups.map((group) => (
         <div key={group.title}>
           {group.title && (
-            <div style={{ display: "flex", alignItems: "center" }}>
+            <div style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <button
               type="button"
               onClick={() => toggleGroup(group.title)}
@@ -183,13 +183,16 @@ export function WorkflowListSidebar({
                 // 700 / letter-spacing 0.06em / text-secondary, everywhere).
                 fontWeight: 700,
                 fontSize: "var(--font-size-2xs)",
-                display: "flex",
+                display: "grid",
                 alignItems: "center",
                 gap: "var(--space-2)",
                 width: "100%",
                 marginBottom: "var(--space-1)",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
+                gridAutoFlow: "column",
+                gridAutoColumns: "minmax(0, max-content)",
+                justifyContent: "start",
               }}
             >
               <span
@@ -235,7 +238,7 @@ export function WorkflowListSidebar({
                 onMouseLeave={() =>
                   setHoveredWorkflowId((prev) => (prev === w.id ? null : prev))
                 }
-                style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)" }}
+                style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}
               >
                 <button
                   type="button"
@@ -246,7 +249,6 @@ export function WorkflowListSidebar({
                     onSelectWorkflow(w.id);
                   }}
                   style={{
-                    flex: 1,
                     textAlign: "left",
                     padding: "var(--space-2)",
                     borderRadius: "var(--radius-sm)",
@@ -257,15 +259,17 @@ export function WorkflowListSidebar({
                     color: "var(--text-primary)",
                     fontWeight: w.id === selectedWorkflowId ? 600 : 400,
                     fontSize: "var(--font-size-md)",
-                    display: "flex",
+                    display: "grid",
                     alignItems: "center",
                     gap: "var(--space-1)",
                     minWidth: 0,
+                    gridAutoFlow: "column",
+                    gridTemplateColumns: "minmax(0, 1fr) auto",
+                    justifyContent: "start",
                   }}
                 >
                   <span
                     style={{
-                      flex: 1,
                       minWidth: 0,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -278,7 +282,7 @@ export function WorkflowListSidebar({
                     const a = automationByWorkflow.get(w.id);
                     if (!a || (!a.scheduled && !a.triggered)) return null;
                     return (
-                      <span className={styles.ghBadges} style={{ flex: "none" }}>
+                      <span className={styles.ghBadges} style={{ minWidth: 0 }}>
                         {a.scheduled && (
                           <span
                             className={styles.ghDot}
@@ -305,7 +309,7 @@ export function WorkflowListSidebar({
                     type="button"
                     onClick={(e) => setFolderPicker({ id: w.id, anchor: e.currentTarget })}
                     className={styles.ghBadge}
-                    style={{ padding: "var(--space-1) var(--space-2)", fontSize: "var(--font-size-xs)", whiteSpace: "nowrap", flex: "none" }}
+                    style={{ padding: "var(--space-1) var(--space-2)", fontSize: "var(--font-size-xs)", whiteSpace: "nowrap" }}
                     title={`Put ${w.name} in a folder`}
                     aria-label={`Put ${w.name} in a folder`}
                   >
@@ -326,7 +330,6 @@ export function WorkflowListSidebar({
                       padding: "var(--space-1) var(--space-2)",
                       fontSize: "var(--font-size-xs)",
                       whiteSpace: "nowrap",
-                      flex: "none",
                       opacity: runningWorkflow ? 0.6 : 1,
                     }}
                     title={runningWorkflow ? "Another workflow is running" : `Run ${w.name}`}

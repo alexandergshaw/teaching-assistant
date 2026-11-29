@@ -251,7 +251,7 @@ export function GeneratedPostSection({
                 </div>
               )}
 
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
+              <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 {/* No module picker at all for a "course-level" kind
                     (announcements) - it has no module to choose
                     (postNeedsModuleTarget's own doc comment,

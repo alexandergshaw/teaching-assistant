@@ -63,7 +63,7 @@ export default function RepoGradingLogPanel({ draft }: RepoGradingLogPanelProps)
   };
 
   return (
-    <div className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0", display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+    <div className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
       <span>
         Repo grading run: {repoGradingLogSummaryLine(log)}
         {truncationNote && <strong style={{ color: "var(--danger)", marginLeft: "var(--space-1)" }}>{truncationNote}</strong>}

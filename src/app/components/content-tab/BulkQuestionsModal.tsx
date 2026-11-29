@@ -45,7 +45,7 @@ export function BulkQuestionsModal({
           These questions are written into every quiz created by &quot;Add to each&quot;. They are not saved
           until you run Add.
         </p>
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+        <div style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
           <DraftQuizQuestions questions={questions} setQuestions={setQuestions} />
         </div>
     </ModalShell>

@@ -2,14 +2,12 @@
    src/app/globals.css; no literal colours or font sizes are introduced. */
 
 .stack {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-6);
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--field-border);
@@ -18,8 +16,7 @@
 }
 
 .composerGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -30,8 +27,7 @@
 }
 
 .fieldGroup {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -70,10 +66,10 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
   align-items: center;
+  justify-content: start;
 }
 
 .button {
@@ -105,14 +101,14 @@
 }
 
 .filterBar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
   gap: var(--space-4);
-  align-items: flex-end;
+  align-items: end;
+  justify-content: start;
 }
 
 .segments {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -134,14 +130,13 @@
 }
 
 .group {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .groupTitle {
   margin: 0;
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: baseline;
   gap: var(--space-2);
   font-size: var(--font-size-lg);
@@ -157,14 +152,13 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .row {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--field-border);
@@ -177,10 +171,8 @@
 }
 
 .rowBody {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -209,16 +201,13 @@
 }
 
 .rowActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
-  flex-shrink: 0;
 }
 
 .editForm {
-  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
 }
 

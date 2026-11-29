@@ -8,10 +8,10 @@
 /* ── Section header extras (course chips, collapse control) ────────────── */
 
 .courseChips {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
-  flex-wrap: wrap;
   margin-top: var(--space-1);
+  justify-content: start;
 }
 
 /* ── Per-assignment grade table ─────────────────────────────────────────── */
@@ -88,11 +88,11 @@
 }
 
 .groupHeader {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   font-size: var(--font-size-xs);
+  justify-content: start;
 }
 
 .groupTitle {
@@ -141,10 +141,10 @@
 }
 
 .actionsCell {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-1);
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: start;
 }
 
 /* ── Detail / preview disclosure rows ───────────────────────────────────── */

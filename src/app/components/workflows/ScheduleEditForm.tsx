@@ -68,7 +68,7 @@ export function ScheduleEditForm({
   onCreate,
 }: ScheduleEditFormProps) {
   return (
-    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {editingScheduleId ? (
         <>
           <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
@@ -154,7 +154,7 @@ export function ScheduleEditForm({
           This workflow pauses for input, so it can only run while the app is open.
         </p>
       )}
-      <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           size="small"
           label="First run"
@@ -201,7 +201,7 @@ export function ScheduleEditForm({
           </>
         )}
         {scheduleForm.repeat === "weekly" && (
-          <div style={{ display: "flex", gap: "var(--space-1)", flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             {WEEKDAY_PICKER_OPTIONS.map((opt) => (
               <FormControlLabel
                 key={opt.value}

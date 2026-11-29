@@ -152,7 +152,7 @@ export default function PipelineRepositoryPanel({ input, disabled }: Props) {
       finally { setBusy(false); }
     });
   }
-  return <section aria-label="Private deck repository" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+  return <section aria-label="Private deck repository" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
     <Typography variant="h6">Private deck repository</Typography>
     <Typography variant="body2">Publish committed slide content, notes, code, graphics, applied objectives, PPTX, manifest and a standalone renderer. Unsaved edits and regeneration candidates are excluded. Optional source text is excluded by default. Maximum package: 8 MiB.</Typography>
     {input?.templateSelected && <Alert severity="warning">This package discloses the complete original template to GitHub, including notes, hidden or unused slides, layouts, themes, images and embedded assets. The frozen renderer applies the same title/bullet paragraph fill as Download .pptx; generated notes, code and graphics remain in deck.json and are not added to the template slides.</Alert>}

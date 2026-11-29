@@ -109,7 +109,7 @@ export default function LmsAssignmentPullSection({
       {pullCourse && (pullCourseSources.live || pullCourseSources.export) && (
         <>
           {pullCourseSources.live && pullCourseSources.export && (
-            <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
               <Button
                 type="button"
                 size="small"

@@ -88,7 +88,7 @@ export function RepoGradesStartupTable({ courses, headingId, classQueue }: {
                       Grading targets identified: {targetCount}
                     </Typography>
                   )}
-                  <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
+                  <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                     {orderStartupStatuses(course.states).map(({ state, count }) => {
                       const { label: statusLabel, tone } = STARTUP_STATUS[state];
                       const label = state === "succeeded" ? "Graded" : statusLabel;
@@ -110,7 +110,7 @@ export function RepoGradesStartupTable({ courses, headingId, classQueue }: {
                   </TableCell>
                   <TableCell>
                     {position === undefined ? "Not queued" : (
-                      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                         <Typography variant="body2" component="span">{position}</Typography>
                         {([-1, 1] as const).map((direction) => {
                           const label = direction === -1 ? "Move up" : "Move down";

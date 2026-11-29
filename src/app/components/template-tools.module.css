@@ -21,15 +21,13 @@
 
 .workflowColumn,
 .libraryColumn {
-  display: grid;
-  align-content: start;
+  display: grid; align-content: start;
   gap: var(--space-4);
   min-width: 0;
 }
 
 .panel {
-  display: grid;
-  align-content: start;
+  display: grid; align-content: start;
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4);
@@ -40,8 +38,8 @@
 }
 
 .panelHeader {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   justify-content: space-between;
   gap: var(--space-3);
 }
@@ -69,8 +67,7 @@
 }
 
 .formStack {
-  display: grid;
-  align-content: start;
+  display: grid; align-content: start;
   gap: var(--space-4);
 }
 
@@ -112,7 +109,7 @@
 
 .primaryButton,
 .secondaryButton {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   min-height: var(--control-height-md);
   align-items: center;
   justify-content: center;
@@ -149,10 +146,10 @@
 }
 
 .actionRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .libraryList,
@@ -170,7 +167,7 @@
 }
 
 .libraryButton {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   width: 100%;
   min-height: var(--control-height-lg);
   align-items: center;
@@ -187,7 +184,6 @@
 }
 
 .libraryButton span {
-  flex: none;
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -213,7 +209,6 @@
 }
 
 .roleSummary {
-  flex: none;
   margin: 0;
   padding: var(--space-2) var(--space-3);
   color: var(--text-secondary);
@@ -223,15 +218,13 @@
 }
 
 .slideGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-3);
 }
 
 .slideCard,
 .paragraphCard {
-  display: grid;
-  align-content: start;
+  display: grid; align-content: start;
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-3);
@@ -287,8 +280,7 @@
 }
 
 .selectedFile {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -387,10 +379,10 @@
   }
 
   .panelHeader {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start;
   }
 
   .roleSummary {
-    align-self: flex-start;
+    align-self: start;
   }
 }

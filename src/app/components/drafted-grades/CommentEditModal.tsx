@@ -168,7 +168,7 @@ export default function CommentEditModal({
         {discardConfirm && (
           <div style={{ padding: "var(--space-4)", borderTop: "1px solid var(--warning-border)", backgroundColor: "var(--warning-surface)" }}>
             <p style={{ margin: "0 0 var(--space-2) 0", fontSize: "var(--font-size-md)" }}>Discard changes?</p>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)" }}>
               <Button
                 size="small"
                 variant="outlined"
@@ -189,7 +189,7 @@ export default function CommentEditModal({
           </div>
         )}
 
-        <div style={{ padding: "var(--space-4)", display: "flex", gap: "var(--space-2)", justifyContent: "flex-end", borderTop: "1px solid var(--border-soft)" }}>
+        <div style={{ padding: "var(--space-4)", display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)", justifyContent: "end", borderTop: "1px solid var(--border-soft)" }}>
           <Button
             variant="outlined"
             size="small"

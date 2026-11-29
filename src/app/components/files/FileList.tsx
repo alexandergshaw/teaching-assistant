@@ -67,7 +67,7 @@ export function FileList({
       className={styles.libTable}
     >
       <div className={styles.libHead}>
-        <div style={{ display: "flex", alignItems: "center" }}>
+        <div style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           <Checkbox
             size="small"
             checked={allShownSelected}
@@ -98,7 +98,7 @@ export function FileList({
                 {grouped.groups.map((group) => (
                   <div key={group.key}>
                     <div className={filesStyles.groupHeader}>
-                      <div style={{ flex: 1 }}>
+                      <div style={{ minWidth: 0 }}>
                         <div className={filesStyles.groupHeaderName}>
                           {group.workflowName || "Workflow run"}
                         </div>

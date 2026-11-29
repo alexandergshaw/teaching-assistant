@@ -10,13 +10,12 @@
    .lessonInnerTab / .lessonInnerTabs in page.module.css for the select
    button's own styling, reused unmodified here. */
 .institutionPill {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
 
 .removeInstitutionButton {
-  flex-shrink: 0;
   border: none;
   background: transparent;
   color: var(--text-secondary);
@@ -106,7 +105,6 @@
    alongside it - two conflicting `flex` declarations on the same element
    would just race on source order). */
 .kbBulkLabel {
-  flex: 0 0 auto;
   font-size: var(--font-size-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -156,8 +154,7 @@
    selected - see KnowledgeBulkBar.tsx's own header comment for the rest of
    the design (what moved into the overflow menu, and why). */
 .kbBulkSlot {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   min-height: var(--control-height-md);
 }
 
@@ -166,15 +163,13 @@
    height could stop being constant); `.kbBulkCount` below is the only
    variable-width piece, and truncates instead of wrapping. */
 .kbBulkSlotRow {
-  display: flex;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: nowrap;
   min-height: var(--control-height-md);
 }
 
 .kbBulkCount {
-  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -203,9 +198,8 @@
    (BulkBarGroup.tsx's own <details>/<summary>). Padded to roughly match a
    MenuItem's own density rather than sitting flush against the menu's edges. */
 .kbMenuSection {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start;
+  align-items: stretch;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   max-width: 320px;
@@ -222,13 +216,12 @@
    never instead) so it stops claiming the whole row now that the checkbox
    sits beside it. */
 .kbSearchHitRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-1);
 }
 
 .kbSearchHitButton {
-  flex: 1;
   min-width: 0;
   text-align: left;
 }
@@ -249,7 +242,7 @@
 }
 
 .attachmentsToggle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -268,7 +261,6 @@
 
 .attachmentsChevron,
 .attachmentsChevronOpen {
-  flex-shrink: 0;
   width: 0;
   height: 0;
   border-left: 4px solid transparent;
@@ -283,8 +275,7 @@
 }
 
 .attachmentsBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   /* AM4: 14px was a tie between --space-3 (12) and --space-4 (16) - ties
      round DOWN. */
@@ -292,15 +283,14 @@
 }
 
 .attachmentsUploadRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .attachmentsList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -308,11 +298,10 @@
 }
 
 .attachmentRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
   padding: var(--space-2);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
@@ -320,8 +309,7 @@
 }
 
 .attachmentInfo {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -342,11 +330,11 @@
 }
 
 .attachmentActions {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   /* AM4: 6px was a tie between --space-1 (4) and --space-2 (8) - ties round
      DOWN. */
   gap: var(--space-1);
-  flex-wrap: wrap;
+  justify-content: start;
 }
 
 /* ── Attachment preview window (AttachmentPreviewModal.tsx) ─────────────
@@ -362,10 +350,9 @@
    that IS animated elsewhere in the app). */
 
 .attachmentPreviewActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
-  flex-shrink: 0;
 }
 
 .attachmentPreviewUnsupported {
@@ -411,7 +398,7 @@
 }
 
 .kbOverviewToggle {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   width: 100%;
@@ -428,7 +415,6 @@
 
 .kbOverviewChevron,
 .kbOverviewChevronOpen {
-  flex-shrink: 0;
   width: 0;
   height: 0;
   border-left: 4px solid transparent;
@@ -443,15 +429,13 @@
 }
 
 .kbOverviewBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: 0 var(--space-3) var(--space-3);
 }
 
 .kbOverviewSection {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-soft);
@@ -467,10 +451,10 @@
 }
 
 .kbOverviewMetaRow {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  justify-content: start;
 }
 
 /* Two always-mounted aria-live="polite" regions (one per section) - zero
@@ -496,22 +480,21 @@
 }
 
 .kbOverviewAnswerBlock {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
 }
 
 .kbOverviewAskRow {
-  display: flex;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
 }
 
 .kbOverviewSources {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-1);
+  justify-content: start;
 }
 
 .kbOverviewChip {
@@ -526,8 +509,8 @@
 }
 
 .kbOverviewHistoryHeaderRow {
-  display: flex;
-  justify-content: flex-end;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
+  justify-content: end;
 }
 
 /* Prose rendered from Markdown (the summary, the current answer, and every
@@ -598,8 +581,7 @@
 
 .embedImage {
   margin: 0 0 var(--space-3);
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -617,7 +599,7 @@
 }
 
 .embedCard {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -631,8 +613,7 @@
 }
 
 .embedCardInfo {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -649,7 +630,6 @@
 }
 
 .embedCardLink {
-  flex-shrink: 0;
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--accent-ink);

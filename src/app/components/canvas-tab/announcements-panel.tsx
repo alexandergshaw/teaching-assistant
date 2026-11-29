@@ -348,7 +348,7 @@ function AnnouncementsPanel() {
             announcements.map((a) => (
               <div key={a.id} className={styles.syllabusSectionCard}>
                 <div className={styles.syllabusSectionTopRow}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flex: 1 }}>
+                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", flex: 1 }}>
                     {!a.postedAt && a.delayedPostAt && (
                       <span className={styles.navBadge}>Scheduled</span>
                     )}

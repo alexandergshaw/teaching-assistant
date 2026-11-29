@@ -26,7 +26,7 @@ export default function LessonPlanPreviewFooter({
 }: LessonPlanPreviewFooterProps) {
   return (
     <div className={styles.lessonPreviewFooter}>
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
         <Button
           variant="contained"
           size="small"
@@ -35,7 +35,7 @@ export default function LessonPlanPreviewFooter({
           Download ZIP
         </Button>
         {onAttach && attachCourses && (
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
             <Autocomplete
               options={attachCourses ?? []}
               value={selectedCourse}

@@ -511,12 +511,12 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
               Add student
             </Button>
           </div>
-          <div className={tableStyles.editorRow}>
+          <div className={tableStyles.editorRow} style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
             <TextField
               size="small"
               value={orgPrefix}
               onChange={(e) => setOrgPrefix(e.target.value)}
-              sx={{ flex: 1 }}
+              sx={{ minWidth: 0 }}
               placeholder="Name filter (optional)"
               disabled={!githubOrg}
             />

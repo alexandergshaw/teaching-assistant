@@ -2,25 +2,30 @@
    resolves to a token from src/app/globals.css. */
 
 .stack {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-4);
 }
 
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: minmax(220px, max-content) max-content minmax(0, 1fr) max-content;
   align-items: center;
   gap: var(--space-3);
+  justify-content: start;
 }
 
+/* The third track absorbs spare width before the messaging action. */
 .toolbarSpacer {
-  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+}
+
+@media (max-width: 700px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr); }
+  .toolbarSpacer { display: none; }
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
@@ -160,7 +165,7 @@
 }
 
 .headCell {
-  display: inline-flex;
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-1);
 }
@@ -192,8 +197,7 @@
   z-index: 2;
   top: 100%;
   left: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   min-width: 200px;
   max-height: 260px;
@@ -206,7 +210,7 @@
 }
 
 .funnelOption {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
@@ -238,17 +242,16 @@
 }
 
 .pager {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   gap: var(--space-3);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  justify-content: start;
 }
 
 .chipList {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   gap: var(--space-1);
   max-height: 120px;
   overflow-y: auto;
@@ -256,6 +259,7 @@
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
+  justify-content: start;
 }
 
 .chip {
@@ -267,9 +271,9 @@
 }
 
 .tokenRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .token {
@@ -284,8 +288,7 @@
 }
 
 .modalBody {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-4);
   min-width: min(640px, 90vw);
@@ -298,14 +301,13 @@
 }
 
 .modalActions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
+  justify-content: end;
   gap: var(--space-2);
 }
 
 .previewList {
-  display: flex;
-  flex-direction: column;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   max-height: 260px;
   overflow-y: auto;

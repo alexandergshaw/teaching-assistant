@@ -42,12 +42,12 @@ export default function ArtifactCard({
         border: "1px solid var(--card-border, rgba(0,0,0,0.1))",
         borderRadius: "var(--radius-md)",
         padding: "var(--space-4)",
-        display: "flex",
-        flexDirection: "column",
+        display: "grid",
         gap: "var(--space-3)",
-      }}
+        gridTemplateColumns: "minmax(0, 1fr)",
+        alignContent: "start"}}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
         <h4 style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>{KIND_LABELS[kind]}</h4>
         {state.phase === "loading" && <CircularProgress size={18} />}
       </div>
@@ -107,7 +107,7 @@ function ArtifactContent({
   templateFileId: string;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {artifact.kind === "outline" && (
         <pre
           style={{
@@ -249,9 +249,9 @@ function DeckArtifact({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {dialog}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
         <strong>{deck.presentationTitle}</strong>
         <Button
           variant="contained"

@@ -826,8 +826,10 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
   });
 
   it("the course and repo-filter pickers remain wired after the course filter moved", () => {
-    const wrapperIdx = controlsText.indexOf("<div className={styles.adaptRow}>");
+    const wrapperIdx = controlsText.indexOf("<div className={styles.adaptRow}");
     expect(wrapperIdx).toBeGreaterThan(-1);
+    const wrapperTag = controlsText.slice(wrapperIdx, controlsText.indexOf(">", wrapperIdx));
+    expect(wrapperTag).toContain('gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))"');
     for (const id of ["repo-grades-course", "repo-grades-org-prefix"]) {
       const at = controlsText.indexOf(`htmlFor="${id}"`);
       expect(at).toBeGreaterThan(wrapperIdx);

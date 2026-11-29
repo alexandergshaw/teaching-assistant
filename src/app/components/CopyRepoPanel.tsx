@@ -544,7 +544,7 @@ export default function CopyRepoPanel({
   }, [filteredNodes]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
       <div className={styles.ghPanel + " " + styles.ghPanelStack}>
         <label className={styles.panelTitle} style={{ display: "block" }}>
           Destination
@@ -678,10 +678,10 @@ export default function CopyRepoPanel({
 
         {treeState === "ready" && filteredBlobCount > 0 && (
           <div className={styles.copyTreeToolbar} style={{
-            display: "flex",
+            display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
             gap: "var(--space-2)",
             alignItems: "center",
-            flexWrap: "wrap",
+            alignContent: "start",
             fontSize: "var(--font-size-md)",
           }}>
             <Button
@@ -716,7 +716,7 @@ export default function CopyRepoPanel({
           }}
         >
           {treeState === "loading" && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
               <CircularProgress size={24} />
               <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</span>
             </div>
@@ -755,7 +755,7 @@ export default function CopyRepoPanel({
             filteredNodes.flatMap((node) => renderTreeNode(node))}
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-4)", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
           <FormControlLabel
             control={
               <Checkbox

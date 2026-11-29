@@ -127,7 +127,7 @@ export default function RubricRunLogPanel({ log, onClear }: RubricRunLogPanelPro
         </button>
       </span>
       {recent.length > 0 && (
-        <ul style={{ flex: "1 1 100%", margin: "var(--space-1) 0 0", padding: 0, listStyle: "none" }}>
+        <ul style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
           {recent.map((entry, index) => (
             // The key pairs the timestamp with the item/rubric and the index
             // within this rendered slice: two entries CAN share a
@@ -136,7 +136,7 @@ export default function RubricRunLogPanel({ log, onClear }: RubricRunLogPanelPro
             <li
               key={`${entry.at}-${entry.itemId}-${entry.rubricId}-${index}`}
               className={styles.bulkHint}
-              style={{ minWidth: 0, flex: "none" }}
+              style={{ minWidth: 0 }}
             >
               {formatEntryTime(entry.at)} - {describeEntryLine(entry)}
             </li>

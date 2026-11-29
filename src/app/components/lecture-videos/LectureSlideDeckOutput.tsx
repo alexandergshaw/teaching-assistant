@@ -53,7 +53,7 @@ export default function LectureSlideDeckOutput({ outputActions, part, project, d
     {!project.slideDeckExemplar && branding && !brandingBlocked && <Typography variant="body2" color="text.secondary">
       This template applies to slide decks generated from any recording in this project.
     </Typography>}
-    <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+    <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
       <Button variant="outlined" disabled={disabled || Boolean(blocker) || brandingBlocked} onClick={outputActions.slides}>
         {deck ? "Regenerate slide deck" : "Generate slide deck"}
       </Button>

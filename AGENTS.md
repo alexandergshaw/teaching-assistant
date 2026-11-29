@@ -26,6 +26,16 @@ browser verification for rendered behavior, including keyboard and focus
 interactions where applicable.
 <!-- END:mui-component-rule -->
 
+<!-- BEGIN:css-grid-rule -->
+# Position app UI with CSS Grid
+
+Use CSS Grid to position and align app-owned UI in pages, views, and shared
+components. Define responsive tracks for rows that need to reflow and preserve
+DOM, reading, and keyboard order. Keep native document flow and table semantics.
+Use the browser or component's positioning API for anchored overlays and
+coordinate-driven content, and use Grid for layout inside those surfaces.
+<!-- END:css-grid-rule -->
+
 <!-- BEGIN:dev-loop-pointer -->
 # The dev loop lives in docs/DEV_LOOP.md
 

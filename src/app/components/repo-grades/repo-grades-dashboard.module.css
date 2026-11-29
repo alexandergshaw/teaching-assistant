@@ -16,9 +16,9 @@
 }
 
 .courseChipRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
   gap: var(--space-2);
+  justify-content: start;
 }
 
 .courseChip:global(.MuiChip-root) {
@@ -86,8 +86,7 @@
 
 .matrixResult {
   --rg-cell-controls-top: 0px;
-  display: grid;
-  justify-items: start;
+  display: grid; justify-items: start;
   gap: var(--space-1);
   position: relative;
   width: 100%;
@@ -121,12 +120,11 @@
 }
 
 .matrixScoreContent {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid; align-content: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   column-gap: var(--space-2);
   min-height: 2.5rem;
-  align-content: center;
+  justify-content: start;
 }
 
 .matrixRepoHead {

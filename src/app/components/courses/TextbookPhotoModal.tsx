@@ -281,7 +281,7 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
         </button>
       </div>
 
-      <DialogContent sx={{ padding: "0 var(--space-4)", overflow: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <DialogContent sx={{ padding: "0 var(--space-4)", overflow: "auto", flex: 1, display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)" }}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -365,7 +365,7 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           />
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
           <Button
             size="small"
             variant="contained"
@@ -409,7 +409,7 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           ))}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
           <Button
             size="small"
             variant="contained"

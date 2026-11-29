@@ -102,12 +102,12 @@ export default function GeneratePanel({
 
       {!generatedDeck ? (
         <>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
+          <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
             {/* A43-S: the ONE source control (C3) - a single field that
                 accepts either a pasted repo reference/URL or an attached
                 file, never both labelled separately. Entirely optional: no
                 new required step, no course prerequisite. */}
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
               <TextField
                 label="Source (optional)"
                 value={sourceReceipt ? sourceReceipt.name : sourceRepoText}
@@ -190,7 +190,7 @@ export default function GeneratePanel({
                       {group.label}
                     </div>
                     {group.items.length > 0 ? (
-                      <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                      <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                         {group.items.map((item, i) => (
                           <span
                             key={i}
@@ -359,7 +359,7 @@ export default function GeneratePanel({
                           style={{ marginBottom: "var(--space-4)", fontFamily: "monospace" }}
                         />
                       )}
-                      <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                         <Button
                           variant="contained"
                           size="small"
@@ -380,7 +380,7 @@ export default function GeneratePanel({
                     </>
                   ) : (
                     <>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: "var(--space-3)" }}>
+                      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "start", marginBottom: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
                         <h5 style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>{slide.title}</h5>
                         <Button
                           variant="text"
@@ -445,7 +445,7 @@ export default function GeneratePanel({
             >
               Ask for a change
             </h4>
-            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-start" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
               <TextField
                 label="e.g., make slide 2 punchier"
                 value={askDraft}
@@ -536,7 +536,7 @@ export default function GeneratePanel({
             </div>
           )}
 
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-4)" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button
               variant="contained"
               size="small"

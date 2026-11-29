@@ -50,7 +50,7 @@ export default function LectureRecordingPlayer({ part, index, player, disabled }
         sx={{ width: "100%", maxHeight: 280, bgcolor: "common.black", borderRadius: 1, scrollMarginTop: lectureSectionScrollMargin }}>
         {captionUrl && <track kind="captions" label="Captions" srcLang="en" src={captionUrl} />}
       </Box>
-      <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between" }}>
+      <Stack direction="row" sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))", gap: 1, alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{part.source.name} · {part.duration.toFixed(1)} s</Typography>
         {original && <LectureDownloadButton file={original} label="Download original recording" disabled={disabled} />}
       </Stack>

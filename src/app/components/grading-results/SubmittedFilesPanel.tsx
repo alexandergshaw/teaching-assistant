@@ -99,13 +99,13 @@ export default function SubmittedFilesPanel({ student, files, submissionTruncate
         </p>
       )}
 
-      <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", flexWrap: "wrap" }}>
+      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <TextField
           select
           size="small"
           value={selectedName}
           onChange={(e) => setSelectedName(e.target.value)}
-          sx={{ minWidth: 220, flex: "1 1 220px" }}
+          sx={{ minWidth: 0, width: "100%" }}
           aria-label={`Select a file for ${student}`}
         >
           {files.map((f) => (

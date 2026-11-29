@@ -40,7 +40,7 @@ function TileRefPicker({
       size="small"
       value={tileId}
       onChange={(e) => onChange(e.target.value ? `${sentinel}:${e.target.value}` : sentinel)}
-      sx={{ flex: 1, minWidth: 200 }}
+      sx={{ minWidth: 200 }}
       helperText={helperText}
     >
       <MenuItem value="">Workflow-scoped course tile</MenuItem>
@@ -187,8 +187,8 @@ function InputBindingRow({
 
   return (
     <div style={{ marginBottom: "var(--space-3)" }}>
-      <div style={{ marginBottom: 0, display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
-        <label style={{ flex: 0, minWidth: "120px", fontSize: "var(--font-size-md)" }}>
+      <div style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
+        <label style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>
           {input.label}
         </label>
         <TextField
@@ -220,7 +220,7 @@ function InputBindingRow({
               );
             }
           }}
-          style={{ flex: 1, minWidth: "200px" }}
+          style={{ minWidth: "200px" }}
         >
           {options.map((opt) => (
             <MenuItem key={opt.value} value={opt.value}>
@@ -348,7 +348,7 @@ function OptionsSelect({
       size="small"
       value={firstSelectedOption(value)}
       onChange={(e) => onChange(e.target.value)}
-      sx={{ flex: 1, minWidth: 200 }}
+      sx={{ minWidth: 200 }}
     >
       {options.map((opt) => (
         <MenuItem key={opt} value={opt}>

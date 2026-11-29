@@ -151,11 +151,11 @@ export function AutomationRunsSection({
   };
 
   return (
-    <div style={{ marginTop: "var(--space-2)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+    <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <div className={styles.automationRunsHeader}>
         <span style={{ fontWeight: 600, fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>Recent runs</span>
         <label
-          style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}
+          style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
         >
           Show
           <select

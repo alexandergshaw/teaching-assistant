@@ -796,7 +796,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         {targetRequests.ready && targetRequests.activeCellsUnavailable && <Typography variant="caption" color="warning.main">
           Per-cell progress is unavailable. Request totals are still available in Grading progress.
         </Typography>}
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }} role="toolbar" aria-label="Gradebook bulk actions">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }} role="toolbar" aria-label="Gradebook bulk actions">
           <FormControlLabel label="Select all visible cells" control={<Checkbox size="small"
             checked={visibleGradeCells.length > 0 && selectedVisibleCells.length === visibleGradeCells.length}
             indeterminate={selectedVisibleCells.length > 0 && selectedVisibleCells.length < visibleGradeCells.length}

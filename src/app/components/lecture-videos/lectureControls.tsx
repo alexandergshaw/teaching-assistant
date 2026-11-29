@@ -35,7 +35,7 @@ export function UploadButton({ label, accept, multiple, disabled, onFiles }: {
   return (
     <Button
       variant="outlined" component="label" role={undefined} tabIndex={-1} disabled={disabled}
-      sx={{ alignSelf: "flex-start", "&:focus-within": { outline: "2px solid currentColor", outlineOffset: 2 } }}
+      sx={{ justifySelf: "start", "&:focus-within": { outline: "2px solid currentColor", outlineOffset: 2 } }}
     >
       {label}
       <Box

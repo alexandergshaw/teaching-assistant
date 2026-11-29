@@ -13,7 +13,6 @@
    previewContent's fixed max-height, since this window's total height is no
    longer fixed. */
 .windowBody {
-  flex: 1;
   min-height: 0;
   overflow: auto;
   /* AM4: 10px is a tie - rounds DOWN to --space-2. */
@@ -101,18 +100,17 @@
 }
 
 .toolbar {
-  display: flex;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
   align-items: center;
   /* AM4: 14px is a tie between --space-3/--space-4 - ties round DOWN. */
   gap: var(--space-3);
-  flex-wrap: wrap;
   padding: 0 var(--space-4);
+  justify-content: start;
 }
 
 .stateMessage {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start;
+  align-items: stretch;
   /* AM4: 10px is a tie - rounds DOWN to --space-2. */
   gap: var(--space-2);
   padding: var(--space-2) var(--space-1);
@@ -121,15 +119,20 @@
 /* WeeklyChecklistOverviewModal.tsx's header-right button cluster (Refresh +
    Close) and the loading state's row layout (spinner beside its label). */
 .headerActions {
-  display: flex;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
 }
 
 .stateMessageRow {
   align-items: center;
-  flex-direction: row;
+  grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
 }
 
 .dangerText {
   color: var(--danger);
+}
+
+/* Header, context and toolbar remain visible while the checklist scrolls. */
+[role="dialog"]:has(> .windowBody) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }

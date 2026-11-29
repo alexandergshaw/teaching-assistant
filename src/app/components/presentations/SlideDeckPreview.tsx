@@ -22,16 +22,18 @@ export default function SlideDeckPreview({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {slides.map((slide, idx) => (
         <Card key={idx} variant="outlined">
           <CardContent>
             <div
               style={{
-                display: "flex",
+                display: "grid",
                 justifyContent: "space-between",
                 alignItems: "start",
                 marginBottom: "var(--space-2)",
+                gridAutoFlow: "column",
+                gridAutoColumns: "minmax(0, max-content)",
               }}
             >
               <h5 style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>

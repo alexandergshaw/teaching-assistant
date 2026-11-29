@@ -147,7 +147,7 @@ function ReviewRow({
           <div className={styles.bulkField}>
             <TextField
               size="small"
-              sx={{ flex: "1 1 260px" }}
+              sx={{ minWidth: 0 }}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               aria-label={`Name pattern override for "${row.sourceTitle}"`}

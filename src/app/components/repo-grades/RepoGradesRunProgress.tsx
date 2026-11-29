@@ -23,7 +23,7 @@ function ProgressEntry({ entry, stale }: { entry: GradeProgressEntry; stale: boo
   const title = useId();
   return (
     <Stack component="section" aria-labelledby={title} spacing={1}>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
           <Typography id={title} component="h4" variant="subtitle2">{entry.title}</Typography>
           <Typography variant="body2" color="text.secondary">{entry.scope}</Typography>
@@ -35,7 +35,7 @@ function ProgressEntry({ entry, stale }: { entry: GradeProgressEntry; stale: boo
         {entry.repositories.checked} of {entry.repositories.found} repositories checked{entry.repositories.enumerationComplete ? "" : " so far"}
       </Typography>}
       {entry.tracked > 0 ? <>
-        <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
           <Typography component="p" variant="h5" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 650 }}>
             {entry.settled}<Typography component="span" variant="body2"> of {entry.tracked} tracked targets settled</Typography>
           </Typography>
@@ -44,15 +44,15 @@ function ProgressEntry({ entry, stale }: { entry: GradeProgressEntry; stale: boo
         <Box role="progressbar"
           aria-label={`${entry.requestId ? `Request ${entry.requestId}` : entry.title} · ${entry.scope}`} aria-valuemin={0} aria-valuemax={entry.tracked}
           aria-valuenow={entry.settled} aria-valuetext={`${entry.settled} of ${entry.tracked} tracked targets settled, ${entry.graded} graded`}
-          sx={{ display: "flex", height: 10, overflow: "hidden", borderRadius: 1, bgcolor: "action.hover" }}>
-          {entry.segments.map(({ group, count, color }) => (
-            <Box key={group} aria-hidden="true" sx={{ flex: `${count} 1 0`, bgcolor: color, minWidth: 1 }} />
+          sx={{ display: "grid", gridTemplateColumns: entry.segments.map(({ count }) => `${count}fr`).join(" "), height: 10, overflow: "hidden", borderRadius: 1, bgcolor: "action.hover" }}>
+          {entry.segments.map(({ group, color }) => (
+            <Box key={group} aria-hidden="true" sx={{ bgcolor: color, minWidth: 1 }} />
           ))}
         </Box>
-        <Stack component="ul" direction="row" useFlexGap spacing={1} sx={{ listStyle: "none", p: 0, flexWrap: "wrap" }}>
+        <Stack component="ul" direction="row" spacing={1} sx={{ listStyle: "none", p: 0, gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
           {entry.segments.map(({ group, label, count, color }) => <Stack component="li" key={group}
-            direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-            <Box aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
+            direction="row" spacing={0.5} sx={{ alignItems: "center", gridTemplateColumns: "8px minmax(0, 1fr)" }}>
+            <Box aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, minWidth: 8 }} />
             <Typography variant="caption">{count} {label.toLowerCase()}</Typography>
           </Stack>)}
         </Stack>

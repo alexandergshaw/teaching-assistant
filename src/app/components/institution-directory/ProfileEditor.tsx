@@ -92,7 +92,7 @@ export default function ProfileEditor({
         This directory stores links only, never passwords or vault secrets.
       </p>
       {error && <p role="alert" style={{ color: "var(--danger)", gridColumn: "1 / -1" }}>{error}</p>}
-      <div style={{ display: "flex", gap: "var(--space-2)", gridColumn: "1 / -1" }}>
+      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", gridColumn: "1 / -1" }}>
         <Button type="submit" variant="contained" disabled={busy}>{busy ? "Saving…" : "Save institution"}</Button>
         <Button type="button" onClick={onCancel} disabled={busy}>Cancel</Button>
       </div>

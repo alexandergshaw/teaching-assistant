@@ -78,7 +78,7 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
         </button>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", maxHeight: "72vh", overflowY: "auto" }}>
+      <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "72vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <p className={styles.fieldHint} style={{ margin: 0 }}>
           Starts a Canvas content migration in {courseName || "the live course"} and imports the cartridge into it -
           this is separate from importing a cartridge into this app (see the &quot;Import cartridge&quot; button).
@@ -160,20 +160,20 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
         {cartridge.phase === "selecting" ? (
           <div className={styles.field}>
             <label>Content types to import</label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               {cartridge.copyTypes.map((t) => (
                 <FormControlLabel
                   key={t.key}
                   control={<Checkbox size="small" checked={cartridge.chosenTypes.has(t.key)} onChange={() => cartridge.toggleType(t.key)} />}
                   label={t.label}
-                  style={{ margin: 0, flex: "0 0 140px" }}
+                  style={{ margin: 0, width: "140px" }}
                 />
               ))}
             </div>
             <Button
               variant="contained"
               size="small"
-              style={{ alignSelf: "flex-start", marginTop: "var(--space-2)" }}
+              style={{ justifySelf: "start", marginTop: "var(--space-2)" }}
               onClick={cartridge.submitSelectedTypes}
               disabled={cartridge.chosenTypes.size === 0}
             >
@@ -181,7 +181,7 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
             </Button>
           </div>
         ) : (
-          <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)" }}>
+          <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="contained" size="small" onClick={cartridge.start} disabled={!cartridge.canStart || busy}>
               {busy ? "Working…" : "Upload to Canvas"}
             </Button>

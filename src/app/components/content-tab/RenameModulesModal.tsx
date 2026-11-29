@@ -89,8 +89,8 @@ export function RenameModulesModal({
           Module 1 becomes Week 1.
         </p>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap" }}>
-          <div className={styles.field} style={{ flex: "1 1 200px" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="rename-find"
               label="Find"
@@ -103,7 +103,7 @@ export function RenameModulesModal({
               fullWidth
             />
           </div>
-          <div className={styles.field} style={{ flex: "1 1 200px" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="rename-replace"
               label="Replace with"
@@ -136,12 +136,14 @@ export function RenameModulesModal({
                 <div
                   key={m.id}
                   style={{
-                    display: "flex",
+                    display: "grid",
                     justifyContent: "space-between",
                     gap: "var(--space-3)",
                     padding: "var(--space-2) var(--space-3)",
                     borderTop: i === 0 ? "none" : "1px solid var(--field-border)",
                     opacity: willChange ? 1 : 0.5,
+                    gridAutoFlow: "column",
+                    gridAutoColumns: "minmax(0, max-content)",
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>{m.name}</span>
@@ -154,7 +156,7 @@ export function RenameModulesModal({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"

@@ -61,7 +61,7 @@ export function AssignmentPreviewModal({
     >
         <div className={styles.previewHeader}>
           <h3>{detail?.title || item.title}</h3>
-          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {item.htmlUrl && (
               <a className={styles.ccBtn} href={item.htmlUrl} target="_blank" rel="noreferrer">
                 Open in Canvas
@@ -73,12 +73,12 @@ export function AssignmentPreviewModal({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap", marginBottom: "var(--space-1)" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", marginBottom: "var(--space-1)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           {item.pointsPossible != null && <span className={styles.ccDue}>{item.pointsPossible} pts</span>}
           {item.dueAt && <span className={styles.ccDue}>Due {formatDueDate(item.dueAt)}</span>}
         </div>
 
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+        <div style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
           {loading ? (
             <div className={styles.loadingState} role="status" aria-live="polite">
               <span className={styles.spinner} aria-hidden="true" />

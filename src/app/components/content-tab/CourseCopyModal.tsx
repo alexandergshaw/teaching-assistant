@@ -389,18 +389,18 @@ export function CourseCopyModal({
     const open = expanded.has(node.property);
     return (
       <div key={node.property} style={{ marginLeft: `calc(${depth} * var(--space-4))` }}>
-        <div style={{ display: "flex", gap: "var(--space-1)", alignItems: "center", padding: "var(--space-1) 0" }}>
+        <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", padding: "var(--space-1) 0", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           {hasChildren ? (
             <IconButton size="small" onClick={() => setExpanded((s) => toggleIn(s, node.property))} aria-label={open ? "Collapse" : "Expand"} sx={{ width: 28, height: 28 }}>
               {open ? "▾" : "▸"}
             </IconButton>
           ) : (
-            <span style={{ width: 28, flexShrink: 0 }} />
+            <span style={{ width: 28 }} />
           )}
           <FormControlLabel
             control={<Checkbox size="small" checked={props.has(node.property)} onChange={() => setProps((s) => toggleIn(s, node.property))} />}
             label={
-              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-1)" }}>
+              <span style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 {node.title}
                 {typeof node.count === "number" && node.count > 0 && <span className={styles.ccCount}>({node.count})</span>}
               </span>
@@ -431,11 +431,11 @@ export function CourseCopyModal({
           </button>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {phase === "done" ? (
             <>
               <p className={styles.fieldHint}>{statusText}</p>
-              <Button variant="contained" size="small" style={{ alignSelf: "flex-start" }} onClick={onDone}>
+              <Button variant="contained" size="small" style={{ justifySelf: "start" }} onClick={onDone}>
                 Done
               </Button>
             </>
@@ -457,7 +457,7 @@ export function CourseCopyModal({
                   </>
                 );
               })()}
-              <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)" }}>
+              <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button variant="contained" size="small" onClick={() => void submitItems()} disabled={running || props.size === 0 || purgeBlocked}>
                   {running
                     ? "Working…"
@@ -480,7 +480,7 @@ export function CourseCopyModal({
                 ) : courses.length === 0 ? (
                   <p className={styles.fieldHint}>No other courses on this institution.</p>
                 ) : (
-                  <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+                  <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                     {courses.map((c) => (
                       <FormControlLabel
                         key={c.id}
@@ -523,13 +523,13 @@ export function CourseCopyModal({
               )}
 
               {granularity === "types" && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                   {COURSE_COPY_TYPES.map((t) => (
                     <FormControlLabel
                       key={t.key}
                       control={<Checkbox size="small" checked={types.has(t.key)} onChange={() => setTypes((s) => toggleIn(s, t.key))} disabled={running} />}
                       label={t.label}
-                      style={{ margin: 0, flex: "0 0 140px" }}
+                      style={{ margin: 0, width: "140px" }}
                     />
                   ))}
                 </div>
@@ -552,13 +552,13 @@ export function CourseCopyModal({
                   />
                   {purgeEnabled && (
                     <>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+                      <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                         {PURGE_TYPES.map((t) => (
                           <FormControlLabel
                             key={t.key}
                             control={<Checkbox size="small" checked={purgeTypes.has(t.key)} onChange={() => setPurgeTypes((s) => toggleIn(s, t.key))} disabled={running} />}
                             label={t.label}
-                            style={{ margin: 0, flex: "0 0 130px" }}
+                            style={{ margin: 0, width: "130px" }}
                           />
                         ))}
                       </div>
@@ -577,7 +577,7 @@ export function CourseCopyModal({
                 </div>
               )}
 
-              <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)" }}>
+              <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button variant="contained" size="small" onClick={() => void start()} disabled={running || selectedCourses.size === 0 || purgeBlocked}>
                   {running
                     ? "Working…"

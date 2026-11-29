@@ -69,7 +69,7 @@ export function AutomaticRepoGradeScheduleControl({ schedule, pending, save }: {
             onChange={(event) => setCount(event.target.value)} />
         )}
       </Stack>
-      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
+      <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Button type="submit" variant="outlined" size="small" aria-disabled={pending || !draft}
           sx={unavailableButton}>Save schedule</Button>
         <Button type="button" size="small" aria-disabled={pending || !schedule} sx={unavailableButton}

@@ -143,8 +143,8 @@ export function BulkCreateModulesModal({
           skipped, so running this again is always safe.
         </p>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", flexWrap: "wrap" }}>
-          <div className={styles.field} style={{ flex: "1 1 140px" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", justifyContent: "start" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-count"
               label="How many"
@@ -157,7 +157,7 @@ export function BulkCreateModulesModal({
               fullWidth
             />
           </div>
-          <div className={styles.field} style={{ flex: "2 1 220px" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-template"
               label="Name template"
@@ -170,7 +170,7 @@ export function BulkCreateModulesModal({
               fullWidth
             />
           </div>
-          <div className={styles.field} style={{ flex: "1 1 140px" }}>
+          <div className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-startat"
               label="Start at"
@@ -203,12 +203,14 @@ export function BulkCreateModulesModal({
               <div
                 key={entry.n}
                 style={{
-                  display: "flex",
+                  display: "grid",
                   justifyContent: "space-between",
                   gap: "var(--space-3)",
                   padding: "var(--space-2) var(--space-3)",
                   borderTop: i === 0 ? "none" : "1px solid var(--field-border)",
                   opacity: entry.action === "create" ? 1 : 0.5,
+                  gridAutoFlow: "column",
+                  gridAutoColumns: "minmax(0, max-content)",
                 }}
               >
                 <span style={{ fontWeight: 600 }}>{entry.name}</span>
@@ -220,7 +222,7 @@ export function BulkCreateModulesModal({
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"

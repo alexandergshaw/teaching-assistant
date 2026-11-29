@@ -15,7 +15,7 @@ const cellStatus = {
 export default function RepoGradeCellProgress({ state, repo, folder }: { state: GradeCellProgress; repo: string; folder: string }) {
   const { label, color } = cellStatus[state];
   return (
-    <Stack spacing={0.5} sx={{ flexBasis: "100%", minWidth: 0, alignSelf: "stretch" }}>
+    <Stack spacing={0.5} sx={{ gridColumn: "1 / -1", minWidth: 0, alignSelf: "stretch" }}>
       <Typography variant="caption" color={color} sx={{ fontWeight: state === "running" ? 650 : 500 }}>{label}</Typography>
       {state === "running" && <LinearProgress aria-label={`Grading ${repo} / ${folder || "repository root"}`} sx={{
         width: "100%", maxWidth: 180, height: 4, borderRadius: 1,

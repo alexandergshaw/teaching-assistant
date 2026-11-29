@@ -140,7 +140,7 @@ export default function GithubRepoPicker({
       {state === "error" && error && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--danger)", marginTop: "var(--space-1)" }}>{error}</p>}
 
       {onBranchChange && value.trim() && (
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
           <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>Branch</span>
           <Typeahead
             options={branches.map((b, i) => ({ value: b, label: i === 0 ? b + " (default)" : b }))}

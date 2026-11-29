@@ -4,6 +4,25 @@ import { assembleLectureAnnouncement, mergeAnnouncementWindows } from "./lecture
 
 const input = { duration: 30, speech: "", notes: "", frames: [{ timeSec: 5.25, base64: "image" }, { timeSec: 19.75, base64: "image" }] };
 describe("independent announcement source facts", () => {
+  it("grounds optional attendance in validated same-frame activity context and filters participation debris", () => {
+    const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
+    const mode = "Then, find a virtual or in-person career fair to attend.";
+    const parsed = parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }, { kind: "participation", quote: mode, frameId: 1 }, { kind: "participation", quote: "Student View", frameId: 1 }, { kind: "participation", quote: "Submit your public GitHub repository", frameId: 1 }], issues: [] }, input, [1]);
+    const attendance = parsed.sections.find((section) => section.instructions.includes(mode));
+    expect(attendance?.kind).toBe("optional");
+    expect(attendance?.evidence.some((item) => item.quote === marker)).toBe(true);
+    expect(parsed.sections.flatMap((section) => section.instructions)).not.toContain("Student View");
+    for (const invalid of [
+      { kind: "participation", quote: marker, frameId: 1, invented: true },
+      { kind: "participation", quote: "This activity is not optional", frameId: 1 },
+      { kind: "participation", quote: "Extra credit survey", frameId: 1 },
+    ]) {
+      const result = parseAnnouncementSourceFacts({ facts: [invalid, { kind: "participation", quote: mode, frameId: 1 }], issues: [] }, input, [1]);
+      expect(result.sections.find((section) => section.instructions.includes(mode))?.kind).toBe("context");
+    }
+    const required = "Attendance is required; choose virtual or in-person.";
+    expect(parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }, { kind: "participation", quote: required, frameId: 1 }], issues: [] }, input, [1]).sections.find((section) => section.instructions.includes(required))?.kind).toBe("context");
+  });
   it("retains a title-only rubric label and full qualified declarative sentence", () => {
     const quote = "Responses are anonymous, but do not include identifying details.";
     const parsed = parseAnnouncementSourceFacts({ facts: [{ kind: "rubric", quote: "Executive communication", frameId: 1 }, { kind: "privacy", quote, frameId: 2 }], issues: [] }, input, [1, 2]);

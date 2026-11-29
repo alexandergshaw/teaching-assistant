@@ -14,9 +14,52 @@ const sections = [
 ];
 function candidate() {
   const sources = announcementEditorialSources(sections).filter((source) => !source.text.startsWith("Excellent:"));
-  return { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).map((source) => ({ sourceId: source.id, quote: source.text })) })) };
+  return { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" ? "optional" : "resources")).map((source) => ({ sourceId: source.id, quote: source.text })) })) };
 }
 describe("concise recording announcement editorial formatter", () => {
+  it("retains the live seven-section topology's rubric set and scopes duplicated career proof as optional", () => {
+    const photo = "Take a photo of yourself at the event (with a recruiter, at a company booth, or just you in the space)";
+    const extra = "This extra credit opportunity gets you in the room where those opportunities are born.";
+    const attendance = "Then, find a virtual or in-person career fair to attend by using the strategies outlined after the video.";
+    const projectLines = ["Submit your public GitHub repository URL containing:", "optimization_engine.ipynb with complete analysis", "data/ folder with dataset and source documentation", "images/ folder with all visualizations (5+ images)", "FINAL_RECOMMENDATION.txt", "Updated README.md with both phases documented", "requirements.txt", "Clear commit history showing progression", "Build a DecisionAgent class that chooses feasible solutions.", "Apply the business constraints.", photo];
+    const project = row("project", "Final Project Phase 2", "assignment", [...projectLines, ...Array.from({ length: 40 - projectLines.length }, (_, index) => `Review implementation detail ${index + 1} and its supporting rationale in the source material.`)]);
+    project.evidence = project.instructions.map((quote) => ({ source: "frame", quote, timeSec: quote === photo ? 20 : 2 }));
+    const guide = row("guide", "Final Project Phase 2 Guide", "resource", ["Read the Final Project Phase 2 Guide.", ...Array.from({ length: 5 }, (_, index) => `Review Step ${index + 1} for implementation details.`)]);
+    const survey = row("survey", "EXTRA CREDIT: End-of-Semester Survey", "optional", ["Screenshot your confirmation email and upload it by 11:59 PM on Sunday.", ...Array.from({ length: 6 }, (_, index) => `Survey information item ${index + 1}.`)]);
+    const career = row("career", "Career Assignment 4: Attend a", "assignment", [photo, "Write a 200-300 word reflection answering the following questions:", "1. What did you find valuable about the career fair?", "2. What did you wish was different about the career fair?", "3. What was your process for finding a career fair to attend?", "A completed reflection"]);
+    career.evidence = career.instructions.map((quote) => ({ source: "frame", quote, timeSec: 20 }));
+    const rubricLabels = ["Phase 1 Integration and Instructor Feedback", "AI: Scenario Testing and System Adaptability", "AI: Explainability and Executive Communication"];
+    const rubric = row("rubric", "Assessment rubric", "context", [...rubricLabels, "+ Rubric", "Good: 10 points"]);
+    const participation = row("participation", "Participation alternatives", "optional", [attendance, extra, "Student View", "Submit your public GitHub repository URL containing:", photo, "Screenshot your confirmation email.", "Write a 200-300 word reflection.", "A completed reflection", "Turn In"]);
+    participation.evidence = [{ source: "frame", quote: `${extra}\n${attendance}`, timeSec: 19.8 }];
+    const privacy = row("privacy", "Privacy and anonymity", "context", [facts[1], "Survey privacy"]);
+    const observed = [project, guide, survey, career, rubric, participation, privacy];
+    const before = structuredClone(observed);
+    const draft = formatAnnouncementEditorial({ groups: [] }, observed);
+    for (const label of rubricLabels) expect(draft.message).toContain(label);
+    for (const token of ["optimization_engine.ipynb", "data/", "images/", "5+ images", "FINAL_RECOMMENDATION.txt", "README.md", "requirements.txt"]) expect(draft.message).toContain(token);
+    const submission = draft.message.split("## Resources")[0];
+    expect(submission).not.toContain(photo);
+    expect(draft.message).toContain(photo);
+    expect(draft.message.split(photo)).toHaveLength(2);
+    expect(draft.message).not.toMatch(/Student View|\+ Rubric/);
+    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    expect(draft.message).toContain("Communication.");
+    expect(observed).toEqual(before);
+  });
+  it("does not make distant required proof or a negated optional activity optional", () => {
+    const text = "Upload a photo of your event.";
+    const required = row("required", "Required event", "assignment", [text, "You may attend virtually or in-person."]);
+    required.evidence = required.instructions.map((quote) => ({ source: "frame", quote, timeSec: 100 }));
+    const optional = row("optional", "Optional event", "optional", [text]);
+    optional.evidence = [{ source: "frame", quote: text, timeSec: 20 }];
+    const negative = row("negative", "Participation alternatives", "context", ["This is not optional. Attend a virtual or in-person career fair."]);
+    const sources = announcementEditorialSources([required, optional, negative]);
+    expect(sources.find((source) => source.sectionId === "required")?.kind).toBe("assignment");
+    expect(sources.find((source) => source.sectionId === "negative")?.kind).toBe("context");
+    const draft = formatAnnouncementEditorial({ groups: [] }, [required, negative]);
+    expect(draft.message).not.toContain("Optional activities");
+  });
   it("budgets an overfull real-style protected set and reports omitted review details", () => {
     const overloaded = [
       row("many-rubrics", "Assessment rubric", "context", ["Criteria", "Not a score", "N/A", "UX: Visual quality", "DB: Data quality", "TS: Technical quality", "Test coverage", "Code organization", "Business readiness", "Project completeness", "AI: Explainability and Executive Communication"]),
@@ -56,7 +99,7 @@ describe("concise recording announcement editorial formatter", () => {
     ];
     const before = structuredClone(noisy);
     const sources = announcementEditorialSources(noisy);
-    const raw = { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).slice(0, 40).map((source) => ({ sourceId: source.id })) })) };
+    const raw = { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" ? "optional" : "resources")).slice(0, 40).map((source) => ({ sourceId: source.id })) })) };
     const draft = formatAnnouncementEditorial(raw, noisy);
     expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
     for (const fact of facts) expect(draft.message).toContain(fact);

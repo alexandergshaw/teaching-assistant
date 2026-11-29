@@ -4,7 +4,7 @@ import { requireOwner } from "@/lib/supabase/auth";
 import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
-import { ANNOUNCEMENT_FACT_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
+import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
 import { ANNOUNCEMENT_EDITOR_RULES, announcementEditorialSources, formatAnnouncementEditorial } from "@/lib/lecture-recording-announcement-editor";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
@@ -59,7 +59,7 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     // its audit. Start it alongside those windows under the same owner/deadline.
     const factsPromise = Promise.allSettled(windows.map(async (frameIds) => {
       if (!frameIds.length) return { sections: [], issues: [] };
-      const response = await callLlm({ systemInstruction: ANNOUNCEMENT_FACT_RULES, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: `${ANNOUNCEMENT_FACT_RULES}\n${ANNOUNCEMENT_PARTICIPATION_RULES}`, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
       if (!response.ok || !response.text.trim() || (response.finishReason && response.finishReason !== "STOP")) throw new Error("Focused source transcription did not complete.");
       return parseAnnouncementSourceFacts(objectJson(response.text), input, frameIds);
     }));

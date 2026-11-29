@@ -35,13 +35,13 @@ describe("recording evidence actions", () => {
     let releaseFacts!: () => void;
     const waitForAudit = new Promise<void>((resolve) => { releaseFacts = resolve; });
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) {
         await waitForAudit;
         return result({ facts, issues: [] });
       }
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
         const sources = JSON.parse((request.contents[0].parts[0] as { text: string }).text).sources as { id: string; text: string; title: string; kind: string }[];
-        return result({ groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).map((source) => ({ sourceId: source.id })) })) });
+        return result({ groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" ? "optional" : "resources")).map((source) => ({ sourceId: source.id })) })) });
       }
       if (JSON.stringify(request).includes("Candidate DATA:")) releaseFacts();
       return result({ sections: [{ id: "submission", kind: "assignment", title: "Submission", instructions: checklist, anchors: ["README.md"], evidence: [{ source: "frame", frameId: 1, quote: `Submission\n${checklist.join("\n")}` }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
@@ -57,14 +57,15 @@ describe("recording evidence actions", () => {
     expect(new Set(extractionCalls.map((call) => call[2]?.deadlineMs)).size).toBe(1);
     expect(extractionCalls.every((call) => call[2] && "beforeDispatch" in call[2] && typeof call[2].beforeDispatch === "function")).toBe(true);
     const draft = await draftLectureRecordingAnnouncementAction({ sections: response.sections, exemplar: "Warm headings for a previous week. Submit an unrelated worksheet." });
-    for (const literal of [...checklist, ...facts.map((fact) => fact.quote)]) expect(draft).toHaveProperty("message", expect.stringContaining(literal.replace(/\n+/g, " ")));
+    for (const literal of [...checklist, ...facts.map((fact) => fact.quote.replace(/^Extra Credit\n/, ""))]) expect(draft).toHaveProperty("message", expect.stringContaining(literal.replace(/\n+/g, " ")));
+    expect(response.sections.flatMap((row) => row.evidence).some((item) => item.quote === facts[2].quote)).toBe(true);
     expect(JSON.stringify(draft)).not.toContain("unrelated worksheet");
   });
 
   it("extracts and audits concurrent focused windows with stable global frame IDs", async () => {
     const manifests: number[][] = [];
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number; timeSec: number }[];
       manifests.push(frames.map((frame) => frame.frameId));
@@ -83,7 +84,7 @@ describe("recording evidence actions", () => {
   it("bounds focused transcription to the five existing windows for a full short recording", async () => {
     const manifests: number[][] = [];
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) {
         const manifest = JSON.parse((request.contents[0].parts[0] as { text: string }).text).capturedFrames as { frameId: number }[];
         manifests.push(manifest.map((frame) => frame.frameId));
         return result({ facts: [], issues: [] });
@@ -100,7 +101,7 @@ describe("recording evidence actions", () => {
   });
   it("keeps supported checklist results and reports focused transcription failures", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) throw new Error("timeout");
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) throw new Error("timeout");
       return result({ sections: [section], issues: [], coverage: [{ frameId: 1, covered: true }] });
     });
     const response = await readLectureAnnouncementEvidenceAction({ ...input, frames: [{ timeSec: 5, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] });
@@ -108,7 +109,7 @@ describe("recording evidence actions", () => {
   });
   it("rejects evidence that cites a global image not sent in its focused window", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction === ANNOUNCEMENT_FACT_RULES) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
       return result({ sections: [{ id: "topic", kind: "assignment", title: "Topic", instructions: ["Upload the screenshot."], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: 9, quote: "Upload the screenshot." }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
@@ -147,7 +148,7 @@ describe("recording evidence actions", () => {
 
   it("retains original timestamped images in repair and reports unresolved screens", async () => {
     const frameInput = { ...input, frames: [{ timeSec: 4.125, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] };
-    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_FACT_RULES ? result({ facts: [], issues: [] }) : result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
+    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES) ? result({ facts: [], issues: [] }) : result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
     const response = await readLectureAnnouncementEvidenceAction(frameInput);
     expect(response).toMatchObject({ issues: [expect.objectContaining({ timeSec: 4.125 })] });
     const parts = vi.mocked(callLlm).mock.calls[2][0].contents[0].parts;

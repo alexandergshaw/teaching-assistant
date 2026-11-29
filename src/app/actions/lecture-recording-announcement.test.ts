@@ -7,6 +7,7 @@ vi.mock("@/lib/supabase/app-users", async (importOriginal) => ({
 }));
 vi.mock("@/lib/llm", () => ({ callLlm: vi.fn() }));
 import { callLlm } from "@/lib/llm";
+import { POST } from "@/app/api/lecture-output/route";
 import { ANNOUNCEMENT_FACT_RULES } from "@/lib/lecture-recording-announcement-facts";
 import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES } from "@/lib/lecture-recording-announcement-editor";
 import { draftLectureRecordingAnnouncementAction, readLectureAnnouncementEvidenceAction } from "./lecture-recording-announcement";
@@ -322,8 +323,8 @@ describe("recording evidence actions", () => {
       optionalOpportunities: { heading: "Optional survey", body: `Responses are anonymous. The instructor only sees whether you completed the survey. Upload a confirmation screenshot by 11:59 PM on Sunday. ${extra} ${extra}`, compactBody: "Responses are anonymous. The instructor only sees whether you completed the survey. Upload a confirmation screenshot by 11:59 PM on Sunday." },
       closing: "", evidenceIds: ["s0_0", "s0_1", "s1_0", "s2_0", "s3_0", "s4_0"],
     };
-    const verbose = { ...good, compactOpening: good.opening, task: { ...good.task, compactBody: good.task.body }, optionalOpportunities: { ...good.optionalOpportunities, compactBody: good.optionalOpportunities.body } };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(verbose)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    const incomplete = { ...good, successCriteria: undefined };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
     const draft = await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar });
     expect(draft).toHaveProperty("message");
     if ("error" in draft) throw new Error(draft.error);
@@ -335,8 +336,45 @@ describe("recording evidence actions", () => {
     expect(draft.message.match(/^### /gm)).toHaveLength(3);
     const inputs = vi.mocked(callLlm).mock.calls.map(([request]) => JSON.parse((request.contents[0].parts[2] as { text: string }).text).candidateData);
     expect(inputs[0].draftingBudget).toMatchObject({ maximumTotalWords: 222, namedSections: { appFormattingWords: 4, sections: { task: { compactMaximumWords: expect.any(Number) }, optionalOpportunities: { targetWords: expect.any(Number) } } } });
-    expect(inputs[1].correction).toMatchObject({ correctionRequired: expect.stringContaining("222 words"), previousCandidate: verbose });
+    expect(inputs[1].correction).toMatchObject({ correctionRequired: expect.stringContaining("successCriteria"), previousCandidate: JSON.parse(JSON.stringify(incomplete)) });
     expect(inputs[2].written.message).toBe(draft.message);
+  });
+  it("compresses an overlong corrected announcement without variants through the production POST handler", async () => {
+    const source = (id: string, title: string, kind: AnnouncementSection["kind"], text: string): AnnouncementSection => ({ id, title, kind, instructions: [text], anchors: [text], evidence: [{ source: "notes", quote: text }] });
+    const rubric = "Scenario Testing and System Adaptability";
+    const sections = [source("task", "Project", "assignment", "Apply at least three constraints."),
+      source("guide", "Project Guide", "resource", "Read the Project Guide."), source("rubric", "Assessment rubric", "context", rubric),
+      source("survey", "Optional survey", "optional", "Upload a confirmation screenshot by 11:59 PM on Sunday.")];
+    const layout = "## Earlier update\n\nHi everyone,\n\n### Earlier task\n\n### Earlier criteria\n\n### Earlier reminder";
+    const exemplar = `${layout}\n\n${"Example ".repeat(193 - layout.split(/\s+/).length).trim()}`;
+    const concise = {
+      title: "Turn constraints into a clear recommendation", opening: `Hi everyone,\n\n${concept}`,
+      task: { heading: "Start the project", body: "Read the Project Guide and apply at least three constraints." },
+      successCriteria: { heading: "Show your reasoning", body: `Use ${rubric} to explain your recommendation.` },
+      optionalOpportunities: { heading: "Optional survey", body: "Upload a confirmation screenshot by 11:59 PM on Sunday." },
+      closing: "", evidenceIds: ["s0_0", "s1_0", "s2_0", "s3_0"],
+    };
+    const overlong = { ...concise, opening: `${concise.opening} ${"Consider the role of evidence in decisions that affect other people. ".repeat(20).trim()}` };
+    vi.mocked(callLlm).mockResolvedValueOnce(result({ ...concise, optionalOpportunities: undefined }))
+      .mockResolvedValueOnce(result(overlong)).mockResolvedValueOnce(result(concise)).mockResolvedValueOnce(result(acceptedReview));
+
+    const response = await POST(new Request("https://test.example/api/lecture-output", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: "announcement", args: [{ sections, exemplar }] }),
+    }));
+    expect(response.status).toBe(200);
+    const draft = await response.json();
+    expect(draft).toEqual({ title: concise.title, message: `${concise.opening}\n\n### ${concise.task.heading}\n\n${concise.task.body}\n\n### ${concise.successCriteria.heading}\n\n${concise.successCriteria.body}\n\n### ${concise.optionalOpportunities.heading}\n\n${concise.optionalOpportunities.body}`, issues: [] });
+    expect(`${draft.title} ${draft.message}`.split(/\s+/).length + 1).toBeLessThan(166);
+    expect(callLlm).toHaveBeenCalledTimes(4);
+    const calls = vi.mocked(callLlm).mock.calls;
+    const payload = (index: number) => JSON.parse((calls[index][0].contents[0].parts[2] as { text: string }).text).candidateData;
+    expect(payload(1).correction.correctionRequired).toContain("optionalOpportunities");
+    expect(payload(2)).toMatchObject({ draftingBudget: { targetTotalWords: 166, maximumTotalWords: 222 }, previousDraft: { title: overlong.title, message: expect.stringContaining(overlong.opening) }, correction: { correctionRequired: expect.stringContaining("222 words") } });
+    expect(calls[2][0].generationConfig).toMatchObject({ maxOutputTokens: 1400, responseJsonSchema: { required: ["title", "opening", "task", "successCriteria", "optionalOpportunities", "closing", "evidenceIds"], properties: { task: { required: ["heading", "body"] } } } });
+    expect(calls[2][2]).toMatchObject({ strictTextResponseMaxBytes: 8000, requireTerminalTextResponse: true });
+    expect(calls[3][0].systemInstruction).toBe(ANNOUNCEMENT_REVIEW_RULES);
+    expect(payload(3).written.message).toBe(draft.message);
+    expect(new Set(calls.map(([, , options]) => options?.deadlineMs)).size).toBe(1);
   });
   it("separates exemplar style from source facts and preserves plain authored prose", async () => {
     const exemplar = "Use a friendly short paragraph and clear action. ".repeat(12) + "Forum discussion on Friday at https://unrelated.example";
@@ -380,10 +418,11 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     const parts = vi.mocked(callLlm).mock.calls[1][0].contents[0].parts;
-    const { draftingBudget, correction } = JSON.parse((parts[2] as { text: string }).text).candidateData;
+    const { draftingBudget, correction, previousDraft } = JSON.parse((parts[2] as { text: string }).text).candidateData;
     const actual = [bad.title, bad.message].join(" ").trim().split(/\s+/).length;
     expect(draftingBudget.targetTotalWords).toBeLessThan(draftingBudget.maximumTotalWords);
-    expect(correction).toMatchObject({ previousTotalWords: actual, previousCandidate: bad, reduceByAtLeastWords: actual - draftingBudget.targetTotalWords });
+    expect(previousDraft).toEqual(bad);
+    expect(correction).toMatchObject({ previousTotalWords: actual, reduceByAtLeastWords: actual - draftingBudget.targetTotalWords });
     expect(vi.mocked(callLlm).mock.calls[2][0].systemInstruction).toBe(ANNOUNCEMENT_REVIEW_RULES);
   });
   it("uses independent semantic review to reject misclassified actions and permits one corrective writer/reviewer round", async () => {

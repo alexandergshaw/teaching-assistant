@@ -4,6 +4,7 @@ import {
 } from "./recording-brand-fit";
 import { hasPositiveOptionalMarker } from "../lecture-recording-announcement-facts";
 import { activityNamesMatch, matchingOptionalScope, optionalNameFromQuote, type RecordingOptionalScope } from "./recording-activity-scope";
+import { recoverRecordingDiagrams, supportedDiagramText } from "./recording-process-diagram";
 
 export const recordingTeachingInstructions = `First inspect all frames and any original spoken transcript. Return a private "teaching" object alongside the slides. Its "evidence" is an array of objects {quote, frame}: quote an actual short, readable instructional phrase and use the integer Frame ID printed before its image. Use frame 0 only for a literal quote from the separately supplied original spoken transcript. A timestamp or playback position is never a Frame ID. A recording name, UI chrome, blank screen, generic description, access failure, or an instructor exemplar is not instructional evidence. If none exists return teaching.evidence=[] and slides=[]; never generate slides discussing missing content.
 
@@ -299,6 +300,7 @@ export function deckRequirementIssue(requirements: DeckRequirement[], slides: Re
 const pathCharacter = /[\p{L}\p{N}\p{M}_/\\~%$+#@&=-]/u;
 
 function includesFile(text: string, file: string): boolean {
+  if (!file) return false;
   for (let start = text.indexOf(file); start >= 0; start = text.indexOf(file, start + file.length)) {
     const end = start + file.length;
     const before = text[start - 1] ?? "";
@@ -383,6 +385,7 @@ function competingSubmissionPath(slides: RecordingBrandSlide[], submissionRows: 
 /** Reflow a flexible draft without truncation, then recover omissions from the checked inventory. */
 export function completeRecordingSlides(
   draft: RecordingBrandSlide[], teaching: unknown, requirements: DeckRequirement[],
+  source?: { transcript: string; frames: number },
 ): RecordingBrandSlide[] | undefined {
   if (draft.length > MAX_RECORDING_BRAND_SLIDES) return;
   const slides: RecordingBrandSlide[] = [];
@@ -398,6 +401,10 @@ export function completeRecordingSlides(
     }
     if (slides.length > MAX_RECORDING_EXPORT_SLIDES) return;
   }
+  const evidence = (teaching as Teaching | null)?.evidence;
+  const quotes = source && Array.isArray(evidence) ? verifiedTeachingQuotes(evidence, source.transcript, source.frames) : [];
+  recoverRecordingDiagrams(slides, (teaching as Teaching | null)?.conceptual === true,
+    [...(quotes ?? []), ...requirements.map(({ quote }) => quote)], includesFile);
   if (!recordingBrandSlides(slides)) return;
 
   const requiredFiles = (teaching as Teaching | null)?.requiredFiles;
@@ -440,6 +447,18 @@ export function completeRecordingSlides(
   return recordingBrandSlides(completed) ? completed : undefined;
 }
 
+function verifiedTeachingQuotes(evidence: unknown[], sourceTranscript: string, frames: number): string[] | undefined {
+  const transcript = normalized(sourceTranscript);
+  const quotes: string[] = [];
+  for (const row of evidence) {
+    const entry = row as Evidence | null;
+    if (!entry || typeof entry.quote !== "string" || !entry.quote.trim() || typeof entry.frame !== "number" || !Number.isInteger(entry.frame)
+      || entry.frame < 0 || entry.frame > frames || (entry.frame === 0 && !transcript.includes(normalized(entry.quote)))) return;
+    quotes.push(entry.quote.trim());
+  }
+  return quotes;
+}
+
 /** Check the exact strings that will be exported (after any template limits). */
 export function recordingTeachingIssue(
   value: unknown, slides: RecordingBrandSlide[], sourceTranscript: string, frames: number, requirements: DeckRequirement[] = [], requireConceptDiagram = false,
@@ -449,16 +468,8 @@ export function recordingTeachingIssue(
     || !textList(teaching.requiredFiles) || !textList(teaching.optionalActivities)) {
     return "Supply the recording evidence, checklist, optional activities and conceptual classification.";
   }
-  const transcript = normalized(sourceTranscript);
-  const quotes: string[] = [];
-  for (const row of teaching.evidence) {
-    const entry = row as Evidence | null;
-    if (!entry || typeof entry.quote !== "string" || !entry.quote.trim() || typeof entry.frame !== "number" || !Number.isInteger(entry.frame)
-      || entry.frame < 0 || entry.frame > frames || (entry.frame === 0 && !transcript.includes(normalized(entry.quote)))) {
-      return "Each instructional quote needs a valid supplied frame or matching original transcript.";
-    }
-    quotes.push(entry.quote.trim());
-  }
+  const quotes = verifiedTeachingQuotes(teaching.evidence, sourceTranscript, frames);
+  if (!quotes) return "Each instructional quote needs a valid supplied frame or matching original transcript.";
   if (!quotes.length || !slides.length || /^(?:missing instructional content|insufficient (?:instructional |teaching )?content|no (?:readable |usable )?(?:content|evidence))\b/i.test(slides[0]?.title ?? "")) {
     return "There was not enough usable teaching content in the recording to build a deck.";
   }
@@ -501,8 +512,8 @@ export function recordingTeachingIssue(
     const support = [...evidence, ...slideText(slide).map(normalized)];
     for (const { label, caption } of graphic.steps) {
       const text = caption ? [label, caption] : [label];
-      if (text.some((entry) => !support.some((source) => includesFile(source, normalized(entry))))) {
-        return "For every diagram stage and caption use a short literal phrase from its slide or the recording evidence.";
+      if (!supportedDiagramText(text.join(" "), support, includesFile) && text.some((entry) => !supportedDiagramText(entry, support, includesFile))) {
+        return "For every diagram stage and caption use a short literal phrase from its slide or the recording evidence. Write three or four short, complete action or decision bullets in process order on the worked example slide.";
       }
       diagramText.push(...text);
     }

@@ -118,12 +118,13 @@ describe("native branded recording PowerPoint", () => {
     const source = await input.generateAsync({ type: "nodebuffer" });
     const template = await prepareRecordingBrandTemplate(source, "potx");
     const presentationTitle = "Decision support";
-    const deck = [
+    const recordedSequence = "Filter candidates → Rank feasible candidates → Explain the decision.";
+    const deck = completeRecordingSlides([
       { title: presentationTitle, bullets: [] },
       { title: "Decision agents", bullets: ["Apply constraints before ranking the feasible candidates."], graphic: { kind: "process" as const, steps: [
-        { label: "Filter candidates" }, { label: "Rank feasible candidates" }, { label: "Explain the decision" },
+        { label: "Unsupported label" }, { label: "Unsupported label" }, { label: "Unsupported label" },
       ] } },
-    ];
+    ], { conceptual: true, evidence: [{ frame: 0, quote: recordedSequence }] }, [], { transcript: recordedSequence, frames: 0 })!;
     const output = await JSZip.loadAsync(await template.fill(deck, presentationTitle));
     expect(output.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(3);
     const cover = await output.file("ppt/slides/slide2.xml")!.async("string");
@@ -138,6 +139,7 @@ describe("native branded recording PowerPoint", () => {
     expect(diagram.match(/name="Process step \d"/g)).toHaveLength(3);
     expect(diagram.match(/prst="rightArrow"/g)).toHaveLength(2);
     expect(diagram).toContain("Rank feasible candidates");
+    expect(diagram).not.toContain("Unsupported label");
     expect(await output.file("ppt/slideLayouts/slideLayout2.xml")!.async("string")).toBe(await input.file("ppt/slideLayouts/slideLayout2.xml")!.async("string"));
   });
 

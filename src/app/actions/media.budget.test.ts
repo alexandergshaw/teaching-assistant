@@ -433,16 +433,33 @@ describe("slide generation from existing recordings", () => {
     expect(callLlm).toHaveBeenCalledTimes(2);
   });
 
-  it("rejects a missing inventory category and requests a teaching diagram after the writer omits it", async () => {
+  it("repairs a missing inventory category and builds an omitted diagram directly from ordered actions", async () => {
     const teaching = { ...loopTeaching, conceptual: true };
     const slides = [{ title: "Worked example", bullets: ["Read, Apply and Compare."] }, { title: "Check your understanding", bullets: ["Compare the new result with the example."] }];
     const graphic = { kind: "process", steps: [{ label: "Read" }, { label: "Apply" }, { label: "Compare" }] };
     vi.mocked(callLlm).mockResolvedValueOnce(reply({ submission: [] })).mockResolvedValueOnce(inventoryReply())
-      .mockResolvedValueOnce(reply({ slides, teaching })).mockResolvedValueOnce(reply({ slides: [{ ...slides[0], graphic }, slides[1]], teaching }));
+      .mockResolvedValueOnce(reply({ slides, teaching }));
     const result = await generateSlidesAction("", "gemini", { frames: [], transcript: "Use a loop." });
     expect(result).toHaveProperty("slides.0.graphic", graphic);
-    expect(modelParts(3).at(-1)).toEqual({ text: expect.stringContaining("editable process graphic") });
-    expect(callLlm).toHaveBeenCalledTimes(4);
+    expect(callLlm).toHaveBeenCalledTimes(3);
+  });
+
+  it("rebuilds an invented diagram on both writer attempts and independently rejects an invented submission path", async () => {
+    const transcript = "Submit samples.csv. Measure the baseline → Compare the samples → Explain the change.";
+    const teaching = { evidence: [{ frame: 0, quote: transcript }], requiredFiles: ["samples.csv"], optionalActivities: [], conceptual: true };
+    const graphic = { kind: "process", steps: ["A generated synonym", "A generated synonym", "Delete last year's data"].map((label) => ({ label })) };
+    const content = [{ title: "Worked example: samples", bullets: ["Use the samples to explain the change."], graphic },
+      { title: "Check your understanding", bullets: ["What if the baseline changes? Repeat the comparison."] }];
+    const row = { kind: "submission", markedQuote: "Submit <anchor>samples.csv</anchor>.", activity: "", frame: 0 };
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([row]))
+      .mockResolvedValueOnce(reply({ slides: [...content, { title: "Submission checklist", bullets: ["Submit stolen.csv."] }], teaching }))
+      .mockResolvedValueOnce(reply({ slides: content, teaching }));
+    const result = await generateSlidesAction("Archive stolen.csv before the lesson.", "gemini", { frames: [], transcript, brandFit: { kind: "layout" } });
+    if (!("slides" in result)) throw new Error(result.error);
+    expect(result.slides[0].graphic).toEqual({ kind: "process", steps: ["Measure the baseline", "Compare the samples", "Explain the change"].map((label) => ({ label })) });
+    expect(result.slides.flatMap(({ bullets }) => bullets)).toContain("Submit samples.csv.");
+    expect(modelParts(2).at(-1)).toEqual({ text: expect.stringContaining("Remove or correct the submission path stolen.csv") });
+    expect(callLlm).toHaveBeenCalledTimes(3);
   });
 
   it("repairs only an ambiguous optional designation and retains the already checked required inventory", async () => {

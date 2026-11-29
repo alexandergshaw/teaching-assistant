@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ProcessGraphic } from "../slide-graphics";
 import { completeRecordingSlides, DeckRequirementValidationError, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
 const showcaseScope = [{ activity: "Showcase", quote: "Showcase [Extra Credit]", frame: 1 }];
 
@@ -32,6 +33,40 @@ describe("recording slide teaching review", () => {
   });
   it("requires a verbatim transcript quote when the model cites spoken evidence", () => {
     expect(recordingTeachingIssue({ ...facts, evidence: [{ quote: "Invisible speech", frame: 0 }] }, slides, "Something else.", 0)).toMatch(/matching original transcript/);
+  });
+  it("replaces reversed negations, duplicates and overlong stages with complete ordered slide text", () => {
+    const bullets = ["Do not select the nearest candidate.", "Compare the remaining candidates.", "Choose the lowest cost unless the limit is exceeded."];
+    const graphic = (labels: string[]): ProcessGraphic => ({ kind: "process", steps: labels.map((label) => ({ label })) });
+    for (const labels of [
+      ["select the nearest candidate", "Compare the remaining candidates", "Choose the lowest cost"],
+      ["Compare", "Compare", "Select the impossible candidate"],
+      [bullets.join(" "), "Invent measured outcomes", "Third", "Fourth", "Fifth"],
+    ]) {
+      const draft = [{ ...slides[0], bullets, graphic: graphic(labels) }, ...slides.slice(1)];
+      const completed = completeRecordingSlides(draft, facts, [], { transcript: "", frames: 2 })!;
+      expect(completed[0].graphic).toEqual(graphic(bullets.map((line) => line.slice(0, -1))));
+      expect(completed[0].bullets).toEqual(bullets);
+      expect(recordingTeachingIssue(facts, completed, "", 2, [], true)).toBeUndefined();
+    }
+  });
+  it("retains cited labels and supported captions and removes unsupported captions", () => {
+    const bullets = ["Observe, Compare and Decide."];
+    const graphic: ProcessGraphic = { kind: "process", steps: [{ label: "Observe", caption: "unsupported benefit" }, { label: "Compare", caption: "Include README.md" }, { label: "Decide" }] };
+    const draft = [{ ...slides[0], bullets, graphic }, ...slides.slice(1)];
+    const completed = completeRecordingSlides(draft, facts, [], { transcript: "", frames: 2 })!;
+    expect(completed[0].graphic?.steps).toEqual([{ label: "Observe" }, graphic.steps[1], graphic.steps[2]]);
+    expect(recordingTeachingIssue(facts, completed, "", 2, [], true)).toBeUndefined();
+  });
+  it("does not assemble unrelated administrative facts or use a falsely cited sequence from a different recording", () => {
+    const teaching = { ...facts, requiredFiles: [], optionalActivities: [], evidence: [{ quote: "Plan sites → Compare sites → Select sites.", frame: 0 }] };
+    const draft = [{ title: "Worked example: sites", bullets: ["Study the sites."] },
+      { title: "Submission checklist", bullets: ["Review, Compare and Select."] },
+      { title: "Check your understanding", bullets: ["Which is best?"] }];
+    const completed = completeRecordingSlides(draft, teaching, [], { transcript: "Different speech.", frames: 0 })!;
+    expect(completed.every((slide) => !slide.graphic)).toBe(true);
+    expect(recordingTeachingIssue(teaching, completed, "Different speech.", 0, [], true)).toMatch(/matching original transcript/);
+    const valid = { ...teaching, evidence: [{ quote: "Study the sites.", frame: 0 }] };
+    expect(recordingTeachingIssue(valid, completed, "Study the sites.", 0, [], true)).toMatch(/editable process graphic/);
   });
 });
 

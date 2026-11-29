@@ -2,8 +2,7 @@ import { createCapturePicker } from "../recording/capture-picker";
 import { videoExtensionFromMimeType } from "../recording/discussion-capture";
 import { requestScreenShareStream, SCREEN_AUDIO_NOT_GRANTED_NOTICE } from "../recording/screen-source";
 
-export type ScreenCaptureState = {
-  phase: "idle" | "opening" | "recording" | "finishing";
+export type ScreenCaptureState = ({ phase: "recording"; stream: MediaStream } | { phase: "idle" | "opening" | "finishing" }) & {
   error?: string;
   notice?: string;
 };
@@ -109,8 +108,10 @@ export function createLectureScreenCapture({
       };
       video.addEventListener("ended", finish, { once: true });
       recorder.start(1000);
+      if (session !== current || finishTimer !== undefined) return;
       onState({
         phase: "recording",
+        stream,
         notice: shareSystemAudio && !hasSystemAudio ? SCREEN_AUDIO_NOT_GRANTED_NOTICE : undefined,
       });
     } catch (error) {

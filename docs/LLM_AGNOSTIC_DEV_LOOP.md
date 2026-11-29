@@ -204,6 +204,13 @@ The planner and test designer consume checked criteria and design. Planning MAY
 iterate with test design within the same bounded review rules. Both artifacts
 MUST be accepted before the build they govern begins.
 
+For user-facing workflows, the plan MUST research domain-specific best practices
+in depth for the actual users, tasks, and intended outcomes. Use credible sources
+applicable to the domain and record how each relevant finding informs a test
+case. Prioritize realistic cases by user impact, frequency, and risk. Give each
+case a user objective, representative inputs, and observable pass conditions for
+completing the task and for the quality of any artifact it produces.
+
 This is an explicit generic choice: the source workflow contains both
 build-from-failing-tests guidance and post-build test-seat ordering. This proposal
 places initial oracle and instrument design before build; post-build work checks
@@ -241,6 +248,18 @@ For web positioning changes, the verifier MUST record the routes and states
 exercised, the browser and viewport or zoom, and the observed behavior. Record
 missing rendered evidence as a verification gap using the
 [web positioning checklist](loop/web-positioning.md#verify-in-the-browser).
+
+The verifier MUST run the prioritized user cases end to end through the normal
+entry points of the deployed live app. Record the deployed version, inputs,
+observed results against the pass conditions, and verified outputs. Open and
+inspect produced artifacts in their intended format. Record click counts,
+detours, errors, or recovery effort where they inform the evaluation. For claims
+about user behavior, label agent walkthroughs and automated checks as proxies.
+Attribute human usability findings only to observations of actual or likely
+users, and record any missing live or human evidence. Fix defects and rerun
+affected cases on the corrected deployment.
+[GOV.UK usability benchmarking](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service) ·
+[GOV.UK moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
 
 Run deliberate mutations in isolated workspaces. Record baseline success, intended
 defect, expected failing instrument, observed failure, restoration and final success.

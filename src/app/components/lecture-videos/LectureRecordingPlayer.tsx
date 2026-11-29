@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { ensureFiniteDuration } from "@/lib/caption-burn";
 import { lectureCaptionBlob, lectureCaptionMode } from "./lecture-captions";
@@ -8,6 +8,26 @@ import { lectureSectionScrollMargin, useBlobUrl } from "./lectureControls";
 import { lectureDownloads } from "./lecture-downloads";
 import { LectureDownloadButton } from "./LectureDownloads";
 import { partName, type LecturePart } from "./lectureProject";
+
+const recordingVideoStyle = { width: "100%", maxHeight: 280, bgcolor: "common.black", borderRadius: 1, scrollMarginTop: lectureSectionScrollMargin };
+
+export function attachLectureScreenPreview(video: Pick<HTMLVideoElement, "srcObject" | "muted" | "play">, stream: MediaStream) {
+  video.muted = true;
+  video.srcObject = stream;
+  void video.play().catch(() => {});
+  return () => {
+    if (video.srcObject === stream) video.srcObject = null;
+  };
+}
+
+export function LectureScreenPreview({ stream }: { stream: MediaStream }) {
+  const player = useRef<HTMLVideoElement>(null);
+  useLayoutEffect(() => {
+    if (player.current) return attachLectureScreenPreview(player.current, stream);
+  }, [stream]);
+  return <Box component="video" ref={player} autoPlay muted playsInline aria-label="Live preview of your shared screen"
+    sx={{ ...recordingVideoStyle, display: "block", aspectRatio: "16 / 9", objectFit: "contain" }} />;
+}
 
 export default function LectureRecordingPlayer({ part, index, player, disabled }: {
   part: LecturePart;
@@ -47,7 +67,7 @@ export default function LectureRecordingPlayer({ part, index, player, disabled }
     <Stack spacing={1} sx={{ minWidth: 0 }}>
       <Box component="video" ref={player} src={sourceUrl} controls={ready} playsInline preload="metadata" aria-busy={!ready}
         aria-label={`Source recording for ${partName(part, index)}`}
-        sx={{ width: "100%", maxHeight: 280, bgcolor: "common.black", borderRadius: 1, scrollMarginTop: lectureSectionScrollMargin }}>
+        sx={recordingVideoStyle}>
         {captionUrl && <track kind="captions" label="Captions" srcLang="en" src={captionUrl} />}
       </Box>
       <Stack direction="row" sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))", gap: 1, alignItems: "center", justifyContent: "space-between" }}>

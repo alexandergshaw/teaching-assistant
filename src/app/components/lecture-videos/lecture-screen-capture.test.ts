@@ -68,6 +68,10 @@ describe("Narrated Videos screen capture", () => {
     expect(getDisplayMedia).toHaveBeenCalledTimes(1);
 
     const recorder = FakeRecorder.latest!;
+    const state = onState.mock.lastCall?.[0];
+    expect(state?.phase).toBe("recording");
+    expect(state?.phase === "recording" && state.stream).toBe(recorder.stream);
+    expect(recorder.stream).toBe(stream);
     recorder.ondataavailable?.({ data: new Blob(["first"]) });
     capture.stop();
     capture.stop();
@@ -87,7 +91,7 @@ describe("Narrated Videos screen capture", () => {
   });
 
   it("keeps recording across views and saves shared audio when the browser ends sharing", async () => {
-    const { capture, onCaptured } = setup();
+    const { capture, onCaptured, onState } = setup();
     const { stream, video, audio } = displayStream(true);
     getDisplayMedia.mockResolvedValue(stream);
     await capture.start(true);
@@ -100,6 +104,7 @@ describe("Narrated Videos screen capture", () => {
     expect(video.stop).not.toHaveBeenCalled();
     video.dispatchEvent(new Event("ended"));
     expect(recorder.stop).toHaveBeenCalledTimes(1);
+    expect(onState).toHaveBeenLastCalledWith({ phase: "finishing" });
     recorder.ondataavailable?.({ data: new Blob(["picture and audio"]) });
     recorder.onstop?.();
     expect(onCaptured).toHaveBeenCalledWith(expect.any(File), true);
@@ -134,6 +139,28 @@ describe("Narrated Videos screen capture", () => {
     expect(onCaptured).not.toHaveBeenCalled();
   });
 
+  it("does not publish a stale preview when an earlier picker resolves during a newer recording", async () => {
+    const { capture, onState } = setup();
+    const previous = displayStream();
+    const current = displayStream(true);
+    const pending = Promise.withResolvers<typeof previous.stream>();
+    getDisplayMedia.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(current.stream);
+    const starting = capture.start(false);
+    capture.cancel();
+    await capture.start(true);
+    pending.resolve(previous.stream);
+    await starting;
+
+    expect(onState.mock.calls.map(([state]) => state.phase)).toEqual(["opening", "idle", "opening", "recording"]);
+    const state = onState.mock.lastCall?.[0];
+    expect(state?.phase === "recording" && state.stream).toBe(current.stream);
+    expect(previous.video.stop).toHaveBeenCalledTimes(1);
+    expect(current.video.stop).not.toHaveBeenCalled();
+    expect(current.audio[0].stop).not.toHaveBeenCalled();
+    capture.cancel();
+    expect(onState).toHaveBeenLastCalledWith({ phase: "idle", error: undefined });
+  });
+
   it("reports picker denial and releases the workspace lock", async () => {
     const { capture, onState, onCapturingChange, onCaptured } = setup();
     getDisplayMedia.mockRejectedValue(new DOMException("closed", "NotAllowedError"));
@@ -149,7 +176,7 @@ describe("Narrated Videos screen capture", () => {
     const { stream, video } = displayStream();
     getDisplayMedia.mockResolvedValue(stream);
     await capture.start(true);
-    expect(onState).toHaveBeenLastCalledWith({ phase: "recording", notice: expect.stringContaining("not shared") });
+    expect(onState).toHaveBeenLastCalledWith({ phase: "recording", stream, notice: expect.stringContaining("not shared") });
     capture.stop();
     await vi.advanceTimersByTimeAsync(10000);
     expect(onCaptured).not.toHaveBeenCalled();

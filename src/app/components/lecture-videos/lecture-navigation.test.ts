@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { focusLectureSection, lectureSectionScrollMargin } from "./lectureControls";
+import { attachLectureScreenPreview } from "./LectureRecordingPlayer";
 
 const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
 
@@ -27,6 +28,38 @@ describe("lecture workspace shortcuts", () => {
     const player = source("./LectureRecordingPlayer.tsx");
     expect(player).toContain("controls={ready} playsInline");
     expect(player).toContain("ensureFiniteDuration(video, controller.signal).then(finish, finish)");
+  });
+
+  it("shows the live display stream in the recording tile and falls back to selected playback", () => {
+    const workspace = source("./LectureVideos.tsx");
+    const recordingTile = workspace.slice(workspace.indexOf('<Section title="Recordings"'), workspace.indexOf("<LectureOutputChoices"));
+    expect(recordingTile).toContain("onPreviewChange={setCaptureStream}");
+    expect(workspace).toContain("const screenPreview = active ? captureStream : null;");
+    expect(recordingTile).toContain("{(selected || screenPreview) &&");
+    expect(recordingTile).toMatch(/screenPreview \? <LectureScreenPreview stream=\{screenPreview\} \/> : selected && <>\s*<LectureRecordingPlayer[\s\S]*label="Part title"[\s\S]*<\/\>\}/);
+    expect(source("./LectureRecordingPlayer.tsx")).toContain('autoPlay muted playsInline aria-label="Live preview of your shared screen"');
+    expect(source("./LectureScreenCapture.tsx")).toContain('onPreviewChange(next.phase === "recording" ? next.stream : null)');
+  });
+
+  it("attaches a muted viewer, ignores playback failure and detaches only its own stream", async () => {
+    const first = {} as MediaStream;
+    const second = {} as MediaStream;
+    const play = vi.fn<() => Promise<void>>();
+    const video = { srcObject: null as MediaStream | null, muted: false, play };
+    play.mockImplementationOnce(async () => {
+      expect(video.muted).toBe(true);
+      expect(video.srcObject).toBe(first);
+      throw new DOMException("Autoplay was blocked", "NotAllowedError");
+    }).mockResolvedValue(undefined);
+
+    const detachFirst = attachLectureScreenPreview(video, first);
+    const detachSecond = attachLectureScreenPreview(video, second);
+    detachFirst();
+    expect(video.srcObject).toBe(second);
+    detachSecond();
+    expect(video.srcObject).toBeNull();
+    expect(play).toHaveBeenCalledTimes(2);
+    await expect(play.mock.results[0].value).rejects.toHaveProperty("name", "NotAllowedError");
   });
 
   it("combines narration and CC beside PowerPoint and announcement actions", () => {

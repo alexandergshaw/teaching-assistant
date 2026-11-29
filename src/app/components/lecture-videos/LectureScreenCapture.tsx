@@ -8,20 +8,21 @@ type Props = {
   active: boolean;
   disabled?: boolean;
   onCapturingChange?: (capturing: boolean) => void;
+  onPreviewChange: (stream: MediaStream | null) => void;
   onCaptured: (file: File, hasSystemAudio: boolean) => void;
   shareSystemAudio?: boolean;
   onShareSystemAudioChange?: (checked: boolean) => void;
 };
 
-export default function LectureScreenCapture({ active, disabled, onCapturingChange, onCaptured, shareSystemAudio = false, onShareSystemAudioChange }: Props) {
+export default function LectureScreenCapture({ active, disabled, onCapturingChange, onPreviewChange, onCaptured, shareSystemAudio = false, onShareSystemAudioChange }: Props) {
   const [state, setState] = useState<ScreenCaptureState>({ phase: "idle" });
-  const callbacks = useRef({ onCapturingChange, onCaptured });
+  const callbacks = useRef({ onCapturingChange, onPreviewChange, onCaptured });
   const capture = useRef<ReturnType<typeof createLectureScreenCapture> | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const lastPhase = useRef(state.phase);
-  useLayoutEffect(() => { callbacks.current = { onCapturingChange, onCaptured }; }, [onCapturingChange, onCaptured]);
+  useLayoutEffect(() => { callbacks.current = { onCapturingChange, onPreviewChange, onCaptured }; }, [onCapturingChange, onPreviewChange, onCaptured]);
   useLayoutEffect(() => () => capture.current?.cancel(), []);
   useLayoutEffect(() => {
     if (!active) capture.current?.leaveView();
@@ -37,7 +38,10 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
 
   function startCapture() {
     capture.current ??= createLectureScreenCapture({
-      onState: setState,
+      onState: (next) => {
+        setState(next);
+        callbacks.current.onPreviewChange(next.phase === "recording" ? next.stream : null);
+      },
       onCapturingChange: (capturing) => callbacks.current.onCapturingChange?.(capturing),
       onCaptured: (file, hasSystemAudio) => callbacks.current.onCaptured(file, hasSystemAudio),
     });

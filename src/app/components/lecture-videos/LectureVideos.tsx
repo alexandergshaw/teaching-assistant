@@ -14,7 +14,7 @@ import { ModalShell } from "../ui/ModalShell";
 import LecturePartEditor, { type RunLectureTask } from "./LecturePartEditor";
 import LectureDownloads from "./LectureDownloads";
 import LectureScreenCapture from "./LectureScreenCapture";
-import LectureRecordingPlayer from "./LectureRecordingPlayer";
+import LectureRecordingPlayer, { LectureScreenPreview } from "./LectureRecordingPlayer";
 import RecordingControlsDialog from "./RecordingControlsDialog";
 import RecordingInstitutionPicker from "./RecordingInstitutionPicker";
 import LectureVoiceManager from "./LectureVoiceManager";
@@ -51,6 +51,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const announcementScope = project.announcementScope ?? "all";
   const setAnnouncementScope = (scope: string) => update((previous) => ({ ...previous, announcementScope: scope }));
   const [capturing, setCapturing] = useState(false);
+  const [captureStream, setCaptureStream] = useState<MediaStream | null>(null);
   const [automaticProgress, setAutomaticProgress] = useState<LectureAutomaticProgress>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -90,6 +91,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   }, [active]);
   const index = project.parts.findIndex((part) => part.id === project.selectedId);
   const selected = project.parts[index];
+  const screenPreview = active ? captureStream : null;
   const institutionDecks = useLectureInstitutionDecks(account, active);
   const disabled = Boolean(busy) || capturing;
 
@@ -409,7 +411,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       </Stack>}
 
       <Section title="Recordings" id="lecture-recordings">
-        <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
+        <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected || screenPreview ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
           <Stack spacing={1} sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
@@ -430,7 +432,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
               shareSystemAudio={project.shareSystemAudio ?? false}
               onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
-              onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)} />
+              onPreviewChange={setCaptureStream} onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)} />
             {project.parts.length > 0 && <>
               <List disablePadding aria-label="Recordings" sx={{ maxHeight: 180, overflowY: "auto" }}>
                 {project.parts.map((part, partIndex) => (
@@ -450,12 +452,14 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             </>}
           </Stack>
 
-          {selected && <Stack spacing={1} sx={{ minWidth: 0 }}>
-            <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />
-            <TextField fullWidth size="small" label="Part title" value={selected.title} disabled={disabled}
-              onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, title: event.target.value }))} />
-            <TextField fullWidth size="small" multiline label="Recording focus and timestamp notes" value={selected.focus} disabled={disabled}
-              onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, focus: event.target.value }))} />
+          {(selected || screenPreview) && <Stack spacing={1} sx={{ minWidth: 0 }}>
+            {screenPreview ? <LectureScreenPreview stream={screenPreview} /> : selected && <>
+              <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />
+              <TextField fullWidth size="small" label="Part title" value={selected.title} disabled={disabled}
+                onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, title: event.target.value }))} />
+              <TextField fullWidth size="small" multiline label="Recording focus and timestamp notes" value={selected.focus} disabled={disabled}
+                onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, focus: event.target.value }))} />
+            </>}
           </Stack>}
         </Box>
         <LectureDownloads parts={project.parts} announcement={lectureAnnouncementDownload(project)} disabled={disabled} />

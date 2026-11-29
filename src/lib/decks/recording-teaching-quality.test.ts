@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { completeRecordingSlides, DeckRequirementValidationError, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
+const showcaseScope = [{ activity: "Showcase", quote: "Showcase [Extra Credit]", frame: 1 }];
 
 const facts = {
   evidence: [{ quote: "Include README.md and requirements.txt", frame: 1 }, { quote: "Extra credit: career fair", frame: 2 }],
@@ -40,13 +41,13 @@ describe("independent slide requirement inventory", () => {
     { kind: "submission", markedQuote: "Include <anchor>revision history</anchor>", frame: 2, activity: "" },
     { kind: "criterion", markedQuote: "Assess <anchor>system adaptability</anchor>", frame: 2, activity: "" },
   ];
-  const inventory = readDeckRequirements({ items }, "", 2);
+  const inventory = readDeckRequirements({ items, optionalActivities: showcaseScope }, "", 2);
   const complete = [
     { title: "Optional: Showcase", bullets: ["Present online or on campus."] },
     { title: "Submission and rubric", bullets: ["Include revision history.", "Assess system adaptability."] },
   ];
   it("traces requirements to source and verifies their complete coverage in the actual slide text", () => {
-    expect(inventory[0]).toEqual({ kind: "alternative", quote: "Present online or on campus", frame: 1, anchors: ["online", "on campus"], activity: "Showcase" });
+    expect(inventory[0]).toEqual({ kind: "alternative", quote: "Present online or on campus", frame: 1, anchors: ["online", "on campus"], activity: "Showcase", optional: true });
     expect(deckRequirementIssue(inventory, complete)).toBeUndefined();
     expect(() => readDeckRequirements({ items: [{ ...items[1], markedQuote: "Include <anchor>revision history" }] }, "", 2)).toThrow(/traced.*item 1.*markedQuote/);
     const incomplete = [{ title: "Optional: Showcase", bullets: ["Present on campus."] }];
@@ -73,7 +74,7 @@ describe("independent slide requirement inventory", () => {
   it("rejects dropped or misidentified repair items and retains rows that already passed", () => {
     let repair: unknown;
     try {
-      readDeckRequirements({ items: [items[0], { ...items[1], frame: 20 }, { ...items[2], activity: null }] }, "", 2);
+      readDeckRequirements({ items: [items[0], { ...items[1], frame: 20 }, { ...items[2], activity: null }], optionalActivities: showcaseScope }, "", 2);
     } catch (error) { repair = error; }
     expect(repair).toBeInstanceOf(DeckRequirementValidationError);
     if (!(repair instanceof DeckRequirementValidationError)) throw new Error("Expected item-specific requirement errors");
@@ -86,7 +87,7 @@ describe("independent slide requirement inventory", () => {
   it("can repair a visual quote incorrectly cited as transcript on a silent recording", () => {
     let repair: unknown;
     try {
-      readDeckRequirements({ items: [{ ...items[0], frame: 0 }] }, "", 2);
+      readDeckRequirements({ items: [{ ...items[0], frame: 0 }], optionalActivities: showcaseScope }, "", 2);
     } catch (error) { repair = error; }
     expect(repair).toBeInstanceOf(DeckRequirementValidationError);
     if (!(repair instanceof DeckRequirementValidationError)) throw new Error("Expected an invalid source citation");
@@ -126,7 +127,7 @@ describe("recovery from checked recording quotes", () => {
   it("keeps both participation alternatives on one optional slide when wrapping a source quote", () => {
     const intro = "During the final project showcase, ".repeat(6);
     const item = { kind: "alternative", frame: 1, activity: "Showcase", markedQuote: `${intro}attend <anchor>by virtual conference</anchor> or <anchor>in person on campus</anchor>. See the instructor for event details.` };
-    const alternatives = readDeckRequirements({ items: [item] }, "", 1);
+    const alternatives = readDeckRequirements({ items: [item], optionalActivities: showcaseScope }, "", 1);
     const draft = [{ title: "Project overview", bullets: ["Review the event details."] }];
     const completed = completeRecordingSlides(draft, teaching, alternatives);
     expect(completed).toHaveLength(2);
@@ -139,15 +140,15 @@ describe("recovery from checked recording quotes", () => {
     ]);
   });
 
-  it("does not truncate opaque text or create more slides than the template supports", () => {
+  it("rejects oversized opaque text and adds checked reference pages after a full logical outline", () => {
     expect(completeRecordingSlides([{ title: "Workflow", bullets: ["x".repeat(241)] }], teaching, requirements)).toBeUndefined();
     const full = Array.from({ length: 12 }, (_, index) => ({ title: `Lesson ${index + 1}`, bullets: ["Preserve this material."] }));
-    expect(completeRecordingSlides(full, teaching, requirements)).toEqual(full);
+    expect(completeRecordingSlides(full, teaching, requirements)).toEqual([...full, { title: "Submission checklist", bullets: ["Submit data/ and README.md."] }]);
     expect(deckRequirementIssue(requirements, full)).toContain("data/");
   });
 
   it("keeps qualified permissions, minimums and instructor visibility intact after a shortened draft", () => {
-    const checked = readDeckRequirements({ items: [
+    const checked = readDeckRequirements({ optionalActivities: [{ activity: "Studio", quote: "Extra credit: Studio", frame: 1 }], items: [
       { kind: "alternative", frame: 1, activity: "Studio", markedQuote: "Only approved groups may attend <anchor>online</anchor> or <anchor>in person</anchor>." },
       { kind: "privacy", frame: 1, activity: "Studio", markedQuote: "The instructor can see only <anchor>completion</anchor>." },
       { kind: "threshold", frame: 1, activity: "", markedQuote: "Use at least <anchor>three observations</anchor>." },
@@ -184,5 +185,29 @@ describe("recovery from checked recording quotes", () => {
     expect(review("Observe", "Observe", "Decide")).toMatch(/distinct/);
     expect(review("Observe", "Monetize", "Decide")).toMatch(/literal phrase/);
     expect(review("Serve", "Compare", "Decide")).toMatch(/literal phrase/);
+  });
+
+  it("requires source-specific optionality and preserves required files when optional material is nearby", () => {
+    const row = { kind: "submission", frame: 1, activity: "Lab report", markedQuote: "Upload <anchor>results.tsv</anchor>." };
+    for (const quote of ["Lab report: Extra credit survey", "The Lab report is not optional.", "Optional: Museum visit"]) {
+      expect(() => readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote, frame: 1 }] }, "", 1)).toThrow(/explicitly marking/);
+    }
+    expect(() => readDeckRequirements({ items: [row], optionalActivities: [{ activity: "Lab report", quote: "Optional: Lab report", frame: 0 }] }, "Course project", 1)).toThrow(/explicitly marking/);
+    const source = readDeckRequirements({ items: [row] }, "", 1);
+    expect(source[0]).toMatchObject({ activity: "Lab report", optional: false });
+    expect(deckRequirementIssue(source, [{ title: "Optional: Lab report", bullets: ["Upload results.tsv."] }])).toMatch(/required activity/);
+    expect(deckRequirementIssue(source, [{ title: "Optional: Other", bullets: ["Upload results.tsv."] }])).toContain("results.tsv");
+  });
+
+  it("keeps excluded submission files separate from required paths even when the writer asserts both", () => {
+    const checked = readDeckRequirements({ items: [
+      { kind: "submission", frame: 1, activity: "Lab", markedQuote: "Submit <anchor>results.tsv</anchor>, but do not upload <anchor>private.csv</anchor>." },
+    ] }, "", 1);
+    const original = { ...teaching, requiredFiles: ["results.tsv"] };
+    const slides = [{ title: "Submission", bullets: [checked[0].quote] }];
+    expect(recordingTeachingIssue(original, slides, "", 1, checked)).toBeUndefined();
+    expect(recordingTeachingIssue({ ...original, requiredFiles: ["private.csv"] }, slides, "", 1, checked)).toContain("Remove private.csv");
+    expect(deckRequirementIssue(checked, [{ title: "Submission", bullets: ["Upload results.tsv and private.csv."] }])).toContain("do not upload");
+    expect(recordingTeachingIssue(original, [{ title: "Submission", bullets: [...slides[0].bullets, "Upload private.csv."] }], "", 1, checked)).toContain("private.csv");
   });
 });

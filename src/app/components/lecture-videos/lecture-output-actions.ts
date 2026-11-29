@@ -1,6 +1,7 @@
 import { lectureCaptionAudioSource, transcribeLectureCaptions } from "./lecture-caption-transcription";
+import { narrationDelivery } from "@/lib/lecture-narration-delivery";
 import { buildLectureRecordingDeck, lectureSlideDeckBlocker } from "./lecture-recording-deck";
-import { assignCues, changePartCue, missingCueVoices, partName, usesNarratedCaptionVideo, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
+import { applyCueVoice, assignCues, missingCueVoices, partName, sameLectureNarrationSettings, usesNarratedCaptionVideo, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
 import type { RunLectureTask } from "./LecturePartEditor";
@@ -24,12 +25,13 @@ export type LectureOutputActions = {
 };
 
 export function createLectureOutputActions({ part, captionPart = part, narrationPart = part, index, project, update, run, confirm, progress, institutionDecks,
-  commit = (_kind, before, result) => update(before.id, () => result), download = requestLectureFileDownload }: {
+  commit = (_kind, before, result) => update(before.id, () => result), download = requestLectureFileDownload, getCurrentProject = () => project }: {
   part?: LecturePart; index: number; project: LectureProject;
   captionPart?: LecturePart;
   narrationPart?: LecturePart;
   commit?: (kind: LectureOutputKind, before: LecturePart, result: LecturePart) => boolean | void;
   download?: (file: LectureDownload) => void;
+  getCurrentProject?: () => LectureProject;
   update: (id: string, change: (part: LecturePart) => LecturePart) => void;
   run: RunLectureTask;
   confirm: (title: string, message: string, action: () => void, trigger: HTMLElement | null) => void;
@@ -43,15 +45,19 @@ export function createLectureOutputActions({ part, captionPart = part, narration
   const slidesBlocker = !part ? "Select a recording." : lectureSlideDeckBlocker(part) || (brandingBlocked ? "Check the institution template in slide deck settings." : undefined);
   const narrationLabel = narrationPart?.cues.some((cue) => cue.text.trim()) ? "Generate narration" : "Draft narration";
   const narrationBlocker = !narrationPart ? "Select or upload a video." : project.voiceSelectionRequired
-    && (!narrationPart.cues.some((cue) => cue.text.trim()) || missingCueVoices(narrationPart).length) ? "Choose a narration voice." : undefined;
+    && (!narrationPart.cues.some((cue) => cue.text.trim()) || missingCueVoices(narrationPart, project.narrationDelivery).length) ? "Choose a narration voice." : undefined;
   const narrationIndex = narrationPart ? Math.max(0, project.parts.findIndex((item) => item.id === narrationPart.id)) : 0;
+  function verifyNarrationSettings() {
+    if (!sameLectureNarrationSettings(project, getCurrentProject())) throw new Error("The narration voice or delivery changed. Try again with the current settings.");
+  }
   function generateNarration(cues: LectureCue[]) {
     if (!narrationPart || project.voiceSelectionRequired) return;
     run(`Generating ElevenLabs audio for ${partName(narrationPart, narrationIndex)}`, async (signal) => {
       for (const cue of cues) {
-        const audio = await synthesizeCue(cue, project.voice?.id, signal);
+        const audio = await synthesizeCue(cue, project.voice?.id, signal, narrationDelivery(project.narrationDelivery));
         signal.throwIfAborted();
-        update(narrationPart.id, (previous) => changePartCue({ ...previous, audioMode: "cues", output: undefined }, cue.id, (current) => ({ ...current, audio })));
+        verifyNarrationSettings();
+        update(narrationPart.id, (previous) => applyCueVoice(previous, narrationPart, cue, audio));
       }
     });
   }
@@ -60,7 +66,9 @@ export function createLectureOutputActions({ part, captionPart = part, narration
     const draft = () => run(`Drafting cues for ${partName(narrationPart, narrationIndex)}`, async (signal) => {
       const cues = await draftPartCues(narrationPart, narrationIndex, project, signal);
       signal.throwIfAborted();
-      update(narrationPart.id, (previous) => assignCues({ ...previous, audioMode: "cues", output: undefined }, cues));
+      verifyNarrationSettings();
+      update(narrationPart.id, (previous) => previous.source === narrationPart.source && previous.cues === narrationPart.cues && previous.audioMode === narrationPart.audioMode
+        ? assignCues({ ...previous, audioMode: "cues", output: undefined }, cues) : previous);
     });
     if (narrationPart.cues.length) confirm("Replace cue draft?", "Drafting again replaces this part's cues and their generated voice clips.", draft, trigger);
     else draft();
@@ -86,6 +94,7 @@ export function createLectureOutputActions({ part, captionPart = part, narration
     try {
       const result = await generateNarratedLectureVideo(source, partIndex, project, signal, (message) => { if (running && !signal.aborted) progress(message); });
       signal.throwIfAborted();
+      verifyNarrationSettings();
       if (commit("narration", source, result) === false) throw new Error("The narration source changed during generation. Try again with the current video.");
       resultFile(result, "narrated");
       return result;

@@ -39,6 +39,21 @@ describe("visual lecture caption action", () => {
       { id: expect.any(String), start: "4", end: "9", text: cue.text },
     ] });
   });
+  it("requires structured cues, corrects an invalid frame value, and audits the corrected content", async () => {
+    const invalid = { cues: [{ ...cue, frameId: "2" }] };
+    vi.mocked(callLlm).mockReset()
+      .mockResolvedValueOnce(result(invalid))
+      .mockResolvedValueOnce(result({ cues: [cue] }))
+      .mockResolvedValueOnce(result({ accepted: true }));
+    expect(await generateVisualLectureCaptionsAction(input)).toEqual({ drafts: [{ id: expect.any(String), start: "3", end: "8", text: cue.text }] });
+    const [initial, repair, review] = vi.mocked(callLlm).mock.calls;
+    expect(initial[0].generationConfig?.responseJsonSchema).toMatchObject({ required: ["cues"], properties: { cues: { maxItems: input.frames.length, items: { required: ["kind", "frameId", "text"], properties: { frameId: { type: "integer" } } } } } });
+    expect(repair[0].generationConfig).toEqual(initial[0].generationConfig);
+    expect(repair[0].contents[0].parts[0]).toEqual({ text: expect.stringContaining("exact ordered frame IDs") });
+    expect(review[0].generationConfig?.responseJsonSchema).toMatchObject({ required: ["accepted"], properties: { accepted: { type: "boolean" } } });
+    expect(review[0].contents[0].parts[0]).toEqual({ text: expect.stringContaining(JSON.stringify([cue])) });
+    expect(new Set([initial, repair, review].map((call) => call[2]?.deadlineMs)).size).toBe(1);
+  });
   it.each([
     [{ ...cue, frameId: 99 }], [{ ...cue, kind: "speech" }], [cue, cue], [{ ...cue, text: "x".repeat(501) }], [],
   ])("rejects invalid/unbound cue sets %#", async (...items) => {

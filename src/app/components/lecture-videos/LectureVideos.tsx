@@ -20,7 +20,7 @@ import RecordingInstitutionPicker from "./RecordingInstitutionPicker";
 import LectureVoiceManager from "./LectureVoiceManager";
 import { Section, UploadButton, lectureStickyTop } from "./lectureControls";
 import { LECTURE_VIDEO_ACCEPT, partFromVideo, readBase64 } from "./lectureMedia";
-import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
+import { applyCueVoice, assignCues, missingCueVoices, partName, removeProjectVoiceReference, sameLectureNarrationSettings, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
 import { useLectureOutputActions } from "./lecture-output-actions";
 import { useLectureOutputInputs } from "./useLectureOutputInputs";
@@ -46,7 +46,7 @@ export default function LectureVideos({ active = true }: { active?: boolean }) {
 }
 
 function LectureWorkspace({ account, active, canManageVoices }: { account: string; active: boolean; canManageVoices: boolean }) {
-  const { project, loading, loadError, saveStatus, update, updatePart, retrySave } = useLectureProject(account);
+  const { project, loading, loadError, saveStatus, update, updatePart, getCurrentProject, retrySave } = useLectureProject(account);
   const [busy, setBusy] = useState("");
   const announcementScope = project.announcementScope ?? "all";
   const setAnnouncementScope = (scope: string) => update((previous) => ({ ...previous, announcementScope: scope }));
@@ -291,7 +291,9 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       for (const [partIndex, part] of project.parts.entries()) {
         if (part.audioMode !== "cues" || part.cues.length) continue;
         const cues = await draftPartCues(part, partIndex, project, signal);
-        updatePart(part.id, (previous) => assignCues(previous, cues));
+        signal.throwIfAborted();
+        if (!sameLectureNarrationSettings(project, getCurrentProject())) throw new Error("The narration settings changed. Draft again with the current settings.");
+        updatePart(part.id, (previous) => previous.source === part.source && !previous.cues.length ? assignCues(previous, cues) : previous);
       }
     });
   }
@@ -301,9 +303,11 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     run("Generating missing cue voices", async (signal) => {
       for (const part of project.parts) {
         if (part.audioMode !== "cues") continue;
-        for (const cue of missingCueVoices(part)) {
-          const audio = await synthesizeCue(cue, project.voice?.id, signal);
-          updatePart(part.id, (previous) => changePartCue(previous, cue.id, (item) => ({ ...item, audio })));
+        for (const cue of missingCueVoices(part, project.narrationDelivery)) {
+          const audio = await synthesizeCue(cue, project.voice?.id, signal, project.narrationDelivery);
+          signal.throwIfAborted();
+          if (!sameLectureNarrationSettings(project, getCurrentProject())) throw new Error("The narration settings changed. Try again with the current settings.");
+          updatePart(part.id, (previous) => applyCueVoice(previous, part, cue, audio));
         }
       }
     });
@@ -374,7 +378,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
   const outputInputs = useLectureOutputInputs(project, update, run);
   const outputActions = useLectureOutputActions({ part: selected, captionPart: outputInputs.captionPart, narrationPart: outputInputs.narrationPart,
-    commit: outputInputs.commit, download: downloadOutput, index, project, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
+    commit: outputInputs.commit, download: downloadOutput, index, project, getCurrentProject, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
 
   const taskFeedback = hasFeedback && <>
     {busy && <Alert severity="info" role="status" icon={<CircularProgress size={20} />}>{busy}…</Alert>}
@@ -467,10 +471,11 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
       <LectureOutputChoices active={active} project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
         inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
+        setNarrationDelivery={(value) => field("narrationDelivery", value)}
         setAnnouncementScope={setAnnouncementScope} draftAnnouncement={draftAnnouncement} onSlides={(file) => addExemplar(file, "slides")}
         onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
         clearAnnouncement={() => field("announcementExemplar", undefined)}
-        renderPartEditor={(kind, part) => <>{taskFeedback}<LecturePartEditor key={part.id} kind={kind} part={part} project={project} index={project.parts.indexOf(part)} disabled={disabled}
+        renderPartEditor={(kind, part) => <>{taskFeedback}<LecturePartEditor key={part.id} kind={kind} part={part} project={project} getCurrentProject={getCurrentProject} index={project.parts.indexOf(part)} disabled={disabled}
           outputActions={outputActions} update={(change) => updatePart(part.id, change)} run={run} confirm={confirm} openContext={openContext}
           institutionDecks={institutionDecks}
           onDeckBrandingChange={(value) => update((previous) => ({ ...previous, slideDeckBranding: value, institutionAcronym: value?.acronym ?? previous.institutionAcronym }))} /></>}
@@ -478,7 +483,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                 <Button variant="outlined" disabled={disabled || !project.parts.some((part) => part.audioMode === "cues" && !part.cues.length)} onClick={draftMissingCues}>
                   Draft cues for remaining parts
                 </Button>
-                <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !project.parts.some((part) => part.audioMode === "cues" && missingCueVoices(part).length)} onClick={generateMissingVoices}>
+                <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !project.parts.some((part) => part.audioMode === "cues" && missingCueVoices(part, project.narrationDelivery).length)} onClick={generateMissingVoices}>
                   Generate missing voices across parts
                 </Button>
               </Stack>}

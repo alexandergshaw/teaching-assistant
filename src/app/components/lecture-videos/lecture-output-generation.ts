@@ -1,8 +1,9 @@
 import { renderNarratedVideo } from "@/lib/narrate-video";
 import { generateLectureCaptionDrafts } from "./lecture-caption-generation";
+import { cleanNarrationMarkup, narrationDelivery } from "@/lib/lecture-narration-delivery";
 import { drawLectureCaption, lectureCaptionCues, lectureCaptionError } from "./lecture-captions";
 import { readBase64 } from "./lectureMedia";
-import { missingCueVoices, renderBlocker, usesNarratedCaptionVideo, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
+import { cueTimingError, missingCueVoices, renderBlocker, usesNarratedCaptionVideo, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 
 const browserGeneration = {
@@ -105,15 +106,16 @@ export async function generateNarratedLectureVideo(part: LecturePart, index: num
     }
     if (!cues.length) throw new Error("No narration cues were produced. Add a script in audio settings and try again.");
     if (freshlyDrafted) cues = freshCueSlots(cues, part.duration);
+    else if (cues.some((cue) => cueTimingError({ ...cue, audio: undefined }, { ...part, cues }))) throw new Error("Resolve cue timing issues before rendering.");
     const eventSlots = cues;
     for (let attempt = 0; attempt < (freshlyDrafted ? 2 : 1); attempt++) {
-      const missing = missingCueVoices({ ...part, cues });
-      if (missing.length && project.voiceSelectionRequired) throw new Error("Choose a narration voice before generating this video.");
+      const missing = new Set(missingCueVoices({ ...part, cues }, project.narrationDelivery).map(({ id }) => id));
+      if (missing.size && project.voiceSelectionRequired) throw new Error("Choose a narration voice before generating this video.");
       for (const [cueIndex, cue] of cues.entries()) {
         signal.throwIfAborted();
-        if (cue.audio) continue;
+        if (!missing.has(cue.id)) continue;
         report(`Generating ElevenLabs narration ${cueIndex + 1} of ${cues.length}…`);
-        const audio = await runtime.voice(cue, project.voice?.id, signal);
+        const audio = await runtime.voice(cue, project.voice?.id, signal, narrationDelivery(project.narrationDelivery));
         cues = cues.map((current, index) => index === cueIndex ? { ...current, audio } : current);
       }
       signal.throwIfAborted();
@@ -166,7 +168,9 @@ export async function generateCaptionedLectureVideo(part: LecturePart, signal: A
       audioMode: "source" as const, output: undefined, captions: undefined, cues: [] };
     const { drafts, basis } = await runtime.captions(sourcePart, signal, report);
     signal.throwIfAborted();
-    const next: LecturePart = { ...part, captions: { mode: "custom", custom: drafts }, captionBasis: basis,
+    const custom = narrated && basis === "speech" && part.cues.some(({ audio }) => audio?.deliveryMode && audio.deliveryMode !== "neutral")
+      ? drafts.map((draft) => ({ ...draft, text: cleanNarrationMarkup(draft.text) })).filter(({ text }) => text) : drafts;
+    const next: LecturePart = { ...part, captions: { mode: "custom", custom }, captionBasis: basis,
       captionMedia: narrated ? "narrated" : "original" };
     const error = lectureCaptionError(next);
     if (error) throw new Error(error);

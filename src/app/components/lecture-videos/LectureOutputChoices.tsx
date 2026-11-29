@@ -5,7 +5,7 @@ import RecordingControlsDialog from "./RecordingControlsDialog";
 import type { LectureEditorKind } from "./LecturePartEditor";
 import { Box, Button, Checkbox, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from "@mui/material";
 import { UploadButton } from "./lectureControls";
-import { partName, usesNarratedCaptionVideo, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
+import { missingCueVoices, partName, usesNarratedCaptionVideo, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import type { LectureOutputActions } from "./lecture-output-actions";
 import type { useLectureOutputInputs } from "./useLectureOutputInputs";
 import { lectureDownloads } from "./lecture-downloads";
@@ -13,8 +13,10 @@ import { LectureDownloadButton } from "./LectureDownloads";
 import { lectureAnnouncementDownload } from "./lecture-output-downloads";
 import { LECTURE_VIDEO_ACCEPT } from "./lectureMedia";
 import type { LectureAutomaticOutput, LectureAutomaticProgress } from "./lecture-automatic-outputs";
+import { narrationDelivery, type NarrationDelivery } from "@/lib/lecture-narration-delivery";
+import { LectureNarrationDeliverySetting } from "./LectureNarrationDelivery";
 
-export default function LectureOutputChoices({ active, project, disabled, actions, inputs, openContext, renderPartEditor, announcementEditor, narrationBatchActions, announcementScope, setAnnouncementScope, setVideoOutputMode, draftAnnouncement, onSlides, onAnnouncement, clearSlides, clearAnnouncement, automaticProgress, setAutomaticOutput }: {
+export default function LectureOutputChoices({ active, project, disabled, actions, inputs, openContext, renderPartEditor, announcementEditor, narrationBatchActions, announcementScope, setAnnouncementScope, setVideoOutputMode, setNarrationDelivery, draftAnnouncement, onSlides, onAnnouncement, clearSlides, clearAnnouncement, automaticProgress, setAutomaticOutput }: {
   active: boolean;
   project: LectureProject;
   disabled: boolean;
@@ -27,6 +29,7 @@ export default function LectureOutputChoices({ active, project, disabled, action
   announcementScope: string;
   setAnnouncementScope: (scope: string) => void;
   setVideoOutputMode: (mode: LectureVideoOutputMode) => void;
+  setNarrationDelivery: (value: NarrationDelivery) => void;
   draftAnnouncement: (trigger: HTMLElement) => void;
   onSlides: (file: File) => void;
   onAnnouncement: (file: File) => void;
@@ -48,6 +51,7 @@ export default function LectureOutputChoices({ active, project, disabled, action
   }
   const selected = project.parts.find((part) => part.id === project.selectedId);
   const mode = project.videoOutputMode ?? "captions";
+  const delivery = narrationDelivery(project.narrationDelivery);
   const editedPart = editor === "narration" ? inputs.narrationPart : editor === "captions" ? inputs.captionPart : selected;
   const files = (part = selected) => part ? lectureDownloads(part, Math.max(0, project.parts.indexOf(part))) : [];
   const captionDownload = files(inputs.captionPart).find((file) => file.kind === "captioned-narrated") ?? files(inputs.captionPart).find((file) => file.kind === "captioned-original");
@@ -90,6 +94,8 @@ export default function LectureOutputChoices({ active, project, disabled, action
               <FormControlLabel value="both" control={<Radio size="small" />} label="Both" />
             </RadioGroup>
           </FormControl>}
+          {output.id === "video" && mode !== "captions" && <LectureNarrationDeliverySetting delivery={delivery}
+            disabled={disabled} onChange={setNarrationDelivery} />}
           <Button variant="contained" fullWidth disabled={disabled || Boolean(output.blocker)} onClick={(event) => output.action(event.currentTarget)} sx={{ minHeight: 48 }}>{output.label}</Button>
           <FormControlLabel label={<Typography variant="body2">Auto-generate on record or upload</Typography>}
             control={<Checkbox size="small" checked={Boolean(project.autoGenerate?.[output.id])} disabled={disabled}
@@ -109,7 +115,9 @@ export default function LectureOutputChoices({ active, project, disabled, action
               {capabilities.filter((item) => item.show).map((item) => <Stack spacing={0.5} key={item.id} sx={{ minWidth: 0 }}>
                 <Button size="small" aria-haspopup="dialog" disabled={disabled || !item.part}
                   onClick={(event) => openEditor(item.id, event.currentTarget)}>{item.settings}</Button>
-                {item.download && <LectureDownloadButton file={item.download} label={item.id === "narration" ? "Download narrated video" : item.download.kind === "captioned-narrated" ? "Download narrated video with CC" : "Download original video with CC"} disabled={disabled} />}
+                {item.download && <LectureDownloadButton file={item.download} label={item.id === "narration"
+                  ? item.part?.audioMode === "cues" && missingCueVoices(item.part, project.narrationDelivery).some((cue) => cue.audio) ? "Download previous narrated video" : "Download narrated video"
+                  : item.download.kind === "captioned-narrated" ? "Download narrated video with CC" : "Download original video with CC"} disabled={disabled} />}
                 <UploadButton label={`Upload ${item.id === "captions" ? "caption" : "narration"} video`} accept={LECTURE_VIDEO_ACCEPT} disabled={disabled} onFiles={([file]) => inputs.upload(item.id, file)} />
                 <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{item.id === "captions" ? "CC" : "Narration"} source: {item.part?.source.name ?? "Selected recording"}
                   {item.id === "captions" && item.part ? mode === "both" && sameSource ? " (new narration)" : usesNarratedCaptionVideo(item.part) ? " (rendered narration)" : " (original video)" : ""}

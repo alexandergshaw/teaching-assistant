@@ -3,7 +3,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Box, Button, Divider, FormControl, FormControlLabel, FormLabel, LinearProgress, Paper, Radio, RadioGroup, Stack, Switch, TextField, Typography } from "@mui/material";
 import { renderNarratedVideo, type NarrationClip } from "@/lib/narrate-video";
+import { narrationDelivery, narrationPhraseText, stripNarrationMarkup } from "@/lib/lecture-narration-delivery";
 import LectureRecordingPlayer from "./LectureRecordingPlayer";
+import { LectureNarrationPhrases } from "./LectureNarrationDelivery";
 import LectureCaptions from "./LectureCaptions";
 import { LectureDownloadButton } from "./LectureDownloads";
 import LectureSlideDeckOutput from "./LectureSlideDeckOutput";
@@ -12,7 +14,7 @@ import { AudioPlayer, Section, UploadButton, useBlobUrl } from "./lectureControl
 import { lectureCaptionBlob } from "./lecture-captions";
 import { lectureDownloads } from "./lecture-downloads";
 import { audioFromBlob, readBase64 } from "./lectureMedia";
-import { changePartCue, cueTimingError, missingCueVoices, partName, renderBlocker, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
+import { changePartCue, cueTimingError, missingCueVoices, partName, renderBlocker, sameLectureNarrationSettings, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
 import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { LectureOutputActions } from "./lecture-output-actions";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
@@ -26,6 +28,7 @@ type Props = {
   outputActions: LectureOutputActions;
   part: LecturePart;
   project: LectureProject;
+  getCurrentProject: () => LectureProject;
   index: number;
   disabled: boolean;
   update: (change: (part: LecturePart) => LecturePart) => void;
@@ -36,7 +39,7 @@ type Props = {
   onDeckBrandingChange: (value: LectureDeckBranding | undefined) => void;
 };
 
-export default function LecturePartEditor({ kind, outputActions, part, project, index, disabled, update, run, confirm, openContext, institutionDecks, onDeckBrandingChange }: Props) {
+export default function LecturePartEditor({ kind, outputActions, part, project, getCurrentProject, index, disabled, update, run, confirm, openContext, institutionDecks, onDeckBrandingChange }: Props) {
   const sourcePlayer = useRef<HTMLVideoElement>(null);
   const outputUrl = useBlobUrl(part.output);
   const captionFile = useMemo(() => lectureCaptionBlob(part), [part]);
@@ -47,11 +50,14 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
   useLayoutEffect(() => { if (showCaptionExport) captionExport.current?.focus(); }, [showCaptionExport]);
   const [progress, setProgress] = useState<number | null>(null);
   const name = partName(part, index);
-  const blocker = renderBlocker(part);
+  const delivery = narrationDelivery(project.narrationDelivery);
+  const missingVoices = missingCueVoices(part, project.narrationDelivery);
+  const outdatedClips = part.audioMode === "cues" && missingVoices.some((cue) => cue.audio) ? "Regenerate cue voices to use the current delivery." : undefined;
+  const blocker = renderBlocker(part) ?? outdatedClips;
   const originalAudioOnly = part.audioMode === "source";
   const narratedDownload = downloads.find((file) => file.kind === "narrated");
   const audioDownload = downloads.find((file) => file.kind === "narration");
-  const audioCount = part.cues.filter((cue) => cue.audio).length;
+  const audioCount = part.cues.filter((cue) => cue.audio && !missingVoices.includes(cue)).length;
   const lastVoiceEnd = Math.max(0, ...part.cues.map((cue) => cue.audio ? Number(cue.start) + cue.audio.duration : 0));
   const silentTail = part.duration - lastVoiceEnd;
 
@@ -65,6 +71,14 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
       signal.throwIfAborted();
       update((previous) => ({ ...previous, take, audioMode: "take", output: undefined }));
     });
+  }
+
+  function saveNarrationExport(fields: Pick<LecturePart, "output" | "narrationWav">) {
+    if (part.audioMode === "cues" && !sameLectureNarrationSettings(project, getCurrentProject())) {
+      throw new Error("The narration voice or delivery changed. Render again with the current settings.");
+    }
+    update((previous) => previous.source === part.source && previous.cues === part.cues && previous.take === part.take
+      && previous.audioMode === part.audioMode && previous.mixSourceAudio === part.mixSourceAudio ? { ...previous, ...fields } : previous);
   }
 
   function render() {
@@ -87,7 +101,7 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
         const output = await renderNarratedVideo(part.source, clips, mode, setProgress, { audioContext, strict: true, signal });
         signal.throwIfAborted();
         if (!output.size) throw new Error("The browser did not produce a video.");
-        update((previous) => ({ ...previous, output }));
+        saveNarrationExport({ output });
       } finally {
         setProgress(null);
         if (audioContext.state !== "closed") await audioContext.close();
@@ -108,14 +122,15 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
   }
 
   function prepareNarrationWav() {
+    if (wavBlocker) return;
     run(`Preparing narration WAV for ${name}`, async (signal) => {
       const narrationWav = await prepareLectureNarrationWav(part, signal);
-      update((previous) => ({ ...previous, narrationWav }));
+      signal.throwIfAborted();
+      saveNarrationExport({ narrationWav });
     });
   }
 
-  const missingVoices = missingCueVoices(part);
-  const wavBlocker = part.audioMode === "cues" ? narrationWavBlocker(part) : undefined;
+  const wavBlocker = part.audioMode === "cues" ? narrationWavBlocker(part) ?? outdatedClips : undefined;
 
   const narrationExport = !originalAudioOnly && <Section title="Narration export" id="lecture-export">
     <FormControlLabel label="Mix recording audio with narration"
@@ -132,15 +147,15 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
       {part.audioMode === "cues" && !part.narrationWav && <Button variant="outlined" onClick={prepareNarrationWav}
         disabled={disabled || Boolean(wavBlocker)}>Prepare narration WAV</Button>}
       {audioDownload && <LectureDownloadButton file={audioDownload}
-        label={part.audioMode === "cues" ? "Download narration WAV" : "Download narration take"} disabled={disabled} />}
-      {narratedDownload && <LectureDownloadButton file={narratedDownload} label="Download narrated video" disabled={disabled} />}
+        label={part.audioMode === "cues" ? outdatedClips ? "Download previous narration WAV" : "Download narration WAV" : "Download narration take"} disabled={disabled} />}
+      {narratedDownload && <LectureDownloadButton file={narratedDownload} label={outdatedClips ? "Download previous narrated video" : "Download narrated video"} disabled={disabled} />}
     </Stack>
     <Typography variant="body2" color="text.secondary">Exports as MP4 when supported by this browser, or WebM otherwise.</Typography>
     {blocker && <Typography variant="body2" color="text.secondary">{blocker}</Typography>}
     {!blocker && wavBlocker && <Typography variant="body2" color="text.secondary">{wavBlocker}</Typography>}
     {progress !== null && <LinearProgress variant="determinate" value={progress} aria-label="Rendering video" />}
     {outputUrl && <>
-      <Box component="video" src={outputUrl} controls playsInline preload="metadata" aria-label={`Narrated preview for ${name}`}
+      <Box component="video" src={outputUrl} controls playsInline preload="metadata" aria-label={`${outdatedClips ? "Previous narration" : "Narrated"} preview for ${name}`}
         sx={{ width: "100%", maxHeight: 380, bgcolor: "common.black", borderRadius: 1 }}>
         {captionUrl && <track kind="captions" label="Captions" srcLang="en" src={captionUrl} />}
       </Box>
@@ -210,8 +225,11 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
                 </Stack>
                 {timingError && <Typography variant="body2" color="error">{timingError}</Typography>}
                 <TextField fullWidth multiline minRows={2} label="What to say" value={cue.text} disabled={disabled}
-                  onChange={(event) => changeCue(cue.id, (previous) => ({ ...previous, text: event.target.value, audio: undefined }))} />
-                {cue.audio && <AudioPlayer blob={cue.audio.blob} label={`Voice for cue ${cueIndex + 1}`} />}
+                  onChange={(event) => changeCue(cue.id, (previous) => ({ ...previous, text: stripNarrationMarkup(event.target.value), phrases: undefined, audio: undefined }))} />
+                <LectureNarrationPhrases cue={cue} cueNumber={cueIndex + 1} source={part.source} delivery={delivery}
+                  voiceId={project.voice?.id} voiceSelectionRequired={project.voiceSelectionRequired} disabled={disabled}
+                  onChange={(phrases) => changeCue(cue.id, (previous) => ({ ...previous, phrases, text: narrationPhraseText(phrases), audio: undefined }))} />
+                {cue.audio && <AudioPlayer blob={cue.audio.blob} label={`${missingVoices.includes(cue) ? "Previous voice" : "Voice"} for cue ${cueIndex + 1}`} />}
                 <Stack direction="row" spacing={1}>
                   <Button disabled={disabled || project.voiceSelectionRequired || !cue.text.trim()} onClick={() => outputActions.generateNarration([cue])}>
                     {cue.audio ? "Regenerate voice" : "Generate voice"}

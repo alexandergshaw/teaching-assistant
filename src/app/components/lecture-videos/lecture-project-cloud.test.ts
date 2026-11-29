@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe("cloud lecture projects", () => {
   it("opens the cloud revision without reading or overwriting a local project", async () => {
-    const project = { ...emptyProject(), title: "From another device", institutionAcronym: "WNCC", voice: { id: "v1", name: "Instructor" }, announcementScope: "selected", shareSystemAudio: true };
+    const project = { ...emptyProject(), title: "From another device", institutionAcronym: "WNCC", voice: { id: "v1", name: "Instructor" }, announcementScope: "selected", shareSystemAudio: true, narrationDelivery: { mode: "custom" as const, guidance: "Pause at transitions" } };
     vi.mocked(readRecordingAccountState).mockResolvedValue({ revision: 12, value: { version: 1, project: JSON.parse(JSON.stringify(project)) as Json } });
     expect(await new LectureProjectCloud(client, "account-a").load()).toEqual({ project, revision: 12 });
     expect(loadLectureProject).not.toHaveBeenCalled();
@@ -30,7 +30,7 @@ describe("cloud lecture projects", () => {
 
   it("imports only the same account key and only through a missing-row CAS", async () => {
     vi.mocked(readRecordingAccountState).mockResolvedValue(null);
-    const project = { ...emptyProject(), title: "Local migration" };
+    const project = { ...emptyProject(), title: "Local migration", narrationDelivery: { mode: "neutral" as const } };
     vi.mocked(loadLectureProject).mockResolvedValue({ project, revision: 19 });
     vi.mocked(saveRecordingAccountState).mockResolvedValue(1);
     expect(await new LectureProjectCloud(client, "account-a").load()).toEqual({ project, revision: 1 });

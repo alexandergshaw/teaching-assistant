@@ -4,13 +4,13 @@ import { normalizeInstitutionAcronym } from "@/lib/institution-directory";
 import { BRANDED_DECK_MIME, INSTITUTION_BRANDED_DECKS_BUCKET, MAX_INSTITUTION_DECK_BYTES } from "@/lib/institution-branded-decks";
 import { getInstitutionDeckRow, institutionDeckPath } from "@/lib/institution-branded-decks-storage";
 import { readBoundedZipStream } from "@/lib/grade/bounded-zip-stream";
-import { MAX_BRANDED_RECORDING_PPTX_BYTES, recordingBrandSlides, recordingBrandTitle } from "@/lib/decks/recording-brand-fit";
+import { MAX_BRANDED_RECORDING_PPTX_BYTES, MAX_RECORDING_DRAFT_REQUEST_BYTES, recordingBrandSlides, recordingBrandTitle } from "@/lib/decks/recording-brand-fit";
 import { prepareRecordingBrandTemplate, RecordingBrandTemplateError } from "@/lib/decks/recording-brand-template";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-const inputLimit = 64 * 1024;
+const inputLimit = MAX_RECORDING_DRAFT_REQUEST_BYTES;
 const badRequest = "Choose a saved institution template and a valid slide draft.";
 const noStore = { "Cache-Control": "private, no-store" };
 

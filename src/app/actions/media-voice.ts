@@ -1,6 +1,7 @@
 "use server";
 
 import { splitNarrationText } from "@/lib/narration-chunks";
+import { expressiveSynthesisText, isNarrationVoiceOptions, stripNarrationMarkup, type NarrationVoiceOptions } from "@/lib/lecture-narration-delivery";
 import { saveRecordingFile, getRecordingFileUrl } from "@/lib/recording-files";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/supabase/auth";
@@ -261,15 +262,26 @@ async function resolveNarrationVoiceId(
 async function synthesizeSegment(
   key: string,
   voiceId: string,
-  text: string
+  text: string,
+  expressive = false,
+  signal?: AbortSignal,
 ): Promise<Buffer> {
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
     method: "POST",
     headers: { "xi-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
+    body: JSON.stringify(expressive ? { text, model_id: "eleven_v4" }
+      : { text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
+    ...(signal && { signal }),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
+    if (/quota_exceeded|insufficient_(?:credits|quota)|credit_limit|character_limit_reached/i.test(detail) || res.status === 402) {
+      throw new Error("ElevenLabs has insufficient credits. Check your ElevenLabs usage or add credits, then retry narration.");
+    }
+    if (res.status === 429) throw new Error("ElevenLabs is receiving too many requests. Wait briefly, then retry this narration.");
+    if (expressive && /model_not_available|model_not_found|voice_not_available|unsupported_model/i.test(detail)) {
+      throw new Error("ElevenLabs could not use Eleven v4 with the selected voice. Check model access, choose another voice, or select Neutral delivery.");
+    }
     throw new Error(`Voice service error (HTTP ${res.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`);
   }
   return Buffer.from(await res.arrayBuffer());
@@ -283,7 +295,9 @@ async function synthesizeSegment(
  */
 export async function synthesizeNarrationAction(
   text: string,
-  voiceIdOverride?: string
+  voiceIdOverride?: string,
+  options?: NarrationVoiceOptions,
+  signal?: AbortSignal,
 ): Promise<{ base64: string; mimeType: string } | { error: string }> {
   try {
     const user = await requireUser();
@@ -292,8 +306,14 @@ export async function synthesizeNarrationAction(
     const t = text.trim();
     if (!t) return { error: "Nothing to synthesize." };
     if (t.length > 4000) return { error: "That segment is too long for one synthesis call." };
+    if (options !== undefined && !isNarrationVoiceOptions(t, options)) return { error: "The delivery phrases do not match this narration. Review the cue and try again." };
+    signal?.throwIfAborted();
     const voiceId = await resolveNarrationVoiceId(user.id, user.role, voiceIdOverride);
-    const buf = await synthesizeSegment(key, voiceId, t);
+    signal?.throwIfAborted();
+    const expressive = !!options && options.expressive !== false;
+    const speech = options ? (expressive ? expressiveSynthesisText(options.phrases) : stripNarrationMarkup(t).trim()) : t;
+    if (!speech.trim()) return { error: "Nothing to synthesize." };
+    const buf = await synthesizeSegment(key, voiceId, speech, expressive, signal);
     return { base64: buf.toString("base64"), mimeType: "audio/mpeg" };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Could not synthesize audio." };

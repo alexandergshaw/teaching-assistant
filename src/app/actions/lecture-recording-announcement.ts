@@ -5,7 +5,7 @@ import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
 import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
-import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, parseWrittenAnnouncement, acceptAnnouncementReview } from "@/lib/lecture-recording-announcement-editor";
+import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, renderSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview } from "@/lib/lecture-recording-announcement-editor";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -28,6 +28,15 @@ const WRITER_SCHEMA = {
     title: { type: "string", description: "Single-line finished subject without Markdown heading markers." },
     message: { type: "string", description: "The complete student-facing announcement as one Markdown string." },
     evidenceIds: { type: "array", minItems: 1, maxItems: 200, items: { type: "string" }, description: "Exact IDs copied from recordingEvidence.sources that support the message." },
+  },
+};
+const WRITER_SECTION_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["heading", "body"],
+  properties: {
+    heading: { type: "string", description: "One plain heading label without a Markdown marker or an emoji." },
+    body: { type: "string", description: "Complete student-facing prose for this section, without another heading." },
   },
 };
 
@@ -170,6 +179,21 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     const evidence = announcementWritingEvidence(sections);
     const writerBrief = announcementWriterBrief(evidence);
     const style = announcementStyleProfile(input.exemplar ?? "");
+    const slots = announcementSectionPlan(style, evidence);
+    const writerSchema = slots.length ? {
+      ...WRITER_SCHEMA,
+      required: ["title", "opening", ...slots, "closing", "evidenceIds"],
+      properties: {
+        title: WRITER_SCHEMA.properties.title,
+        opening: { type: "string", description: "The conceptual opening, including the greeting when called for by the exemplar." },
+        ...Object.fromEntries(slots.map((slot) => [slot, { ...WRITER_SECTION_SCHEMA, description: announcementSectionDescriptions[slot] }])),
+        closing: { type: "string", description: "A short personal closing when the exemplar uses one, or an empty string. No unsupported signature." },
+        evidenceIds: WRITER_SCHEMA.properties.evidenceIds,
+      },
+    } : WRITER_SCHEMA;
+    const outputFormat = slots.length
+      ? { sections: slots, opening: "Put the greeting and conceptual lead before the named sections.", heading: "The application supplies heading markers and emoji; author the labels and prose only.", closing: "Write a friendly sign-off when the example calls for it; otherwise an empty string is fine." }
+      : { message: "Write the complete announcement in one Markdown or plain text string matching the exemplar." };
     const draftingBudget = { targetTotalWords: Math.max(1, Math.round(style.targetWords * 0.9)), maximumTotalWords: style.maxWords };
     const checkOwner = async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); };
     const runStage = async (stage: "writer" | "reviewer", candidateData: unknown) => {
@@ -179,7 +203,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
         { text: JSON.stringify(writing ? { recordingEvidence: writerBrief } : { recordingEvidence: evidence, originalSourceQuotes: sections.map(({ id, title, kind, evidence: quotes }) => ({ id, title, kind, quotes })) }) },
         { text: JSON.stringify({ styleDataOnly: { profile: style, example: input.exemplar ?? "" } }) },
         { text: JSON.stringify({ candidateData }) },
-      ] }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: writing ? WRITER_SCHEMA : REVIEW_SCHEMA, maxOutputTokens: writing ? 3500 : 1800, temperature: writing ? 0.3 : 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 30000, requireTerminalTextResponse: true });
+      ] }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: writing ? writerSchema : REVIEW_SCHEMA, maxOutputTokens: writing ? 3500 : 1800, temperature: writing ? 0.3 : 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 30000, requireTerminalTextResponse: true });
       await checkOwner();
       if (!response.ok || !response.text.trim() || (response.finishReason && response.finishReason !== "STOP")) throw new Error(`Gemini did not return a complete announcement ${stage} response.`);
       return response.text;
@@ -188,11 +212,13 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     let failure = "The announcement could not be verified.";
     for (let attempt = 0; attempt < 2; attempt++) {
       let candidate: Record<string, unknown> | undefined;
+      let rendered: Record<string, unknown> | undefined;
       let writerText: string | undefined;
       try {
-        writerText = await runStage("writer", { draftingBudget, correction: repair });
+        writerText = await runStage("writer", { outputFormat, draftingBudget, correction: repair });
         candidate = announcementStageJson(writerText, "announcement writer");
-        const written = parseWrittenAnnouncement(candidate, sections, style);
+        rendered = slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate;
+        const written = parseWrittenAnnouncement(rendered, sections, style);
         const review = announcementStageJson(await runStage("reviewer", { written }), "independent announcement reviewer");
         acceptAnnouncementReview(review);
         await checkOwner();
@@ -200,8 +226,8 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
       } catch (error) {
         await checkOwner();
         failure = error instanceof Error ? error.message : "The announcement could not be verified.";
-        const previousTotalWords = typeof candidate?.title === "string" && typeof candidate.message === "string"
-          ? announcementWordCount(candidate.title, candidate.message) : undefined;
+        const previousTotalWords = typeof rendered?.title === "string" && typeof rendered.message === "string"
+          ? announcementWordCount(rendered.title, rendered.message) : undefined;
         repair = { correctionRequired: failure, previousCandidate: candidate ?? writerText?.slice(0, 12000) ?? null, previousTotalWords,
           ...(previousTotalWords !== undefined && previousTotalWords > style.maxWords
             ? { reduceByAtLeastWords: previousTotalWords - draftingBudget.targetTotalWords } : {}) };

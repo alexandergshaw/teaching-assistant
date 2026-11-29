@@ -134,7 +134,8 @@ describe("lecture workspace shortcuts", () => {
     expect(editor.match(/<FormControlLabel value="(source|cues|take)"/g)).toHaveLength(3);
     expect(editor).toContain("previous.audioMode === mode ? previous : { ...previous, audioMode: mode, output: undefined }");
     expect(editor.indexOf('id="lecture-export"')).toBeLessThan(editor.indexOf("<LectureCaptions"));
-    expect(editor).toContain('label="Download narrated video"');
+    expect(editor).toContain('"Download narrated video"');
+    expect(editor).toContain('"Download previous narrated video"');
     expect(source("./LectureCaptions.tsx")).toContain('label="Download captioned narrated video"');
     expect(source("./LectureSlideDeckOutput.tsx")).toContain('label="Download PowerPoint"');
     expect(source("./LectureDownloads.tsx")).toContain("download={file.fileName}");

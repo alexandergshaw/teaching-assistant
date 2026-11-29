@@ -3,11 +3,14 @@ import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { AnnouncementIssue } from "@/lib/lecture-recording-announcement";
 import type { LectureAnnouncementEvidence } from "./lecture-announcement";
 import type { LectureAutomaticSettings } from "./lecture-automatic-outputs";
+import { narrationDelivery, type NarrationDelivery, type NarrationPhrase } from "@/lib/lecture-narration-delivery";
 
 export type LectureAudio = {
   blob: Blob;
   duration: number;
   name: string;
+  deliveryMode?: NarrationDelivery["mode"];
+  deliveryGuidance?: string;
 };
 
 export type LectureCue = {
@@ -15,6 +18,7 @@ export type LectureCue = {
   start: string;
   end: string;
   text: string;
+  phrases?: NarrationPhrase[];
   audio?: LectureAudio;
 };
 
@@ -57,6 +61,7 @@ export type LectureProject = {
   materialFiles: LectureMaterial[];
   guidance: string;
   sample: string;
+  narrationDelivery?: NarrationDelivery;
   voice?: { id: string; name: string };
   institutionAcronym?: string;
   voiceSelectionRequired?: boolean;
@@ -153,6 +158,21 @@ export function changePartCue(part: LecturePart, id: string, change: (cue: Lectu
   return assignCues(part, part.cues.map((cue) => cue.id === id ? change(cue) : cue));
 }
 
+export function applyCueVoice(part: LecturePart, original: LecturePart, drafted: LectureCue, audio: LectureAudio): LecturePart {
+  const current = part.cues.find(({ id }) => drafted.id === id);
+  if (part.source !== original.source || (part.audioMode !== original.audioMode && part.audioMode !== "cues")
+    || !current || current.text !== drafted.text || current.phrases !== drafted.phrases
+    || current.start !== drafted.start || current.end !== drafted.end) return part;
+  return changePartCue({ ...part, audioMode: "cues" }, current.id, (cue) => ({ ...cue, audio }));
+}
+
+export function sameLectureNarrationSettings(previous: LectureProject, next: LectureProject): boolean {
+  const before = narrationDelivery(previous.narrationDelivery);
+  const after = narrationDelivery(next.narrationDelivery);
+  return previous.voice?.id === next.voice?.id && !!previous.voiceSelectionRequired === !!next.voiceSelectionRequired
+    && before.mode === after.mode && (before.mode !== "custom" || before.guidance === after.guidance);
+}
+
 export function keepCurrentLectureExports(previous: LecturePart, next: LecturePart): LecturePart {
   const sourceChanged = previous.source !== next.source || previous.duration !== next.duration;
   const cuesChanged = previous.cues !== next.cues;
@@ -173,8 +193,9 @@ export function keepCurrentLectureExports(previous: LecturePart, next: LecturePa
   };
 }
 
-export function missingCueVoices(part: LecturePart): LectureCue[] {
-  return part.cues.filter((cue) => cue.text.trim() && !cue.audio);
+export function missingCueVoices(part: LecturePart, delivery?: NarrationDelivery): LectureCue[] {
+  return part.cues.filter((cue) => cue.text.trim() && (!cue.audio || (delivery
+    && ((cue.audio.deliveryMode ?? "neutral") !== delivery.mode || (delivery.mode === "custom" && cue.audio.deliveryGuidance !== delivery.guidance)))));
 }
 
 const TIMING_TOLERANCE = 0.08;

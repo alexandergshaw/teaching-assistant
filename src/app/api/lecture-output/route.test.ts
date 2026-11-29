@@ -38,6 +38,18 @@ describe("recording output JSON route", () => {
     expect((await POST(request("voice", ["Words"]))).status).toBe(401);
     expect(synthesizeNarrationAction).not.toHaveBeenCalled();
   });
+  it("dispatches only bounded delivery settings and phrase text matching the spoken script", async () => {
+    const delivery = { mode: "custom", guidance: "Speak warmly" };
+    const options = { phrases: [{ text: "Words", direction: "pause" }], expressive: true };
+    expect((await POST(request("narration", [[], 5, "Context", delivery]))).status).toBe(200);
+    expect(generateVideoNarrationAction).toHaveBeenCalledWith([], 5, "Context", "gemini", "general", delivery);
+    expect((await POST(request("voice", ["Words", "chosen", options]))).status).toBe(200);
+    expect(synthesizeNarrationAction).toHaveBeenCalledWith("Words", "chosen", options, expect.any(AbortSignal));
+    expect((await POST(request("voice", ["Different", "chosen", options]))).status).toBe(400);
+    expect((await POST(request("narration", [[], 5, "Context", { ...delivery, guidance: "x".repeat(1001) }]))).status).toBe(400);
+    expect(synthesizeNarrationAction).toHaveBeenCalledTimes(1);
+    expect(generateVideoNarrationAction).toHaveBeenCalledTimes(1);
+  });
   it("denies cross-origin and unsupported operation/argument requests", async () => {
     expect((await POST(request("voice", ["Words"], { origin: "https://other.test" }))).status).toBe(403);
     for (const operation of ["__proto__", "constructor", "unknown"]) expect((await POST(request(operation, []))).status).toBe(400);

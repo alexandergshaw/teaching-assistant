@@ -127,14 +127,14 @@ describe("complete video output generation", () => {
     const result = await generateNarratedLectureVideo(part, 0, project, signal(), vi.fn(), io);
     expect(io.context().resume).toHaveBeenCalledOnce();
     expect(vi.mocked(io.context().resume).mock.invocationCallOrder[0]).toBeLessThan(io.draft.mock.invocationCallOrder[0]);
-    expect(io.voice).toHaveBeenCalledWith(cue, "teacher", expect.any(AbortSignal));
+    expect(io.voice).toHaveBeenCalledWith(cue, "teacher", expect.any(AbortSignal), { mode: "natural" });
     expect(io.render).toHaveBeenCalledWith(part.source, [{ startSec: 0, base64: "voice-base64", mimeType: "audio/mpeg" }], "replace", expect.any(Function), expect.objectContaining({ audioContext: io.context(), strict: true }));
     expect(result).toMatchObject({ audioMode: "cues", output, cues: [expect.objectContaining({ text: cue.text, audio: expect.anything() })] });
     expect(part.cues).toEqual([]); expect(part.output).toBeUndefined();
     expect(io.context().close).toHaveBeenCalledOnce();
   });
   it("reuses voiced script cues and keeps the source-audio mix setting", async () => {
-    const io = runtime(); const audio = await io.voice(cue, undefined, signal()); io.voice.mockClear();
+    const io = runtime(); const audio = { ...await io.voice(cue, undefined, signal()), deliveryMode: "natural" as const }; io.voice.mockClear();
     const saved = { ...part, cues: [{ ...cue, audio }], mixSourceAudio: true };
     const result = await generateNarratedLectureVideo(saved, 0, emptyProject(), signal(), vi.fn(), io);
     expect(io.draft).not.toHaveBeenCalled(); expect(io.voice).not.toHaveBeenCalled();

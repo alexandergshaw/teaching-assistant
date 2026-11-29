@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementEditorialSources, announcementWritingEvidence, announcementStyleProfile, parseWrittenAnnouncement, acceptAnnouncementReview } from "./lecture-recording-announcement-editor";
+import { announcementEditorialSources, announcementWritingEvidence, announcementStyleProfile, renderSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview } from "./lecture-recording-announcement-editor";
 import type { AnnouncementSection } from "./lecture-recording-announcement";
 
 const row = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: instructions.join("\n") }] });
@@ -65,6 +65,22 @@ describe("Gemini-written announcement validation", () => {
     const draft = { ...written(), title: `${icons[0]} From options to recommendations`, message: `Hi everyone,\n\n${intro}\n\n### ${icons[2]} Make your reasoning visible\n\nApply the constraints and explain your recommendation.\n\n### ${icons[1]} Prepare useful evidence\n\nSubmit README.md and requirements.txt with at least 5 images.\n\n### ${icons[3]} Explore professional conversations\n\nOptional: attend a virtual or in-person career fair and write between 200 and 300 words.` };
     expect(parseWrittenAnnouncement(draft, sections, announcementStyleProfile(example))).toEqual(draft);
     expect(draft.title).not.toMatch(/^#/);
+  });
+  it("rejects empty prose, duplicate topics, and embedded headings in named sections", () => {
+    const style = announcementStyleProfile("## Example\n\n### Earlier task\n\n### Earlier opportunity");
+    const candidate = {
+      title: "Apply the reasoning",
+      opening: intro,
+      task: { heading: "Make a choice", body: "Apply your constraints first." },
+      optionalOpportunities: { heading: "Practice the method", body: "Try it on another case for extra credit." },
+      closing: "",
+      evidenceIds: ["s0_0"],
+    };
+    const render = (optionalOpportunities: typeof candidate.optionalOpportunities) => renderSectionedAnnouncement({ ...candidate, optionalOpportunities }, ["task", "optionalOpportunities"], style);
+    expect(render(candidate.optionalOpportunities)).toHaveProperty("message", `${intro}\n\n### Make a choice\n\nApply your constraints first.\n\n### Practice the method\n\nTry it on another case for extra credit.`);
+    expect(() => render({ ...candidate.optionalOpportunities, body: " " })).toThrow(/nonempty/);
+    expect(() => render({ ...candidate.optionalOpportunities, heading: candidate.task.heading })).toThrow(/distinct/);
+    expect(() => render({ ...candidate.optionalOpportunities, body: "### Extra heading\n\nA paragraph." })).toThrow(/embedded headings/);
   });
   it("keeps a genuinely short exemplar short without a target floor or duplicated intro field", () => {
     const short = announcementStyleProfile("Ideas matter. Keep the note brief.");

@@ -2,7 +2,7 @@ import { buildLectureAnnouncement } from "./lecture-announcement";
 import { lectureDownloads, type LectureDownload } from "./lecture-downloads";
 import { lectureAnnouncementDownload } from "./lecture-output-downloads";
 import { generateCaptionedLectureVideo, generateNarratedLectureVideo, runCombinedLectureVideoOutput } from "./lecture-output-generation";
-import { usesNarratedCaptionVideo, type LecturePart, type LectureProject } from "./lectureProject";
+import { sameLectureNarrationSettings, usesNarratedCaptionVideo, type LecturePart, type LectureProject } from "./lectureProject";
 import { buildLectureRecordingDeck } from "./lecture-recording-deck";
 
 type UpdateProject = (change: (project: LectureProject) => LectureProject) => void;
@@ -22,11 +22,19 @@ export async function generateLectureAnnouncementOutput(project: LectureProject,
 export function newRecordingOutputTasks(part: LecturePart, project: LectureProject, account: string, signal: AbortSignal,
   update: UpdateProject, download: (file: LectureDownload) => void) {
   const index = project.parts.indexOf(part);
-  function complete(result: LecturePart, fields: Partial<LecturePart>, kind: LectureDownload["kind"]) {
+  function complete(result: LecturePart, fields: Partial<LecturePart>, kind: LectureDownload["kind"], narratedSource?: LecturePart) {
     signal.throwIfAborted();
     // Outputs can finish in any order. Merge only the fields owned by this output.
-    update((previous) => ({ ...previous, parts: previous.parts.map((current) =>
-      current.id === part.id ? { ...current, ...fields } : current) }));
+    let committed = false;
+    update((previous) => {
+      const current = previous.parts.find(({ id }) => id === part.id);
+      if (!current || current.source !== part.source || (narratedSource && (!sameLectureNarrationSettings(project, previous)
+        || current.cues !== narratedSource.cues || current.audioMode !== narratedSource.audioMode || current.take !== narratedSource.take
+        || current.mixSourceAudio !== narratedSource.mixSourceAudio))) return previous;
+      committed = true;
+      return { ...previous, parts: previous.parts.map((entry) => entry.id === part.id ? { ...entry, ...fields } : entry) };
+    });
+    if (!committed) throw new Error("The recording or narration settings changed while this output was running. Generate it again with the current settings.");
     const file = lectureDownloads(result, index).find((entry) => entry.kind === kind);
     if (file) download(file);
   }
@@ -43,7 +51,7 @@ export function newRecordingOutputTasks(part: LecturePart, project: LectureProje
       const narrate = async (source: LecturePart) => {
         const result = await generateNarratedLectureVideo(source, index, project, signal, progress);
         const { cues, audioMode, output } = result;
-        complete(result, { cues, audioMode, output }, "narrated");
+        complete(result, { cues, audioMode, output }, "narrated", source);
         return result;
       };
       if (mode === "both") await runCombinedLectureVideoOutput(part, part, narrate, caption, signal);

@@ -4,11 +4,12 @@ import type { synthesizeNarrationAction } from "@/app/actions/media-voice";
 import type { readLectureAnnouncementEvidenceAction, draftLectureRecordingAnnouncementAction } from "@/app/actions/lecture-recording-announcement";
 import { UPLOAD_WIRE_BUDGET_BYTES, checkWireBudget } from "./upload-budget";
 import { readBoundedZipStream } from "./grade/bounded-zip-stream";
+import { isNarrationVoiceOptions, type NarrationDelivery, type NarrationVoiceOptions } from "./lecture-narration-delivery";
 
 export type LectureOutputArgs = {
   visual: Parameters<typeof generateVisualLectureCaptionsAction>;
-  narration: [frames: Parameters<typeof generateVideoNarrationAction>[0], duration: number, context: string];
-  voice: Parameters<typeof synthesizeNarrationAction>;
+  narration: [frames: Parameters<typeof generateVideoNarrationAction>[0], duration: number, context: string, delivery?: NarrationDelivery];
+  voice: [text: string, voice?: string, options?: NarrationVoiceOptions];
   slides: [prompt: string, recording?: Parameters<typeof generateSlidesAction>[2]];
   evidence: Parameters<typeof readLectureAnnouncementEvidenceAction>;
   announcement: Parameters<typeof draftLectureRecordingAnnouncementAction>;
@@ -32,7 +33,8 @@ function validResponse(operation: keyof LectureOutputArgs, value: unknown): bool
   if ("error" in value) return typeof value.error === "string" && !!value.error.trim();
   switch (operation) {
     case "voice": return typeof value.base64 === "string" && !!value.base64 && typeof value.mimeType === "string" && value.mimeType.startsWith("audio/");
-    case "narration": return Array.isArray(value.segments) && value.segments.length > 0 && value.segments.every((cue) => record(cue) && finite(cue.start) && finite(cue.end) && Number(cue.end) > Number(cue.start) && typeof cue.text === "string" && !!cue.text.trim());
+    case "narration": return Array.isArray(value.segments) && value.segments.length > 0 && value.segments.every((cue) => record(cue) && finite(cue.start) && finite(cue.end) && Number(cue.end) > Number(cue.start) && typeof cue.text === "string" && !!cue.text.trim()
+      && (cue.phrases === undefined || isNarrationVoiceOptions(cue.text, { phrases: cue.phrases })));
     case "visual": return Array.isArray(value.drafts) && value.drafts.length > 0 && value.drafts.length <= 500 && value.drafts.every((cue) => record(cue) && typeof cue.id === "string" && typeof cue.start === "string" && typeof cue.end === "string" && cue.start.trim() && cue.end.trim() && Number.isFinite(Number(cue.start)) && Number(cue.start) >= 0 && Number(cue.end) > Number(cue.start) && typeof cue.text === "string" && cue.text.trim() && cue.text.length <= 500);
     case "slides": return typeof value.presentationTitle === "string" && Array.isArray(value.slides) && value.slides.length > 0 && value.slides.every((slide) => record(slide) && typeof slide.title === "string" && strings(slide.bullets));
     case "evidence": return Array.isArray(value.sections) && value.sections.every((section) => record(section) && typeof section.id === "string" && typeof section.title === "string" && typeof section.kind === "string" && strings(section.instructions) && strings(section.anchors) && Array.isArray(section.evidence) && section.evidence.every((item) => record(item) && typeof item.source === "string" && typeof item.quote === "string")) && validIssues(value.issues);

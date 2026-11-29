@@ -119,7 +119,7 @@ describe("direct recording output actions", () => {
     expect(io.confirm).not.toHaveBeenCalled();
     await io.execute();
     expect(draftPartCues).not.toHaveBeenCalled();
-    expect(synthesizeCue).toHaveBeenCalledExactlyOnceWith(cue, undefined, expect.any(AbortSignal));
+    expect(synthesizeCue).toHaveBeenCalledExactlyOnceWith(cue, undefined, expect.any(AbortSignal), { mode: "natural" });
     expect(io.current().cues).toEqual([voiced, { ...cue, audio: voice }]);
     expect(io.current().audioMode).toBe("cues");
   });
@@ -128,6 +128,21 @@ describe("direct recording output actions", () => {
     io.actions.narration({} as HTMLElement);
     expect(io.actions.narrationBlocker).toContain("Choose a narration voice");
     expect(io.run).not.toHaveBeenCalled();
+  });
+
+  it("does not commit voice audio after the chosen voice or delivery changes", async () => {
+    const recording: LecturePart = { ...part, cues: [cue], audioMode: "cues" };
+    const initial = { ...emptyProject(), parts: [recording], voice: { id: "voice-a", name: "Instructor" } };
+    let current = initial;
+    const pending = Promise.withResolvers<{ blob: Blob; duration: number; name: string }>();
+    vi.mocked(synthesizeCue).mockReturnValue(pending.promise);
+    const io = setup({ part: recording, project: initial, getCurrentProject: () => current });
+    io.actions.generateNarration([cue]);
+    const result = io.execute();
+    current = { ...initial, voice: { id: "voice-b", name: "New instructor" }, narrationDelivery: { mode: "neutral" } };
+    pending.resolve({ blob: new Blob(["stale voice"]), duration: 2, name: "Voice" });
+    await expect(result).rejects.toThrow("voice or delivery changed");
+    expect(io.update).not.toHaveBeenCalled();
   });
   it("reactivates saved generated audio from source mode without replacing or synthesizing cues", async () => {
     const audio = { blob: new Blob(["voice"]), duration: 2, name: "Voice" };

@@ -150,6 +150,38 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("lecture phrase synthesis", () => {
+  const options = { phrases: [{ text: "Hello class.", direction: "happy" as const }] };
+
+  it("sends the selected voice and provider-only tags using Eleven v4", async () => {
+    mockSession("instructor", "default-voice");
+    const { signal } = new AbortController();
+    expect(await synthesizeNarrationAction("Hello class.", "selected-voice", options, signal)).toHaveProperty("mimeType", "audio/mpeg");
+    expect(calledVoiceId()).toBe("selected-voice");
+    expect(fetchMock.mock.calls[0][1].signal).toBe(signal);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ text: "[happy] Hello class.", model_id: "eleven_v4" });
+  });
+
+  it("keeps Neutral and the existing unstructured call on Multilingual v2", async () => {
+    mockSession("instructor", "default-voice");
+    await synthesizeNarrationAction("Hello class.", "selected-voice", { ...options, expressive: false });
+    await synthesizeNarrationAction("Hello class.", "selected-voice");
+    const [first, second] = fetchMock.mock.calls.map(([, input]) => JSON.parse(input.body));
+    expect(first).toMatchObject({ text: "Hello class.", model_id: "eleven_multilingual_v2" });
+    expect(second).toEqual(first);
+  });
+
+  it("rejects a changed phrase or aborted request before sending and reports exhausted provider credits", async () => {
+    mockSession("instructor", "default-voice");
+    expect(await synthesizeNarrationAction("Different script.", "selected-voice", options)).toHaveProperty("error", expect.stringContaining("do not match"));
+    const controller = new AbortController(); controller.abort();
+    expect(await synthesizeNarrationAction("Hello class.", "selected-voice", options, controller.signal)).toHaveProperty("error");
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(new Response('{"detail":{"status":"quota_exceeded"}}', { status: 401 }));
+    expect(await synthesizeNarrationAction("Hello class.", "selected-voice", options)).toHaveProperty("error", expect.stringContaining("Check your ElevenLabs usage"));
+  });
+});
+
 describe("RULING 125 - resolveNarrationVoiceId's env fallback is owner-only", () => {
   it("REGRESSION GUARD (was RED before the fix): an active non-owner with no stored voice must NOT receive the owner's env-configured cloned voice", async () => {
     mockSession("instructor", null);

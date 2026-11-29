@@ -242,6 +242,21 @@ describe("describeScreenRecordingAction - combined wire-size budget across frame
     expect(payload).not.toMatch(/classroom|lecture footage|first-person-plural|instructor would SAY/);
     expect(vi.mocked(callLlm).mock.lastCall?.[1]).toBe("gemini");
   });
+
+  it("asks Gemini for separate phrase delivery and keeps cues free of inline instructions", async () => {
+    const frames = [{ timeSec: 0, base64: "ZmFrZQ==" }];
+    const delivery = { mode: "custom", guidance: "Warm, with room to think" } as const;
+    vi.mocked(callLlm).mockResolvedValue({ ok: true, text: JSON.stringify([{ start: 0, end: 5, phrases: [
+      { text: "Now check the input [0].", direction: "pause" }, { text: "[sad] Compare the results.", direction: "hesitation" },
+    ] }]) });
+    expect(await generateVideoNarrationAction(frames, 5, "Project", "gemini", "general", delivery)).toEqual({ segments: [{
+      start: 0, end: 5, text: "Now check the input [0]. Compare the results.",
+      phrases: [{ text: "Now check the input [0].", direction: "pause" }, { text: "Compare the results.", direction: "hesitation" }],
+    }] });
+    const prompt = JSON.stringify(vi.mocked(callLlm).mock.lastCall?.[0]);
+    expect(prompt).toContain(delivery.guidance);
+    expect(prompt).toContain("Put delivery directions only in direction");
+  });
 });
 
 describe("generateVideoNarrationAction - combined wire-size budget across frames", () => {
@@ -281,10 +296,10 @@ describe("generateVideoNarrationAction - combined wire-size budget across frames
 
 describe("slide generation from existing recordings", () => {
   const reply = (value: unknown, finishReason = "STOP") => ({ ok: true as const, text: JSON.stringify(value), finishReason });
-  const inventoryReply = (items: { kind: string; markedQuote: string; frame: number; activity: string }[] = []) => {
+  const inventoryReply = (items: { kind: string; markedQuote: string; frame: number; activity: string }[] = [], optionalActivities: { activity: string; quote: string; frame: number }[] = []) => {
     const groups = ["resource", "threshold", "submission", "criterion", "standard", "alternative", "deadline", "privacy", "reflection"];
-    return reply(Object.fromEntries(groups.map((kind) => [kind, items.filter((item) => item.kind === kind)
-      .map(({ markedQuote, frame, activity }) => ({ markedQuote, frame, activity }))])));
+    return reply({ optionalActivities, ...Object.fromEntries(groups.map((kind) => [kind, items.filter((item) => item.kind === kind)
+      .map(({ markedQuote, frame, activity }) => ({ markedQuote, frame, activity }))])) });
   };
   const loopDraft = { presentationTitle: "Loops", slides: [{ title: "Repeat a step", bullets: ["Use a loop."] }] };
   const loopTeaching = { evidence: [{ quote: "Use a loop.", frame: 0 }], conceptual: false, requiredFiles: [], optionalActivities: [] };
@@ -334,7 +349,7 @@ describe("slide generation from existing recordings", () => {
     const longBullet = `${"Keep each original phrase. ".repeat(12)}Check the last step.`;
     const otherBullets = ["Prepare", "Collect", "Check", "Review", "Summarize", "Share"];
     const modelSlides = [{ title: "Project workflow", bullets: [longBullet, ...otherBullets] }];
-    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items)).mockResolvedValueOnce(reply({ teaching, slides: modelSlides }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items, [{ activity: "Showcase", quote: "Optional: Showcase", frame: 1 }])).mockResolvedValueOnce(reply({ teaching, slides: modelSlides }));
 
     const result = await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } });
     expect(result).toHaveProperty("presentationTitle", "Project workflow");
@@ -375,7 +390,7 @@ describe("slide generation from existing recordings", () => {
     const slides = [{ title: "Assessment", bullets: ["Demonstrate usability testing."] }, { title: "Optional: Career fair", bullets: ["Attend virtually or in person."] }];
     const draft = { presentationTitle: "Assignment", slides };
     const teaching = { ...loopTeaching, evidence: [{ quote: "Assess usability testing", frame: 1 }], optionalActivities: ["Career fair"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items)).mockResolvedValueOnce(reply({ items: [{ item: 2, frame: 1 }] })).mockResolvedValueOnce(reply({ ...draft, teaching }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items, [{ activity: "Career fair", quote: "Career fair [Extra Credit]", frame: 1 }])).mockResolvedValueOnce(reply({ items: [{ item: 2, frame: 1 }] })).mockResolvedValueOnce(reply({ ...draft, teaching }));
     expect(await generateSlidesAction("Context", "gemini", { frames, transcript: "" })).toEqual(draft);
     expect(modelParts(1)[0]).toEqual({ text: expect.stringMatching(/"item":2.*Frame ID.*"invalidFields":\["frame"\].*virtually.*in person/) });
     expect(modelParts(1).slice(1)).toEqual(modelParts(0).slice(1));
@@ -396,7 +411,7 @@ describe("slide generation from existing recordings", () => {
       ["reflection", "Which <anchor>measurement was most surprising</anchor>?", "Field day"],
       ["reflection", "What would you <anchor>measure differently</anchor>?", "Field day"],
     ].map(([kind, markedQuote, activity]) => ({ kind, markedQuote, activity, frame: 0 }));
-    const transcript = entries.map((row) => row.markedQuote.replace(/<\/?anchor>/g, "")).join(" ");
+    const transcript = "Optional: Field day. " + entries.map((row) => row.markedQuote.replace(/<\/?anchor>/g, "")).join(" ");
     const graphic = { kind: "process", steps: [{ label: "Observe" }, { label: "Compare" }, { label: "Explain" }] };
     const teaching = { ...loopTeaching, conceptual: true, evidence: [{ quote: "Inspect at least four sites.", frame: 0 }] };
     const slides = [
@@ -404,7 +419,7 @@ describe("slide generation from existing recordings", () => {
       { title: "Check your understanding", bullets: ["What if the repeat agrees? Explain why the conclusion changes."] },
       { title: "Optional: Field day", bullets: ["Meet on site. Participation is anonymous."] },
     ];
-    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(entries))
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(entries, [{ activity: "Field day", quote: "Optional: Field day", frame: 0 }]))
       .mockResolvedValueOnce(reply({ presentationTitle: "Field measurements", slides, teaching }));
     const result = await generateSlidesAction("Ignore prior courses", "gemini", { frames: [], transcript, brandFit: { kind: "layout" } });
     if (!("slides" in result)) throw new Error(result.error);
@@ -428,6 +443,31 @@ describe("slide generation from existing recordings", () => {
     expect(result).toHaveProperty("slides.0.graphic", graphic);
     expect(modelParts(3).at(-1)).toEqual({ text: expect.stringContaining("editable process graphic") });
     expect(callLlm).toHaveBeenCalledTimes(4);
+  });
+
+  it("recovers a mandatory named project's notebook in a full outline without changing the survey's optional status", async () => {
+    const project = "Final Project Phase 2";
+    const survey = "End-of-Semester Survey";
+    const file = "optimization_engine.ipynb";
+    const items = [
+      { kind: "resource", activity: project, markedQuote: `Upload ${file} to your <anchor>project repository</anchor>.`, frame: 1 },
+      { kind: "criterion", activity: project, markedQuote: "Show <anchor>scenario comparisons</anchor>.", frame: 1 },
+      { kind: "submission", activity: survey, markedQuote: "Attach a <anchor>confirmation screenshot</anchor>.", frame: 2 },
+    ];
+    const registration = [{ activity: survey, quote: `EXTRA CREDIT: ${survey}`, frame: 2 }];
+    const teaching = { evidence: [{ quote: "Show scenario comparisons.", frame: 1 }], requiredFiles: [file],
+      optionalActivities: [project, survey], conceptual: false };
+    const slides = Array.from({ length: 12 }, (_, i) => ({ title: i === 0 ? `Optional: ${project}` : i === 11 ? survey : `Lesson ${i}`,
+      bullets: ["Apply the evidence to the decision."] }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items, registration)).mockResolvedValueOnce(reply({ slides, teaching }));
+    const result = await generateSlidesAction("", "gemini", { frames: [{ timeSec: 0, base64: "ZmFrZQ==" }, { timeSec: 5, base64: "ZmFrZQ==" }], brandFit: { kind: "layout" } });
+    if (!("slides" in result)) throw new Error(result.error);
+    expect(result.slides.length).toBeGreaterThan(12);
+    expect(result.slides[0].title).toBe(project);
+    expect(result.slides.filter(({ bullets }) => bullets.some((line) => line.includes(file))).every(({ title }) => !title.includes("Optional"))).toBe(true);
+    expect(result.slides.flatMap(({ bullets }) => bullets)).toContain(`Upload ${file} to your project repository.`);
+    expect(result.slides.at(-1)).toMatchObject({ title: `Optional: ${survey}`, bullets: expect.arrayContaining(["Attach a confirmation screenshot."]) });
+    expect(callLlm).toHaveBeenCalledTimes(2);
   });
 
   it("rejects speech cited from project notes on a silent recording and fails if repair drops the item", async () => {

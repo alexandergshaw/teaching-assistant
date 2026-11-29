@@ -1,7 +1,8 @@
 import { requestLectureOutput } from "@/lib/lecture-output-transport";
 import { extractVideoFrames } from "@/lib/narrate-video";
+import { narrationDelivery, narrationPhrases, type NarrationDelivery, type NarrationPhrase } from "@/lib/lecture-narration-delivery";
 import { audioFromBase64, withBlobUrl } from "./lectureMedia";
-import { materialContext, partName, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
+import { materialContext, partName, type LectureAudio, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
 
 export async function draftPartCues(part: LecturePart, index: number, project: LectureProject, signal: AbortSignal): Promise<LectureCue[]> {
   signal.throwIfAborted();
@@ -24,20 +25,29 @@ export async function draftPartCues(part: LecturePart, index: number, project: L
     "Draft narration only for the current video. Use the sequence for orientation and keep details about other videos out of this script.",
     "Allow time for pauses and synthesized speech. Use at most 1.5 spoken words per second of each cue. Keep any extra detail out of short cues.",
   ].filter(Boolean).join("\n\n");
-  const result = await requestLectureOutput("narration", [frames, durationSec, context], signal);
+  const result = await requestLectureOutput("narration", [frames, durationSec, context, narrationDelivery(project.narrationDelivery)], signal);
   signal.throwIfAborted();
   if ("error" in result) throw new Error(result.error);
-  return result.segments.map(({ start, end, text }) => ({
-    id: crypto.randomUUID(), start: String(Math.round(start * 1000) / 1000), end: String(Math.round(end * 1000) / 1000), text,
+  return result.segments.map(({ start, end, text, phrases }) => ({
+    id: crypto.randomUUID(), start: String(Math.round(start * 1000) / 1000), end: String(Math.round(end * 1000) / 1000), text, ...(phrases && { phrases }),
   }));
 }
 
-export async function synthesizeCue(cue: LectureCue, voiceId: string | undefined, signal: AbortSignal) {
+async function synthesizePhrases(text: string, phrases: NarrationPhrase[], voiceId: string | undefined, signal: AbortSignal, delivery?: NarrationDelivery): Promise<LectureAudio> {
   signal.throwIfAborted();
-  const response = await requestLectureOutput("voice", [cue.text.trim(), voiceId], signal);
+  const settings = narrationDelivery(delivery);
+  const response = await requestLectureOutput("voice", [text.trim(), voiceId, { phrases: phrases.filter((phrase) => phrase.text.trim()), expressive: settings.mode !== "neutral" }], signal);
   signal.throwIfAborted();
   if ("error" in response) throw new Error(response.error);
   const audio = await audioFromBase64(response.base64, response.mimeType);
   signal.throwIfAborted();
-  return audio;
+  return { ...audio, deliveryMode: settings.mode, ...(settings.mode === "custom" && { deliveryGuidance: settings.guidance }) };
+}
+
+export function synthesizeCue(cue: LectureCue, voiceId: string | undefined, signal: AbortSignal, delivery?: NarrationDelivery) {
+  return synthesizePhrases(cue.text, narrationPhrases(cue.text, cue.phrases), voiceId, signal, delivery);
+}
+
+export function previewNarrationPhrase(phrase: NarrationPhrase, voiceId: string | undefined, signal: AbortSignal, delivery?: NarrationDelivery) {
+  return synthesizePhrases(phrase.text, [phrase], voiceId, signal, delivery);
 }

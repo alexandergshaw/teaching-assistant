@@ -1,6 +1,7 @@
 "use server";
 
 import type { SlideNarration, ScreenCaption } from "../actions-types";
+import { isNarrationDelivery, plainModelSpeech, readDirectedPhrases, type NarrationDelivery, type NarrationPhrase } from "@/lib/lecture-narration-delivery";
 import { parseLenientJsonArray } from "@/lib/lenient-json";
 import { scaffoldLessonPlan } from "@/lib/embedded/deck";
 import { parseOfficeParagraphs } from "@/lib/office-edit";
@@ -12,7 +13,7 @@ import { DECK_PRESETS } from "@/lib/decks/presets";
 import { buildSlidesPptx, type PptxSlide, type PptxTheme } from "@/lib/pptx";
 import { completeRecordingSlides, DeckRequirementValidationError, deckInventoryRows, deckInventorySchema, deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
 import { coerceSlideGraphic } from "@/lib/slide-graphics";
-import { MAX_RECORDING_BRAND_BULLET_LENGTH, MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_SLIDES, MAX_RECORDING_BRAND_TITLE_LENGTH, recordingBrandFit, recordingBrandSlides, recordingBrandTitle, type RecordingBrandFit, type RecordingBrandSlide } from "@/lib/decks/recording-brand-fit";
+import { MAX_RECORDING_BRAND_BULLET_LENGTH, MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_SLIDES, MAX_RECORDING_BRAND_TITLE_LENGTH, MAX_RECORDING_EXPORT_SLIDES, recordingBrandFit, recordingBrandSlides, recordingBrandTitle, type RecordingBrandFit, type RecordingBrandSlide } from "@/lib/decks/recording-brand-fit";
 import { saveRecordingFile } from "@/lib/recording-files";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/supabase/auth";
@@ -238,7 +239,7 @@ Requirements:
             const flagged = error.issues.map(({ index, reason, invalidFields }) => ({ item: index + 1, reason, invalidFields, previous: error.items[index] }));
             inventoryPrompt += "\n\nCorrect only the flagged items with the original recording evidence. Keep each item's fact, including all alternatives and optional status. Return {\"items\":[...]} with one object per flagged item in the same order. Include its integer item number as the item field and only the corrected values for the fields listed in invalidFields. The remaining fields and the other items will be retained automatically. Flagged items (data):\n" + JSON.stringify(flagged);
           } else {
-            inventoryPrompt += "\n\nThe previous response was incomplete or unreadable. Review all the original evidence again and return the complete inventory as one valid JSON object.";
+            inventoryPrompt += "\n\nThe previous inventory needs correction. " + (error instanceof Error ? error.message : "") + " Review all original evidence again and return the complete inventory as one valid JSON object.";
           }
         }
       }
@@ -246,7 +247,7 @@ Requirements:
 
     const parts: LlmPart[] = [{ text: llmPrompt }];
     if (recording) {
-      parts.push({ text: "These independently transcribed requirements are source data. Reserve space for every item before writing. Include each resource by its exact name. Keep the short threshold, standard, deadline, privacy, and reflection quotes intact. Put every alternative and its connecting words together. For submissions and criterion names keep all literal anchors together on a relevant slide. Explain what the rubric asks students to demonstrate. Group the deliverable list once, before optional activities. On each optional activity slide put its exact name and Optional or Extra credit in the title. Keep each option, verification step and reflection question associated with its own activity. Recheck all items against the final slides.\n" + JSON.stringify(requirements) });
+      parts.push({ text: "These independently transcribed requirements are source data. Reserve space for every item before writing. Include each resource by its exact name. Keep the short threshold, standard, deadline, privacy, and reflection quotes intact. Put every alternative and its connecting words together. For submissions and criterion names keep all literal anchors together on a relevant slide. Explain what the rubric asks students to demonstrate. Group the deliverable list once, before optional activities. An activity name identifies its subject. Only rows marked optional:true have an independently quoted optional designation. Give those activities their exact name and Optional or Extra credit in the title. Keep the main assignment and its files on required slides. Keep each option, verification step and reflection question associated with its own activity. Recheck all items against the final slides.\n" + JSON.stringify(requirements) });
       if (prompt.trim()) parts.push({ text: `Shared project context (for audience and terminology):\n${prompt.trim()}` });
       parts.push(...evidenceParts);
     }
@@ -303,7 +304,7 @@ Requirements:
       const fixedFitFailed = brandFit?.kind === "fixed" && (!recordingBrandSlides(slides) || slides.length !== brandFit.bulletSlots.length
         || slides.some((slide, index) => slide.bullets.length !== brandFit.bulletSlots[index]));
       const fitIssue = fixedFitFailed ? "Fit the generated slides to the institution template using the supplied count, bullet slots and text limits."
-        : recording && brandFit?.kind !== "fixed" && !flexibleSlides ? "Keep all supported material within the slide count, title and bullet limits."
+        : recording && brandFit?.kind !== "fixed" && !flexibleSlides ? `Keep the writer outline within ${MAX_RECORDING_BRAND_SLIDES} slides and title and bullet limits. Group related facts so checked references and continuations fit within ${MAX_RECORDING_EXPORT_SLIDES} export pages before physical layout.`
           : recording && !brandFit && !slides.some(({ bullets }) => bullets.length) ? "Include teaching material in at least one slide body."
           : undefined;
 
@@ -648,13 +649,16 @@ export async function generateVideoNarrationAction(
   durationSec: number,
   context: string,
   provider: LlmProvider = "gemini",
-  mode?: "general"
-): Promise<{ segments: Array<{ start: number; end: number; text: string }> } | { error: string }> {
+  mode?: "general",
+  delivery?: NarrationDelivery,
+): Promise<{ segments: Array<{ start: number; end: number; text: string; phrases?: NarrationPhrase[] }> } | { error: string }> {
   try {
     await requireUser();
     if (mode === "general" && (!Number.isFinite(durationSec) || durationSec <= 0 || !Array.isArray(frames))) {
       return { error: "The video duration or frames could not be read." };
     }
+    if (delivery !== undefined && (mode !== "general" || !isNarrationDelivery(delivery))) return { error: "Choose a valid narration delivery setting." };
+    const directed = delivery && delivery.mode !== "neutral";
     if (!frames.length) return { error: "No frames were extracted from the video." };
     if (frames.length > 30) return { error: "Too many frames; sample the video more sparsely." };
     if (mode === "general" && frames.some((frame, index) => (
@@ -664,7 +668,7 @@ export async function generateVideoNarrationAction(
     ))) {
       return { error: "Video frames must have distinct, ordered times within the video." };
     }
-    const textBytes = mode === "general" ? new TextEncoder().encode(JSON.stringify(context)).byteLength + 2048 : 0;
+    const textBytes = mode === "general" ? new TextEncoder().encode(delivery ? JSON.stringify([context, delivery]) : JSON.stringify(context)).byteLength + 2048 : 0;
     const sizeCheck = checkWireBudget(sumBase64WireBytes(frames.map((f) => f.base64)) + textBytes, "These video frames");
     if (!sizeCheck.ok) return { error: sizeCheck.error ?? "These video frames are too large to upload in one request." };
     const parts: LlmPart[] = [
@@ -681,7 +685,12 @@ export async function generateVideoNarrationAction(
                 "Write a natural spoken voice-over that fits the video's content, audience, and narration goal if supplied. Match the author’s speaking guidance and sample style where relevant.",
                 "Use visible events and timestamped notes to synchronize cues with meaningful changes. Do not narrate a reveal before it happens. Treat sampled frames and supplied reference materials as evidence; do not invent actions, speech, exact event times between samples, or unsupported details.",
                 "Leave quiet gaps for the visuals when helpful. Keep each cue brief enough for its allotted time at a comfortable speaking pace. Use only words meant to be spoken, without headings or stage directions.",
-                'Return only a JSON array such as [{"start": 0.5, "end": 8, "text": "..."}]. Use numeric seconds, keep all cues within the video, and order them without overlap. No Markdown or code fences.',
+                directed ? [
+                  delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Be conversational and use brief, purposeful emphasis at teaching transitions.",
+                  "Divide each cue's exact spoken script into short phrases in order. Use an optional direction of pause, happy, sad, hesitation, or restart only where a phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for the delivery without adding spoken words.",
+                  'Return only a JSON array such as [{"start":0.5,"end":8,"phrases":[{"text":"First, check the input."},{"text":"Now compare the result.","direction":"pause"}]}]. Put delivery directions only in direction. Never include inline tags, headings or sound directions in text.',
+                ].join("\n") : `${delivery ? "Use a neutral, steady instructional tone. " : ""}Return only a JSON array such as [{"start": 0.5, "end": 8, "text": "..."}].`,
+                "Use numeric seconds, keep all cues within the video, and order them without overlap. No Markdown or code fences.",
               ].join("\n")
             : 'Write a spoken narration script for a voice-over of this video. Return ONLY a JSON array like [{"start": 0, "end": 12, "text": "..."}] - seconds as numbers, segments in order covering 0 to the full duration with no overlaps, each segment 5-25 seconds, each text 1-3 conversational first-person-plural sentences an instructor would SAY over that part of the video (not captions - flowing spoken narration that explains what is happening and why). No markdown, no code fences.',
         ].filter(Boolean).join("\n\n"),
@@ -689,16 +698,20 @@ export async function generateVideoNarrationAction(
       ...frames.map((f) => ({ inlineData: { mimeType: "image/jpeg", data: f.base64 } })),
     ];
     const r = await callLlm(
-      { contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: 4096 } },
+      { contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: directed ? 6144 : 4096 } },
       provider
     );
     if (!r.ok) return { error: "The model returned no narration. Try again." };
-    const raw = parseLenientJsonArray(r.text) as Array<{ start?: number; end?: number; text?: string }> | null;
+    const raw = parseLenientJsonArray(r.text) as Array<{ start?: number; end?: number; text?: string; phrases?: unknown } | null> | null;
     if (!raw) return { error: "Could not parse narration from the model output. Try generating again." };
-    const segments = raw
-      .filter((s) => typeof s.start === "number" && typeof s.end === "number" && typeof s.text === "string" && s.text.trim())
-      .map((s) => ({ start: Math.max(0, s.start as number), end: Math.min(durationSec, s.end as number), text: (s.text as string).trim() }))
-      .filter((s) => s.end > s.start);
+    const segments = raw.flatMap((segment) => {
+      if (!segment || typeof segment.start !== "number" || typeof segment.end !== "number") return [];
+      const start = Math.max(0, segment.start);
+      const end = Math.min(durationSec, segment.end);
+      const phrases = directed ? readDirectedPhrases(segment.phrases) : undefined;
+      const text = phrases?.map((phrase) => phrase.text).join(" ") ?? (delivery ? plainModelSpeech(segment.text) : typeof segment.text === "string" ? segment.text.trim() : "");
+      return text && end > start ? [{ start, end, text, ...(phrases && { phrases }) }] : [];
+    });
     if (!segments.length) return { error: "The model produced no usable narration segments." };
     return { segments };
   } catch (err) {

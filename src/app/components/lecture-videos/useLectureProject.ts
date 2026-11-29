@@ -108,5 +108,5 @@ export function useLectureProject(account: string) {
     }));
   }
 
-  return { project, loading, loadError, saveStatus, update, updatePart, retrySave: () => save(current.current) };
+  return { project, loading, loadError, saveStatus, update, updatePart, getCurrentProject: () => current.current, retrySave: () => save(current.current) };
 }

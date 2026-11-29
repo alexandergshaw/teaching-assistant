@@ -278,17 +278,31 @@ describe("recording evidence actions", () => {
     ];
     const icons = [0x1f3ac, 0x1f4da, 0x1f4bb, 0x1f4c5].map((point) => String.fromCodePoint(point));
     const exemplar = `## ${icons[0]} Earlier course update\n\nHi everyone,\n\n${"A friendly paragraph connects the ideas before introducing useful student actions. ".repeat(12)}\n\n### ${icons[1]} Previous readings\n\n### ${icons[2]} Prior activity\n\n### ${icons[3]} Holiday reminder\n\nForum discussion on Friday.`;
-    const message = `Hi everyone,\n\nOptimization can reveal promising options, but real decisions also depend on what is feasible. Clear constraints remove impractical choices, while explainable recommendations help a decision-maker understand why an option fits the situation.\n\n### ${icons[2]} Turn options into recommendations\n\nFor Phase 2, apply your business constraints, implement the DecisionAgent class, and explain your recommendation. Start with the Final Project Phase 2 Guide. Submit the public GitHub repository with a clear commit history.\n\n### ${icons[1]} Make the reasoning visible\n\nUse Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication to guide your work.\n\n### ${icons[3]} Explore optional opportunities\n\nSurvey responses are anonymous; upload the confirmation screenshot by 11:59 PM on Sunday. For optional career-fair credit, attend virtually or in-person, take a photo, and write a 200-300 word reflection on what was valuable, what you would change, and how you found the event.`;
-    const candidate = { title: `${icons[0]} From promising options to explainable recommendations`, message, evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(candidate)).mockResolvedValueOnce(result(acceptedReview));
-    expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message: candidate.message, issues: [] });
+    const candidate = {
+      title: `${icons[0]} From promising options to explainable recommendations`,
+      opening: "Hi everyone,\n\nOptimization can reveal promising options, but real decisions also depend on what is feasible. Clear constraints remove impractical choices, while explainable recommendations help a decision-maker understand why an option fits the situation.",
+      task: { heading: "Turn options into recommendations", body: "For Phase 2, apply your business constraints, implement the DecisionAgent class, and explain your recommendation. Start with the Final Project Phase 2 Guide. Submit the public GitHub repository with a clear commit history." },
+      successCriteria: { heading: "Make the reasoning visible", body: "Use Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication to guide your work." },
+      optionalOpportunities: { heading: "Explore optional opportunities", body: "Survey responses are anonymous; upload the confirmation screenshot by 11:59 PM on Sunday. For optional career-fair credit, attend virtually or in-person, take a photo, and write a 200-300 word reflection on what was valuable, what you would change, and how you found the event." },
+      closing: "",
+      evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"],
+    };
+    const incomplete = { ...candidate, successCriteria: undefined };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(candidate)).mockResolvedValueOnce(result(acceptedReview));
+    const message = `${candidate.opening}\n\n### ${icons[1]} ${candidate.task.heading}\n\n${candidate.task.body}\n\n### ${icons[2]} ${candidate.successCriteria.heading}\n\n${candidate.successCriteria.body}\n\n### ${icons[3]} ${candidate.optionalOpportunities.heading}\n\n${candidate.optionalOpportunities.body}`;
+    expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message, issues: [] });
+    expect(callLlm).toHaveBeenCalledTimes(3);
+    const calls = vi.mocked(callLlm).mock.calls.map(([request]) => request);
+    expect(calls[0].generationConfig?.responseJsonSchema).toMatchObject({ required: ["title", "opening", "task", "successCriteria", "optionalOpportunities", "closing", "evidenceIds"], properties: { successCriteria: { required: ["heading", "body"] } } });
+    expect(JSON.parse((calls[1].contents[0].parts[2] as { text: string }).text).candidateData.correction.correctionRequired).toMatch(/successCriteria/);
+    expect(JSON.parse((calls[2].contents[0].parts[2] as { text: string }).text).candidateData.written.message).toBe(message);
     const evidencePayload = (index: number) => JSON.parse((vi.mocked(callLlm).mock.calls[index][0].contents[0].parts[0] as { text: string }).text);
     expect(JSON.stringify(evidencePayload(0))).not.toContain("optimization_engine.ipynb");
     expect(JSON.stringify(evidencePayload(0))).toContain("Submit your public GitHub repository URL");
-    expect(JSON.stringify(evidencePayload(1).originalSourceQuotes)).toContain("optimization_engine.ipynb");
-    expect(candidate.message.indexOf("Clear constraints remove")).toBeLessThan(candidate.message.indexOf("Submit"));
-    expect(candidate.message).not.toMatch(/recording covers|this video|Forum|Friday|Holiday reminder/);
-    expect(candidate.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    expect(JSON.stringify(evidencePayload(2).originalSourceQuotes)).toContain("optimization_engine.ipynb");
+    expect(message.indexOf("Clear constraints remove")).toBeLessThan(message.indexOf("Submit"));
+    expect(message).not.toMatch(/recording covers|this video|Forum|Friday|Holiday reminder/);
+    expect(message.split(/\s+/).length).toBeLessThanOrEqual(260);
   });
   it("separates exemplar style from source facts and preserves plain authored prose", async () => {
     const exemplar = "Use a friendly short paragraph and clear action. ".repeat(12) + "Forum discussion on Friday at https://unrelated.example";

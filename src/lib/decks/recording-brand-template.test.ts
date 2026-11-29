@@ -98,9 +98,11 @@ describe("native branded recording PowerPoint", () => {
     const teaching = { conceptual: false, evidence: [{ quote: "Follow the workflow", frame: 1 }], requiredFiles: ["data/"], optionalActivities: [] };
     const inventory = readDeckRequirements({ items: [{ kind: "submission", frame: 1, activity: "", markedQuote: "Include <anchor>data/</anchor> with the dataset." }] }, "", 1);
     const longBullet = `${"Preserve every original detail. ".repeat(10)}Final reminder.`;
-    const draft = [{ title: "Project workflow", bullets: [longBullet, "First", "Second", "Third", "Fourth", "Fifth"] }];
+    const draft = [{ title: "Project workflow", bullets: [longBullet, "First", "Second", "Third", "Fourth", "Fifth"] },
+      ...Array.from({ length: 11 }, (_, i) => ({ title: `Project stage ${i + 1}`, bullets: ["Review the supporting evidence."] }))];
     const completed = completeRecordingSlides(draft, teaching, inventory);
     if (!completed) throw new Error("Expected the contents to fit the expandable layout");
+    expect(completed).toHaveLength(14);
     expect(deckRequirementIssue(inventory, completed)).toBeUndefined();
     expect(recordingTeachingIssue(teaching, completed, "", 1, inventory)).toBeUndefined();
     const output = await JSZip.loadAsync(await template.fill(completed));

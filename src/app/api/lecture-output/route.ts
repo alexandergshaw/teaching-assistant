@@ -6,28 +6,39 @@ import { readLectureAnnouncementEvidenceAction, draftLectureRecordingAnnouncemen
 import { UPLOAD_WIRE_BUDGET_BYTES } from "@/lib/upload-budget";
 import { readBoundedZipStream } from "@/lib/grade/bounded-zip-stream";
 import { LECTURE_OUTPUT_RESPONSE_BYTES, type LectureOutputRequest } from "@/lib/lecture-output-transport";
+import { isNarrationDelivery, isNarrationVoiceOptions } from "@/lib/lecture-narration-delivery";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 const headers = { "Cache-Control": "private, no-store" };
 const fail = (error: string, status: number) => Response.json({ error }, { status, headers });
-const counts = { visual: [1, 1], narration: [3, 3], voice: [1, 2], slides: [1, 2], evidence: [1, 1], announcement: [1, 1] } as const;
+const counts = { visual: [1, 1], narration: [3, 4], voice: [1, 3], slides: [1, 2], evidence: [1, 1], announcement: [1, 1] } as const;
 function validRequest(value: unknown): value is LectureOutputRequest {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
   if (typeof row.operation !== "string" || !Object.hasOwn(counts, row.operation) || !Array.isArray(row.args)) return false;
   const [min, max] = counts[row.operation as keyof typeof counts];
   if (row.args.length < min || row.args.length > max) return false;
-  if (row.operation === "voice") return typeof row.args[0] === "string" && row.args[0].length <= 4000 && (row.args[1] == null || typeof row.args[1] === "string" && row.args[1].length <= 200);
+  if (row.operation === "voice") return typeof row.args[0] === "string" && row.args[0].length <= 4000 && (row.args[1] == null || typeof row.args[1] === "string" && row.args[1].length <= 200)
+    && (row.args[2] === undefined || isNarrationVoiceOptions(row.args[0], row.args[2]));
   if (row.operation === "slides") return typeof row.args[0] === "string" && row.args[0].length <= 80000 && (row.args[1] == null || typeof row.args[1] === "object");
-  if (row.operation === "narration") return Array.isArray(row.args[0]) && row.args[0].length <= 30 && typeof row.args[1] === "number" && Number.isFinite(row.args[1]) && row.args[1] > 0 && typeof row.args[2] === "string" && row.args[2].length <= 80000;
+  if (row.operation === "narration") return Array.isArray(row.args[0]) && row.args[0].length <= 30 && typeof row.args[1] === "number" && Number.isFinite(row.args[1]) && row.args[1] > 0 && typeof row.args[2] === "string" && row.args[2].length <= 80000
+    && (row.args[3] === undefined || isNarrationDelivery(row.args[3]));
   return !!row.args[0] && typeof row.args[0] === "object" && !Array.isArray(row.args[0]);
 }
-async function dispatch(input: LectureOutputRequest) {
+async function dispatch(input: LectureOutputRequest, signal: AbortSignal) {
   switch (input.operation) {
     case "visual": return generateVisualLectureCaptionsAction(...input.args);
-    case "narration": return generateVideoNarrationAction(...input.args, "gemini", "general");
-    case "voice": return synthesizeNarrationAction(input.args[0], input.args[1] ?? undefined);
+    case "narration": {
+      const [frames, duration, context, delivery] = input.args;
+      return delivery ? generateVideoNarrationAction(frames, duration, context, "gemini", "general", delivery)
+        : generateVideoNarrationAction(frames, duration, context, "gemini", "general");
+    }
+    case "voice": {
+      const [text, voice, options] = input.args;
+      return options ? synthesizeNarrationAction(text, voice ?? undefined, options, AbortSignal.any([signal, AbortSignal.timeout(110000)]))
+        : synthesizeNarrationAction(text, voice ?? undefined);
+    }
     case "slides": return generateSlidesAction(input.args[0], "gemini", input.args[1] ?? undefined);
     case "evidence": return readLectureAnnouncementEvidenceAction(...input.args);
     case "announcement": return draftLectureRecordingAnnouncementAction(...input.args);
@@ -48,7 +59,7 @@ export async function POST(request: Request) {
   try {
     request.signal.throwIfAborted();
     // Existing actions keep their authorization, voice ownership, provider deadlines and account checks.
-    const result = await dispatch(input);
+    const result = await dispatch(input, request.signal);
     request.signal.throwIfAborted();
     if (new TextEncoder().encode(JSON.stringify(result)).byteLength > LECTURE_OUTPUT_RESPONSE_BYTES) return fail("The recording output response was too large.", 502);
     return Response.json(result, { headers });

@@ -1,4 +1,11 @@
+import { PROCESS_MIN_STEPS, type ProcessGraphic } from "../slide-graphics";
+
 export const MAX_RECORDING_BRAND_SLIDES = 12;
+// The writer and fixed exemplars use 12 logical slides. Flexible templates
+// also accept checked reference pages and continuations created after writing.
+export const MAX_RECORDING_EXPORT_SLIDES = 48;
+export const MAX_RECORDING_SLIDES_JSON_BYTES = 256 * 1024;
+export const MAX_RECORDING_DRAFT_REQUEST_BYTES = MAX_RECORDING_SLIDES_JSON_BYTES + 16 * 1024;
 export const MAX_RECORDING_BRAND_BULLETS = 6;
 export const MAX_RECORDING_BRAND_TITLE_LENGTH = 160;
 export const MAX_RECORDING_BRAND_BULLET_LENGTH = 240;
@@ -40,11 +47,13 @@ export function recordingBrandFit(value: unknown): value is RecordingBrandFit {
 }
 
 export function recordingBrandSlides(value: unknown): value is RecordingBrandSlide[] {
-  return Array.isArray(value) && value.length > 0 && value.length <= MAX_RECORDING_BRAND_SLIDES
+  const valid = Array.isArray(value) && value.length > 0 && value.length <= MAX_RECORDING_EXPORT_SLIDES
     && value.every((slide) => slide && typeof slide === "object" && recordingBrandTitle(slide.title)
       && Array.isArray(slide.bullets) && slide.bullets.length <= MAX_RECORDING_BRAND_BULLETS
       && slide.bullets.every((bullet: unknown) => validText(bullet, MAX_RECORDING_BRAND_BULLET_LENGTH))
       && (slide.graphic === undefined || validGraphic(slide.graphic))
       && (slide.keepTogether === undefined || validRanges(slide.keepTogether, slide.bullets.length)));
+  if (!valid) return false;
+  try { return new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_RECORDING_SLIDES_JSON_BYTES; }
+  catch { return false; }
 }
-import { PROCESS_MIN_STEPS, type ProcessGraphic } from "../slide-graphics";

@@ -84,4 +84,12 @@ describe("institution-branded recording deck route", () => {
     }
     expect(size).toBe(4_800_001);
   });
+
+  it("accepts a bounded dense reference deck beyond the former 64 KiB limit", async () => {
+    const slides = Array.from({ length: 48 }, (_, i) => ({ title: `Evidence ${i + 1}`, bullets: Array(6).fill("A".repeat(240)) }));
+    const input = { ...requestBody, mode: "fill", slides };
+    expect(Buffer.byteLength(JSON.stringify(input))).toBeGreaterThan(64 * 1024);
+    expect((await POST(request(input))).status).toBe(200);
+    expect((await POST(request({ ...input, slides: [...slides, slides[0]] }))).status).toBe(400);
+  });
 });

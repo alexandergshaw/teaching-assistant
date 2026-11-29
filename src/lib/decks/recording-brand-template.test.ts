@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import { prepareRecordingBrandTemplate } from "./recording-brand-template";
+import { completeRecordingSlides, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
 
 vi.mock("server-only", () => ({}));
 
@@ -82,6 +83,25 @@ describe("native branded recording PowerPoint", () => {
     const output = await JSZip.loadAsync(await template.fill(slides));
     expect(await output.file("ppt/presentation.xml")?.async("string")).toContain("<p:sldIdLst>");
     expect(await output.file("ppt/slides/_rels/slide2.xml.rels")?.async("string")).toContain("slideLayout1.xml");
+  });
+
+  it("exports a checked continuation and recovered submission details as editable layout text", async () => {
+    const input = await fixture({ extension: "potx" });
+    const template = await prepareRecordingBrandTemplate(await input.generateAsync({ type: "nodebuffer" }), "potx");
+    const teaching = { conceptual: false, evidence: [{ quote: "Follow the workflow", frame: 1 }], requiredFiles: ["data/"], optionalActivities: [] };
+    const inventory = readDeckRequirements({ items: [{ kind: "submission", frame: 1, activity: "", markedQuote: "Include <anchor>data/</anchor> with the dataset." }] }, "", 1);
+    const longBullet = `${"Preserve every original detail. ".repeat(10)}Final reminder.`;
+    const draft = [{ title: "Project workflow", bullets: [longBullet, "First", "Second", "Third", "Fourth", "Fifth"] }];
+    const completed = completeRecordingSlides(draft, teaching, inventory);
+    if (!completed) throw new Error("Expected the contents to fit the expandable layout");
+    expect(deckRequirementIssue(inventory, completed)).toBeUndefined();
+    expect(recordingTeachingIssue(teaching, completed, "", 1, inventory)).toBeUndefined();
+    const output = await JSZip.loadAsync(await template.fill(completed));
+    for (const [index, slide] of completed.entries()) {
+      const xmlBody = await output.file(`ppt/slides/slide${index + 2}.xml`)!.async("string");
+      expect([...xmlBody.matchAll(/<a:t xml:space="preserve">(.*?)<\/a:t>/g)].map((match) => match[1])).toEqual([slide.title, ...slide.bullets]);
+    }
+    expect(completed.at(-1)).toEqual({ title: "Submission checklist", bullets: ["Include data/ with the dataset."] });
   });
 
   it.each([

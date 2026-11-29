@@ -312,10 +312,53 @@ describe("slide generation from existing recordings", () => {
     const bad = { ...good, slides: [{ title: "Submission", bullets: ["Include README.md."] }] };
     const item = { kind: "submission", markedQuote: "Submit README.md and requirements.txt with <anchor>revision history</anchor>.", frame: 0, activity: "" };
     vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [item] })).mockResolvedValueOnce(reply({ ...bad, teaching })).mockResolvedValueOnce(reply({ ...good, teaching }));
-    expect(await generateSlidesAction("", "gemini", { frames: [], transcript })).toEqual(good);
+    expect(await generateSlidesAction("", "gemini", { frames: [], transcript, brandFit: { kind: "fixed", bulletSlots: [1] } })).toEqual(good);
     expect(callLlm).toHaveBeenCalledTimes(3);
     expect(modelParts(2).slice(0, -1)).toEqual(modelParts(1));
     expect(modelParts(2).at(-1)).toEqual({ text: expect.stringMatching(/required file[\s\S]*requirements\.txt[\s\S]*Missing coverage by item[\s\S]*revision history[\s\S]*rejectedOutline[\s\S]*Include README\.md\./) });
+  });
+
+  it("keeps the layout deck's model content and supplies missing items from the checked recording", async () => {
+    const frames = [{ timeSec: 7, base64: "ZmFrZQ==" }];
+    const teaching = { ...loopTeaching, evidence: [{ quote: "Follow the project workflow", frame: 1 }], requiredFiles: ["data/"], optionalActivities: ["Showcase"] };
+    const items = [
+      { kind: "submission", markedQuote: "Include the <anchor>data/</anchor> folder with its dataset.", frame: 1, activity: "" },
+      { kind: "criterion", markedQuote: "Assess <anchor>testing and adaptation</anchor>.", frame: 1, activity: "" },
+      { kind: "alternative", markedQuote: "Attend <anchor>virtually</anchor> or <anchor>in person</anchor>.", frame: 1, activity: "Showcase" },
+    ];
+    const longBullet = `${"Keep each original phrase. ".repeat(12)}Check the last step.`;
+    const otherBullets = ["Prepare", "Collect", "Check", "Review", "Summarize", "Share"];
+    const modelSlides = [{ title: "Project workflow", bullets: [longBullet, ...otherBullets] }];
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items })).mockResolvedValueOnce(reply({ teaching, slides: modelSlides }));
+
+    const result = await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } });
+    expect(result).toHaveProperty("presentationTitle", "Project workflow");
+    if (!("slides" in result)) throw new Error(result.error);
+    const [first, continued, ...references] = result.slides;
+    expect([first.title, continued.title]).toEqual(["Project workflow", "Project workflow"]);
+    expect([...first.bullets, ...continued.bullets].join(" ")).toBe([longBullet, ...otherBullets].join(" "));
+    expect(result.slides.every(({ bullets }) => bullets.length <= 6 && bullets.every((bullet) => bullet.length <= 240))).toBe(true);
+    expect(references).toEqual([
+      { title: "Submission checklist", bullets: ["Include the data/ folder with its dataset."] },
+      { title: "Assessment criteria", bullets: ["Assess testing and adaptation."] },
+      { title: "Optional: Showcase", bullets: ["Attend virtually or in person."] },
+    ]);
+    expect(callLlm).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a contradictory submission path even when the correct inventory item can be recovered", async () => {
+    const frames = [{ timeSec: 7, base64: "ZmFrZQ==" }];
+    const teaching = { ...loopTeaching, evidence: [{ quote: "Follow the project workflow", frame: 1 }] };
+    const items = [{ kind: "submission", markedQuote: "Submit <anchor>data/</anchor>.", frame: 1, activity: "" }];
+    const draft = { teaching, slides: [{ title: "Submission", bullets: ["Submit metadata/."] }] };
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items })).mockResolvedValueOnce(reply(draft)).mockResolvedValueOnce(reply(draft));
+    expect(await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } })).toEqual({ error: expect.stringContaining("submission path metadata/") });
+    expect(callLlm).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not export a title-only unbranded outline", async () => {
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [] })).mockResolvedValue(reply({ teaching: loopTeaching, slides: [{ title: "Loops", bullets: [] }] }));
+    expect(await generateSlidesAction("", "gemini", { frames: [], transcript: "Use a loop." })).toEqual({ error: expect.stringContaining("at least one slide body") });
   });
 
   it("corrects a timestamp citation by numbered Frame ID without omitting an already verified requirement", async () => {

@@ -22,6 +22,29 @@ independently, when project policy permits it. The choice of layout primitive
 is separate from how a sticky control, dialog, or overlay attaches to its
 reference. [CSS Grid](https://www.w3.org/TR/css-grid/), [CSS Flexbox](https://www.w3.org/TR/css-flexbox/), [CSS Positioned Layout](https://www.w3.org/TR/css-position-3/).
 
+## Apply the CSS box model
+
+- Use the app's `border-box` convention for sized app-owned elements. Check
+  the computed `box-sizing` where the component renders, including portal
+  content, native controls, and pseudo-elements that affect layout. A rule
+  scoped to an in-flow wrapper may miss those boxes. Keep intentional
+  exceptions local and record which edge the component or measurement needs.
+  [CSS box edges](https://www.w3.org/TR/css-box-3/#box-model) ·
+  [CSS `box-sizing`](https://www.w3.org/TR/css-sizing-3/#box-sizing).
+- Budget space in both axes. A declared length or percentage with `border-box`
+  includes padding and border. With `content-box`, add them to the declared
+  size. Margins and layout gaps consume space outside the border box in either
+  case. Check the resolved dimensions against the containing block, especially
+  for full-width children, scroll regions, and overlays with viewport insets.
+  [Box model](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Box_model/Introduction).
+- Check intrinsic minimums and maximums with representative content, including
+  unbroken strings, enlarged labels and replaced elements such as images.
+  Set deliberate wrapping, shrinkable tracks or items, and media size limits
+  where the content calls for them. Keep intentional scrolling or truncation
+  local, and verify that essential content and actions remain reachable.
+  [Intrinsic size constraints](https://www.w3.org/TR/css-sizing-3/#intrinsic-size-constraints) ·
+  [CSS overflow](https://www.w3.org/TR/css-overflow-3/#overflow-concepts).
+
 ## Implement the constraints
 
 - Keep source order meaningful across breakpoints. Avoid visual placement or
@@ -61,6 +84,7 @@ representative production-sized content.
 | Case | What to check |
 |---|---|
 | Reflow | Test a wide viewport, 320 CSS pixels for vertically scrolling content (or equivalent zoom), and just below and above each relevant breakpoint. For an interface designed to scroll horizontally, use 256 CSS pixels of viewport height for the corresponding check. Ordinary content and controls stay reachable without two-dimensional page scrolling. |
+| Box sizing and overflow | At normal size, browser zoom, and a narrow viewport, inspect the computed `box-sizing`, content, padding, borders and margins on affected elements and open portals. Compare the rendered bounds with the available space. Check the page and intended scroll regions for unintended scroll, clipping, overlap, or unreachable content and actions, including where overflow is hidden or clipped. Exercise each intentional exception in place. |
 | Text enlargement | Exercise text at 200% using a supported browser sizing mechanism. Check labels and actions for clipping and loss of functionality. [Resize text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html). |
 | Variable content | Exercise empty, loading, error, and populated states where applicable, plus a long label, unbroken value, or wide media. Check overflow, clipping, overlap, and movement of active controls. |
 | Reading and focus | Use Tab and Shift+Tab at narrow and wide sizes. The order preserves meaning, the focus indicator is visible, and sticky or fixed content leaves the focused item at least partly visible under WCAG 2.2 AA. |

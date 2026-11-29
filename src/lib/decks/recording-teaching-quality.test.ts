@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DeckRequirementValidationError, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
+import { completeRecordingSlides, DeckRequirementValidationError, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
 
 const facts = {
   evidence: [{ quote: "Include README.md and requirements.txt", frame: 1 }, { quote: "Extra credit: career fair", frame: 2 }],
@@ -92,5 +92,57 @@ describe("independent slide requirement inventory", () => {
     if (!(repair instanceof DeckRequirementValidationError)) throw new Error("Expected an invalid source citation");
     expect(repair.issues[0].invalidFields).toEqual(["frame"]);
     expect(readDeckRequirements({ items: [{ item: 1, frame: 1 }] }, "", 2, repair)).toEqual([inventory[0]]);
+  });
+});
+
+describe("recovery from checked recording quotes", () => {
+  const requirements = readDeckRequirements({ items: [{ kind: "submission", frame: 1, activity: "", markedQuote: "Submit <anchor>data/</anchor> and <anchor>README.md</anchor>." }] }, "", 1);
+  const teaching = { evidence: [{ quote: "Follow the project workflow", frame: 1 }], conceptual: false, optionalActivities: [], requiredFiles: ["data/", "README.md"] };
+  const submission = [{ title: "Submission", bullets: ["Attach `data/` and README.md."] }];
+
+  it("uses checked source quotes for exact filenames without requiring a second transcription", () => {
+    expect(recordingTeachingIssue(teaching, submission, "", 1)).toContain("data/");
+    expect(recordingTeachingIssue(teaching, submission, "", 1, requirements)).toBeUndefined();
+    expect(recordingTeachingIssue({ ...teaching, evidence: [] }, submission, "", 1, requirements)).toContain("not enough usable");
+  });
+
+  it.each(["metadata/", "old/data/", "DATA/", "data/bogus.txt", "README.md.bak", "invented.zip"])("does not accept %s as the checked submission path", (path) => {
+    const draft = [{ title: "Submission", bullets: [`Submit ${path}.`] }];
+    expect(deckRequirementIssue(requirements, draft)).toBeDefined();
+    const completed = completeRecordingSlides(draft, { ...teaching, requiredFiles: [] }, requirements);
+    expect(completed?.[0].bullets).toContain("Submit data/ and README.md.");
+    expect(recordingTeachingIssue({ ...teaching, requiredFiles: [] }, completed ?? [], "", 1, requirements)).toContain(path);
+  });
+
+  it("allows ordinary time and participation wording alongside the checked submission files", () => {
+    const withDueDate = [{ title: "Submission", bullets: [
+      "Attach data/ and README.md.",
+      "Submit your confirmation screenshot by 11:59 p.m. Sunday.",
+      "Submit a photo from your virtual/in-person career fair and/or résumé workshop.",
+    ] }];
+    expect(recordingTeachingIssue(teaching, withDueDate, "", 1, requirements)).toBeUndefined();
+  });
+
+  it("keeps both participation alternatives on one optional slide when wrapping a source quote", () => {
+    const intro = "During the final project showcase, ".repeat(6);
+    const item = { kind: "alternative", frame: 1, activity: "Showcase", markedQuote: `${intro}attend <anchor>by virtual conference</anchor> or <anchor>in person on campus</anchor>. See the instructor for event details.` };
+    const alternatives = readDeckRequirements({ items: [item] }, "", 1);
+    const draft = [{ title: "Project overview", bullets: ["Review the event details."] }];
+    const completed = completeRecordingSlides(draft, teaching, alternatives);
+    expect(completed).toHaveLength(2);
+    expect(completed?.[1].title).toBe("Optional: Showcase");
+    expect(completed?.[1].bullets.join(" ")).toBe(alternatives[0].quote);
+    expect(deckRequirementIssue(alternatives, completed ?? [])).toBeUndefined();
+    expect(deckRequirementIssue(alternatives, [...(completed ?? []), { title: "Showcase is not optional", bullets: ["Attend in person on campus."] }])).toContain("Showcase is not optional");
+    expect(completeRecordingSlides([{ title: "Showcase", bullets: ["Attend by virtual conference or in person on campus."] }], teaching, alternatives)).toEqual([
+      { title: "Optional: Showcase", bullets: ["Attend by virtual conference or in person on campus."] },
+    ]);
+  });
+
+  it("does not truncate opaque text or create more slides than the template supports", () => {
+    expect(completeRecordingSlides([{ title: "Workflow", bullets: ["x".repeat(241)] }], teaching, requirements)).toBeUndefined();
+    const full = Array.from({ length: 12 }, (_, index) => ({ title: `Lesson ${index + 1}`, bullets: ["Preserve this material."] }));
+    expect(completeRecordingSlides(full, teaching, requirements)).toEqual(full);
+    expect(deckRequirementIssue(requirements, full)).toContain("data/");
   });
 });

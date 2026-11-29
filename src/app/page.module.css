@@ -856,8 +856,9 @@
 
 .adaptDisclosure > summary::before {
   content: "";
-  width: 6px;
-  height: 6px;
+  /* Keep the 8px outer chevron with its 2px strokes inside the box. */
+  width: 8px;
+  height: 8px;
   border-right: 2px solid var(--text-secondary);
   border-bottom: 2px solid var(--text-secondary);
   transform: rotate(-45deg);

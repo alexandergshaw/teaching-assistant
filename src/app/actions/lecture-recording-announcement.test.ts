@@ -338,6 +338,23 @@ describe("recording evidence actions", () => {
     expect(callLlm).toHaveBeenCalledTimes(4);
     expect(section).toEqual(before);
   });
+  it.each([
+    { invalid: { title: "Useful insight", message: concept, evidenceIds: [{ id: "s0_0" }] }, detail: "evidenceIds as an array" },
+    { invalid: '{"title":"Useful insight","message":', detail: "must return one valid JSON object" },
+  ])("repairs an invalid writer response with its previous value and actionable feedback", async ({ invalid, detail }) => {
+    const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
+    vi.mocked(callLlm)
+      .mockResolvedValueOnce(typeof invalid === "string" ? { ...result(null), text: invalid } : result(invalid))
+      .mockResolvedValueOnce(result(good))
+      .mockResolvedValueOnce(result(acceptedReview));
+
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
+    const [initial, correction, review] = vi.mocked(callLlm).mock.calls.map(([request]) => request);
+    expect(initial.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { required: ["title", "message", "evidenceIds"], properties: { evidenceIds: { minItems: 1, items: { type: "string" } } } } });
+    expect(correction.generationConfig).toEqual(initial.generationConfig);
+    expect(JSON.parse((correction.contents[0].parts[2] as { text: string }).text).candidateData.correction).toMatchObject({ correctionRequired: expect.stringContaining(detail), previousCandidate: invalid });
+    expect(review.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { required: ["grounded", "styleMatched", "conceptFirst", "essentialFactsPreserved", "issues"] } });
+  });
   it("rejects incomplete or invalid reviewer output rather than approving by a truthy field", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? result(writtenFromRequest(request)) : result({ approved: true }));
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("error", expect.stringContaining("invalid independent"));

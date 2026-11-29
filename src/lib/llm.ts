@@ -58,6 +58,8 @@ export interface LlmGenerationConfig {
   temperature?: number;
   maxOutputTokens?: number;
   responseMimeType?: string;
+  /** Gemini JSON Schema for structured output with application/json. */
+  responseJsonSchema?: Record<string, unknown>;
 }
 
 export interface LlmRequest {

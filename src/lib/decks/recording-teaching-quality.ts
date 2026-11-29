@@ -1,4 +1,7 @@
-import type { RecordingBrandSlide } from "./recording-brand-fit";
+import {
+  MAX_RECORDING_BRAND_BULLET_LENGTH, MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_SLIDES, recordingBrandSlides,
+  type RecordingBrandSlide,
+} from "./recording-brand-fit";
 import { hasPositiveOptionalMarker } from "../lecture-recording-announcement-facts";
 
 export const recordingTeachingInstructions = `First inspect all frames and any original spoken transcript. Return a private "teaching" object alongside the slides. Its "evidence" is an array of objects {quote, frame}: quote an actual short, readable instructional phrase and use the integer Frame ID printed before its image. Use frame 0 only for a literal quote from the separately supplied original spoken transcript. A timestamp or playback position is never a Frame ID. A recording name, UI chrome, blank screen, generic description, access failure, or an instructor exemplar is not instructional evidence. If none exists return teaching.evidence=[] and slides=[]; never generate slides discussing missing content.
@@ -99,21 +102,145 @@ export function readDeckRequirements(value: unknown, sourceTranscript: string, f
   return requirements;
 }
 
+const optionalTitleMatches = (title: string, activity: string) =>
+  hasPositiveOptionalMarker(title) && normalized(title).includes(normalized(activity));
+const slideText = ({ title, bullets }: RecordingBrandSlide) => [title, ...bullets];
+const missingOptionalLabel = (slide: RecordingBrandSlide, activity: string) =>
+  normalized(slide.title).includes(normalized(activity)) && !hasPositiveOptionalMarker(slide.title);
+const pathLike = (phrase: string) => !/\s/.test(phrase) && (/[\\/]/.test(phrase) || /\.[\p{L}\p{N}]+$/u.test(phrase));
+
+function coversRequirement(slide: RecordingBrandSlide, item: DeckRequirement): boolean {
+  if (item.activity && !optionalTitleMatches(slide.title, item.activity)) return false;
+  const content = slideText(slide);
+  return item.anchors.every((anchor) => {
+    const phrase = anchor.trim();
+    return content.some((text) => pathLike(phrase) ? includesFile(text, phrase) : normalized(text).includes(normalized(phrase)));
+  });
+}
+
 export function deckRequirementIssue(requirements: DeckRequirement[], slides: RecordingBrandSlide[]): string | undefined {
   const missing = requirements.flatMap((item, index) => {
-    const eligible = item.activity ? slides.filter(({ title }) =>
-      hasPositiveOptionalMarker(title) && normalized(title).includes(normalized(item.activity))) : slides;
-    const covered = eligible.some((slide) => {
-      const content = [slide.title, ...slide.bullets].map(normalized);
-      return item.anchors.every((anchor) => content.some((text) => text.includes(normalized(anchor))));
-    });
-    return covered ? [] : [{ item: index + 1, kind: item.kind, activity: item.activity, anchors: item.anchors }];
+    const unlabeledTitles = item.activity ? slides.filter((slide) => missingOptionalLabel(slide, item.activity)).map(({ title }) => title) : [];
+    return !unlabeledTitles.length && slides.some((slide) => coversRequirement(slide, item)) ? []
+      : [{ item: index + 1, kind: item.kind, activity: item.activity, anchors: item.anchors, ...(unlabeledTitles.length && { unlabeledTitles }) }];
   });
   if (missing.length) return "Restore these source-backed requirements. Put each item's exact phrases on the same relevant slide and keep its optional activity name in the title when supplied. Missing coverage by item: " + JSON.stringify(missing);
 }
 
+const pathCharacter = /[\p{L}\p{N}\p{M}_/\\~%$+#@&=-]/u;
+
+function includesFile(text: string, file: string): boolean {
+  for (let start = text.indexOf(file); start >= 0; start = text.indexOf(file, start + file.length)) {
+    const end = start + file.length;
+    const before = text[start - 1] ?? "";
+    const after = text[end] ?? "";
+    if (!pathCharacter.test(before) && before !== "." && !pathCharacter.test(after)
+      && !(after === "." && pathCharacter.test(text[end + 1] ?? ""))) return true;
+  }
+  return false;
+}
+
+/** Wrap at whitespace and keep the cited phrases together when copying a source quote. */
+function wrapBullet(text: string, anchors: string[] = []): string[] | undefined {
+  const protectedSpans = anchors.flatMap((anchor) => {
+    const start = text.indexOf(anchor);
+    return start < 0 ? [] : [{ start, end: start + anchor.length }];
+  });
+  const bullets: string[] = [];
+  let start = 0;
+  while (text.length - start > MAX_RECORDING_BRAND_BULLET_LENGTH) {
+    const prefix = text.slice(start, start + MAX_RECORDING_BRAND_BULLET_LENGTH + 1);
+    const breaks = [...prefix.matchAll(/\s+/g)].reverse();
+    const cut = breaks.find(({ index, 0: space }) => index > 0 && !protectedSpans.some((span) =>
+      span.start < start + index && span.end > start + index + space.length));
+    if (!cut) return;
+    bullets.push(prefix.slice(0, cut.index));
+    start += cut.index + cut[0].length;
+    while (start < text.length && /\s/.test(text[start])) start++;
+  }
+  if (start < text.length) bullets.push(text.slice(start));
+  return bullets;
+}
+
+const referenceTitles = { submission: "Submission checklist", criterion: "Assessment criteria", alternative: "Permitted alternatives" };
+const referenceTopics = { submission: /\b(?:submission|submit|deliverables?|checklist)\b/i, criterion: /\b(?:rubric|assessment|evaluation|grading|criteria)\b/i, alternative: /\b(?:alternatives?|options|eligibility|participation)\b/i };
+const submissionInstruction = /\b(?:submit|upload|attach|hand in|turn in)\b/i;
+const explicitPath = (text: string) => !/^(?:[\p{L}]\.)+[\p{L}]$/u.test(text)
+  && /(?:^(?:\.{1,2})?[\\/]|[\\/]$|\.[\p{L}][\p{L}\p{N}_-]*$)/u.test(text);
+
+function competingSubmissionPath(slides: RecordingBrandSlide[], submissionRows: DeckRequirement[], requiredFiles: string[]) {
+  const supportedPaths = [...new Set([
+    ...submissionRows.flatMap(({ anchors }) => anchors.map((anchor) => anchor.trim()).filter(pathLike)),
+    ...requiredFiles.filter((file) => submissionRows.some(({ quote }) => includesFile(quote, file))),
+  ])];
+  if (!supportedPaths.length) return;
+  const comparable = (path: string) => path.replaceAll("\\", "/").toLowerCase();
+  for (const slide of slides) {
+    for (const line of slideText(slide)) {
+      const explicitSubmission = submissionInstruction.test(line);
+      if (!referenceTopics.submission.test(slide.title) && !explicitSubmission) continue;
+      for (const [token] of line.matchAll(/[\p{L}\p{N}\p{M}._/\\~%$+#@&=-]+/gu)) {
+        const candidate = token.replace(/\.+$/, "");
+        if (!pathLike(candidate) || /^(?:v?\d+(?:[/.]\d+)+)$/i.test(candidate)) continue;
+        const lookalike = supportedPaths.some((file) => candidate !== file && comparable(candidate).includes(comparable(file)));
+        if ((lookalike || explicitSubmission && explicitPath(candidate)) && !submissionRows.some(({ quote }) => includesFile(quote, candidate))) return candidate;
+      }
+    }
+  }
+}
+
+/** Reflow a flexible draft without truncation, then recover omissions from the checked inventory. */
+export function completeRecordingSlides(
+  draft: RecordingBrandSlide[], teaching: unknown, requirements: DeckRequirement[],
+): RecordingBrandSlide[] | undefined {
+  const slides: RecordingBrandSlide[] = [];
+  for (const { title, bullets } of draft) {
+    const content: string[] = [];
+    for (const bullet of bullets) {
+      const wrapped = wrapBullet(bullet);
+      if (!wrapped) return;
+      content.push(...wrapped);
+    }
+    for (let index = 0; index < Math.max(content.length, 1); index += MAX_RECORDING_BRAND_BULLETS) {
+      slides.push({ title, bullets: content.slice(index, index + MAX_RECORDING_BRAND_BULLETS) });
+    }
+    if (slides.length > MAX_RECORDING_BRAND_SLIDES) return;
+  }
+  if (!recordingBrandSlides(slides)) return;
+
+  const requiredFiles = (teaching as Teaching | null)?.requiredFiles;
+  const files = textList(requiredFiles) ? requiredFiles : [];
+  for (const item of requirements) {
+    if (item.activity) {
+      for (const slide of slides) {
+        if (normalized(slide.title) !== normalized(item.activity) || hasPositiveOptionalMarker(slide.title)) continue;
+        const relabeled = { ...slide, title: `Optional: ${slide.title}` };
+        if (recordingBrandSlides([relabeled])) slide.title = relabeled.title;
+      }
+    }
+    const missingFiles = item.kind === "submission" ? files.filter((file) => includesFile(item.quote, file)
+      && !slides.some((slide) => slideText(slide).some((text) => includesFile(text, file)))) : [];
+    if (!missingFiles.length && slides.some((slide) => coversRequirement(slide, item))) continue;
+
+    const quote = item.quote.trim();
+    const bullets = wrapBullet(quote, [...item.anchors.map((anchor) => anchor.trim()), ...missingFiles]);
+    const title = item.activity ? `Optional: ${item.activity}` : referenceTitles[item.kind];
+    const reference = { title, bullets: bullets ?? [] };
+    if (!bullets || !recordingBrandSlides([reference]) || !coversRequirement(reference, item)) continue;
+
+    const existing = slides.find((slide) => slide.bullets.length + bullets.length <= MAX_RECORDING_BRAND_BULLETS && (item.activity
+      ? optionalTitleMatches(slide.title, item.activity)
+      : !hasPositiveOptionalMarker(slide.title) && referenceTopics[item.kind].test(slide.title)));
+    if (existing) existing.bullets.push(...bullets);
+    else if (slides.length < MAX_RECORDING_BRAND_SLIDES) slides.push(reference);
+  }
+  return slides;
+}
+
 /** Check the exact strings that will be exported (after any template limits). */
-export function recordingTeachingIssue(value: unknown, slides: RecordingBrandSlide[], sourceTranscript: string, frames: number): string | undefined {
+export function recordingTeachingIssue(
+  value: unknown, slides: RecordingBrandSlide[], sourceTranscript: string, frames: number, requirements: DeckRequirement[] = [],
+): string | undefined {
   const teaching = value as Teaching | null;
   if (!teaching || !Array.isArray(teaching.evidence) || typeof teaching.conceptual !== "boolean"
     || !textList(teaching.requiredFiles) || !textList(teaching.optionalActivities)) {
@@ -132,25 +259,29 @@ export function recordingTeachingIssue(value: unknown, slides: RecordingBrandSli
   if (!quotes.length || !slides.length || /^(?:missing instructional content|insufficient (?:instructional |teaching )?content|no (?:readable |usable )?(?:content|evidence))\b/i.test(slides[0]?.title ?? "")) {
     return "There was not enough usable teaching content in the recording to build a deck.";
   }
-  const body = slides.map((slide) => [slide.title, ...slide.bullets].join(" ")).join("\n");
-  const evidence = quotes.join(" ");
+  const body = slides.map((slide) => slideText(slide).join(" ")).join("\n");
+  const submissionRows = requirements.filter(({ kind }) => kind === "submission");
+  const competingPath = competingSubmissionPath(slides, submissionRows, teaching.requiredFiles);
+  if (competingPath) return `Remove or correct the submission path ${competingPath}. The independently checked submission source does not support it.`;
+  const submissionQuotes = [...quotes, ...submissionRows.map(({ quote }) => quote)];
   for (const file of teaching.requiredFiles) {
-    if (!evidence.includes(file) || !body.includes(file)) return `Check required file or folder against the quoted source and include it exactly: ${file}`;
+    if (!submissionQuotes.some((quote) => includesFile(quote, file)) || !slides.some((slide) => slideText(slide).some((text) => includesFile(text, file)))) {
+      return `Check required file or folder against the quoted source and include it exactly: ${file}`;
+    }
   }
   for (const activity of teaching.optionalActivities) {
-    if (!slides.some(({ title }) => normalized(title).includes(normalized(activity)) && hasPositiveOptionalMarker(title))) {
+    if (!slides.some(({ title }) => optionalTitleMatches(title, activity)) || slides.some((slide) => missingOptionalLabel(slide, activity))) {
       return `Label the slide about "${activity}" as optional or extra credit in its title.`;
     }
   }
   if (teaching.conceptual && (!/worked example/i.test(body) || !/check your understanding/i.test(body))) {
     return "Include the labeled worked example and transfer check with reasoning.";
   }
-  for (const slide of slides) {
-    if (slide.bullets.some((bullet) => /\b\d+(?:\.\d+)?\s*(?:%|[x×]|times)\s+(?:more|fewer|higher|lower|as many)/i.test(bullet))) {
-      return "Remove comparative benefit statistics; teach the supported process instead.";
-    }
+  if (/\b\d+(?:\.\d+)?\s*(?:%|[x×]|times)\s+(?:more|fewer|higher|lower|as many)/i.test(body)) {
+    return "Remove comparative benefit statistics; teach the supported process instead.";
   }
+  const evidence = [...quotes, ...requirements.map(({ quote }) => quote)].map(normalized);
   for (const claim of body.matchAll(/\b\d+(?:\.\d+)?\s*(?:%|[x×](?=\s|$)|times\s+(?:more|as many|higher|lower))/gi)) {
-    if (!normalized(evidence).includes(normalized(claim[0]))) return "Remove unsupported numerical benefit or outcome claims.";
+    if (!evidence.some((quote) => quote.includes(normalized(claim[0])))) return "Remove unsupported numerical benefit or outcome claims.";
   }
 }

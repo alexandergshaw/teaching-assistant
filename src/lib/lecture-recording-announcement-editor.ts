@@ -43,7 +43,7 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
     } else {
       const attendance = shortest(facts.filter((source) => /\bvirtual\b/i.test(source.text) && /\bin[- ]person\b/i.test(source.text))) ?? shortest(facts.filter((source) => /virtual|in-person|remote|online/i.test(source.text))) ?? shortest(facts);
       add(attendance);
-      for (const qualification of facts.filter((source) => source.sectionId === attendance?.sectionId && /\b(?:only|unless|eligible|eligibility|provided)\b/i.test(source.text) && /\b(?:attend|attendance|students?|participants?|in[- ]person|virtual)\b/i.test(source.text) && ((!!source.sourceQuote && source.sourceQuote === attendance?.sourceQuote) || (/\b(?:eligible|eligibility)\b/i.test(source.text) && /\b(?:attend|attendance|in[- ]person|virtual)\b/i.test(source.text))))) add(qualification);
+      for (const qualification of facts.filter((source) => source.sectionId === attendance?.sectionId && /\b(?:only|unless|eligible|eligibility|provided)\b/i.test(source.text) && /\b(?:attend|attendance|students?|participants?|in[- ]person|virtual)\b/i.test(source.text) && ((!!source.sourceQuote && source.sourceQuote === attendance?.sourceQuote) || (/\b(?:eligible|eligibility|only|unless|provided)\b/i.test(source.text) && /\b(?:attend|attendance|in[- ]person|virtual)\b/i.test(source.text))))) add(qualification);
     }
   }
   for (const sectionId of new Set(eligible.map((source) => source.sectionId))) for (const pattern of [/\bphoto\b/i, /\bscreenshot\b/i]) add(shortest(eligible.filter((source) => source.sectionId === sectionId && pattern.test(source.text))));

@@ -98,6 +98,9 @@ describe("concise recording announcement editorial formatter", () => {
     const draft = formatAnnouncementEditorial({ groups: [] }, eligibility);
     expect(draft.message).toContain("You may attend a virtual career fair.");
     expect(draft.message).toContain("Only students unable to attend in person are eligible.");
+    eligibility[0].instructions[1] = "Only students unable to attend in person may participate.";
+    eligibility[0].evidence[1].quote = eligibility[0].instructions[1];
+    expect(formatAnnouncementEditorial({ groups: [] }, eligibility).message).toContain("Only students unable to attend in person may participate.");
   });
   it("protects commit history, class implementation and constraint handling without changing optionality", () => {
     const project = [row("project", "Project", "assignment", ["Submit your public repository URL.", "Keep clear commit history.", "Build a PlannerAgent class for the project.", "Apply business constraints to the feasible set."])];

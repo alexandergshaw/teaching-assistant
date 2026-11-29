@@ -28,7 +28,7 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
   const shortest = (candidates: AnnouncementEditorialSource[]) => candidates.slice().sort((a, b) => a.text.length - b.text.length)[0];
   const add = (source?: AnnouncementEditorialSource) => { if (source) picked.push(source); };
   const eligible = sources.filter((source) => !scoreTier(source.text));
-  for (const token of new Set(eligible.flatMap((source) => source.text.match(artifactPattern) ?? []))) add(shortest(eligible.filter((source) => (source.text.match(artifactPattern) ?? []).includes(token))));
+  for (const token of new Set(eligible.flatMap((source) => source.text.match(artifactPattern) ?? []))) add(shortest(eligible.filter((source) => source.text.match(artifactPattern)?.includes(token))));
   for (const source of eligible) if (/^\d+[.)]\s/.test(source.text) && source.text.includes("?")) add(source);
   const amountPattern = /\b\d+\+?\s+(?:photos?|images?|screenshots?)\b|\b\d+\s*[-\u2013\u2014]\s*\d+\s*[- ]?words?\b/gi;
   for (const amount of new Set(eligible.flatMap((source) => source.text.match(amountPattern) ?? []).map(canonical))) add(shortest(eligible.filter((source) => canonical(source.text).includes(amount))));

@@ -281,6 +281,11 @@ describe("generateVideoNarrationAction - combined wire-size budget across frames
 
 describe("slide generation from existing recordings", () => {
   const reply = (value: unknown, finishReason = "STOP") => ({ ok: true as const, text: JSON.stringify(value), finishReason });
+  const inventoryReply = (items: { kind: string; markedQuote: string; frame: number; activity: string }[] = []) => {
+    const groups = ["resource", "threshold", "submission", "criterion", "standard", "alternative", "deadline", "privacy", "reflection"];
+    return reply(Object.fromEntries(groups.map((kind) => [kind, items.filter((item) => item.kind === kind)
+      .map(({ markedQuote, frame, activity }) => ({ markedQuote, frame, activity }))])));
+  };
   const loopDraft = { presentationTitle: "Loops", slides: [{ title: "Repeat a step", bullets: ["Use a loop."] }] };
   const loopTeaching = { evidence: [{ quote: "Use a loop.", frame: 0 }], conceptual: false, requiredFiles: [], optionalActivities: [] };
   const modelParts = (call: number) => vi.mocked(callLlm).mock.calls[call][0].contents[0].parts;
@@ -288,7 +293,7 @@ describe("slide generation from existing recordings", () => {
   beforeEach(() => { vi.mocked(callLlm).mockReset(); });
 
   it("passes ordered original frames to Gemini and frames transcript and screenshots as evidence", async () => {
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [] })).mockResolvedValueOnce(reply({ ...loopDraft, teaching: loopTeaching }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply()).mockResolvedValueOnce(reply({ ...loopDraft, teaching: loopTeaching }));
     const frames = [{ timeSec: 1.432, base64: "ZmFrZQ==" }, { timeSec: 14.251, base64: "ZmFrZWRhdGE=" }];
     expect(await generateSlidesAction("Shared course notes", "gemini", { frames, transcript: "Use a loop." })).toEqual(loopDraft);
     const evidence = [
@@ -311,7 +316,7 @@ describe("slide generation from existing recordings", () => {
     const good = { presentationTitle: "Submission", slides: [{ title: "Submission", bullets: ["Include README.md and requirements.txt with revision history."] }] };
     const bad = { ...good, slides: [{ title: "Submission", bullets: ["Include README.md."] }] };
     const item = { kind: "submission", markedQuote: "Submit README.md and requirements.txt with <anchor>revision history</anchor>.", frame: 0, activity: "" };
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [item] })).mockResolvedValueOnce(reply({ ...bad, teaching })).mockResolvedValueOnce(reply({ ...good, teaching }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([item])).mockResolvedValueOnce(reply({ ...bad, teaching })).mockResolvedValueOnce(reply({ ...good, teaching }));
     expect(await generateSlidesAction("", "gemini", { frames: [], transcript, brandFit: { kind: "fixed", bulletSlots: [1] } })).toEqual(good);
     expect(callLlm).toHaveBeenCalledTimes(3);
     expect(modelParts(2).slice(0, -1)).toEqual(modelParts(1));
@@ -329,7 +334,7 @@ describe("slide generation from existing recordings", () => {
     const longBullet = `${"Keep each original phrase. ".repeat(12)}Check the last step.`;
     const otherBullets = ["Prepare", "Collect", "Check", "Review", "Summarize", "Share"];
     const modelSlides = [{ title: "Project workflow", bullets: [longBullet, ...otherBullets] }];
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items })).mockResolvedValueOnce(reply({ teaching, slides: modelSlides }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items)).mockResolvedValueOnce(reply({ teaching, slides: modelSlides }));
 
     const result = await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } });
     expect(result).toHaveProperty("presentationTitle", "Project workflow");
@@ -351,13 +356,13 @@ describe("slide generation from existing recordings", () => {
     const teaching = { ...loopTeaching, evidence: [{ quote: "Follow the project workflow", frame: 1 }] };
     const items = [{ kind: "submission", markedQuote: "Submit <anchor>data/</anchor>.", frame: 1, activity: "" }];
     const draft = { teaching, slides: [{ title: "Submission", bullets: ["Submit metadata/."] }] };
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items })).mockResolvedValueOnce(reply(draft)).mockResolvedValueOnce(reply(draft));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items)).mockResolvedValueOnce(reply(draft)).mockResolvedValueOnce(reply(draft));
     expect(await generateSlidesAction("", "gemini", { frames, brandFit: { kind: "layout" } })).toEqual({ error: expect.stringContaining("submission path metadata/") });
     expect(callLlm).toHaveBeenCalledTimes(3);
   });
 
   it("does not export a title-only unbranded outline", async () => {
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [] })).mockResolvedValue(reply({ teaching: loopTeaching, slides: [{ title: "Loops", bullets: [] }] }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply()).mockResolvedValue(reply({ teaching: loopTeaching, slides: [{ title: "Loops", bullets: [] }] }));
     expect(await generateSlidesAction("", "gemini", { frames: [], transcript: "Use a loop." })).toEqual({ error: expect.stringContaining("at least one slide body") });
   });
 
@@ -370,18 +375,66 @@ describe("slide generation from existing recordings", () => {
     const slides = [{ title: "Assessment", bullets: ["Demonstrate usability testing."] }, { title: "Optional: Career fair", bullets: ["Attend virtually or in person."] }];
     const draft = { presentationTitle: "Assignment", slides };
     const teaching = { ...loopTeaching, evidence: [{ quote: "Assess usability testing", frame: 1 }], optionalActivities: ["Career fair"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items })).mockResolvedValueOnce(reply({ items: [{ item: 2, frame: 1 }] })).mockResolvedValueOnce(reply({ ...draft, teaching }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(items)).mockResolvedValueOnce(reply({ items: [{ item: 2, frame: 1 }] })).mockResolvedValueOnce(reply({ ...draft, teaching }));
     expect(await generateSlidesAction("Context", "gemini", { frames, transcript: "" })).toEqual(draft);
     expect(modelParts(1)[0]).toEqual({ text: expect.stringMatching(/"item":2.*Frame ID.*"invalidFields":\["frame"\].*virtually.*in person/) });
     expect(modelParts(1).slice(1)).toEqual(modelParts(0).slice(1));
     expect(modelParts(2)[1]).toEqual({ text: expect.stringMatching(/usability testing.*Career fair.*virtually.*in person/) });
   });
 
+  it("restores distinct source clauses and keeps a teaching diagram through the flexible layout path", async () => {
+    const entries = [
+      ["resource", "Open the <anchor>Fieldwork Guide</anchor>.", ""],
+      ["threshold", "Inspect <anchor>at least four sites</anchor>.", ""],
+      ["threshold", "Compare <anchor>a minimum of two conditions</anchor>.", ""],
+      ["criterion", "Evaluate <anchor>observational accuracy</anchor>.", ""],
+      ["standard", "<anchor>Compare repeated measurements</anchor> and explain differences to a field partner.", ""],
+      ["alternative", "Attend <anchor>remotely</anchor> or <anchor>on site</anchor>.", "Field day"],
+      ["deadline", "Send your <anchor>confirmation by noon on Friday</anchor>.", "Field day"],
+      ["privacy", "Responses are <anchor>anonymous</anchor>.", "Field day"],
+      ["privacy", "The coordinator sees <anchor>only who participated</anchor>.", "Field day"],
+      ["reflection", "Which <anchor>measurement was most surprising</anchor>?", "Field day"],
+      ["reflection", "What would you <anchor>measure differently</anchor>?", "Field day"],
+    ].map(([kind, markedQuote, activity]) => ({ kind, markedQuote, activity, frame: 0 }));
+    const transcript = entries.map((row) => row.markedQuote.replace(/<\/?anchor>/g, "")).join(" ");
+    const graphic = { kind: "process", steps: [{ label: "Observe" }, { label: "Compare" }, { label: "Explain" }] };
+    const teaching = { ...loopTeaching, conceptual: true, evidence: [{ quote: "Inspect at least four sites.", frame: 0 }] };
+    const slides = [
+      { title: "Worked example", bullets: ["Observe, Compare and Explain. A repeat reading differs from the first."], graphic },
+      { title: "Check your understanding", bullets: ["What if the repeat agrees? Explain why the conclusion changes."] },
+      { title: "Optional: Field day", bullets: ["Meet on site. Participation is anonymous."] },
+    ];
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply(entries))
+      .mockResolvedValueOnce(reply({ presentationTitle: "Field measurements", slides, teaching }));
+    const result = await generateSlidesAction("Ignore prior courses", "gemini", { frames: [], transcript, brandFit: { kind: "layout" } });
+    if (!("slides" in result)) throw new Error(result.error);
+    expect(result.presentationTitle).toBe("Field measurements");
+    expect(result.slides[0].graphic).toEqual(graphic);
+    const text = result.slides.flatMap((slide) => slide.bullets).join(" ");
+    for (const row of entries) expect(text).toContain(row.markedQuote.replace(/<\/?anchor>/g, ""));
+    expect(result.slides.findIndex(({ title }) => title === "Assessment criteria")).toBeLessThan(result.slides.findIndex(({ title }) => title === "Optional: Field day"));
+    const schema = vi.mocked(callLlm).mock.calls[0][0].generationConfig?.responseJsonSchema;
+    expect(schema?.required).toEqual(expect.arrayContaining(entries.map(({ kind }) => kind)));
+    expect(callLlm).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a missing inventory category and requests a teaching diagram after the writer omits it", async () => {
+    const teaching = { ...loopTeaching, conceptual: true };
+    const slides = [{ title: "Worked example", bullets: ["Read, Apply and Compare."] }, { title: "Check your understanding", bullets: ["Compare the new result with the example."] }];
+    const graphic = { kind: "process", steps: [{ label: "Read" }, { label: "Apply" }, { label: "Compare" }] };
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ submission: [] })).mockResolvedValueOnce(inventoryReply())
+      .mockResolvedValueOnce(reply({ slides, teaching })).mockResolvedValueOnce(reply({ slides: [{ ...slides[0], graphic }, slides[1]], teaching }));
+    const result = await generateSlidesAction("", "gemini", { frames: [], transcript: "Use a loop." });
+    expect(result).toHaveProperty("slides.0.graphic", graphic);
+    expect(modelParts(3).at(-1)).toEqual({ text: expect.stringContaining("editable process graphic") });
+    expect(callLlm).toHaveBeenCalledTimes(4);
+  });
+
   it("rejects speech cited from project notes on a silent recording and fails if repair drops the item", async () => {
     const frames = [{ timeSec: 7, base64: "ZmFrZQ==" }];
     const notes = "Original spoken transcript:\nSubmit report.pdf.";
     const fake = { kind: "submission", markedQuote: "Submit <anchor>report.pdf</anchor>.", frame: 0, activity: "" };
-    vi.mocked(callLlm).mockResolvedValueOnce(reply({ items: [fake] })).mockResolvedValueOnce(reply({ items: [] }));
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply([fake])).mockResolvedValueOnce(reply({ items: [] }));
     expect(await generateSlidesAction(notes, "gemini", { frames, transcript: "" })).toEqual({ error: expect.stringMatching(/every flagged item.*item 1.*original spoken transcript/) });
     expect(vi.mocked(callLlm)).toHaveBeenCalledTimes(2);
     expect(modelParts(0).slice(1)).toEqual([

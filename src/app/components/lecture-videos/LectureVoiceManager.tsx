@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography,
+  Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography,
 } from "@mui/material";
 import {
   auditionElevenVoiceAction, cloneElevenVoiceAction, deleteElevenVoiceAction, designElevenVoiceAction,
@@ -331,12 +331,12 @@ export default function LectureVoiceManager({
               )}
               {query && !matches.length && <Typography variant="body2" role="status">No voices match this search.</Typography>}
               {library.voices.length > 0 && (
-                <TextField select label="Browse ElevenLabs voices" value={voice?.voiceId ?? ""} disabled={locked}
+                <TextField select slotProps={{ select: { native: true } }} label="Browse ElevenLabs voices" value={voice?.voiceId ?? ""} disabled={locked}
                   onChange={(event) => setBrowsedId(event.target.value)} fullWidth>
                   {browseOptions.map((item) => (
-                    <MenuItem key={item.voiceId} value={item.voiceId}>
+                    <option key={item.voiceId} value={item.voiceId}>
                       {item.name}{item.category ? ` (${item.category})` : ""}
-                    </MenuItem>
+                    </option>
                   ))}
                 </TextField>
               )}

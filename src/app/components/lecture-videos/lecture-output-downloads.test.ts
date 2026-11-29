@@ -31,4 +31,10 @@ describe("generated output downloads", () => {
     expect(revoke).not.toHaveBeenCalled(); vi.advanceTimersByTime(30000);
     expect(revoke).toHaveBeenCalledWith("blob:generated");
   });
+  it("renders the subject at the exemplar's heading level in the automatic Markdown download", async () => {
+    const project = { ...emptyProject(), announcementTitle: "A new concept", announcementBody: "A friendly note.", announcementExemplar: { name: "style.md", text: "## A previous title\n\n### A previous section" } };
+    const file = lectureAnnouncementDownload(project)!;
+    expect(file.fileName).toBe("A new concept.md");
+    expect(await file.blob.text()).toBe("## A new concept\n\nA friendly note.\n");
+  });
 });

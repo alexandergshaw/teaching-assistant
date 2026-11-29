@@ -8,7 +8,28 @@ export type RecordingBrandFit =
   | { kind: "fixed"; bulletSlots: number[] }
   | { kind: "layout" };
 
-export type RecordingBrandSlide = { title: string; bullets: string[] };
+export type RecordingBrandSlide = { title: string; bullets: string[]; graphic?: ProcessGraphic; keepTogether?: [number, number][] };
+
+export function recordingBrandTitle(value: unknown): value is string {
+  return validText(value, MAX_RECORDING_BRAND_TITLE_LENGTH);
+}
+
+function validText(text: unknown, limit: number): text is string {
+  return typeof text === "string" && !!text.trim() && text.length <= limit && text.isWellFormed() && !/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(text);
+}
+
+function validGraphic(value: unknown): value is ProcessGraphic {
+  if (!value || typeof value !== "object" || !("kind" in value) || value.kind !== "process" || !("steps" in value)
+    || !Array.isArray(value.steps) || value.steps.length < PROCESS_MIN_STEPS || value.steps.length > 4) return false;
+  return value.steps.every((step) => step && typeof step === "object" && validText(step.label, 55)
+    && (step.caption === undefined || validText(step.caption, 95)));
+}
+
+function validRanges(value: unknown, bullets: number): boolean {
+  return Array.isArray(value) && value.length <= MAX_RECORDING_BRAND_BULLETS
+    && value.every((range) => Array.isArray(range) && range.length === 2 && range.every(Number.isInteger)
+      && range[0] >= 0 && range[0] < range[1] && range[1] < bullets);
+}
 
 export function recordingBrandFit(value: unknown): value is RecordingBrandFit {
   if (!value || typeof value !== "object" || !("kind" in value)) return false;
@@ -19,10 +40,11 @@ export function recordingBrandFit(value: unknown): value is RecordingBrandFit {
 }
 
 export function recordingBrandSlides(value: unknown): value is RecordingBrandSlide[] {
-  const validText = (text: unknown, limit: number): text is string =>
-    typeof text === "string" && !!text.trim() && text.length <= limit && text.isWellFormed() && !/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/.test(text);
   return Array.isArray(value) && value.length > 0 && value.length <= MAX_RECORDING_BRAND_SLIDES
-    && value.every((slide) => slide && typeof slide === "object" && validText(slide.title, MAX_RECORDING_BRAND_TITLE_LENGTH)
+    && value.every((slide) => slide && typeof slide === "object" && recordingBrandTitle(slide.title)
       && Array.isArray(slide.bullets) && slide.bullets.length <= MAX_RECORDING_BRAND_BULLETS
-      && slide.bullets.every((bullet: unknown) => validText(bullet, MAX_RECORDING_BRAND_BULLET_LENGTH)));
+      && slide.bullets.every((bullet: unknown) => validText(bullet, MAX_RECORDING_BRAND_BULLET_LENGTH))
+      && (slide.graphic === undefined || validGraphic(slide.graphic))
+      && (slide.keepTogether === undefined || validRanges(slide.keepTogether, slide.bullets.length)));
 }
+import { PROCESS_MIN_STEPS, type ProcessGraphic } from "../slide-graphics";

@@ -79,7 +79,7 @@ export async function buildLectureRecordingDeck(
 
   progress("Preparing the PowerPoint file…");
   if (brand && template) {
-    const blob = await brand.fill(draft.slides);
+    const blob = await brand.fill(draft.slides, draft.presentationTitle);
     signal.throwIfAborted();
     return { blob, title: draft.presentationTitle, warnings, branding: template instanceof File
       ? { acronym: "Uploaded exemplar", fileId: "local", fileName: template.name } : template };

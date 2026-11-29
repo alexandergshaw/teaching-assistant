@@ -301,6 +301,24 @@ describe("recording evidence actions", () => {
     expect(parts[1].text).toContain("Friday");
     expect(message).not.toMatch(/Friday|unrelated|Forum|^#|Hi everyone/m);
   });
+  it("passes sourced details into correction and independent review on the recording announcement path", async () => {
+    const make = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: instructions.join("\n") }] });
+    const facts = [
+      make("project", "Trial assignment", "assignment", ["Compare at least THREE distinct scenarios."]),
+      make("privacy", "Privacy and anonymity", "context", ["Responses are anonymous, and your instructor only sees whether you completed it."]),
+      make("event", "Extra credit reflection", "optional", ["Write your reflection.", "1. How did you find the event?", "2. What would you change?"]),
+    ];
+    const good = { title: "Compare the options", message: `${concept}\n\nCompare at least 3 scenarios. Responses are anonymous and your instructor only sees whether you completed the survey. For extra credit, reflect on how you found the event and what you would change.`, evidenceIds: ["s0_0", "s1_0", "s2_0"] };
+    const bad = { ...good, message: good.message.replace("at least ", "").replace(" and your instructor only sees whether you completed the survey", "") };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+
+    const exemplar = "A friendly short paragraph explains the concept and describes an action. ".repeat(10);
+    expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: good.title, message: good.message, issues: [] });
+    const [, repair, review] = vi.mocked(callLlm).mock.calls.map(([request]) => request.contents[0].parts as { text: string }[]);
+    expect(JSON.parse(repair[2].text).candidateData.correction).toMatchObject({ correctionRequired: expect.stringMatching(/who can see completion.*minimum/), previousCandidate: bad });
+    expect(JSON.parse(review[0].text).recordingEvidence.requiredDetails.reflectionPrompts).toEqual(["How did you find the event?", "What would you change?"]);
+    expect(JSON.parse(review[2].text).candidateData.written).toEqual(good);
+  });
   it("corrects invented exemplar facts without returning or silently formatting the rejected text", async () => {
     const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
     vi.mocked(callLlm).mockResolvedValueOnce(result({ ...good, message: `${good.message}\n\nSubmit by Friday at https://unrelated.example` })).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));

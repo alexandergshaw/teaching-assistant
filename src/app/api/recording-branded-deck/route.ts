@@ -4,7 +4,7 @@ import { normalizeInstitutionAcronym } from "@/lib/institution-directory";
 import { BRANDED_DECK_MIME, INSTITUTION_BRANDED_DECKS_BUCKET, MAX_INSTITUTION_DECK_BYTES } from "@/lib/institution-branded-decks";
 import { getInstitutionDeckRow, institutionDeckPath } from "@/lib/institution-branded-decks-storage";
 import { readBoundedZipStream } from "@/lib/grade/bounded-zip-stream";
-import { MAX_BRANDED_RECORDING_PPTX_BYTES, recordingBrandSlides } from "@/lib/decks/recording-brand-fit";
+import { MAX_BRANDED_RECORDING_PPTX_BYTES, recordingBrandSlides, recordingBrandTitle } from "@/lib/decks/recording-brand-fit";
 import { prepareRecordingBrandTemplate, RecordingBrandTemplateError } from "@/lib/decks/recording-brand-template";
 
 export const runtime = "nodejs";
@@ -46,10 +46,11 @@ export async function POST(request: Request) {
   }
   if (input.account !== user.id) return failure("Sign in to use a saved institution template.", 403);
   const acronym = typeof input.acronym === "string" ? normalizeInstitutionAcronym(input.acronym) : "";
-  const { fileId, mode, slides } = input;
+  const { fileId, mode, slides, presentationTitle } = input;
   if (!/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(acronym) || typeof fileId !== "string"
     || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(fileId)
-    || (mode !== "inspect" && mode !== "fill") || (mode === "fill" && !recordingBrandSlides(slides))) {
+    || (mode !== "inspect" && mode !== "fill") || (mode === "fill" && !recordingBrandSlides(slides))
+    || (presentationTitle !== undefined && !recordingBrandTitle(presentationTitle))) {
     return failure(badRequest, 400);
   }
   try {
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     request.signal.throwIfAborted();
     if (mode === "inspect") return Response.json({ fit: template.fit }, { headers: noStore });
     if (!recordingBrandSlides(slides)) return failure(badRequest, 400);
-    const bytes = await template.fill(slides);
+    const bytes = await template.fill(slides, presentationTitle);
     request.signal.throwIfAborted();
     if (!bytes.length || bytes.length > MAX_BRANDED_RECORDING_PPTX_BYTES) {
       return failure("The filled PowerPoint is too large. Use a lighter institution template.", 422);

@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/supabase/auth";
 import { BRANDED_DECK_MIME } from "@/lib/institution-branded-decks";
 import { readBoundedZipStream } from "@/lib/grade/bounded-zip-stream";
-import { MAX_BRANDED_RECORDING_PPTX_BYTES, recordingBrandSlides } from "@/lib/decks/recording-brand-fit";
+import { MAX_BRANDED_RECORDING_PPTX_BYTES, recordingBrandSlides, recordingBrandTitle } from "@/lib/decks/recording-brand-fit";
 import { prepareRecordingBrandTemplate, RecordingBrandTemplateError } from "@/lib/decks/recording-brand-template";
 import { lectureExemplarError, MAX_LECTURE_EXEMPLAR_REQUEST_BYTES } from "@/app/components/lecture-videos/lecture-output-exemplars";
 
@@ -32,15 +32,16 @@ export async function POST(request: Request) {
     return failure("Choose a PPTX or POTX exemplar up to 4 MB.", 400);
   }
   let slides: unknown;
+  const presentationTitle = form.get("presentationTitle");
   try { slides = mode === "fill" ? JSON.parse(String(form.get("slides"))) : undefined; } catch { return failure("The slide draft is invalid.", 400); }
-  if (mode === "fill" && !recordingBrandSlides(slides)) return failure("The slide draft is invalid.", 400);
+  if (mode === "fill" && (!recordingBrandSlides(slides) || (presentationTitle !== null && !recordingBrandTitle(presentationTitle)))) return failure("The slide draft is invalid.", 400);
   try {
     const extension = /\.potx$/i.test(file.name) ? "potx" : "pptx";
     const template = await prepareRecordingBrandTemplate(Buffer.from(await file.arrayBuffer()), extension);
     request.signal.throwIfAborted();
     if (mode === "inspect") return Response.json({ fit: template.fit }, { headers: noStore });
     if (!recordingBrandSlides(slides)) return failure("The slide draft is invalid.", 400);
-    const bytes = await template.fill(slides);
+    const bytes = await template.fill(slides, typeof presentationTitle === "string" ? presentationTitle : undefined);
     request.signal.throwIfAborted();
     if (!bytes.length || bytes.length > MAX_BRANDED_RECORDING_PPTX_BYTES) return failure("The filled PowerPoint is too large. Choose a lighter exemplar.", 422);
     let offset = 0;

@@ -103,6 +103,31 @@ describe("Gemini-written announcement validation", () => {
     expect(parseWrittenAnnouncement(draft, facts, announcementStyleProfile(plainExample))).toEqual(draft);
     expect(announcementWritingEvidence(facts).sources.some((source) => source.text.startsWith("Excellent:"))).toBe(false);
   });
+  it("retains sourced minimums, completion visibility, and reflection prompts without adding release or verification claims", () => {
+    const facts = [
+      row("rubric", "Assessment rubric", "context", ["Test at least THREE distinct scenarios.", "Outstanding: Conducts at least four interviews."]),
+      row("privacy", "Privacy and anonymity", "context", ["Responses are fully anonymized; your instructor only sees if you completed it."]),
+      row("optional", "Extra credit", "optional", ["Write your reflection.", "1. What changed your view?", "2. How did you decide what to do?"]),
+    ];
+    const draft = { title: "Make a stronger decision", message: `${intro}\n\nTest at least 3 scenarios. Responses are anonymous and instructors only see completion. For extra credit, reflect on what changed your view and how you decided what to do.`, evidenceIds: ["s0_0", "s1_0", "s2_0"] };
+    const profile = announcementStyleProfile(plainExample);
+    expect(announcementWritingEvidence(facts).requiredDetails).toEqual({
+      limitedCompletionVisibility: [facts[1].instructions[0]],
+      minimums: [{ phrase: "at least THREE distinct scenarios", count: 3, unit: "scenario" }],
+      reflectionPrompts: ["What changed your view?", "How did you decide what to do?"],
+    });
+    expect(parseWrittenAnnouncement(draft, facts, profile)).toEqual(draft);
+    const regressions = [draft.message.replace("at least ", ""), draft.message.replace(" and instructors only see completion", ""), `${draft.message}\n\nYour assignment is now ready. Run the final verification cell.\n\nProfessor`];
+    expect(() => parseWrittenAnnouncement({ ...draft, message: regressions[0] }, facts, profile)).toThrow(/source-backed minimum/);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: regressions[1] }, facts, profile)).toThrow(/who can see completion/);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: regressions[2] }, facts, profile)).toThrow(/newly ready.*verification.*signature/);
+    const originalPrivacy = "instructors only see completion";
+    for (const changed of ["instructors do not see only completion", "instructors see only your answers and completion", "instructors see only completion and your answers", "instructors see only completion. Instructors also see your answers"]) {
+      expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message.replace(originalPrivacy, changed) }, facts, profile)).toThrow(/who can see completion/);
+    }
+    const paraphrase = draft.message.replace(originalPrivacy, "instructors can only check whether you finished");
+    expect(parseWrittenAnnouncement({ ...draft, message: paraphrase }, facts, profile).message).toBe(paraphrase);
+  });
   it("rejects recap-first, malformed subject, forced plain-style markup and unmatched emojis", () => {
     const profile = announcementStyleProfile(plainExample);
     for (const message of [`This recording covers business constraints and explains what to submit.\n\n${written().message}`, `## Introduction\n\n${written().message}`, `Hi everyone,\n\n${written().message}`, `${written().message}\n\n${String.fromCodePoint(0x1f4da)}`]) expect(() => parseWrittenAnnouncement({ ...written(), message }, sections, profile)).toThrow();

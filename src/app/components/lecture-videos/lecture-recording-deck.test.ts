@@ -55,7 +55,7 @@ describe("recording PowerPoint workflow", () => {
     const out = await buildLectureRecordingDeck(part, 0, { ...project, slideDeckBranding: branding }, signal, vi.fn(), { ...runtime, brand }, "account");
     expect(brand).toHaveBeenCalledExactlyOnceWith("account", branding, signal);
     expect(runtime.slides).toHaveBeenCalledExactlyOnceWith(expect.not.stringContaining(branding.fileName), "gemini", { frames, transcript, brandFit: fit });
-    expect(fill).toHaveBeenCalledExactlyOnceWith(draft.slides);
+    expect(fill).toHaveBeenCalledExactlyOnceWith(draft.slides, draft.presentationTitle);
     expect(runtime.pptx).not.toHaveBeenCalled();
     expect(out).toMatchObject({ blob: bytes, branding });
   });
@@ -76,6 +76,8 @@ describe("recording PowerPoint workflow", () => {
 
   it("combines original speech, visible evidence, and project context into an editable PPTX", async () => {
     const runtime = createBrowserMock();
+    const stages = ["Initialize", "Check the condition", "Advance"];
+    runtime.slides.mockResolvedValueOnce({ ...draft, slides: [{ ...draft.slides[0], graphic: { kind: "process", steps: stages.map((label) => ({ label })) } }] });
     const slideDeck = await buildLectureRecordingDeck(part, 0, project, new AbortController().signal, vi.fn(), runtime);
     expect(runtime.frames).toHaveBeenCalledExactlyOnceWith(part, expect.any(AbortSignal));
     expect(runtime.speech).toHaveBeenCalledExactlyOnceWith(part, expect.any(AbortSignal), expect.any(Function));
@@ -86,8 +88,13 @@ describe("recording PowerPoint workflow", () => {
     expect(context).toContain("Short JavaScript examples.");
     expect(slideDeck.blob.type).toBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
     expect(slideDeck.warnings).toEqual([]);
-    const xml = await (await JSZip.loadAsync(await slideDeck.blob.arrayBuffer())).file("ppt/slides/slide2.xml")?.async("string");
+    const archive = await JSZip.loadAsync(await slideDeck.blob.arrayBuffer());
+    const cover = await archive.file("ppt/slides/slide1.xml")?.async("string");
+    expect(cover).toContain("<a:t>Intro to loops</a:t>");
+    expect(cover).not.toContain("Repeat a step");
+    const xml = await archive.file("ppt/slides/slide2.xml")?.async("string");
     expect(xml).toContain("<a:t>Use a for loop.</a:t>");
+    for (const [index, label] of stages.entries()) expect(xml).toContain(`<a:t>${index + 1}. ${label}</a:t>`);
   });
 
   it("can draft a deck from an otherwise silent recording and from speech with unavailable visuals", async () => {

@@ -145,4 +145,44 @@ describe("recovery from checked recording quotes", () => {
     expect(completeRecordingSlides(full, teaching, requirements)).toEqual(full);
     expect(deckRequirementIssue(requirements, full)).toContain("data/");
   });
+
+  it("keeps qualified permissions, minimums and instructor visibility intact after a shortened draft", () => {
+    const checked = readDeckRequirements({ items: [
+      { kind: "alternative", frame: 1, activity: "Studio", markedQuote: "Only approved groups may attend <anchor>online</anchor> or <anchor>in person</anchor>." },
+      { kind: "privacy", frame: 1, activity: "Studio", markedQuote: "The instructor can see only <anchor>completion</anchor>." },
+      { kind: "threshold", frame: 1, activity: "", markedQuote: "Use at least <anchor>three observations</anchor>." },
+    ] }, "", 1);
+    const abbreviated = [{ title: "Optional: Studio", bullets: ["Attend online or in person.", "Record completion."] }];
+    const missing = deckRequirementIssue(checked, abbreviated);
+    for (const item of checked) expect(missing).toContain(item.quote);
+    const completed = completeRecordingSlides(abbreviated, teaching, checked)!;
+    expect(completed[0].bullets).toEqual(["Use at least three observations."]);
+    expect(deckRequirementIssue(checked, completed)).toBeUndefined();
+    expect(deckRequirementIssue(checked, [...completed, { title: "Requirements", bullets: ["Use exactly three observations."] }])).toMatch(/lower bound/);
+  });
+
+  it("keeps cited related bullets and practice answers together during physical pagination", () => {
+    const checked = readDeckRequirements({ items: [
+      { kind: "submission", frame: 1, activity: "", markedQuote: "Submit the <anchor>field map</anchor> and <anchor>sampling notes</anchor> together." },
+    ] }, "", 1);
+    const draft = [
+      { title: "Submission", bullets: ["Read the guide.", "Draw the field map.", "Attach sampling notes.", "Keep a copy."] },
+      { title: "Check your understanding", bullets: ["Which site would you sample?", "Choose the one with water access.", "Keep a log."] },
+    ];
+    const result = completeRecordingSlides(draft, teaching, checked)!;
+    expect(result.map((slide) => slide.keepTogether)).toEqual([[[1, 2]], [[0, 1]]]);
+  });
+
+  it("requires conceptual graphics to use distinct stages and text grounded in the slide or recording", () => {
+    const source = { ...facts, requiredFiles: [], optionalActivities: [] };
+    const draft = [{ title: "Worked example", bullets: ["Observe, compare and decide."] }, slides[1]];
+    const review = (...labels: string[]) => recordingTeachingIssue(source, [
+      { ...draft[0], graphic: { kind: "process", steps: labels.map((label) => ({ label })) } }, draft[1],
+    ], "", 2, [], true);
+    expect(recordingTeachingIssue(source, draft, "", 2, [], true)).toMatch(/editable process graphic/);
+    expect(review("Observe", "Compare", "Decide")).toBeUndefined();
+    expect(review("Observe", "Observe", "Decide")).toMatch(/distinct/);
+    expect(review("Observe", "Monetize", "Decide")).toMatch(/literal phrase/);
+    expect(review("Serve", "Compare", "Decide")).toMatch(/literal phrase/);
+  });
 });

@@ -5,8 +5,11 @@ import type { LectureProject } from "./lectureProject";
 export function lectureAnnouncementDownload(project: LectureProject): LectureDownload | undefined {
   if (!project.announcementBody.trim()) return;
   const title = project.announcementTitle.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/[ .]+$/g, "").slice(0, 100) || "announcement";
+  const exemplarHeading = project.announcementExemplar?.text.trimStart().match(/^(#{1,6})[ \t]+\S/)?.[1];
+  const savedTitle = project.announcementTitle.trim();
+  const heading = exemplarHeading && savedTitle && !/^#{1,6}\s/.test(savedTitle) ? `${exemplarHeading} ` : "";
   return { id: "announcement", kind: "announcement", label: "Announcement (Markdown)", fileName: `${title}.md`,
-    blob: new Blob([`${copiedLectureAnnouncement(project)}\n`], { type: "text/markdown;charset=utf-8" }) };
+    blob: new Blob([`${heading}${copiedLectureAnnouncement(project)}\n`], { type: "text/markdown;charset=utf-8" }) };
 }
 
 /** Request a browser download; the persisted tile link remains available if it is suppressed. */

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import { prepareRecordingBrandTemplate } from "./recording-brand-template";
+import { EMU_PER_POINT, fitRecordingLayoutSlides } from "./recording-brand-layout-text";
 import { completeRecordingSlides, deckRequirementIssue, readDeckRequirements, recordingTeachingIssue } from "./recording-teaching-quality";
 
 vi.mock("server-only", () => ({}));
@@ -19,18 +20,23 @@ const shape = (type: string, index: number, value: string) =>
   `<p:sp><p:nvSpPr><p:nvPr><p:ph type="${type}" idx="${index}"/></p:nvPr></p:nvSpPr><p:txBody>${text(value)}</p:txBody></p:sp>`;
 
 async function fixture({
-  extension = "pptx", slideCount = 1, staticBrand = false, custom = false, invalidReverse = false, notes = true,
-}: { extension?: "potx" | "pptx"; slideCount?: number; staticBrand?: boolean; custom?: boolean; invalidReverse?: boolean; notes?: boolean } = {}) {
+  extension = "pptx", slideCount = 1, staticBrand = false, custom = false, invalidReverse = false, notes = true, cover = false, geometry = false,
+}: { extension?: "potx" | "pptx"; slideCount?: number; staticBrand?: boolean; custom?: boolean; invalidReverse?: boolean; notes?: boolean; cover?: boolean; geometry?: boolean } = {}) {
   const zip = new JSZip();
-  const layouts = [1, 2].map((num) => `ppt/slideLayouts/slideLayout${num}.xml`);
+  const layouts = (cover ? [1, 2, 3] : [1, 2]).map((num) => `ppt/slideLayouts/slideLayout${num}.xml`);
   for (const [index, layout] of layouts.entries()) {
     const n = index + 1;
-    zip.file(layout, xml("sldLayout", `<p:cSld><p:spTree>${shape("title", n * 100 + 1, "Template title")}${shape("body", n * 100 + 2, "Template body")}<p:sp><p:txBody>${text(`Brand on layout ${n}`)}</p:txBody></p:sp></p:spTree></p:cSld>`));
+    const position = (x: number, y: number, w: number, h: number) => `<p:spPr><a:xfrm><a:off x="${x * EMU_PER_POINT}" y="${y * EMU_PER_POINT}"/><a:ext cx="${w * EMU_PER_POINT}" cy="${h * EMU_PER_POINT}"/></a:xfrm></p:spPr>`;
+    const placeholder = (kind: string, slot: number, value: string, positionXml: string) => shape(kind, slot, value).replace("<p:txBody>", `${geometry ? positionXml : ""}<p:txBody>`);
+    const title = placeholder("title", n * 100 + 1, "Template title", position(40, 35, 635, 100));
+    const body = n === 3 ? "" : placeholder("body", n * 100 + 2, "Template body", position(45, 165, 620, 200));
+    const decoration = geometry && n !== 3 ? `<p:sp>${position(40, 105, 45, 4)}</p:sp><p:sp>${position(550, 310, 105, 30)}</p:sp>` : "";
+    zip.file(layout, xml("sldLayout", `<p:cSld${n === 3 ? ' name="Formal Title"' : ""}><p:spTree>${title}${body}${decoration}<p:sp><p:txBody>${text(`Brand on layout ${n}`)}</p:txBody></p:sp></p:spTree></p:cSld>`));
     zip.file(`ppt/slideLayouts/_rels/slideLayout${n}.xml.rels`, relationships([
       relation("rId1", "slideMaster", `../slideMasters/slideMaster${invalidReverse ? 2 : 1}.xml`),
     ]));
   }
-  zip.file("ppt/slideMasters/slideMaster1.xml", xml("sldMaster", `<p:sldLayoutIdLst><p:sldLayoutId id="1" r:id="L1"/><p:sldLayoutId id="2" r:id="L2"/></p:sldLayoutIdLst>`));
+  zip.file("ppt/slideMasters/slideMaster1.xml", xml("sldMaster", `<p:sldLayoutIdLst>${layouts.map((_, index) => `<p:sldLayoutId id="${index + 1}" r:id="L${index + 1}"/>`).join("")}</p:sldLayoutIdLst>`));
   zip.file("ppt/slideMasters/_rels/slideMaster1.xml.rels", relationships(layouts.map((path, i) => relation(`L${i + 1}`, "slideLayout", `../${path.slice(4)}`))));
   const slideIds = Array.from({ length: slideCount }, (_, i) => i + 1);
   zip.file("ppt/presentation.xml", xml("presentation", `<p:sldMasterIdLst><p:sldMasterId id="1" r:id="rMaster"/></p:sldMasterIdLst>${slideCount ? `<p:sldIdLst>${slideIds.map((i) => `<p:sldId id="${255 + i}" r:id="rSample${i}"/>`).join("")}</p:sldIdLst>` : ""}<p:sldSz cx="9144000" cy="5143500"/>${custom ? "<p:custShowLst/>" : ""}`));
@@ -68,9 +74,10 @@ describe("native branded recording PowerPoint", () => {
     }
     expect(await output.file("ppt/theme/theme1.xml")?.async("string")).toBe("Exact branded theme");
     expect(await output.file("ppt/slides/_rels/slide2.xml.rels")?.async("string")).toContain("slideLayout2.xml");
-    expect(await output.file("ppt/slides/slide2.xml")?.async("string")).toContain('type="body" idx="202"');
+    expect(await output.file("ppt/slides/slide2.xml")?.async("string")).not.toContain('type="body"');
+    expect(await output.file("ppt/slides/slide3.xml")?.async("string")).toContain('type="body" idx="202"');
     expect(await output.file("ppt/slides/slide2.xml")?.async("string")).toContain("Introduction &amp; ideas");
-    expect(await output.file("ppt/slides/slide2.xml")?.async("string")).toContain("One &lt; two");
+    expect(await output.file("ppt/slides/slide3.xml")?.async("string")).toContain("One &lt; two");
     expect(output.file("ppt/notesSlides/notesSlide1.xml")).toBeNull();
     expect(output.file("ppt/slides/slide1.xml")).toBeNull();
     expect(await output.file("ppt/_rels/presentation.xml.rels")?.async("string")).toContain("rIdRecordingSlide1");
@@ -98,10 +105,56 @@ describe("native branded recording PowerPoint", () => {
     expect(recordingTeachingIssue(teaching, completed, "", 1, inventory)).toBeUndefined();
     const output = await JSZip.loadAsync(await template.fill(completed));
     for (const [index, slide] of completed.entries()) {
-      const xmlBody = await output.file(`ppt/slides/slide${index + 2}.xml`)!.async("string");
+      const xmlBody = await output.file(`ppt/slides/slide${index + 3}.xml`)!.async("string");
       expect([...xmlBody.matchAll(/<a:t xml:space="preserve">(.*?)<\/a:t>/g)].map((match) => match[1])).toEqual([slide.title, ...slide.bullets]);
     }
     expect(completed.at(-1)).toEqual({ title: "Submission checklist", bullets: ["Include data/ with the dataset."] });
+  });
+
+  it("uses a native title layout once and leaves all editable shapes above the template decorations", async () => {
+    const input = await fixture({ extension: "potx", cover: true, geometry: true });
+    const source = await input.generateAsync({ type: "nodebuffer" });
+    const template = await prepareRecordingBrandTemplate(source, "potx");
+    const presentationTitle = "Decision support";
+    const deck = [
+      { title: presentationTitle, bullets: [] },
+      { title: "Decision agents", bullets: ["Apply constraints before ranking the feasible candidates."], graphic: { kind: "process" as const, steps: [
+        { label: "Filter candidates" }, { label: "Rank feasible candidates" }, { label: "Explain the decision" },
+      ] } },
+    ];
+    const output = await JSZip.loadAsync(await template.fill(deck, presentationTitle));
+    expect(output.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(3);
+    const cover = await output.file("ppt/slides/slide2.xml")!.async("string");
+    expect(cover).toContain(presentationTitle);
+    expect(cover).not.toContain('type="body"');
+    expect(await output.file("ppt/slides/_rels/slide2.xml.rels")!.async("string")).toContain("slideLayout3.xml");
+    const content = await output.file("ppt/slides/slide3.xml")!.async("string");
+    expect(content).toContain(deck[1].bullets[0]);
+    expect(content).toContain(`cy="${(105 - 6 - 35) * EMU_PER_POINT}"`);
+    expect(content).toContain(`cy="${(310 - 6 - 165) * EMU_PER_POINT}"`);
+    const diagram = await output.file("ppt/slides/slide4.xml")!.async("string");
+    expect(diagram.match(/name="Process step \d"/g)).toHaveLength(3);
+    expect(diagram.match(/prst="rightArrow"/g)).toHaveLength(2);
+    expect(diagram).toContain("Rank feasible candidates");
+    expect(await output.file("ppt/slideLayouts/slideLayout2.xml")!.async("string")).toBe(await input.file("ppt/slideLayouts/slideLayout2.xml")!.async("string"));
+  });
+
+  it("keeps protected alternatives together at a physical continuation boundary", () => {
+    const bullets = [
+      "Start by reading the course information, then find the original source.",
+      "Attend the conference remotely using the online event platform.",
+      "Or attend in person at an approved campus or community location.",
+      "When the event ends, prepare the confirmation and submit your reflection.",
+    ];
+    const pages = fitRecordingLayoutSlides([{ title: "Optional: Attend the event", bullets, keepTogether: [[1, 2]] }], undefined, {
+      box: { x: 0, y: 0, width: 420 * EMU_PER_POINT, height: 110 * EMU_PER_POINT },
+      insets: { left: 0, right: 0, top: 0, bottom: 0 }, fontSize: 24,
+    });
+    expect(pages).toBeDefined();
+    expect(pages!.length).toBeGreaterThan(1);
+    expect(pages!.flatMap((page) => page.bullets)).toEqual(bullets);
+    expect(pages!.every((page) => page.title === "Optional: Attend the event")).toBe(true);
+    expect(pages!.some((page) => page.bullets.includes(bullets[1]) && page.bullets.includes(bullets[2]))).toBe(true);
   });
 
   it.each([
@@ -155,7 +208,7 @@ describe("native branded recording PowerPoint", () => {
     expect(template.fit).toEqual({ kind: "layout" });
     const output = await JSZip.loadAsync(await template.fill(slides));
     expect(await output.file("ppt/slideLayouts/slideLayout2.xml")!.async("string")).toBe(await input.file("ppt/slideLayouts/slideLayout2.xml")!.async("string"));
-    expect(await output.file("ppt/slides/slide2.xml")!.async("string")).toContain('type="body" idx="202"');
+    expect(await output.file("ppt/slides/slide3.xml")!.async("string")).toContain('type="body" idx="202"');
     expect(await output.file("ppt/slides/_rels/slide2.xml.rels")!.async("string")).toContain("slideLayout2.xml");
     for (const file of Object.values(output.files)) {
       if (file.dir) continue;

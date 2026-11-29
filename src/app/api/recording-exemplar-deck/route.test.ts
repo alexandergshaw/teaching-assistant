@@ -10,6 +10,7 @@ const fill = vi.fn(async () => Buffer.from("editable output"));
 function request(account = "a", mode = "inspect", file = new File(["master"], "example.potx"), slides: unknown = [{ title: "Supported fact", bullets: [] }]) {
   const form = new FormData();
   form.set("account", account); form.set("mode", mode); form.set("template", file); form.set("slides", JSON.stringify(slides));
+  if (mode === "fill") form.set("presentationTitle", "Course cover");
   return new Request("https://app.test/api/recording-exemplar-deck", { method: "POST", body: form });
 }
 beforeEach(() => {
@@ -33,7 +34,7 @@ describe("local PowerPoint exemplar route", () => {
     expect(output.headers.get("content-type")).toBe("application/vnd.openxmlformats-officedocument.presentationml.presentation");
     expect(output.headers.get("cache-control")).toBe("private, no-store");
     expect(await output.text()).toBe("editable output");
-    expect(fill).toHaveBeenCalledWith([{ title: "Supported fact", bullets: [] }]);
+    expect(fill).toHaveBeenCalledWith([{ title: "Supported fact", bullets: [] }], "Course cover");
   });
   it("rejects invalid drafts, unsupported files, and over-budget requests before rendering", async () => {
     expect((await POST(request("a", "fill", undefined, [{ title: "", bullets: [] }]))).status).toBe(400);

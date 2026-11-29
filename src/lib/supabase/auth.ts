@@ -26,7 +26,7 @@ const NOT_AUTHORIZED_MESSAGE = "Not authorized. Sign in with an approved account
  * `AccessDecision.unavailable` in ../access.ts: a system failure ("try
  * again"), never a decision about the account ("contact the administrator").
  */
-const SERVICE_UNAVAILABLE_MESSAGE =
+export const SERVICE_UNAVAILABLE_MESSAGE =
   "The account service is temporarily unavailable. Please try again in a moment.";
 
 /**

@@ -6,7 +6,7 @@ import { assertContainerWithinCaps, createZipBudget, readOfficeMember } from "@/
 import { describeFitReport } from "./fit-report";
 import { fillOfficeTemplate, groupOfficeTemplateParagraphsBySlide, planSlideTemplateFill } from "./office-template-fill";
 import { assertRecordingSampleSlots, checkRecordingTemplateComments, findRecordingTemplateLayout, fillRecordingTemplateLayout, readRecordingTemplateTypes, RecordingBrandLayoutRefusal, writeRecordingTemplateTypes } from "./recording-brand-layout";
-import { recordingBrandFit, type RecordingBrandFit, type RecordingBrandSlide } from "./recording-brand-fit";
+import { recordingBrandFit, recordingBrandSlides, recordingBrandTitle, type RecordingBrandFit, type RecordingBrandSlide } from "./recording-brand-fit";
 import { prepareRecordingTemplateGallery } from "./recording-brand-gallery";
 
 export class RecordingBrandTemplateError extends Error {}
@@ -36,9 +36,17 @@ export async function prepareRecordingBrandTemplate(source: Buffer, extension: I
     await checkRecordingTemplateComments(zip, budget, !layout, layout?.sample?.notes);
     if (layout) return {
       fit: { kind: "layout" } satisfies RecordingBrandFit,
-      async fill(slides: RecordingBrandSlide[]) {
+      async fill(slides: RecordingBrandSlide[], presentationTitle?: string) {
+        if (!recordingBrandSlides(slides) || (presentationTitle !== undefined && !recordingBrandTitle(presentationTitle))) {
+          throw new RecordingBrandTemplateError("The slide draft exceeds the supported PowerPoint bounds.");
+        }
         await verifyTemplateMembers(zip);
-        return fillRecordingTemplateLayout(zip, layout, slides);
+        try {
+          return await fillRecordingTemplateLayout(zip, layout, slides, presentationTitle);
+        } catch (cause) {
+          if (cause instanceof RecordingBrandLayoutRefusal) throw new RecordingBrandTemplateError(cause.message);
+          throw cause;
+        }
       },
     };
 
@@ -57,6 +65,7 @@ export async function prepareRecordingBrandTemplate(source: Buffer, extension: I
     return {
       fit,
       async fill(slides: RecordingBrandSlide[]) {
+        if (slides.some(({ graphic }) => graphic)) throw new RecordingBrandTemplateError("Choose an expandable institution layout to include editable diagrams.");
         const plan = planSlideTemplateFill(groups, slides);
         if (!plan.ok) throw new RecordingBrandTemplateError(describeFitReport(plan.fitReport).join(" "));
         if (extension === "pptx") await verifyTemplateMembers(zip);
@@ -68,6 +77,7 @@ export async function prepareRecordingBrandTemplate(source: Buffer, extension: I
     if (cause instanceof RecordingBrandLayoutRefusal) throw new RecordingBrandTemplateError(cause.message);
     throw new RecordingBrandTemplateError(
       "This uploaded PowerPoint is incompatible with recording slides. Use a file with a standard PowerPoint title-and-content layout or editable sample slides.",
+      { cause },
     );
   }
 }

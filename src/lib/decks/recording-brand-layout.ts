@@ -4,6 +4,7 @@ import type JSZip from "jszip";
 import { posix } from "node:path";
 import { readOfficeMember, type ZipBudget } from "@/lib/zip-caps";
 import type { RecordingBrandSlide } from "./recording-brand-fit";
+import { EMU_PER_POINT, fittingSize, fitRecordingLayoutSlides, layoutLineSpacing, layoutParagraphGap, type ExportSlide, type LayoutTextArea, type TextRectangle } from "./recording-brand-layout-text";
 
 const P = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -26,6 +27,9 @@ async function xml(zip: JSZip, member: string, budget: ZipBudget): Promise<Docum
 
 const serialize = (document: Document) => new XMLSerializer().serializeToString(document);
 const members = (node: Document | Element, ns: string, name: string) => Array.from(node.getElementsByTagNameNS(ns, name));
+const children = (node: Element | undefined, ns: string, name: string) => Array.from(node?.childNodes ?? []).filter((child): child is Element =>
+  child.nodeType === 1 && (child as Element).namespaceURI === ns && (child as Element).localName === name);
+const child = (node: Element | undefined, ns: string, name: string) => children(node, ns, name)[0];
 const relsPath = (member: string) => posix.join(posix.dirname(member), "_rels", `${posix.basename(member)}.rels`);
 
 function internalTarget(relation: Element | undefined, member: string, type: string, path: RegExp): string | undefined {
@@ -51,27 +55,108 @@ export function convertRecordingTemplateMime(types: Document) {
   else if (mime !== `${MIME}.presentation.main+xml`) throw new Error(officeError);
 }
 
-type Placeholder = { type: "title" | "ctrTitle" | "body" | "obj"; idx: string };
-type Layout = { path: string; title: Placeholder; body: Placeholder };
+type Placeholder = { type: "title" | "ctrTitle" | "body" | "obj"; idx: string; area?: LayoutTextArea; adjustedBox?: TextRectangle };
+type CoverLayout = { path: string; title: Placeholder };
+type Layout = CoverLayout & { body: Placeholder };
 type LayoutSource = {
   layout: Layout;
+  cover?: CoverLayout;
   presentation: Document;
   relations: Document;
   types: Document;
   sample?: { slide: string; slideRelation: Element; notes?: string };
 };
 
-function layoutPlaceholders(source: Document, path: string, gallery = false): Layout | undefined {
-  if (source.documentElement?.namespaceURI !== P || source.documentElement.localName !== "sldLayout") return;
-  const candidates = members(source, P, "sp").flatMap((shape): Placeholder[] => {
-    const markers = members(shape, P, "ph");
-    if (markers.length !== 1 || !members(shape, P, "txBody").length) return [];
-    const marker = markers[0];
+const shapeTree = (source: Document) => child(child(source.documentElement ?? undefined, P, "cSld"), P, "spTree");
+const layoutShapes = (source: Document) => children(shapeTree(source), P, "sp");
+
+function placeholderMarker(shape: Element) {
+  return child(child(child(shape, P, "nvSpPr"), P, "nvPr"), P, "ph");
+}
+
+function readAttribute(element: Element | undefined, attribute: string): number | undefined {
+  const value = element?.getAttribute(attribute);
+  if (!value || !/^-?\d+$/.test(value)) return;
+  const number = Number(value);
+  if (Number.isSafeInteger(number) && Math.abs(number) <= 100_000_000) return number;
+}
+
+function rectangle(shape: Element | undefined): TextRectangle | undefined {
+  const transform = child(child(shape, P, "spPr"), A, "xfrm");
+  const offset = child(transform, A, "off");
+  const extent = child(transform, A, "ext");
+  const x = readAttribute(offset, "x");
+  const y = readAttribute(offset, "y");
+  const width = readAttribute(extent, "cx");
+  const height = readAttribute(extent, "cy");
+  if (x !== undefined && y !== undefined && width && width > 0 && height && height > 0) return { x, y, width, height };
+}
+
+function textArea(shape: Element, type: Placeholder["type"], idx: string, master: Document): LayoutTextArea | undefined {
+  const title = type === "title" || type === "ctrTitle";
+  const masterShapes = layoutShapes(master);
+  const matching = masterShapes.filter((reference) => {
+    const marker = placeholderMarker(reference);
+    return marker && (title ? ["title", "ctrTitle"].includes(marker.getAttribute("type") ?? "") : ["body", "obj"].includes(marker.getAttribute("type") || "obj"));
+  });
+  const parent = matching.find((reference) => (placeholderMarker(reference)?.getAttribute("idx") ?? "") === idx) ?? matching[0];
+  const box = rectangle(shape) ?? rectangle(parent);
+  if (!box) return;
+  const layoutText = child(shape, P, "txBody");
+  const masterText = child(parent, P, "txBody");
+  const style = child(child(master.documentElement ?? undefined, P, "txStyles"), P, title ? "titleStyle" : "bodyStyle");
+  const font = (paragraph: Element | undefined) => readAttribute(child(paragraph, A, "defRPr"), "sz");
+  const fontSize = font(child(child(layoutText, A, "lstStyle"), A, "lvl1pPr"))
+    ?? font(child(child(layoutText, A, "p"), A, "pPr"))
+    ?? font(child(child(masterText, A, "lstStyle"), A, "lvl1pPr"))
+    ?? font(child(style, A, "lvl1pPr"));
+  const inset = (name: string, fallback: number) => Math.max(0, readAttribute(child(layoutText, A, "bodyPr"), name)
+    ?? readAttribute(child(masterText, A, "bodyPr"), name) ?? fallback * EMU_PER_POINT);
+  return {
+    box, fontSize: fontSize && fontSize >= 600 && fontSize <= 7200 ? fontSize / 100 : title ? 36 : 22,
+    insets: { left: inset("lIns", 7.2), right: inset("rIns", 7.2), top: inset("tIns", 3.6), bottom: inset("bIns", 3.6) },
+  };
+}
+
+function placeholderCandidates(source: Document, master: Document): Placeholder[] {
+  return layoutShapes(source).flatMap((shape): Placeholder[] => {
+    const marker = placeholderMarker(shape);
+    if (!marker || !child(shape, P, "txBody")) return [];
     const type = marker.getAttribute("type") || "obj";
     if (type !== "title" && type !== "ctrTitle" && type !== "body" && type !== "obj") return [];
     const idx = marker.getAttribute("idx") ?? "";
-    return !idx || /^\d{1,10}$/.test(idx) ? [{ type, idx }] : [];
+    return !idx || /^\d{1,10}$/.test(idx) ? [{ type, idx, area: textArea(shape, type, idx, master) }] : [];
   });
+}
+
+function protectPlaceholder(placeholder: Placeholder, source: Document, master: Document, size: Element | undefined): Placeholder {
+  if (!placeholder.area) return placeholder;
+  const original = placeholder.area.box;
+  const x = Math.max(0, original.x);
+  const y = Math.max(0, original.y);
+  const right = Math.min(original.x + original.width, readAttribute(size, "cx") || Infinity);
+  let bottom = Math.min(original.y + original.height, readAttribute(size, "cy") || Infinity);
+  const showMaster = !["0", "false"].includes(source.documentElement?.getAttribute("showMasterSp") ?? "");
+  for (const layer of showMaster ? [source, master] : [source]) {
+    const tree = shapeTree(layer);
+    for (const shape of [...children(tree, P, "sp"), ...children(tree, P, "pic"), ...children(tree, P, "cxnSp")]) {
+      if (placeholderMarker(shape)) continue;
+      const decoration = rectangle(shape);
+      // Backgrounds begin above the text area. Reserve clearance for artwork
+      // that begins below the first line, such as a title rule or footer logo.
+      if (decoration && decoration.y > y && decoration.y < bottom && decoration.x < right && decoration.x + decoration.width > x) {
+        bottom = Math.max(y, decoration.y - 6 * EMU_PER_POINT);
+      }
+    }
+  }
+  const box = { x, y, width: right - x, height: bottom - y };
+  if (box.x === original.x && box.y === original.y && box.width === original.width && box.height === original.height) return placeholder;
+  return { ...placeholder, adjustedBox: box, area: { ...placeholder.area, box } };
+}
+
+function layoutPlaceholders(source: Document, master: Document, path: string, gallery = false): Layout | undefined {
+  if (source.documentElement?.namespaceURI !== P || source.documentElement.localName !== "sldLayout") return;
+  const candidates = placeholderCandidates(source, master);
   const titles = candidates.filter(({ type }) => type === "title" || type === "ctrTitle");
   let bodies = candidates.filter(({ type }) => type === "body" || type === "obj");
   if (gallery && bodies.length > 1) {
@@ -90,6 +175,17 @@ function layoutPlaceholders(source: Document, path: string, gallery = false): La
   }
   if (titles.length !== 1 || bodies.length !== 1 || (!bodies[0].idx && !titles[0].idx)) return;
   return { path, title: titles[0], body: bodies[0] };
+}
+
+function coverPlaceholder(source: Document, master: Document, path: string) {
+  const root = source.documentElement;
+  if (root?.namespaceURI !== P || root.localName !== "sldLayout") return;
+  const name = child(root, P, "cSld")?.getAttribute("name") ?? "";
+  const type = root.getAttribute("type");
+  const preferred = type === "title" || /^(?:formal title|title slide|cover(?: slide)?)$/i.test(name);
+  if (!preferred && type !== "titleOnly" && !/^title only$/i.test(name)) return;
+  const titles = placeholderCandidates(source, master).filter(({ type }) => type === "title" || type === "ctrTitle");
+  if (titles.length === 1) return { path, title: titles[0], preferred };
 }
 
 export async function readRecordingTemplateTypes(zip: JSZip, budget: ZipBudget) {
@@ -136,6 +232,7 @@ export async function findRecordingTemplateLayout(zip: JSZip, types: Document, b
   const relations = await xml(zip, relsPath(presentationPath), budget);
   const root = presentation.documentElement;
   if (root?.namespaceURI !== P || root.localName !== "presentation") throw new Error(officeError);
+  const size = child(root, P, "sldSz");
   const slides = members(presentation, P, "sldId");
   if (slides.length > 1) return;
   const physicalSlides = Object.values(zip.files).filter((file) => !file.dir && /^ppt\/slides\/[^/]+\.xml$/i.test(file.name));
@@ -176,33 +273,34 @@ export async function findRecordingTemplateLayout(zip: JSZip, types: Document, b
     attachedMaster = declared[0];
     sample = { slide, slideRelation, notes };
   }
-  let firstCompatible: Layout | undefined;
   for (const masterId of members(presentation, P, "sldMasterId")) {
     const master = internalTarget(relay(relations, masterId.getAttributeNS(R, "id") ?? ""), presentationPath, "slideMaster",
       /^ppt\/slideMasters\/slideMaster\d+\.xml$/);
     if (!master || (attachedMaster && master !== attachedMaster)) continue;
     const masterSource = await xml(zip, master, budget);
     const masterRelations = await xml(zip, relsPath(master), budget);
+    let layout: Layout | undefined;
+    let cover: ReturnType<typeof coverPlaceholder>;
     for (const layoutId of members(masterSource, P, "sldLayoutId")) {
       const layoutPath = internalTarget(relay(masterRelations, layoutId.getAttributeNS(R, "id") ?? ""), master, "slideLayout",
         /^ppt\/slideLayouts\/slideLayout\d+\.xml$/);
-      if (!layoutPath || (attachedLayout && layoutPath !== attachedLayout) || !zip.file(layoutPath) || !zip.file(relsPath(layoutPath))) continue;
+      if (!layoutPath || !zip.file(layoutPath) || !zip.file(relsPath(layoutPath))) continue;
       const layoutXml = await xml(zip, layoutPath, budget);
-      if (gallery && members(layoutXml, P, "cSld")[0]?.getAttribute("name") !== "Title and Content") continue;
-      const layout = layoutPlaceholders(layoutXml, layoutPath, gallery);
-      if (!layout) continue;
+      const selected = (!attachedLayout || layoutPath === attachedLayout) && (!gallery || members(layoutXml, P, "cSld")[0]?.getAttribute("name") === "Title and Content")
+        ? layoutPlaceholders(layoutXml, masterSource, layoutPath, gallery) : undefined;
+      const titlePage = coverPlaceholder(layoutXml, masterSource, layoutPath);
+      if (!selected && !titlePage) continue;
       const reverse = await xml(zip, relsPath(layoutPath), budget);
       const masters = members(reverse, REL, "Relationship").flatMap((relation) => {
         const path = internalTarget(relation, layoutPath, "slideMaster", /^ppt\/slideMasters\/slideMaster\d+\.xml$/);
         return path ? [path] : [];
       });
       if (masters.length !== 1 || masters[0] !== master) continue;
-      if (layoutPath === attachedLayout) return { layout, presentation, relations, types, sample };
-      firstCompatible ??= layout;
+      if (!layout && selected) layout = { ...selected, title: protectPlaceholder(selected.title, layoutXml, masterSource, size), body: protectPlaceholder(selected.body, layoutXml, masterSource, size) };
+      if (titlePage && (!cover || titlePage.preferred && !cover.preferred)) cover = { ...titlePage, title: protectPlaceholder(titlePage.title, layoutXml, masterSource, size) };
     }
-    if (firstCompatible && !attachedLayout) break;
+    if (layout) return { layout, cover, presentation, relations, types, sample };
   }
-  if (firstCompatible && !attachedLayout) return { layout: firstCompatible, presentation, relations, types, sample };
 }
 
 /** The positional renderer can only be used when all non-empty paragraphs
@@ -231,20 +329,73 @@ export async function assertRecordingSampleSlots(zip: JSZip, budget: ZipBudget) 
   }
 }
 
-function editPlaceholder(id: number, placeholder: Placeholder, paragraphs: string[]): string {
-  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  const body = paragraphs.map((text) => `<a:p><a:r><a:t xml:space="preserve">${escape(text)}</a:t></a:r></a:p>`).join("");
+const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+function textParagraph(text: string, points?: number, spacing = 0, center = false, bold = false): string {
+  const size = points === undefined ? "" : ` sz="${Math.round(points * 100)}"`;
+  const run = size ? `<a:rPr${size}${bold ? ' b="1"' : ""}/>` : "";
+  const style = points === undefined ? "" : `<a:pPr${center ? ' algn="ctr"' : ""}><a:lnSpc><a:spcPts val="${layoutLineSpacing(points)}"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="${spacing}"/></a:spcAft><a:defRPr${size}/></a:pPr>`;
+  return `<a:p>${style}<a:r>${run}<a:t xml:space="preserve">${escapeText(text)}</a:t></a:r></a:p>`;
+}
+
+function editPlaceholder(id: number, placeholder: Placeholder, paragraphs: string[], size?: number): string {
+  const body = paragraphs.map((text, index) => textParagraph(text, size, id === 3 && index < paragraphs.length - 1 ? layoutParagraphGap : 0)).join("");
   const index = placeholder.idx ? ` idx="${placeholder.idx}"` : "";
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${id === 2 ? "Title" : "Body"}"/><p:cNvSpPr/><p:nvPr><p:ph type="${placeholder.type}"${index}/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${body || "<a:p/>"}</p:txBody></p:sp>`;
+  const format = size === undefined ? "<a:bodyPr/>" : '<a:bodyPr wrap="square"><a:noAutofit/></a:bodyPr>';
+  const position = placeholder.adjustedBox && size !== undefined ? transformXml(placeholder.adjustedBox) : "";
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${id === 2 ? "Title" : "Body"}"/><p:cNvSpPr/><p:nvPr><p:ph type="${placeholder.type}"${index}/></p:nvPr></p:nvSpPr><p:spPr>${position}</p:spPr><p:txBody>${format}<a:lstStyle/>${body || "<a:p/>"}</p:txBody></p:sp>`;
 }
 
-/** New editable shapes inherit positioning, theme and formatting from the saved layout. */
-function slideXml(layout: Layout, slide: RecordingBrandSlide): string {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:p="${P}" xmlns:a="${A}" xmlns:r="${R}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${editPlaceholder(2, layout.title, [slide.title])}${editPlaceholder(3, layout.body, slide.bullets)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+const transformXml = ({ x, y, width, height }: TextRectangle) => `<a:xfrm><a:off x="${Math.round(x)}" y="${Math.round(y)}"/><a:ext cx="${Math.round(width)}" cy="${Math.round(height)}"/></a:xfrm>`;
+
+function processDiagram(slide: RecordingBrandSlide, area: LayoutTextArea | undefined): string {
+  if (!slide.graphic || !area) throw new RecordingBrandLayoutRefusal("Choose a branded layout with space to render the editable process diagram.");
+  const { box } = area;
+  const steps = slide.graphic.steps;
+  const gap = Math.min(28 * EMU_PER_POINT, box.width / 18);
+  const width = (box.width - gap * (steps.length - 1)) / steps.length;
+  const height = Math.min(box.height, 125 * EMU_PER_POINT);
+  const y = box.y + (box.height - height) / 2;
+  const inset = 7 * EMU_PER_POINT;
+  return steps.map(({ label, caption }, index) => {
+    const id = 4 + index * 2;
+    const x = box.x + index * (width + gap);
+    const card = { x, y, width, height };
+    const text = caption ? [label, caption] : [label];
+    const fontSize = fittingSize({ box: card, insets: { left: inset, top: inset, right: inset, bottom: inset }, fontSize: 20 }, text, 13, layoutParagraphGap);
+    if (!fontSize) throw new RecordingBrandLayoutRefusal("Shorten the process labels or choose a wider institution layout.");
+    const content = text.map((line, position) => textParagraph(line, fontSize, position === 0 && caption ? layoutParagraphGap : 0, true, position === 0)).join("");
+    const node = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Process step ${index + 1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${transformXml(card)}<a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="lt1"/></a:solidFill><a:ln w="12700"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" anchor="ctr" tIns="${inset}" bIns="${inset}" lIns="${inset}" rIns="${inset}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${content}</p:txBody></p:sp>`;
+    if (index === steps.length - 1) return node;
+    const arrow = { x: x + width + gap * 0.16, y: y + height / 2 - gap / 7, width: gap * 0.68, height: gap * 2 / 7 };
+    return node + `<p:sp><p:nvSpPr><p:cNvPr id="${id + 1}" name="Next step"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${transformXml(arrow)}<a:prstGeom prst="rightArrow"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></p:spPr></p:sp>`;
+  }).join("");
 }
 
-export async function fillRecordingTemplateLayout(zip: JSZip, source: LayoutSource, slides: RecordingBrandSlide[]): Promise<Buffer> {
-  const { presentation, relations, types, layout, sample } = source;
+const slideDocument = (shapes: string) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:p="${P}" xmlns:a="${A}" xmlns:r="${R}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+
+function layoutPages(source: LayoutSource, slides: RecordingBrandSlide[], presentationTitle?: string) {
+  const { layout } = source;
+  const cover = source.cover ?? layout;
+  const coverTitle = presentationTitle?.trim() || slides[0].title;
+  const firstIsCover = !slides[0].bullets.length && !slides[0].graphic && slides[0].title === coverTitle;
+  const [coverSlide] = fitRecordingLayoutSlides([{ title: coverTitle, bullets: [] }], cover.title.area) ?? [];
+  const fitted = fitRecordingLayoutSlides(firstIsCover ? slides.slice(1) : slides, layout.title.area, layout.body.area);
+  if (!coverSlide || !fitted) throw new RecordingBrandLayoutRefusal("The recording text cannot fit the institution layout at a readable size. Choose a roomier template.");
+  const titleShape = (template: CoverLayout, slide: ExportSlide) => editPlaceholder(2, template.title, [slide.title], slide.titleSize);
+  const content = fitted.flatMap((slide) => {
+    const title = titleShape(layout, slide);
+    const page = { path: layout.path, xml: slideDocument(title + editPlaceholder(3, layout.body, slide.bullets, slide.bodySize)) };
+    if (!slide.graphic) return [page];
+    const graphic = { path: layout.path, xml: slideDocument(title + processDiagram(slide, layout.body.area)) };
+    return slide.bullets.length ? [page, graphic] : [graphic];
+  });
+  return [{ path: cover.path, xml: slideDocument(titleShape(cover, coverSlide)) }, ...content];
+}
+
+export async function fillRecordingTemplateLayout(zip: JSZip, source: LayoutSource, slides: RecordingBrandSlide[], presentationTitle?: string): Promise<Buffer> {
+  const { presentation, relations, types, sample } = source;
+  const pages = layoutPages(source, slides, presentationTitle);
   const root = presentation.documentElement!;
   let slideList = members(presentation, P, "sldIdLst")[0];
   if (!slideList) {
@@ -267,7 +418,7 @@ export async function fillRecordingTemplateLayout(zip: JSZip, source: LayoutSour
   }
   let counter = 0;
   const relationshipIds = new Set(members(relations, REL, "Relationship").map((relation) => relation.getAttribute("Id")));
-  for (const [index, slide] of slides.entries()) {
+  for (const [index, page] of pages.entries()) {
     let member: string;
     let id: string;
     do {
@@ -288,8 +439,8 @@ export async function fillRecordingTemplateLayout(zip: JSZip, source: LayoutSour
     override.setAttribute("PartName", `/${member}`);
     override.setAttribute("ContentType", `${MIME}.slide+xml`);
     types.documentElement!.appendChild(override);
-    zip.file(member, slideXml(layout, slide));
-    zip.file(relsPath(member), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL}"><Relationship Id="rId1" Type="${R}/slideLayout" Target="${posix.relative("ppt/slides", layout.path)}"/></Relationships>`);
+    zip.file(member, page.xml);
+    zip.file(relsPath(member), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL}"><Relationship Id="rId1" Type="${R}/slideLayout" Target="${posix.relative("ppt/slides", page.path)}"/></Relationships>`);
   }
   zip.file(presentationPath, serialize(presentation));
   zip.file(relsPath(presentationPath), serialize(relations));

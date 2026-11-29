@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { listInstitutionBrandedDecksAction } from "@/app/actions/institution-branded-decks";
 import type { InstitutionBrandedDeck } from "@/lib/institution-branded-decks";
+import { recordInstitutionDirectoryDiagnostic } from "@/lib/institution-directory-diagnostics";
+import { RecordingInstitutionLookupError, requestRecordingInstitutionLookup, type RecordingInstitutionLookupKind, type RecordingInstitutionLookupRows } from "@/lib/recording-institution-lookup";
 
 export type LectureInstitutionDecks = {
   account: string;
@@ -13,24 +14,42 @@ export type LectureInstitutionDecks = {
 
 const emptyFiles: InstitutionBrandedDeck[] = [];
 
-export function useLectureInstitutionDecks(account: string, active: boolean): LectureInstitutionDecks {
+export function useRecordingInstitutionLookup<K extends RecordingInstitutionLookupKind>(kind: K, account: string, active: boolean) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ attempt: number; files: InstitutionBrandedDeck[]; error: string }>();
+  const [result, setResult] = useState<{ account: string; attempt: number; rows?: RecordingInstitutionLookupRows[K]; error: string }>();
+  const label = kind === "institutions" ? "institutions" : "institution slide decks";
   useEffect(() => {
     if (!active) return;
-    let current = true;
-    void Promise.resolve().then(async () => {
-      if (!current) return;
-      const response = await listInstitutionBrandedDecksAction(account).catch(() => ({
-        files: undefined, error: "Could not load institution slide decks. Try again.",
-      }));
-      if (!current) return;
-      setResult({ attempt, files: response.files ?? [], error: response.error ?? "" });
+    const request = new AbortController();
+    const started = performance.now();
+    void requestRecordingInstitutionLookup(kind, account, request.signal).then((rows) => {
+      if (request.signal.aborted) return;
+      setResult({ account, attempt, rows, error: "" });
+      if (kind === "institutions") recordInstitutionDirectoryDiagnostic("list", "success", "directory", undefined,
+        { durationMs: performance.now() - started, institutionCount: rows.length });
+    }, (error: unknown) => {
+      if (request.signal.aborted) return;
+      const reason = error instanceof RecordingInstitutionLookupError ? error.reason : "service";
+      const message = reason === "session" ? `Sign in again to load ${label}.`
+        : reason === "timeout" ? `Loading ${label} took too long. Try again.`
+          : reason === "network" ? `Could not reach the app to load ${label}. Check your connection and try again.`
+            : `Could not load ${label}. Try again.`;
+      setResult((previous) => ({ account, attempt, error: message,
+        rows: reason !== "session" && previous?.account === account ? previous.rows : undefined }));
+      if (kind === "institutions") recordInstitutionDirectoryDiagnostic("list", "failure", "directory",
+        reason === "session" ? "unauthenticated" : reason === "network" ? "unavailable" : reason === "service" ? "storage" : "timeout",
+        { durationMs: performance.now() - started });
     });
-    return () => { current = false; };
-  }, [account, active, attempt]);
+    return () => request.abort();
+  }, [account, active, attempt, kind, label]);
+  const saved = result?.account === account ? result : undefined;
+  const loading = active && saved?.attempt !== attempt;
+  return { rows: saved?.rows, loading, error: loading ? "" : saved?.error ?? "", refresh: () => setAttempt((previous) => previous + 1) };
+}
+
+export function useLectureInstitutionDecks(account: string, active: boolean): LectureInstitutionDecks {
+  const lookup = useRecordingInstitutionLookup("decks", account, active);
   return {
-    account, files: result?.files ?? emptyFiles, loading: result?.attempt !== attempt, error: result?.error ?? "",
-    refresh: () => setAttempt((previous) => previous + 1),
+    account, files: lookup.rows ?? emptyFiles, loading: lookup.loading, error: lookup.error, refresh: lookup.refresh,
   };
 }

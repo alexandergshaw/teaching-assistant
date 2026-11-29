@@ -20,13 +20,14 @@ export async function institutionExists(client: Client, owner: string, acronym: 
   return !!data;
 }
 
-export async function listInstitutionDeckRows(client: Client, owner: string, acronym?: string): Promise<InstitutionDirectoryDeckRow[]> {
+export async function listInstitutionDeckRows(client: Client, owner: string, acronym?: string, signal?: AbortSignal): Promise<InstitutionDirectoryDeckRow[]> {
   const rows: InstitutionDirectoryDeckRow[] = [];
   const count = 200;
   for (let offset = 0; ; offset += count) {
     let query = client.from("institution_directory_decks").select("*").eq("user_id", owner);
     if (acronym !== undefined) query = query.eq("acronym", acronym);
-    const { data, error } = await query.order("created_at").order("id").range(offset, offset + count - 1);
+    const page = query.order("created_at").order("id").range(offset, offset + count - 1);
+    const { data, error } = await (signal ? page.abortSignal(signal) : page);
     if (error) throw new Error("Institution slide deck lookup failed.");
     rows.push(...data);
     if (data.length < count) return rows;

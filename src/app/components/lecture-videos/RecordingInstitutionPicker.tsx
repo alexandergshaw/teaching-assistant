@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
 import { Alert, Button, MenuItem, TextField } from "@mui/material";
-import { listInstitutionDirectoryAction } from "@/app/actions/institution-directory";
-import { directoryLoaderForAccount } from "../institution-directory/directory-loader";
+import { useRecordingInstitutionLookup } from "./useLectureInstitutionDecks";
 
 export default function RecordingInstitutionPicker({ account, active, disabled, value, onChange }: {
   account: string;
@@ -12,18 +10,16 @@ export default function RecordingInstitutionPicker({ account, active, disabled, 
   value: string;
   onChange: (acronym: string) => void;
 }) {
-  const [loader] = useState(() => directoryLoaderForAccount(account, listInstitutionDirectoryAction));
-  const { data, error, loading } = useSyncExternalStore(loader.subscribe, loader.getSnapshot, loader.getSnapshot);
-  useEffect(() => { if (active) void loader.load(); }, [active, loader]);
-  const records = data?.records ?? [];
+  const { rows, loading, error, refresh } = useRecordingInstitutionLookup("institutions", account, active);
+  const options = rows ?? [];
   return <>
-    <TextField select size="small" label="Institution" value={value} disabled={disabled || !data}
+    <TextField select size="small" label="Institution" value={value} disabled={disabled || !rows}
       onChange={(event) => onChange(event.target.value)}
       slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-      <MenuItem value="">{loading && !data ? "Loading institutions…" : "No institution"}</MenuItem>
-      {value && !records.some(({ profile }) => profile.acronym === value) && <MenuItem value={value}>{value}</MenuItem>}
-      {records.map(({ profile }) => <MenuItem key={profile.acronym} value={profile.acronym}>{profile.fullName || profile.acronym}</MenuItem>)}
+      <MenuItem value="">{loading && !rows ? "Loading institutions…" : "No institution"}</MenuItem>
+      {value && !options.some(({ acronym }) => acronym === value) && <MenuItem value={value}>{value}</MenuItem>}
+      {options.map(({ acronym, fullName }) => <MenuItem key={acronym} value={acronym}>{fullName || acronym}</MenuItem>)}
     </TextField>
-    {error && <Alert severity="warning" action={<Button onClick={() => void loader.load(true)}>Retry</Button>}>{error}</Alert>}
+    {error && <Alert severity="warning" action={<Button onClick={refresh}>Retry</Button>}>{error}</Alert>}
   </>;
 }

@@ -67,11 +67,12 @@ describe("institution-branded recording deck route", () => {
 
   it("streams a private PPTX larger than the JSON wire limit from the bounded slide request", async () => {
     const slides = [{ title: "Course title", bullets: [] }];
-    const response = await POST(request({ ...requestBody, mode: "fill", slides }));
+    const presentationTitle = "Course cover";
+    const response = await POST(request({ ...requestBody, mode: "fill", slides, presentationTitle }));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe(BRANDED_DECK_MIME.pptx);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(fill).toHaveBeenCalledWith(slides);
+    expect(fill).toHaveBeenCalledWith(slides, presentationTitle);
     const reader = response.body!.getReader();
     const first = await reader.read();
     expect(first.value?.byteLength).toBe(256 * 1024);

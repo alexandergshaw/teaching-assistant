@@ -14,7 +14,7 @@ export async function openLectureDeckBrand(account: string, branding: LectureDec
     if (error) throw new Error(error);
   }
   const template = uploaded ? { account } : { account, acronym: branding.acronym, fileId: branding.fileId };
-  async function request(mode: "inspect" | "fill", slides?: RecordingBrandSlide[]) {
+  async function request(mode: "inspect" | "fill", slides?: RecordingBrandSlide[], presentationTitle?: string) {
     const signal = AbortSignal.any([lifetime, AbortSignal.timeout(120_000)]);
     const form = new FormData();
     if (uploaded) {
@@ -22,10 +22,11 @@ export async function openLectureDeckBrand(account: string, branding: LectureDec
       form.set("template", branding);
       form.set("mode", mode);
       if (slides) form.set("slides", JSON.stringify(slides));
+      if (presentationTitle) form.set("presentationTitle", presentationTitle);
     }
     const response = await fetch(uploaded ? "/api/recording-exemplar-deck" : "/api/recording-branded-deck", {
       method: "POST", credentials: "same-origin", redirect: "error", cache: "no-store", signal,
-      headers: uploaded ? undefined : { "Content-Type": "application/json" }, body: uploaded ? form : JSON.stringify({ ...template, mode, slides }),
+      headers: uploaded ? undefined : { "Content-Type": "application/json" }, body: uploaded ? form : JSON.stringify({ ...template, mode, slides, presentationTitle }),
     });
     if (!response.ok) {
       const payload = await response.json().catch(() => null);
@@ -38,8 +39,8 @@ export async function openLectureDeckBrand(account: string, branding: LectureDec
   if (!recordingBrandFit(fit)) throw new Error(transferError);
   return {
     fit,
-    async fill(slides: RecordingBrandSlide[]) {
-      const { response, signal } = await request("fill", slides);
+    async fill(slides: RecordingBrandSlide[], presentationTitle: string) {
+      const { response, signal } = await request("fill", slides, presentationTitle);
       if (!response.body || response.headers.get("content-type") !== BRANDED_DECK_MIME.pptx) {
         void response.body?.cancel().catch(() => undefined);
         throw new Error(transferError);

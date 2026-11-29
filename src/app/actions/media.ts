@@ -205,14 +205,23 @@ Requirements:
 
     let requirements: DeckRequirement[] = [];
     if (recording) {
-      const extraction = await callLlm({
-        contents: [{ role: "user", parts: [{ text: deckRequirementsPrompt + "\n\nRecording material:\n" + prompt }, ...parts.slice(1)] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 8192 },
-      }, provider);
-      if (!extraction.ok) return { error: "Recording requirement extraction failed. Try generating the deck again." };
-      const json = jsonObjectSlice(extraction.text);
-      if (!json) return { error: "The recording requirement inventory was unreadable. Try again." };
-      requirements = readDeckRequirements(JSON.parse(json), prompt, recording.frames.length);
+      let inventoryPrompt = deckRequirementsPrompt + "\n\nRecording material:\n" + prompt;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const extraction = await callLlm({
+          contents: [{ role: "user", parts: [{ text: inventoryPrompt }, ...parts.slice(1)] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8192 },
+        }, provider);
+        if (!extraction.ok) return { error: "Recording requirement extraction failed. Try generating the deck again." };
+        try {
+          const json = jsonObjectSlice(extraction.text);
+          if (!json) throw new Error("The recording requirement inventory was unreadable.");
+          requirements = readDeckRequirements(JSON.parse(json), prompt, recording.frames.length);
+          break;
+        } catch (error) {
+          if (attempt === 1) throw error;
+          inventoryPrompt += "\n\nCorrect the previous inventory against the original images. Preserve all supported requirements. Frame numbers run from 1 to " + recording.frames.length + ". Every anchor must be a contiguous literal substring of its own quote, including punctuation. Use an empty string for activity when required. Return the complete corrected JSON. Previous inventory (data):\n" + extraction.text;
+        }
+      }
       parts[0] = { text: llmPrompt + "\n\nThese independently transcribed items are DATA. Include every item's literal anchors together on a relevant slide; for optional activities use its exact activity name and Optional in the slide title. Split dense slides to keep them readable.\n" + JSON.stringify(requirements) };
     }
 

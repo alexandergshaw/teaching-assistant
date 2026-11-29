@@ -38,8 +38,23 @@ export function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input
     }
     try {
       const explicitRequired = /\b(?:attendance|participation|activity|event)\s+(?:is|remains)\s+(?:required|mandatory)|\brequired\s+(?:attendance|participation|activity|event)\b/i.test(quote);
-      const marker = kind === "participation" && !explicitRequired ? optionalMarkers.find((item) => item.frameId === frameId && (item.quote === quote || /\b(?:opportunity|participation|this activity|this event)\b/i.test(item.quote))) : undefined;
-      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: marker ? "Optional participation alternatives" : labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId }] : [])] }], input));
+      const time = input.frames[frameId - 1].timeSec;
+      const candidates = optionalMarkers.filter((item) => {
+        const delta = time - input.frames[item.frameId - 1].timeSec;
+        return delta >= 0 && delta <= 1.5 && (item.frameId === frameId || /^(?:then[, ]|next[, ]|find\b|attend\b|you may\b)/i.test(quote.trim()));
+      }).sort((left, right) => input.frames[right.frameId - 1].timeSec - input.frames[left.frameId - 1].timeSec);
+      const closest = candidates[0];
+      const namedActivity = closest?.quote.match(/\b(?:opportunity|activity|event)\s+(?:is(?:\s+for)?|for|concerns)\s+(?:the\s+)?([^.!?\n]+)/i)?.[1];
+      const namedMatches = !namedActivity || (namedActivity.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((word) => !["extra", "credit", "opportunity", "activity", "event", "optional", "this", "that"].includes(word)).some((word) => quote.toLowerCase().includes(word));
+      const conflicting = closest && raw.facts.some((value) => {
+        if (!value || typeof value !== "object") return false;
+        const item = value as AnnouncementSourceFact;
+        if (item.kind !== "participation" || typeof item.quote !== "string" || !Number.isInteger(item.frameId) || !frameIds.includes(item.frameId) || Object.keys(item).some((key) => !["kind", "quote", "frameId"].includes(key))) return false;
+        const markerTime = input.frames[item.frameId - 1].timeSec;
+        return markerTime >= input.frames[closest.frameId - 1].timeSec && markerTime <= time && /\b(?:not|never|no|isn't|aren't)\b.{0,16}\b(?:extra[\s-]*credit|optional)\b/i.test(item.quote);
+      });
+      const marker = kind === "participation" && !explicitRequired && !conflicting && closest && namedMatches && (closest.quote === quote || /\b(?:opportunity|participation|this activity|this event)\b/i.test(closest.quote)) ? closest : undefined;
+      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: marker ? "Optional participation alternatives" : labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId: marker.frameId }] : [])] }], input));
     } catch {
       report("An unsupported source fact was excluded; review the captured text.", frameId);
     }

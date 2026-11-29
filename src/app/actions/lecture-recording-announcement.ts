@@ -94,7 +94,24 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
       const entry = Array.isArray(coverage) ? coverage.find((item: unknown) => item && typeof item === "object" && ((item as Record<string, unknown>).frameId === frameId || (item as Record<string, unknown>).timeSec === frame.timeSec)) as Record<string, unknown> | undefined : undefined;
       if (!entry || entry.covered !== true) issues.push({ timeSec: frame.timeSec, message: "This screen has unresolved checklist coverage. Review its visible instructions before drafting." });
     }
-    return { sections: final.sections, issues };
+    const auditedText = final.sections.flatMap((section) => section.instructions).join("\n").toLowerCase();
+    const auditedEvidence = final.sections.flatMap((section) => section.evidence).map((item) => item.quote);
+    const retained = initial.sections.flatMap((section) => {
+      if (section.kind !== "assignment" || !section.evidence.some((item) => /\b(?:submit|upload)\b[\s\S]*\b(?:public|repository)\b/i.test(item.quote))) return [];
+      const instructions = section.instructions.filter((line) => /\b(?:submit|upload)\b.*\b(?:public|repository)\b|^(?:Updated\s+)?(?:[\w-]+\.[a-z]{2,8}\b|[\w-]+\/)|\bcommit\s+history\b/i.test(line));
+      if (!instructions.some((line) => !auditedText.includes(line.toLowerCase()))) return [];
+      const tokens = [...instructions.flatMap((line) => line.match(/\b[\w-]+\.[a-z]{2,8}\b|\b[\w-]+\//g) ?? []), ...(instructions.some((line) => /\brepository\b/i.test(line)) ? ["repository"] : [])];
+      if (auditedEvidence.some((quote) => /\b(?:not|never|no|instead|rather than|unless|only)\b/i.test(quote) && tokens.some((token) => quote.includes(token)))) return [];
+      if (final.issues.some((issue) => /\b(?:unsupported|hallucinat\w*|incorrect|not visible|not shown|not present|unreadable)\b/i.test(issue.message) && (tokens.some((token) => issue.message.toLowerCase().includes(token.toLowerCase())) || /\b(?:initial|submission|checklist|quote)\b/i.test(issue.message)))) return [];
+      const anchors = section.anchors.filter((anchor) => `${section.title} ${instructions.join(" ")}`.toLowerCase().includes(anchor.toLowerCase()));
+      try {
+        const supported = parseAnnouncementSections([{ ...section, instructions, anchors: anchors.length ? anchors : [instructions[0]] }], input);
+        issues.push({ message: "[coverage] Independently source-validated initial submission instructions omitted by the audit were retained. Review both source spans before posting.", ...(section.evidence[0]?.timeSec === undefined ? {} : { timeSec: section.evidence[0].timeSec }) });
+        return supported;
+      } catch { return []; }
+    });
+    const merged = mergeAnnouncementWindows([{ sections: retained, issues: [] }, { sections: final.sections, issues: [] }]);
+    return { sections: merged.sections, issues: [...issues, ...merged.issues] };
     }));
     const factResults = await factsPromise;
     const final = mergeAnnouncementWindows([

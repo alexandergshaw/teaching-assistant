@@ -4,6 +4,21 @@ import { assembleLectureAnnouncement, mergeAnnouncementWindows } from "./lecture
 
 const input = { duration: 30, speech: "", notes: "", frames: [{ timeSec: 5.25, base64: "image" }, { timeSec: 19.75, base64: "image" }] };
 describe("independent announcement source facts", () => {
+  it("links only a closest preceding same-window activity marker and retains its actual captured timestamp", () => {
+    const clip = { duration: 25, speech: "", notes: "", frames: [18.4, 19.1, 19.8].map((timeSec) => ({ timeSec, base64: "image" })) };
+    const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
+    const mode = "Then, find a virtual or in-person career fair to attend.";
+    const facts = [{ kind: "participation", quote: marker, frameId: 1 }, { kind: "participation", quote: marker, frameId: 2 }, { kind: "participation", quote: mode, frameId: 3 }];
+    const result = parseAnnouncementSourceFacts({ facts, issues: [] }, clip, [1, 2, 3]);
+    const activity = result.sections.find((section) => section.instructions.includes(mode));
+    expect(activity?.kind).toBe("optional");
+    expect(activity?.evidence).toContainEqual({ source: "frame", quote: marker, timeSec: 19.1 });
+    expect(parseAnnouncementSourceFacts({ facts, issues: [] }, clip, [3]).sections.find((section) => section.instructions.includes(mode))?.kind).toBe("context");
+    const conflicting = [...facts, { kind: "participation", quote: "This activity is not optional", frameId: 2 }];
+    expect(parseAnnouncementSourceFacts({ facts: conflicting, issues: [] }, clip, [1, 2, 3]).sections.find((section) => section.instructions.includes(mode))?.kind).toBe("context");
+    expect(parseAnnouncementSourceFacts({ facts: [...facts.slice(0, 2), { kind: "participation", quote: "Attendance is required; choose virtual or in-person.", frameId: 3 }], issues: [] }, clip, [1, 2, 3]).sections.at(-1)?.kind).toBe("context");
+    expect(parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: "This extra credit opportunity is the end-of-semester survey.", frameId: 2 }, facts[2]], issues: [] }, clip, [1, 2, 3]).sections.find((section) => section.instructions.includes(mode))?.kind).toBe("context");
+  });
   it("grounds optional attendance in validated same-frame activity context and filters participation debris", () => {
     const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
     const mode = "Then, find a virtual or in-person career fair to attend.";

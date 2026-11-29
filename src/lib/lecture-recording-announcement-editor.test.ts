@@ -17,6 +17,35 @@ function candidate() {
   return { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" ? "optional" : "resources")).map((source) => ({ sourceId: source.id, quote: source.text })) })) };
 }
 describe("concise recording announcement editorial formatter", () => {
+  it("reproduces the second live run's repeated named career activity without moving questions into required work", () => {
+    const prompts = ["1. What did you find valuable about the career fair?", "2. What did you wish was different about the career fair?", "3. What was your process for finding a career fair to attend?"];
+    const optional = row("part_0_section_3", "Career Assignment 4: Attend a Career Fair [Extra Credit]", "optional", ["Take a photo of yourself at the event.", "Write a 200-300 word reflection.", ...prompts]);
+    optional.evidence = optional.instructions.flatMap((quote) => [18.4, 21.2].map((timeSec) => ({ source: "frame" as const, quote, timeSec })));
+    const repeated = row("part_0_section_4", "Career Assignment 4: Attend a career fair", "assignment", optional.instructions);
+    repeated.evidence = repeated.instructions.map((quote) => ({ source: "frame", quote, timeSec: 22.6 }));
+    const project = row("part_0_section_0", "Final Project Phase 2", "assignment", ["Submit your public GitHub repository URL containing:", "optimization_engine.ipynb", "data/ folder", "images/ folder with visualizations (5+ images)", "FINAL_RECOMMENDATION.txt", "README.md", "requirements.txt"]);
+    const scoring = row("part_0_section_1", "Final Project Phase 2 assessment", "context", ["Requirements.txt is complete and accurate."]);
+    scoring.evidence = [{ source: "frame", timeSec: 5.7, quote: "GitHub repository is exceptionally well-organized with comprehensive README and complete documentation and professional commit history. Jupyter notebook is thoroughly documented. Requirements.txt is complete and accurate. Code runs flawlessly after kernel restart demonstrating perfect reproducibility. Demonstrates mastery." }];
+    const modes = row("part_0_section_5", "Optional participation alternatives", "optional", ["Then, find a virtual or in-person career fair to attend."]);
+    const sources = announcementEditorialSources([project, scoring, optional, repeated, modes]);
+    expect(sources.filter((source) => source.sectionId === repeated.id).every((source) => source.kind === "optional")).toBe(true);
+    expect(sources.find((source) => source.text.startsWith("Requirements.txt"))?.descriptiveCaseVariant).toBe(true);
+    const draft = formatAnnouncementEditorial({ groups: [] }, [project, scoring, optional, repeated, modes]);
+    const submission = draft.message.split("## Optional activities")[0];
+    for (const prompt of prompts) { expect(draft.message).toContain(prompt); expect(submission).not.toContain(prompt); }
+    expect(draft.message).not.toContain("Requirements.txt");
+    expect(draft.message).toContain("requirements.txt");
+    expect(draft.message.indexOf("virtual or in-person")).toBeGreaterThan(draft.message.indexOf("## Optional activities"));
+    const another = { ...repeated, id: "part_1_section_4" };
+    expect(announcementEditorialSources([optional, another]).filter((source) => source.sectionId === another.id).every((source) => source.kind === "assignment")).toBe(true);
+    const distant = { ...repeated, evidence: repeated.evidence.map((item) => ({ ...item, timeSec: 100 })) };
+    expect(announcementEditorialSources([optional, distant]).filter((source) => source.sectionId === distant.id).every((source) => source.kind === "assignment")).toBe(true);
+    const negative = row("part_0_section_6", repeated.title, "assignment", ["This activity is not optional. Attend the career fair."]);
+    negative.evidence = [{ source: "frame", quote: negative.instructions[0], timeSec: 22.6 }];
+    expect(announcementEditorialSources([optional, negative]).find((source) => source.sectionId === negative.id)?.kind).toBe("assignment");
+    const untimed = { ...repeated, evidence: repeated.evidence.map((item) => ({ source: item.source, quote: item.quote })) };
+    expect(announcementEditorialSources([optional, untimed]).filter((source) => source.sectionId === untimed.id).every((source) => source.kind === "assignment")).toBe(true);
+  });
   it("retains the live seven-section topology's rubric set and scopes duplicated career proof as optional", () => {
     const photo = "Take a photo of yourself at the event (with a recruiter, at a company booth, or just you in the space)";
     const extra = "This extra credit opportunity gets you in the room where those opportunities are born.";
@@ -38,7 +67,7 @@ describe("concise recording announcement editorial formatter", () => {
     const draft = formatAnnouncementEditorial({ groups: [] }, observed);
     for (const label of rubricLabels) expect(draft.message).toContain(label);
     for (const token of ["optimization_engine.ipynb", "data/", "images/", "5+ images", "FINAL_RECOMMENDATION.txt", "README.md", "requirements.txt"]) expect(draft.message).toContain(token);
-    const submission = draft.message.split("## Resources")[0];
+    const submission = draft.message.split("## Optional activities")[0];
     expect(submission).not.toContain(photo);
     expect(draft.message).toContain(photo);
     expect(draft.message.split(photo)).toHaveLength(2);
@@ -75,6 +104,10 @@ describe("concise recording announcement editorial formatter", () => {
     if (draft.message.includes("credentials.env")) expect(draft.message).toContain("Exclude credentials.env");
     if (draft.message.includes("secrets.txt")) expect(draft.message).toContain("Delete secrets.txt");
     if (draft.message.includes("cache.json")) expect(draft.message).toContain("cache.json must not be uploaded");
+    const distinct = row("distinct", "Distinct case-sensitive files", "assignment", ["Submit your public repository URL.", "README.md", "readme.md"]);
+    const both = formatAnnouncementEditorial({ groups: [] }, [distinct]);
+    expect(both.message).toContain("README.md");
+    expect(both.message).toContain("readme.md");
   });
   it("budgets an overfull real-style protected set and reports omitted review details", () => {
     const overloaded = [

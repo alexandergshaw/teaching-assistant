@@ -25,6 +25,38 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("reproduces the first live audit loss and retains the frame-zero repository checklist even at the forty-line cap", async () => {
+    const files = ["Submit your public GitHub repository URL containing:", "optimization_engine.ipynb", "data/ folder with dataset", "images/ folder with visualizations (5+ images)", "FINAL_RECOMMENDATION.txt", "Updated README.md", "requirements.txt", "Clear commit history"];
+    const make = (instructions: string[], frameId: number) => ({ id: "project", kind: "assignment", title: "Final Project Phase 2", instructions, anchors: [instructions[0]], evidence: [{ source: "frame", frameId, quote: `Final Project Phase 2\n${instructions.join("\n")}` }] });
+    const audited = Array.from({ length: 40 }, (_, index) => `Rubric detail ${index + 1} describing assessment expectations.`);
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result({ groups: [] });
+      const audit = JSON.stringify(request).includes("Candidate DATA:");
+      return result({ sections: [make(audit ? audited : files, audit ? 2 : 1)], issues: [], coverage: [1, 2].map((frameId) => ({ frameId, covered: true })) });
+    });
+    const evidence = await readLectureAnnouncementEvidenceAction({ duration: 25, speech: "", notes: "", frames: [0, 5.7].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(evidence).not.toHaveProperty("error");
+    if ("error" in evidence) throw new Error(evidence.error);
+    for (const file of files) expect(evidence.sections.flatMap((section) => section.instructions)).toContain(file);
+    expect(evidence.issues.some((issue) => issue.message.includes("initial submission") && issue.message.includes("retained"))).toBe(true);
+    expect(evidence.sections[0].evidence.some((item) => item.timeSec === 5.7 && item.quote.includes(audited[39]))).toBe(true);
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: evidence.sections });
+    for (const file of ["optimization_engine.ipynb", "data/", "images/", "5+ images", "FINAL_RECOMMENDATION.txt", "README.md", "requirements.txt"]) expect(draft).toHaveProperty("message", expect.stringContaining(file));
+  });
+  it("does not resurrect initial submission claims explicitly rejected by the original-image audit", async () => {
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      const audit = JSON.stringify(request).includes("Candidate DATA:");
+      const line = audit ? "Review the rubric." : "Submit your public repository URL containing README.md.";
+      return result({ sections: [{ id: "project", kind: "assignment", title: "Project", instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: audit ? 2 : 1, quote: line }] }], issues: audit ? [{ frameId: 1, message: "README.md was not visible; the initial quote was unsupported." }] : [], coverage: [1, 2].map((frameId) => ({ frameId, covered: true })) });
+    });
+    const evidence = await readLectureAnnouncementEvidenceAction({ duration: 25, speech: "", notes: "", frames: [0, 5.7].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    expect(evidence).not.toHaveProperty("error");
+    if ("error" in evidence) throw new Error(evidence.error);
+    expect(evidence.sections.flatMap((section) => section.instructions).join(" ")).not.toContain("README.md");
+    expect(evidence.issues.some((issue) => issue.message.includes("retained"))).toBe(false);
+  });
   it("carries independent declarative source facts into student copy when overview and audit omit them", async () => {
     const checklist = ["Submit a link to your public GitHub repository.", "Upload README.md, app.py and requirements.txt.", "Include the survey completion screenshot.", "Write a 200-300 word reflection.", "1. What did you learn?", "Read the Phase 2 Guide."];
     const facts = [

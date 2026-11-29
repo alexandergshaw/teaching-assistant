@@ -1,8 +1,11 @@
 "use client";
 
+import { useRef, useState, type ReactNode } from "react";
+import RecordingControlsDialog from "./RecordingControlsDialog";
+import type { LectureEditorKind } from "./LecturePartEditor";
 import { Box, Button, Checkbox, FormControl, FormControlLabel, FormLabel, MenuItem, Paper, Radio, RadioGroup, Stack, TextField, Typography } from "@mui/material";
-import { focusLectureSection, UploadButton } from "./lectureControls";
-import { partName, usesNarratedCaptionVideo, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
+import { UploadButton } from "./lectureControls";
+import { partName, usesNarratedCaptionVideo, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import type { LectureOutputActions } from "./lecture-output-actions";
 import type { useLectureOutputInputs } from "./useLectureOutputInputs";
 import { lectureDownloads } from "./lecture-downloads";
@@ -11,12 +14,16 @@ import { lectureAnnouncementDownload } from "./lecture-output-downloads";
 import { LECTURE_VIDEO_ACCEPT } from "./lectureMedia";
 import type { LectureAutomaticOutput, LectureAutomaticProgress } from "./lecture-automatic-outputs";
 
-export default function LectureOutputChoices({ project, disabled, actions, inputs, openContext, announcementScope, setAnnouncementScope, setVideoOutputMode, draftAnnouncement, onSlides, onAnnouncement, clearSlides, clearAnnouncement, automaticProgress, setAutomaticOutput }: {
+export default function LectureOutputChoices({ active, project, disabled, actions, inputs, openContext, renderPartEditor, announcementEditor, narrationBatchActions, announcementScope, setAnnouncementScope, setVideoOutputMode, draftAnnouncement, onSlides, onAnnouncement, clearSlides, clearAnnouncement, automaticProgress, setAutomaticOutput }: {
+  active: boolean;
   project: LectureProject;
   disabled: boolean;
   actions: LectureOutputActions;
   inputs: ReturnType<typeof useLectureOutputInputs>;
-  openContext: () => void;
+  renderPartEditor: (kind: LectureEditorKind, part: LecturePart) => ReactNode;
+  announcementEditor: ReactNode;
+  narrationBatchActions?: ReactNode;
+  openContext: (trigger: HTMLElement) => void;
   announcementScope: string;
   setAnnouncementScope: (scope: string) => void;
   setVideoOutputMode: (mode: LectureVideoOutputMode) => void;
@@ -28,18 +35,36 @@ export default function LectureOutputChoices({ project, disabled, actions, input
   automaticProgress?: LectureAutomaticProgress;
   setAutomaticOutput: (kind: LectureAutomaticOutput, checked: boolean) => void;
 }) {
+  const [editor, setEditor] = useState<LectureEditorKind>();
+  const [lastActive, setLastActive] = useState(active);
+  if (active !== lastActive) {
+    setLastActive(active);
+    if (!active) setEditor(undefined);
+  }
+  const editorTrigger = useRef<HTMLButtonElement | null>(null);
+  function openEditor(kind: LectureEditorKind, button: HTMLButtonElement) {
+    editorTrigger.current = button;
+    setEditor(kind);
+  }
   const selected = project.parts.find((part) => part.id === project.selectedId);
   const mode = project.videoOutputMode ?? "captions";
-  const needsVoice = !!inputs.narrationPart && !!actions.narrationBlocker && project.voiceSelectionRequired;
+  const editedPart = editor === "narration" ? inputs.narrationPart : editor === "captions" ? inputs.captionPart : selected;
   const files = (part = selected) => part ? lectureDownloads(part, Math.max(0, project.parts.indexOf(part))) : [];
   const captionDownload = files(inputs.captionPart).find((file) => file.kind === "captioned-narrated") ?? files(inputs.captionPart).find((file) => file.kind === "captioned-original");
   const sameSource = !!inputs.captionPart && inputs.captionPart.id === inputs.narrationPart?.id;
   const recentRecording = project.parts.find((part) => part.id === automaticProgress?.recordingId);
+  const componentFiles = new Map<string, ReturnType<typeof lectureDownloads>[number]>();
+  for (const part of [mode !== "captions" && inputs.narrationPart, mode !== "narration" && inputs.captionPart]) {
+    if (!part) continue;
+    for (const file of files(part)) {
+      if (["narration", "transcript", "captions"].includes(file.kind)) componentFiles.set(file.id, file);
+    }
+  }
   const automaticFiles = files(recentRecording ?? selected);
   const automaticCaptionFile = automaticFiles.find((file) => file.kind === "captioned-narrated") ?? automaticFiles.find((file) => file.kind === "captioned-original");
   const capabilities = [
-    { id: "narration", show: mode !== "captions", part: inputs.narrationPart, settings: needsVoice ? "Choose voice" : "Audio settings", target: "lecture-recording-audio", download: files(inputs.narrationPart).find((file) => file.kind === "narrated") },
-    { id: "captions", show: mode !== "narration", part: inputs.captionPart, settings: "Caption settings", target: "lecture-captions", download: captionDownload },
+    { id: "narration", show: mode !== "captions", part: inputs.narrationPart, settings: "Edit narration", download: files(inputs.narrationPart).find((file) => file.kind === "narrated") },
+    { id: "captions", show: mode !== "narration", part: inputs.captionPart, settings: "Edit captions", download: captionDownload },
   ] as const;
   const outputs = [
     { id: "video", label: mode === "narration" ? actions.narrationLabel : mode === "captions" ? "Generate captions" : "Generate narration + CC",
@@ -48,13 +73,13 @@ export default function LectureOutputChoices({ project, disabled, actions, input
     { id: "slides", label: "Generate PowerPoint", action: actions.slides, blocker: actions.slidesBlocker },
     { id: "announcement", label: "Draft announcement", action: draftAnnouncement, blocker: !project.parts.length || (announcementScope === "selected" && !selected) ? "Select a recording." : undefined },
   ] as const;
-  return <Box component="section" aria-label="Recording outputs" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" }, gap: 1 }}>
+  return <Box component="section" aria-label="Recording outputs" sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" }, gap: 1 }}>
     {outputs.map((output) => {
       const directFile = output.id === "slides" ? files().find((file) => file.kind === "slides") : output.id === "announcement" ? lectureAnnouncementDownload(project) : undefined;
       const shownIds = output.id === "video" ? capabilities.filter((item) => item.show).map((item) => item.download?.id) : [directFile?.id];
       const autoFiles = automaticFiles.filter((file) => (output.id === "video" ? (mode !== "captions" && file.kind === "narrated") || (mode !== "narration" && file.id === automaticCaptionFile?.id) : file.kind === output.id) && !shownIds.includes(file.id));
       const autoMessage = automaticProgress?.outputs[output.id];
-      return <Paper key={output.id} variant="outlined" sx={{ p: 1, minWidth: 0, gridColumn: output.id === "video" ? { xs: "span 2", md: "auto" } : undefined }}>
+      return <Paper key={output.id} variant="outlined" sx={{ p: 1, minWidth: 0, gridColumn: output.id === "video" ? { sm: "span 2", md: "auto" } : undefined }}>
         <Stack spacing={1}>
           {output.id === "video" && <FormControl disabled={disabled}>
             <FormLabel id="lecture-video-output-mode">Video output</FormLabel>
@@ -75,13 +100,15 @@ export default function LectureOutputChoices({ project, disabled, actions, input
           {directFile && <LectureDownloadButton file={directFile} label={output.id === "slides" ? "Download PowerPoint" : "Download announcement (.md)"} disabled={disabled} />}
           {autoFiles.map((file) => <LectureDownloadButton key={file.id} file={file} label={`Download recording’s ${file.label}`} disabled={disabled} />)}
           {output.id === "video" && <>
+            {mode !== "captions" && narrationBatchActions}
+            {mode !== "captions" && <Button size="small" aria-haspopup="dialog" disabled={disabled} onClick={(event) => openContext(event.currentTarget)}>{project.voiceSelectionRequired ? "Choose replacement voice" : "Voice and speaking style"}</Button>}
             <Typography variant="caption">{mode === "both"
               ? sameSource ? "Downloads a narrated video and a copy with CC." : "Downloads a separate video for each source."
               : "Creates and downloads a video."}</Typography>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "1fr" }, gap: 1 }}>
               {capabilities.filter((item) => item.show).map((item) => <Stack spacing={0.5} key={item.id} sx={{ minWidth: 0 }}>
-                <Button size="small" aria-controls={item.id === "narration" && needsVoice ? "lecture-context" : item.target} disabled={disabled || !item.part}
-                  onClick={() => item.id === "narration" && needsVoice ? openContext() : inputs.openSettings(item.id, item.target)}>{item.settings}</Button>
+                <Button size="small" aria-haspopup="dialog" disabled={disabled || !item.part}
+                  onClick={(event) => openEditor(item.id, event.currentTarget)}>{item.settings}</Button>
                 {item.download && <LectureDownloadButton file={item.download} label={item.id === "narration" ? "Download narrated video" : item.download.kind === "captioned-narrated" ? "Download narrated video with CC" : "Download original video with CC"} disabled={disabled} />}
                 <UploadButton label={`Upload ${item.id === "captions" ? "caption" : "narration"} video`} accept={LECTURE_VIDEO_ACCEPT} disabled={disabled} onFiles={([file]) => inputs.upload(item.id, file)} />
                 <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{item.id === "captions" ? "CC" : "Narration"} source: {item.part?.source.name ?? "Selected recording"}
@@ -91,9 +118,11 @@ export default function LectureOutputChoices({ project, disabled, actions, input
                 {item.id === "captions" && item.part?.captionBasis && <Typography variant="caption">{item.part.captionBasis === "speech" ? "Captions transcribe spoken audio." : "Captions describe visible events."}</Typography>}
               </Stack>)}
             </Box>
+            {Array.from(componentFiles.values(), (file) => <LectureDownloadButton key={file.id} file={file} label={`Download ${file.fileName}`} disabled={disabled} />)}
           </>}
           {output.id === "slides" && <>
-            <Button size="small" aria-controls="lecture-slides" disabled={disabled || !selected} onClick={() => focusLectureSection("lecture-slides")}>Slide deck settings</Button>
+            <Typography variant="caption">Template: {project.slideDeckExemplar?.name ?? project.slideDeckBranding?.fileName ?? "Standard PowerPoint"}</Typography>
+            <Button size="small" aria-haspopup="dialog" disabled={disabled || !selected} onClick={(event) => openEditor("slides", event.currentTarget)}>Slide deck settings</Button>
             <UploadButton label={project.slideDeckExemplar ? "Replace PowerPoint exemplar" : "Upload PowerPoint exemplar"} accept=".pptx,.potx" disabled={disabled} onFiles={([file]) => onSlides(file)} />
             {project.slideDeckExemplar && <>
               <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{project.slideDeckExemplar.name}</Typography>
@@ -101,7 +130,7 @@ export default function LectureOutputChoices({ project, disabled, actions, input
             </>}
           </>}
           {output.id === "announcement" && <>
-            <Button size="small" aria-controls="video-announcement" disabled={disabled || !project.parts.length} onClick={() => focusLectureSection("video-announcement")}>Edit announcement</Button>
+            {announcementEditor}
             {project.autoGenerate?.announcement && <Typography variant="caption">Updates the saved announcement draft.</Typography>}
             {project.parts.length > 1 && <TextField select size="small" label="Draft for" value={announcementScope} disabled={disabled} onChange={(event) => setAnnouncementScope(event.target.value)}>
               <MenuItem value="all">All recordings ({project.parts.length})</MenuItem>
@@ -116,5 +145,8 @@ export default function LectureOutputChoices({ project, disabled, actions, input
         </Stack>
       </Paper>;
     })}
+    {active && editor && editedPart && <RecordingControlsDialog title={editor === "slides" ? "Slide deck settings" : editor === "narration" ? "Edit narration" : "Edit captions"} onClose={() => setEditor(undefined)} trigger={editorTrigger}>
+      {renderPartEditor(editor, editedPart)}
+    </RecordingControlsDialog>}
   </Box>;
 }

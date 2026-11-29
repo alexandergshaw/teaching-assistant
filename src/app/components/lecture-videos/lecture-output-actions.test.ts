@@ -52,6 +52,24 @@ describe("direct recording output actions", () => {
     expect(io.update).not.toHaveBeenCalled();
     expect(io.download).toHaveBeenCalledWith(expect.objectContaining({ kind: "narrated", fileName: expect.stringMatching(/\.mp4$/) }));
   });
+  it("saves advanced edits to their independent inputs while retaining the main selection", async () => {
+    const narrationPart = { ...part, id: "voice-upload" };
+    const captionPart = { ...part, id: "cc-upload" };
+    const project = { ...emptyProject(), selectedId: part.id, parts: [part, captionPart, narrationPart] };
+    const io = setup({ narrationPart, captionPart, project });
+    io.actions.draftNarration({} as HTMLElement);
+    await io.execute();
+    expect(draftPartCues).toHaveBeenCalledWith(narrationPart, 2, project, expect.any(AbortSignal));
+    expect(io.update).toHaveBeenLastCalledWith(narrationPart.id, expect.any(Function));
+    io.actions.generateNarration([cue]);
+    await io.execute();
+    expect(io.update).toHaveBeenLastCalledWith(narrationPart.id, expect.any(Function));
+    io.actions.transcribeCaptions({} as HTMLElement);
+    await io.execute();
+    expect(lectureCaptionAudioSource).toHaveBeenCalledWith(captionPart);
+    expect(io.update).toHaveBeenLastCalledWith(captionPart.id, expect.any(Function));
+    expect(project.selectedId).toBe(part.id);
+  });
   it("does not request download or overwrite a prior output when the target changed before commit", async () => {
     const io = setup({ commit: vi.fn(() => false) }); io.actions.narration({} as HTMLElement);
     await expect(io.execute()).rejects.toThrow("source changed");

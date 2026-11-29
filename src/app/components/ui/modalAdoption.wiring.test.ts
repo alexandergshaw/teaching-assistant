@@ -359,7 +359,8 @@ describe("inventory sanity - the scan is not vacuous", () => {
     // The baseline has 12 more MUI-managed sites (11 Dialogs and the quota
     // Popover). Narrated Videos uses shared modals for project confirmations
     // and the ElevenLabs voice manager.
-    expect(DIALOG_SITES.length).toBe(68);
+    // RecordingControlsDialog also uses the shared shell for recording and output settings.
+    expect(DIALOG_SITES.length).toBe(69);
   });
 
   it("splits into the adopting sites and all three non-adopting allowlists' combined length", () => {
@@ -430,7 +431,7 @@ describe("inventory sanity - the scan is not vacuous", () => {
     // 39 as of the LIVE-LMS-STUDENT-MESSAGING W3 chunk - the thirty-eight
     // described above plus live-messaging/MessagingModal.tsx, which likewise
     // adopts ModalShell from birth.
-    expect(ADOPTING_PATHS.size).toBe(41);
+    expect(ADOPTING_PATHS.size).toBe(42);
     expect(DIALOG_SITES.length - ADOPTING_PATHS.size).toBe(
       PERMANENT_EXCLUSIONS.length + DEFERRED_CLASS_MISMATCH.length + PENDING_ADOPTION.length,
     );
@@ -439,6 +440,7 @@ describe("inventory sanity - the scan is not vacuous", () => {
   it("routes Narrated Videos confirmations and voice management through the shared modal", () => {
     expect(ADOPTING_PATHS.has("src/app/components/lecture-videos/LectureVideos.tsx")).toBe(true);
     expect(ADOPTING_PATHS.has("src/app/components/lecture-videos/LectureVoiceManager.tsx")).toBe(true);
+    expect(ADOPTING_PATHS.has("src/app/components/lecture-videos/RecordingControlsDialog.tsx")).toBe(true);
   });
 });
 

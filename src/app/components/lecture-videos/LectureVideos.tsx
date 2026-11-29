@@ -15,14 +15,16 @@ import LecturePartEditor, { type RunLectureTask } from "./LecturePartEditor";
 import LectureDownloads from "./LectureDownloads";
 import LectureScreenCapture from "./LectureScreenCapture";
 import LectureRecordingPlayer from "./LectureRecordingPlayer";
+import RecordingControlsDialog from "./RecordingControlsDialog";
+import RecordingInstitutionPicker from "./RecordingInstitutionPicker";
 import LectureVoiceManager from "./LectureVoiceManager";
-import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin, lectureStickyTop } from "./lectureControls";
+import { Section, UploadButton, lectureStickyTop } from "./lectureControls";
 import { LECTURE_VIDEO_ACCEPT, partFromVideo, readBase64 } from "./lectureMedia";
 import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
 import { useLectureOutputActions } from "./lecture-output-actions";
 import { useLectureOutputInputs } from "./useLectureOutputInputs";
-import { requestLectureFileDownload } from "./lecture-output-downloads";
+import { lectureAnnouncementDownload, requestLectureFileDownload } from "./lecture-output-downloads";
 import type { LectureDownload } from "./lecture-downloads";
 import { runAutomaticLectureOutputs, type LectureAutomaticOutput, type LectureAutomaticProgress } from "./lecture-automatic-outputs";
 import { generateLectureAnnouncementOutput, newRecordingOutputTasks } from "./lecture-recording-output-tasks";
@@ -32,6 +34,7 @@ import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
 
+type Panel = "context" | "voice" | "announcement";
 type Confirmation = { title: string; message: string; action: () => void };
 type Voice = { voiceId: string; name: string; category: string };
 
@@ -54,10 +57,10 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [voiceListError, setVoiceListError] = useState("");
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
-  const [contextOpen, setContextOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const panelTrigger = useRef<HTMLElement | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const confirmationTrigger = useRef<HTMLElement | null>(null);
-  const contextFocusPending = useRef(false);
   const viewVisit = useRef(0);
   const voiceSelect = useRef<HTMLDivElement>(null);
   const work = useRef<AbortController | null>(null);
@@ -82,13 +85,12 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   useLayoutEffect(() => {
     if (active) return;
     viewVisit.current++;
-    contextFocusPending.current = false;
     workspace.current?.querySelectorAll<HTMLMediaElement>("video, audio").forEach((media) => media.pause());
-    queueMicrotask(() => setVoiceMenuOpen(false));
+    queueMicrotask(() => { setVoiceMenuOpen(false); setPanel(null); });
   }, [active]);
   const index = project.parts.findIndex((part) => part.id === project.selectedId);
   const selected = project.parts[index];
-  const institutionDecks = useLectureInstitutionDecks(account, active && !!selected);
+  const institutionDecks = useLectureInstitutionDecks(account, active);
   const disabled = Boolean(busy) || capturing;
 
   const run: RunLectureTask = (label, task) => {
@@ -166,14 +168,6 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     field("videoOutputMode", mode);
   }
 
-  function seekRecording(seconds: number) {
-    const player = sourcePlayer.current;
-    if (!player?.controls) return;
-    player.currentTime = seconds;
-    player.scrollIntoView({ block: "nearest" });
-    player.focus({ preventScroll: true });
-  }
-
   function addMaterials(files: File[]) {
     run("Reading reference files", async (signal) => {
       const failures: string[] = [];
@@ -226,21 +220,26 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         signal.throwIfAborted();
         if ("error" in result) throw new Error(result.error);
         setVoices(result.voices);
-        const summary = workspace.current?.querySelector("#lecture-context[aria-expanded='true']");
-        if (viewVisit.current === visit && summary?.getClientRects().length) setVoiceMenuOpen(true);
+        if (viewVisit.current === visit) setVoiceMenuOpen(true);
       } catch (cause) {
         if (!signal.aborted) setVoiceListError(cause instanceof Error ? cause.message : "Could not load ElevenLabs voices.");
       }
     });
   }
 
-  function openContext() {
-    if (contextOpen && !contextFocusPending.current) {
-      focusLectureSection("lecture-context");
-      return;
-    }
-    contextFocusPending.current = true;
-    setContextOpen(true);
+  function openPanel(next: Panel, trigger?: HTMLElement) {
+    panelTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setPanel(next);
+  }
+
+  function openContext(trigger?: HTMLElement) {
+    openPanel("voice", trigger);
+  }
+
+  function closePanel() {
+    viewVisit.current++;
+    setVoiceMenuOpen(false);
+    setPanel(null);
   }
 
   function chooseVoice(id: string) {
@@ -375,6 +374,12 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const outputActions = useLectureOutputActions({ part: selected, captionPart: outputInputs.captionPart, narrationPart: outputInputs.narrationPart,
     commit: outputInputs.commit, download: downloadOutput, index, project, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
 
+  const taskFeedback = hasFeedback && <>
+    {busy && <Alert severity="info" role="status" icon={<CircularProgress size={20} />}>{busy}…</Alert>}
+    {error && <Alert severity="error" onClose={() => setError("")} sx={{ whiteSpace: "pre-line" }}>{error}</Alert>}
+    {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+  </>;
+
   if (loading) return <Typography role="status">Opening your saved project…</Typography>;
   if (loadError) return <Alert severity="error">{loadError}</Alert>;
 
@@ -400,9 +405,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         position: "sticky", top: lectureStickyTop, zIndex: 2, maxHeight: "min(40dvh, 280px)", overflowY: "auto",
         "& .MuiAlert-message": { overflowWrap: "anywhere", minWidth: 0 },
       }}>
-        {busy && <Alert severity="info" role="status" icon={<CircularProgress size={20} />}>{busy}…</Alert>}
-        {error && <Alert severity="error" onClose={() => setError("")} sx={{ whiteSpace: "pre-line" }}>{error}</Alert>}
-        {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
+        {taskFeedback}
       </Stack>}
 
       <Section title="Recordings" id="lecture-recordings">
@@ -410,8 +413,20 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
           <Stack spacing={1} sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
-              <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
+              <Button aria-haspopup="dialog" onClick={(event) => openPanel("context", event.currentTarget)}>Project context</Button>
             </Stack>
+            <RecordingInstitutionPicker account={account} active={active} disabled={disabled || institutionDecks.loading || Boolean(institutionDecks.error)}
+              value={project.institutionAcronym ?? project.slideDeckBranding?.acronym ?? ""}
+              onChange={(acronym) => update((previous) => {
+                const file = institutionDecks.files.find((item) => item.acronym === acronym);
+                const branding = previous.slideDeckBranding?.acronym === acronym ? previous.slideDeckBranding
+                  : file ? { acronym, fileId: file.id, fileName: file.name } : undefined;
+                return { ...previous, institutionAcronym: acronym, slideDeckBranding: branding };
+              })} />
+            {institutionDecks.error && <Alert severity="warning" action={<Button onClick={institutionDecks.refresh}>Retry</Button>}>{institutionDecks.error}</Alert>}
+            {canManageVoices && <LectureVoiceManager active={active} disabled={disabled || Boolean(confirmation)} selectedVoice={project.voice}
+              selectionRequired={project.voiceSelectionRequired}
+              onSelectVoice={selectProjectVoice} onVoiceSaved={voiceSaved} onVoiceDeleted={voiceDeleted} />}
             <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
               shareSystemAudio={project.shareSystemAudio ?? false}
               onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
@@ -431,7 +446,31 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                 <Button disabled={disabled || index < 0 || index >= project.parts.length - 1} onClick={() => movePart(1)}>Move part down</Button>
                 <Button color="error" disabled={disabled || !selected} onClick={(event) => removePart(event.currentTarget)}>Remove part</Button>
               </Stack>
-              {project.parts.length > 1 && <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
+
+            </>}
+          </Stack>
+
+          {selected && <Stack spacing={1} sx={{ minWidth: 0 }}>
+            <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />
+            <TextField fullWidth size="small" label="Part title" value={selected.title} disabled={disabled}
+              onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, title: event.target.value }))} />
+            <TextField fullWidth size="small" multiline label="Recording focus and timestamp notes" value={selected.focus} disabled={disabled}
+              onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, focus: event.target.value }))} />
+          </Stack>}
+        </Box>
+        <LectureDownloads parts={project.parts} announcement={lectureAnnouncementDownload(project)} disabled={disabled} />
+      </Section>
+
+      <LectureOutputChoices active={active} project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
+        inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
+        setAnnouncementScope={setAnnouncementScope} draftAnnouncement={draftAnnouncement} onSlides={(file) => addExemplar(file, "slides")}
+        onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
+        clearAnnouncement={() => field("announcementExemplar", undefined)}
+        renderPartEditor={(kind, part) => <>{taskFeedback}<LecturePartEditor key={part.id} kind={kind} part={part} project={project} index={project.parts.indexOf(part)} disabled={disabled}
+          outputActions={outputActions} update={(change) => updatePart(part.id, change)} run={run} confirm={confirm} openContext={openContext}
+          institutionDecks={institutionDecks}
+          onDeckBrandingChange={(value) => update((previous) => ({ ...previous, slideDeckBranding: value, institutionAcronym: value?.acronym ?? previous.institutionAcronym }))} /></>}
+        narrationBatchActions={project.parts.length > 1 && <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
                 <Button variant="outlined" disabled={disabled || !project.parts.some((part) => part.audioMode === "cues" && !part.cues.length)} onClick={draftMissingCues}>
                   Draft cues for remaining parts
                 </Button>
@@ -439,67 +478,15 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                   Generate missing voices across parts
                 </Button>
               </Stack>}
-            </>}
-          </Stack>
-          {selected && <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />}
-        </Box>
-      </Section>
+        announcementEditor={<>
+          <Button size="small" aria-haspopup="dialog" disabled={disabled} onClick={(event) => openPanel("announcement", event.currentTarget)}>Edit announcement</Button>
+          {project.announcementBody.trim() && <Button size="small" disabled={disabled} onClick={copyAnnouncement}>Copy announcement</Button>}
+        </>} />
 
-      <LectureOutputChoices project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
-        inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
-        setAnnouncementScope={setAnnouncementScope} draftAnnouncement={draftAnnouncement} onSlides={(file) => addExemplar(file, "slides")}
-        onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
-        clearAnnouncement={() => field("announcementExemplar", undefined)} />
-
-      {selected && <LecturePartEditor key={selected.id} part={selected} project={project} index={index} disabled={disabled}
-        outputActions={outputActions}
-        update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} seekRecording={seekRecording}
-        institutionDecks={institutionDecks}
-        onDeckBrandingChange={(value) => field("slideDeckBranding", value)} />}
-
-      <LectureDownloads parts={project.parts} disabled={disabled} />
-
-      <Accordion disableGutters expanded={contextOpen} onChange={(_, expanded) => {
-        setContextOpen(expanded);
-        if (!expanded) {
-          viewVisit.current++;
-          contextFocusPending.current = false;
-          setVoiceMenuOpen(false);
-        }
-      }} slotProps={{ transition: { onEntered: () => {
-        if (active && contextFocusPending.current) focusLectureSection("lecture-context");
-        contextFocusPending.current = false;
-      } } }}>
-        <AccordionSummary expandIcon={<span aria-hidden="true">+</span>} id="lecture-context" aria-controls="lecture-context-details"
-          sx={{ scrollMarginTop: lectureSectionScrollMargin }}>
-          <Typography component="span">Video context and voice (optional)</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <Stack spacing={2}>
-            {voices ? (
-              <TextField ref={voiceSelect} select label="Narration voice" value={project.voiceSelectionRequired ? "__choose__" : project.voice?.id ?? ""} disabled={disabled}
-                autoFocus={active && contextOpen && voiceMenuOpen}
-                onChange={(event) => chooseVoice(event.target.value)} slotProps={{
-                  select: { displayEmpty: true, open: active && contextOpen && !disabled && voiceMenuOpen, onOpen: () => setVoiceMenuOpen(true), onClose: () => setVoiceMenuOpen(false) },
-                  inputLabel: { shrink: true },
-                }}>
-                {project.voiceSelectionRequired && <MenuItem disabled value="__choose__">Choose a replacement voice</MenuItem>}
-                <MenuItem value="">Account default</MenuItem>
-                {project.voice && !voices.some((voice) => voice.voiceId === project.voice?.id) && (
-                  <MenuItem value={project.voice.id}>{project.voice.name} (unavailable)</MenuItem>
-                )}
-                {voices.map((voice) => <MenuItem key={voice.voiceId} value={voice.voiceId}>{voice.name}{voice.category === "cloned" ? " (cloned)" : ""}</MenuItem>)}
-              </TextField>
-            ) : <Button variant="outlined" onClick={loadVoices} disabled={disabled} sx={{ justifySelf: "start" }}>
-              Choose ElevenLabs voice{project.voice ? ` (${project.voice.name})` : ""}
-            </Button>}
-            {voiceListError && <Alert severity="error">{voiceListError}</Alert>}
-            {canManageVoices && <LectureVoiceManager active={active} disabled={disabled || Boolean(confirmation)} selectedVoice={project.voice}
-              selectionRequired={project.voiceSelectionRequired}
-              onSelectVoice={selectProjectVoice} onVoiceSaved={voiceSaved} onVoiceDeleted={voiceDeleted} />}
-            {project.voiceSelectionRequired && <Alert severity="info">
-              Choose a replacement voice before generating more narration. Your existing audio and exports are available.
-            </Alert>}
+      {active && panel && <RecordingControlsDialog title={panel === "context" ? "Project context" : panel === "voice" ? "Voice and speaking style" : "Edit announcement"}
+        trigger={panelTrigger} onClose={closePanel}>
+        {taskFeedback}
+        {panel === "context" && <>
             <TextField label="Project title" value={project.title} disabled={disabled} onChange={(event) => field("title", event.target.value)} />
             <TextField label="What should viewers learn or do?" value={project.goal ?? ""} disabled={disabled}
               onChange={(event) => field("goal", event.target.value)} />
@@ -517,6 +504,29 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
                 )}>Remove</Button>
               </Stack>
             ))}
+        </>}
+        {panel === "voice" && <>
+            {voices ? (
+              <TextField ref={voiceSelect} select label="Narration voice" value={project.voiceSelectionRequired ? "__choose__" : project.voice?.id ?? ""} disabled={disabled}
+                autoFocus={voiceMenuOpen}
+                onChange={(event) => chooseVoice(event.target.value)} slotProps={{
+                  select: { MenuProps: { disablePortal: true }, displayEmpty: true, open: !disabled && voiceMenuOpen, onOpen: () => setVoiceMenuOpen(true), onClose: () => setVoiceMenuOpen(false) },
+                  inputLabel: { shrink: true },
+                }}>
+                {project.voiceSelectionRequired && <MenuItem disabled value="__choose__">Choose a replacement voice</MenuItem>}
+                <MenuItem value="">Account default</MenuItem>
+                {project.voice && !voices.some((voice) => voice.voiceId === project.voice?.id) && (
+                  <MenuItem value={project.voice.id}>{project.voice.name} (unavailable)</MenuItem>
+                )}
+                {voices.map((voice) => <MenuItem key={voice.voiceId} value={voice.voiceId}>{voice.name}{voice.category === "cloned" ? " (cloned)" : ""}</MenuItem>)}
+              </TextField>
+            ) : <Button variant="outlined" onClick={loadVoices} disabled={disabled} sx={{ justifySelf: "start" }}>
+              Choose ElevenLabs voice{project.voice ? ` (${project.voice.name})` : ""}
+            </Button>}
+            {voiceListError && <Alert severity="error">{voiceListError}</Alert>}
+            {project.voiceSelectionRequired && <Alert severity="info">
+              Choose a replacement voice before generating more narration. Your existing audio and exports are available.
+            </Alert>}
             <TextField fullWidth multiline minRows={2} label="Speaking guidance" placeholder="How should the narration sound?"
               value={project.guidance} disabled={disabled} onChange={(event) => field("guidance", event.target.value)} />
             <TextField fullWidth multiline minRows={2} label="Speaking sample transcript" value={project.sample} disabled={disabled}
@@ -524,13 +534,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               onChange={(event) => field("sample", event.target.value)} />
             <UploadButton label="Transcribe a short WAV sample" accept=".wav,audio/wav,audio/x-wav" disabled={disabled}
               onFiles={([file], input) => addSample(file, input)} />
-          </Stack>
-        </AccordionDetails>
-      </Accordion>
-
-      <Section title="Student announcement" id="video-announcement">
-          <Stack spacing={2}>
-            <Button variant="outlined" disabled={disabled || !project.parts.length || (announcementScope === "selected" && !selected)} onClick={(event) => draftAnnouncement(event.currentTarget)} sx={{ justifySelf: "start" }}>Draft announcement</Button>
+        </>}
+        {panel === "announcement" && <>
             <TextField label="Announcement subject" value={project.announcementTitle} disabled={disabled}
               onChange={(event) => field("announcementTitle", event.target.value)} />
             <TextField fullWidth multiline minRows={4} label="Announcement message" value={project.announcementBody} disabled={disabled}
@@ -566,9 +571,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             {!!project.parts.length && <Typography variant="body2" color="text.secondary">
               Copies links for this draft: {announcementParts(project).filter((part) => watchLink(part.watchUrl)).length} of {announcementParts(project).length} watch links added. Missing links are omitted; add them before sending.
             </Typography>}
-            <Button variant="contained" disabled={disabled || !project.announcementBody.trim()} onClick={copyAnnouncement} sx={{ justifySelf: "start" }}>Copy announcement</Button>
-          </Stack>
-      </Section>
+        </>}
+      </RecordingControlsDialog>}
 
       {confirmation && (
         <ModalShell label={confirmation.title} onDismiss={() => setConfirmation(null)}

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Alert, Button, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { renderNarratedVideo } from "@/lib/narrate-video";
 import { LectureDownloadButton } from "./LectureDownloads";
-import { Section, UploadButton, focusLectureSection } from "./lectureControls";
+import { Section, UploadButton } from "./lectureControls";
 import {
   drawLectureCaption, lectureCaptionCues, lectureCaptionError, lectureCaptionMode, lectureCaptionRenderSource,
   MAX_CAPTION_CUES, MAX_CAPTION_FILE_BYTES, MAX_CAPTION_TEXT, parseLectureCaptionFile,
@@ -17,6 +17,7 @@ import type { LecturePart } from "./lectureProject";
 import type { LectureOutputActions } from "./lecture-output-actions";
 
 type Props = {
+  openNarrationExport: () => void;
   outputActions: LectureOutputActions;
   part: LecturePart;
   disabled: boolean;
@@ -26,7 +27,7 @@ type Props = {
   downloads: LectureDownload[];
 };
 
-export default function LectureCaptions({ outputActions, part, disabled, update, run, confirm, downloads }: Props) {
+export default function LectureCaptions({ openNarrationExport, outputActions, part, disabled, update, run, confirm, downloads }: Props) {
 
   const [burnProgress, setBurnProgress] = useState<number | null>(null);
   const mode = lectureCaptionMode(part);
@@ -126,7 +127,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
     {mode !== "off" && cues.length > 0 && part.audioMode !== "source" && !part.output && (
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Typography variant="body2" color="text.secondary">Render the narration video before burning captions into that version.</Typography>
-        <Button size="small" aria-controls="lecture-export" onClick={() => focusLectureSection("lecture-export")}>Open narration export</Button>
+        <Button size="small" onClick={openNarrationExport}>Open narration export</Button>
       </Stack>
     )}
     {burnProgress !== null && <LinearProgress aria-label="Burning captions into video" variant="determinate" value={burnProgress} />}

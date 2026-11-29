@@ -58,6 +58,7 @@ export type LectureProject = {
   guidance: string;
   sample: string;
   voice?: { id: string; name: string };
+  institutionAcronym?: string;
   voiceSelectionRequired?: boolean;
   slideDeckBranding?: LectureDeckBranding;
   slideDeckExemplar?: File;

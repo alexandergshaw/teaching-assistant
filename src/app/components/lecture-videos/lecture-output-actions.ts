@@ -44,24 +44,25 @@ export function createLectureOutputActions({ part, captionPart = part, narration
   const narrationLabel = narrationPart?.cues.some((cue) => cue.text.trim()) ? "Generate narration" : "Draft narration";
   const narrationBlocker = !narrationPart ? "Select or upload a video." : project.voiceSelectionRequired
     && (!narrationPart.cues.some((cue) => cue.text.trim()) || missingCueVoices(narrationPart).length) ? "Choose a narration voice." : undefined;
+  const narrationIndex = narrationPart ? Math.max(0, project.parts.findIndex((item) => item.id === narrationPart.id)) : 0;
   function generateNarration(cues: LectureCue[]) {
-    if (!part || project.voiceSelectionRequired) return;
-    run(`Generating ElevenLabs audio for ${partName(part, index)}`, async (signal) => {
+    if (!narrationPart || project.voiceSelectionRequired) return;
+    run(`Generating ElevenLabs audio for ${partName(narrationPart, narrationIndex)}`, async (signal) => {
       for (const cue of cues) {
         const audio = await synthesizeCue(cue, project.voice?.id, signal);
         signal.throwIfAborted();
-        update(part.id, (previous) => changePartCue({ ...previous, audioMode: "cues", output: undefined }, cue.id, (current) => ({ ...current, audio })));
+        update(narrationPart.id, (previous) => changePartCue({ ...previous, audioMode: "cues", output: undefined }, cue.id, (current) => ({ ...current, audio })));
       }
     });
   }
   function draftNarration(trigger: HTMLElement) {
-    if (!part) return;
-    const draft = () => run(`Drafting cues for ${partName(part, index)}`, async (signal) => {
-      const cues = await draftPartCues(part, index, project, signal);
+    if (!narrationPart) return;
+    const draft = () => run(`Drafting cues for ${partName(narrationPart, narrationIndex)}`, async (signal) => {
+      const cues = await draftPartCues(narrationPart, narrationIndex, project, signal);
       signal.throwIfAborted();
-      update(part.id, (previous) => assignCues({ ...previous, audioMode: "cues", output: undefined }, cues));
+      update(narrationPart.id, (previous) => assignCues({ ...previous, audioMode: "cues", output: undefined }, cues));
     });
-    if (part.cues.length) confirm("Replace cue draft?", "Drafting again replaces this part's cues and their generated voice clips.", draft, trigger);
+    if (narrationPart.cues.length) confirm("Replace cue draft?", "Drafting again replaces this part's cues and their generated voice clips.", draft, trigger);
     else draft();
   }
   function resultFile(result: LecturePart, kind: LectureDownload["kind"]) {
@@ -100,19 +101,19 @@ export function createLectureOutputActions({ part, captionPart = part, narration
   return {
     captionsBlocker, slidesBlocker, narrationBlocker, narrationLabel, generateNarration, draftNarration,
     transcribeCaptions(trigger) {
-      if (!part) return;
-      const audio = lectureCaptionAudioSource(part);
+      if (!captionPart) return;
+      const audio = lectureCaptionAudioSource(captionPart);
       if (!audio) return;
       const transcribe = () => run("Transcribing audible audio", async (signal) => {
         let running = true;
         try {
           const custom = await transcribeLectureCaptions(audio, signal, (message) => { if (running && !signal.aborted) progress(message); });
           signal.throwIfAborted();
-          update(part.id, (previous) => ({ ...previous, captions: { mode: "custom", custom }, captionBasis: "speech",
-            captionMedia: audio.blob === part.source ? "original" : "narrated" }));
+          update(captionPart.id, (previous) => ({ ...previous, captions: { mode: "custom", custom }, captionBasis: "speech",
+            captionMedia: audio.blob === captionPart.source ? "original" : "narrated" }));
         } finally { running = false; }
       });
-      if (part.captions?.custom?.length) confirm("Replace custom captions?", "This replaces the editable captions for this part.", transcribe, trigger);
+      if (captionPart.captions?.custom?.length) confirm("Replace custom captions?", "This replaces the editable captions for this part.", transcribe, trigger);
       else transcribe();
     },
     captions(trigger) {

@@ -24,6 +24,19 @@ describe("automatic recording outputs", () => {
     expect(report).toHaveBeenCalledWith("slides", "Ready. Download requested.");
   });
 
+  it.each([
+    [], ["video"], ["slides"], ["announcement"],
+    ["video", "slides"], ["video", "announcement"], ["slides", "announcement"],
+    ["video", "slides", "announcement"],
+  ].map((enabled) => ({ enabled })))("runs precisely the enabled deliverables $enabled", async ({ enabled }) => {
+    const tasks = { video: vi.fn(), slides: vi.fn(), announcement: vi.fn() };
+    const settings = Object.fromEntries(enabled.map((kind) => [kind, true]));
+    await runAutomaticLectureOutputs(settings, tasks, new AbortController().signal, vi.fn());
+    for (const [kind, task] of Object.entries(tasks)) {
+      expect(task).toHaveBeenCalledTimes(enabled.includes(kind) ? 1 : 0);
+    }
+  });
+
   it("does not run old projects' unchecked tasks or report progress after abort", async () => {
     const controller = new AbortController();
     const report = vi.fn();

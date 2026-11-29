@@ -120,14 +120,14 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     const deadlineMs = Date.now() + 30000;
     let repair = "";
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await callLlm({ systemInstruction: ANNOUNCEMENT_EDITOR_RULES, contents: [{ role: "user", parts: [{ text: JSON.stringify({ sources: announcementEditorialSources(sections), styleExample: input.exemplar ?? "", repair }) }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 5000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); }, strictTextResponseMaxBytes: 30000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: ANNOUNCEMENT_EDITOR_RULES, contents: [{ role: "user", parts: [{ text: JSON.stringify({ sources: announcementEditorialSources(sections).map(({ id, sectionId, kind, title, text, required, verbatim }) => ({ id, sectionId, kind, title, text, required, verbatim })), styleExample: input.exemplar ?? "", repair }) }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 5000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); }, strictTextResponseMaxBytes: 30000, requireTerminalTextResponse: true });
       if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again.");
       if (!response.ok || !response.text.trim() || (response.finishReason && response.finishReason !== "STOP")) { repair = "The model could not complete concise source selection."; break; }
-      try { return { ...formatAnnouncementEditorial(objectJson(response.text), sections, input.exemplar), issues: [] }; }
+      try { return formatAnnouncementEditorial(objectJson(response.text), sections, input.exemplar); }
       catch (error) { repair = `${error instanceof Error ? error.message : "Invalid concise draft."} Rebuild the concise draft from source text, preserving missing required details. Previous candidate DATA: ${response.text}`; }
     }
     if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again.");
-    try { return { ...formatAnnouncementEditorial({ groups: [] }, sections, input.exemplar), issues: [{ message: "A compact source-grounded fallback was used after editorial validation failed; review it against the retained full checklist." }] }; }
+    try { const draft = formatAnnouncementEditorial({ groups: [] }, sections, input.exemplar); return { ...draft, issues: [...draft.issues, { message: "A compact source-grounded fallback was used after editorial validation failed; review it against the retained full checklist." }] }; }
     catch { throw new Error(`Could not verify a concise announcement after repair. ${repair.split(" Previous candidate DATA:")[0]} The full evidence checklist is preserved.`); }
   } catch (error) {
     return { error: error instanceof SyntaxError ? "Gemini returned invalid style JSON. Try again." : error instanceof Error ? error.message : "Could not draft the recording announcement." };

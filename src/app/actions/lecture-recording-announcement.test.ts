@@ -222,4 +222,25 @@ describe("recording evidence actions", () => {
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
     expect(callLlm).toHaveBeenCalledTimes(1);
   });
+  it("returns a saved bounded draft and source-review warning when protected extraction exceeds the copy budget", async () => {
+    const make = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: instructions.join("\n") }] });
+    const reviewed = [section,
+      make("rubric", "Assessment rubric", "context", ["UX: Interface quality", "DB: Data quality", "AI: Explainability and Executive Communication"]),
+      make("privacy", "Privacy and anonymity", "context", ["Your responses are fully anonymized"]),
+      make("attendance", "Participation alternatives", "context", ["find a virtual or in-person career fair to attend"]),
+      make("files", "Project supporting files", "assignment", Array.from({ length: 25 }, (_, index) => `Include report_${index}.csv with the detailed supporting explanation of all project calculations and the final business recommendation.`)),
+    ];
+    const before = structuredClone(reviewed);
+    vi.mocked(callLlm).mockResolvedValue(result({ groups: [] }));
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: reviewed });
+    expect(draft).not.toHaveProperty("error");
+    if ("error" in draft) throw new Error(draft.error);
+    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    expect(draft.message).toContain("AI: Explainability and Executive Communication");
+    expect(draft.message).toContain("Your responses are fully anonymized");
+    expect(draft.message).toContain("virtual or in-person");
+    expect(draft.issues.some((issue) => issue.message.includes("[source-review]"))).toBe(true);
+    expect(reviewed).toEqual(before);
+    expect(callLlm).toHaveBeenCalledTimes(1);
+  });
 });

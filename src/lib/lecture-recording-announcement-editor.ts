@@ -1,7 +1,7 @@
 import { emojiGraphemes, isSingleEmoji } from "./announcement-emoji";
-import type { AnnouncementSection } from "./lecture-recording-announcement";
+import type { AnnouncementIssue, AnnouncementSection } from "./lecture-recording-announcement";
 
-export interface AnnouncementEditorialSource { id: string; sectionId: string; kind: AnnouncementSection["kind"]; title: string; text: string; required: boolean; verbatim: boolean }
+export interface AnnouncementEditorialSource { id: string; sectionId: string; kind: AnnouncementSection["kind"]; title: string; text: string; required: boolean; verbatim: boolean; sourceQuote?: string }
 const artifactPattern = /https?:\/\/[^\s)]+|\b[\w-]+\.[a-z]{2,8}\b|\b[\w-]+\/(?=\s|[),;.]|$)/g;
 const canonical = (text: string) => text.toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
 const scoreTier = (text: string) => /^(?:\d+(?:\s*[-\u2013\u2014]\s*\d+)?\s*(?:points?|pts?)\b|(?:excellent|proficient|developing|unsatisfactory|exemplary|poor|good|fair)\s*[:(-])/i.test(text.trim());
@@ -16,7 +16,7 @@ export function announcementEditorialSources(sections: AnnouncementSection[]): A
   return sections.flatMap((section, index) => section.instructions.flatMap((text) => section.kind === "context" && section.title === "Assessment rubric" ? text.split(/\n+/).flatMap(sourceClauses) : sourceClauses(text)).map((text, line) => {
     const focused = section.kind === "context" && focusedTitles.includes(section.title);
     const verbatim = focused || text.includes("?") || /\b(?:not|never|no|cannot|don't|can't)\b/i.test(text);
-    return { id: `s${index}_${line}`, sectionId: section.id, kind: section.kind, title: section.title, text, verbatim, required: (focused && !scoreTier(text)) || (/^\d+[.)]\s/.test(text) && text.includes("?")) || /\b\d+\+?\s+(?:photos?|images?|screenshots?)\b/i.test(text) };
+    return { id: `s${index}_${line}`, sectionId: section.id, kind: section.kind, title: section.title, text, verbatim, sourceQuote: section.evidence.find((item) => item.quote.includes(text))?.quote, required: (focused && !scoreTier(text)) || (/^\d+[.)]\s/.test(text) && text.includes("?")) || /\b\d+\+?\s+(?:photos?|images?|screenshots?)\b/i.test(text) };
   }));
 }
 
@@ -43,7 +43,7 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
     } else {
       const attendance = shortest(facts.filter((source) => /\bvirtual\b/i.test(source.text) && /\bin[- ]person\b/i.test(source.text))) ?? shortest(facts.filter((source) => /virtual|in-person|remote|online/i.test(source.text))) ?? shortest(facts);
       add(attendance);
-      for (const qualification of facts.filter((source) => source.sectionId === attendance?.sectionId && /\b(?:only|unless|eligible|eligibility|provided|if)\b/i.test(source.text))) add(qualification);
+      for (const qualification of facts.filter((source) => source.sectionId === attendance?.sectionId && /\b(?:only|unless|eligible|eligibility|provided)\b/i.test(source.text) && /\b(?:attend|attendance|students?|participants?|in[- ]person|virtual)\b/i.test(source.text) && ((!!source.sourceQuote && source.sourceQuote === attendance?.sourceQuote) || (/\b(?:eligible|eligibility)\b/i.test(source.text) && /\b(?:attend|attendance|in[- ]person|virtual)\b/i.test(source.text))))) add(qualification);
     }
   }
   for (const sectionId of new Set(eligible.map((source) => source.sectionId))) for (const pattern of [/\bphoto\b/i, /\bscreenshot\b/i]) add(shortest(eligible.filter((source) => source.sectionId === sectionId && pattern.test(source.text))));
@@ -58,7 +58,7 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
 }
 
 /** Only selected primary-source substrings become student copy. */
-export function formatAnnouncementEditorial(raw: Record<string, unknown>, sections: AnnouncementSection[], exemplar = ""): { title: string; message: string } {
+export function formatAnnouncementEditorial(raw: Record<string, unknown>, sections: AnnouncementSection[], exemplar = "", clauseBudget?: number): { title: string; message: string; issues: AnnouncementIssue[] } {
   const sources = announcementEditorialSources(sections);
   if (!Array.isArray(raw.groups) || raw.groups.length > 3) throw new Error("The concise draft was invalid. Retry drafting; source evidence is preserved.");
   const selected = new Map<string, string[]>();
@@ -100,9 +100,29 @@ export function formatAnnouncementEditorial(raw: Record<string, unknown>, sectio
     listEntries.set(kind, [...new Set(quotes)]);
     return `## ${marker ? `${marker} ` : ""}${labels[kind]}\n\n${[...new Set(quotes)].map((quote) => quote.replace(/\n+/g, " ")).join(kind === "optional" ? "\n\n" : " ")}`;
   });
-  for (const source of protectedEditorialSources(sources)) {
+  const protectedSources = protectedEditorialSources(sources);
+  const rubricOrder = (left: AnnouncementEditorialSource, right: AnnouncementEditorialSource) => Number(!/^[A-Z]{1,6}:/.test(left.text)) - Number(!/^[A-Z]{1,6}:/.test(right.text)) || right.text.split(/\s+/).length - left.text.split(/\s+/).length;
+  const primaryRubric = protectedSources.filter((source) => source.title === "Assessment rubric").sort(rubricOrder)[0]?.id;
+  const priority = (source: AnnouncementEditorialSource) => source.title === "Privacy and anonymity" ? 0 : source.title === "Participation alternatives" ? 1 : source.title === "Assessment rubric" ? source.id === primaryRubric ? 2 : 7 : /\b(?:submit|upload)\b.*\b(?:public|repository|destination)\b/i.test(source.text) ? 3 : /\?|\b(?:photo|screenshot|reflection)\b/i.test(source.text) || (source.kind === "assignment" && /\b(?:commit\s+history|class|constraints?)\b/i.test(source.text)) ? 4 : /\bguide\b/i.test(source.text) || source.text.match(artifactPattern) ? 5 : 6;
+  const ordered = clauseBudget === undefined ? protectedSources : protectedSources.slice().sort((left, right) => priority(left) - priority(right) || (priority(left) === 2 ? Number(!/^[A-Z]{1,6}:/.test(left.text)) - Number(!/^[A-Z]{1,6}:/.test(right.text)) || right.text.split(/\s+/).length - left.text.split(/\s+/).length : 0));
+  let remaining = clauseBudget ?? Number.POSITIVE_INFINITY;
+  let rubricWords = 0;
+  let omitted = 0;
+  const attendanceWords = ordered.filter((source) => source.title === "Participation alternatives").reduce((total, source) => total + source.text.split(/\s+/).length, 0);
+  let attendanceOmitted = false;
+  for (const source of ordered) {
     const allOutput = [...selected.values()].flat().join(" ");
     if (!canonical(allOutput).includes(canonical(source.text))) {
+      const words = source.text.split(/\s+/).length;
+      const rubric = source.title === "Assessment rubric";
+      if (clauseBudget !== undefined && source.title === "Participation alternatives" && attendanceWords > remaining && ![...selected.keys()].some((id) => sources.find((item) => item.id === id)?.title === "Participation alternatives")) attendanceOmitted = true;
+      if (clauseBudget !== undefined && (words > remaining || (rubric && rubricWords + words > 45) || (source.title === "Participation alternatives" && attendanceOmitted))) {
+        omitted++;
+        if (source.title === "Participation alternatives") attendanceOmitted = true;
+        continue;
+      }
+      remaining -= words;
+      if (rubric) rubricWords += words;
       const kind = source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : source.kind === "assignment" ? "submission" : "resources";
       const matching = groups.findIndex((group) => group.includes(labels[kind]));
       const literal = source.text.replace(/\n+/g, " ");
@@ -138,10 +158,11 @@ export function formatAnnouncementEditorial(raw: Record<string, unknown>, sectio
   const message = `${greeting ? "Hi everyone,\n\n" : ""}${rendered.filter(Boolean).join("\n\n")}`;
   const removeDecoration = (text: string) => emojiGraphemes(text).filter((part) => !isSingleEmoji(part)).join("").replace(/[ \t]+/g, " ");
   const cleanSourceDecoration = (text: string) => text.split("\n").map((line) => /^\s*[-*+]\s/.test(line) && !listMarker ? line.replace(/^\s*[-*+]\s+/, "") : line).join("\n");
-  const result = { title: emojis.length ? title : removeDecoration(title), message: cleanSourceDecoration(emojis.length ? message : removeDecoration(message)) };
+  const result = { title: emojis.length ? title : removeDecoration(title), message: cleanSourceDecoration(emojis.length ? message : removeDecoration(message)), issues: omitted || clauseBudget !== undefined ? [{ message: `[source-review] Lower-priority or repeated source details were omitted to keep this announcement concise. Review the retained full evidence checklist for complete instructions before posting.` }] : [] };
   if (`${result.title} ${result.message}`.split(/\s+/).length > 260) {
-    if (raw.groups.length) return formatAnnouncementEditorial({ groups: [] }, sections, exemplar);
-    throw new Error("The distinct required facts exceeded the concise length limit; draft fewer recordings together.");
+    const nextBudget = clauseBudget === undefined ? Math.max(40, 225 - title.split(/\s+/).length) : Math.max(0, clauseBudget - 20);
+    return formatAnnouncementEditorial({ groups: [] }, sections, exemplar, nextBudget);
   }
+  if (!rendered.filter(Boolean).length) result.message = "Review the retained source checklist for complete recording instructions.";
   return result;
 }

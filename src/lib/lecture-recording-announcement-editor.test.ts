@@ -17,6 +17,37 @@ function candidate() {
   return { groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" || source.title === "Participation alternatives" ? "optional" : "resources")).map((source) => ({ sourceId: source.id, quote: source.text })) })) };
 }
 describe("concise recording announcement editorial formatter", () => {
+  it("budgets an overfull real-style protected set and reports omitted review details", () => {
+    const overloaded = [
+      row("many-rubrics", "Assessment rubric", "context", ["Criteria", "Not a score", "N/A", "UX: Visual quality", "DB: Data quality", "TS: Technical quality", "Test coverage", "Code organization", "Business readiness", "Project completeness", "AI: Explainability and Executive Communication"]),
+      ...sections,
+      row("survey", "Optional survey", "optional", ["Screenshot your confirmation email and upload it by 11:59 PM on Sunday."]),
+      ...Array.from({ length: 20 }, (_, index) => row(`artifact_${index}`, "Submission notes", "assignment", [`Include appendix_${index}.csv and its detailed supporting documentation with your public repository for a complete review of all project results.`])),
+      ...Array.from({ length: 8 }, (_, index) => row(`proof_${index}`, "Optional event proof", "optional", [`Upload an event photo showing the venue and relevant materials with additional explanatory details for event session ${index + 1}.`])),
+      row("additional-privacy", "Privacy and anonymity", "context", ["Privacy", "Your responses are fully anonymized, and the instructor only sees completion status."]),
+      row("agent", "Implementation", "assignment", ["Build a PlannerAgent class.", "Apply the business constraints.", "Keep clear commit history."]),
+    ];
+    const before = structuredClone(overloaded);
+    const draft = formatAnnouncementEditorial({ groups: [] }, overloaded);
+    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    for (const fact of facts) expect(draft.message).toContain(fact);
+    expect(draft.message).toContain("Submit README.md");
+    expect(draft.message).toContain("200-300");
+    expect(draft.message).toContain("Screenshot your confirmation email");
+    expect(draft.message).toContain("Build a PlannerAgent class.");
+    expect(draft.message).toContain("Apply the business constraints.");
+    expect(draft.message).toContain("Keep clear commit history.");
+    expect(draft.issues).toEqual([expect.objectContaining({ message: expect.stringContaining("[source-review]") })]);
+    expect(overloaded).toEqual(before);
+  });
+  it("does not bundle unrelated same-section if tips into attendance eligibility under pressure", () => {
+    const activity = row("combined-attendance", "Participation alternatives", "context", [facts[2], ...Array.from({ length: 35 }, (_, index) => `If researching option ${index + 1}, review additional information from the event organizers before planning your travel.`)]);
+    activity.evidence = activity.instructions.map((quote, index) => ({ source: "frame", quote, timeSec: index }));
+    const draft = formatAnnouncementEditorial({ groups: [] }, [...sections, activity, ...Array.from({ length: 20 }, (_, index) => row(`file_${index}`, "Files", "assignment", [`Include artifact_${index}.csv with complete detailed project supporting documentation and research analysis.`]))]);
+    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    expect(draft.message).toContain(facts[2]);
+    expect(draft.message).not.toContain("If researching");
+  });
   it("accepts source-ID-only selection and compacts rubric noise that previously overflowed fallback", () => {
     const noisy = [...sections,
       row("survey", "Optional survey", "optional", ["Screenshot your confirmation email and upload it by 11:59 PM on Sunday."]),
@@ -63,6 +94,7 @@ describe("concise recording announcement editorial formatter", () => {
       expect(formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0" }] }] }, guarded).message).toContain(text.replace(/\n+/g, " "));
     }
     const eligibility = [row("event", "Participation alternatives", "context", ["You may attend a virtual career fair.", "Only students unable to attend in person are eligible."])];
+    eligibility[0].evidence = eligibility[0].instructions.map((quote, index) => ({ source: "frame", quote, timeSec: index }));
     const draft = formatAnnouncementEditorial({ groups: [] }, eligibility);
     expect(draft.message).toContain("You may attend a virtual career fair.");
     expect(draft.message).toContain("Only students unable to attend in person are eligible.");
@@ -144,6 +176,8 @@ describe("concise recording announcement editorial formatter", () => {
     expect(() => formatAnnouncementEditorial({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: "Submit report.csv.", text: "Submit guide.pdf." }] }] }, relationships)).toThrow(/relationship/);
     const longText = "Review the guide ".repeat(100).trim();
     const longRows = [row("long", "Guide", "resource", [longText])];
-    expect(() => formatAnnouncementEditorial({ groups: [{ kind: "resources", items: [{ sourceId: "s0_0", quote: longText }] }] }, longRows)).toThrow(/length limit/);
+    const reduced = formatAnnouncementEditorial({ groups: [{ kind: "resources", items: [{ sourceId: "s0_0", quote: longText }] }] }, longRows);
+    expect(reduced.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+    expect(reduced.issues[0].message).toContain("[source-review]");
   });
 });

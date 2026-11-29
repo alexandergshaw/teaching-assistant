@@ -39,7 +39,7 @@ export function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input
     try {
       const explicitRequired = /\b(?:attendance|participation|activity|event)\s+(?:is|remains)\s+(?:required|mandatory)|\brequired\s+(?:attendance|participation|activity|event)\b/i.test(quote);
       const marker = kind === "participation" && !explicitRequired ? optionalMarkers.find((item) => item.frameId === frameId && (item.quote === quote || /\b(?:opportunity|participation|this activity|this event)\b/i.test(item.quote))) : undefined;
-      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId }] : [])] }], input));
+      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: marker ? "Optional participation alternatives" : labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId }] : [])] }], input));
     } catch {
       report("An unsupported source fact was excluded; review the captured text.", frameId);
     }

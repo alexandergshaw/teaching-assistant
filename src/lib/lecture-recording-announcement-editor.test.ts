@@ -59,6 +59,22 @@ describe("concise recording announcement editorial formatter", () => {
     expect(sources.find((source) => source.sectionId === "negative")?.kind).toBe("context");
     const draft = formatAnnouncementEditorial({ groups: [] }, [required, negative]);
     expect(draft.message).not.toContain("Optional activities");
+    const sameFrame = row("same-frame-required", "Required career fair", "assignment", ["Attendance is required; choose virtual or in-person for the career fair.", text]);
+    sameFrame.evidence = sameFrame.instructions.map((quote) => ({ source: "frame", quote, timeSec: 20 }));
+    const opportunity = row("opportunity", "Participation alternatives", "optional", ["This extra credit opportunity lets you attend a virtual or in-person career fair."]);
+    opportunity.evidence = [{ source: "frame", quote: opportunity.instructions[0], timeSec: 20 }];
+    const mixed = announcementEditorialSources([sameFrame, opportunity, optional]);
+    expect(mixed.filter((source) => source.sectionId === "same-frame-required").every((source) => source.kind === "assignment")).toBe(true);
+    expect(mixed.find((source) => source.sectionId === "same-frame-required")?.text).toBe(sameFrame.instructions[0]);
+  });
+  it("does not turn excluded or deleted paths into submitted artifacts when compacting", () => {
+    const files = row("files", "Project files", "assignment", ["Submit your public repository URL.", "model.ipynb with complete analysis", "images/ with all figures (5+ images)", "Exclude credentials.env", "Delete secrets.txt", "cache.json must not be uploaded"]);
+    const noise = row("noise", "Additional resources", "resource", Array.from({ length: 35 }, (_, index) => `Read supplemental_${index}.pdf with the long supporting explanation of implementation and source details.`));
+    const draft = formatAnnouncementEditorial({ groups: [] }, [files, noise]);
+    expect(draft.message).toContain("model.ipynb, images/ (5+ images)");
+    if (draft.message.includes("credentials.env")) expect(draft.message).toContain("Exclude credentials.env");
+    if (draft.message.includes("secrets.txt")) expect(draft.message).toContain("Delete secrets.txt");
+    if (draft.message.includes("cache.json")) expect(draft.message).toContain("cache.json must not be uploaded");
   });
   it("budgets an overfull real-style protected set and reports omitted review details", () => {
     const overloaded = [

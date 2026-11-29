@@ -21,7 +21,9 @@ describe("independent announcement source facts", () => {
       expect(result.sections.find((section) => section.instructions.includes(mode))?.kind).toBe("context");
     }
     const required = "Attendance is required; choose virtual or in-person.";
-    expect(parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }, { kind: "participation", quote: required, frameId: 1 }], issues: [] }, input, [1]).sections.find((section) => section.instructions.includes(required))?.kind).toBe("context");
+    const mixed = parseAnnouncementSourceFacts({ facts: [{ kind: "participation", quote: marker, frameId: 1 }, { kind: "participation", quote: mode, frameId: 1 }, { kind: "participation", quote: required, frameId: 1 }], issues: [] }, input, [1]);
+    expect(mixed.sections.find((section) => section.instructions.includes(mode))?.title).toBe("Optional participation alternatives");
+    expect(mergeAnnouncementWindows([mixed]).sections.find((section) => section.instructions.includes(required))?.kind).toBe("context");
   });
   it("retains a title-only rubric label and full qualified declarative sentence", () => {
     const quote = "Responses are anonymous, but do not include identifying details.";

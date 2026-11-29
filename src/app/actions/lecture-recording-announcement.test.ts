@@ -8,13 +8,22 @@ vi.mock("@/lib/supabase/app-users", async (importOriginal) => ({
 vi.mock("@/lib/llm", () => ({ callLlm: vi.fn() }));
 import { callLlm } from "@/lib/llm";
 import { ANNOUNCEMENT_FACT_RULES } from "@/lib/lecture-recording-announcement-facts";
-import { ANNOUNCEMENT_EDITOR_RULES } from "@/lib/lecture-recording-announcement-editor";
+import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES } from "@/lib/lecture-recording-announcement-editor";
 import { draftLectureRecordingAnnouncementAction, readLectureAnnouncementEvidenceAction } from "./lecture-recording-announcement";
 import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 
 const section: AnnouncementSection = { id: "reflection", kind: "assignment", title: "Workshop reflection", instructions: ["Submit a 120-180-word reflection and photo."], anchors: ["120-180", "photo"], evidence: [{ source: "notes", quote: "Submit a 120-180-word reflection and photo." }] };
 const input = { duration: 12, frames: [], speech: "", notes: section.evidence[0].quote };
 const result = (body: unknown) => ({ ok: true as const, text: JSON.stringify(body), finishReason: "STOP" });
+const acceptedReview = { grounded: true, styleMatched: true, conceptFirst: true, essentialFactsPreserved: true, issues: [] };
+const concept = "Understanding your work means connecting evidence with careful reasoning, so another person can see why your conclusion is useful.";
+function writtenFromRequest(request: Parameters<typeof callLlm>[0]) {
+  const evidence = JSON.parse((request.contents[0].parts[0] as { text: string }).text).recordingEvidence;
+  const style = JSON.parse((request.contents[0].parts[1] as { text: string }).text).styleDataOnly.profile;
+  const selected = evidence.sources.slice(0, 12) as { id: string; text: string }[];
+  const heading = style.headingLevel ? `${"#".repeat(style.headingLevel)} ${style.headingEmoji ? `${style.emojis[1] ?? style.emojis[0]} ` : ""}Put the ideas into practice\n\n` : "";
+  return { title: `${style.subjectEmoji ? `${style.emojis[0]} ` : ""}From ideas to useful action`, message: `${style.greeting ? "Hi everyone,\n\n" : ""}${concept}\n\n${heading}${selected.map((source) => source.text.replace(/\n+/g, " ")).join(" ")}`, evidenceIds: selected.map((source) => source.id) };
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -31,7 +40,8 @@ describe("recording evidence actions", () => {
     const audited = Array.from({ length: 40 }, (_, index) => `Rubric detail ${index + 1} describing assessment expectations.`);
     vi.mocked(callLlm).mockImplementation(async (request) => {
       if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
-      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result({ groups: [] });
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
       const audit = JSON.stringify(request).includes("Candidate DATA:");
       return result({ sections: [make(audit ? audited : files, audit ? 2 : 1)], issues: [], coverage: [1, 2].map((frameId) => ({ frameId, covered: true })) });
     });
@@ -71,10 +81,8 @@ describe("recording evidence actions", () => {
         await waitForAudit;
         return result({ facts, issues: [] });
       }
-      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
-        const sources = JSON.parse((request.contents[0].parts[0] as { text: string }).text).sources as { id: string; text: string; title: string; kind: string }[];
-        return result({ groups: ["submission", "resources", "optional"].map((kind) => ({ kind, items: sources.filter((source) => kind === (source.kind === "assignment" ? "submission" : source.kind === "optional" ? "optional" : "resources")).map((source) => ({ sourceId: source.id })) })) });
-      }
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
       if (JSON.stringify(request).includes("Candidate DATA:")) releaseFacts();
       return result({ sections: [{ id: "submission", kind: "assignment", title: "Submission", instructions: checklist, anchors: ["README.md"], evidence: [{ source: "frame", frameId: 1, quote: `Submission\n${checklist.join("\n")}` }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
     });
@@ -88,7 +96,7 @@ describe("recording evidence actions", () => {
     expect(extractionCalls).toHaveLength(3);
     expect(new Set(extractionCalls.map((call) => call[2]?.deadlineMs)).size).toBe(1);
     expect(extractionCalls.every((call) => call[2] && "beforeDispatch" in call[2] && typeof call[2].beforeDispatch === "function")).toBe(true);
-    const draft = await draftLectureRecordingAnnouncementAction({ sections: response.sections, exemplar: "Warm headings for a previous week. Submit an unrelated worksheet." });
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: response.sections, exemplar: "Keep the update warm and concise with connected paragraphs. ".repeat(14) + "Submit an unrelated worksheet." });
     for (const literal of [...checklist, ...facts.map((fact) => fact.quote.replace(/^Extra Credit\n/, ""))]) expect(draft).toHaveProperty("message", expect.stringContaining(literal.replace(/\n+/g, " ")));
     expect(response.sections.flatMap((row) => row.evidence).some((item) => item.quote === facts[2].quote)).toBe(true);
     expect(JSON.stringify(draft)).not.toContain("unrelated worksheet");
@@ -212,68 +220,81 @@ describe("recording evidence actions", () => {
     expect(callLlm).not.toHaveBeenCalled();
   });
 
-  it("cannot import facts from an exemplar or model style output", async () => {
-    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0] }] }] }));
-    const draft = await draftLectureRecordingAnnouncementAction({ sections: [section], exemplar: "Use the forum by Friday; https://unrelated.example" });
-    expect(draft).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
-    expect(JSON.stringify(draft)).not.toMatch(/Friday|unrelated|forum/);
-  });
-  it("repairs a missing concise draft once with a shared deadline and preserves note-only support", async () => {
-    vi.mocked(callLlm).mockResolvedValueOnce(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: "Submit" }] }] })).mockResolvedValueOnce(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0], text: section.instructions[0] }] }] }));
+  it("returns Gemini's actual concept-first subject and prose unchanged after a separate successful review", async () => {
+    const message = `Hi everyone,\n\n${concept}\n\n## Turn experience into understanding\n\nUse your reflection to connect what happened with what you learned. Submit your photo and a reflection of 120-180 words.`;
+    const written = { title: "Make the reasoning behind your learning visible", message, evidenceIds: ["s0_0"] };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockResolvedValueOnce(result(acceptedReview));
     const draft = await draftLectureRecordingAnnouncementAction({ sections: [section] });
-    expect(draft).toHaveProperty("message", expect.stringContaining("120-180"));
+    expect(draft).toEqual({ title: written.title, message: written.message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(2);
     const calls = vi.mocked(callLlm).mock.calls;
+    expect(calls.map((call) => call[0].systemInstruction)).toEqual([ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES]);
+    expect(calls.every((call) => call[1] === "gemini" && call[2] && "beforeDispatch" in call[2])).toBe(true);
     expect(calls[0][2]?.deadlineMs).toBe(calls[1][2]?.deadlineMs);
-    expect(JSON.stringify(calls[1][0])).toContain("complete source clause");
+    const reviewed = JSON.parse((calls[1][0].contents[0].parts[2] as { text: string }).text).candidateData.written;
+    expect(reviewed.message).toBe(message);
+    expect(message.indexOf(concept)).toBeLessThan(message.indexOf("Submit"));
+    expect(ANNOUNCEMENT_EDITOR_RULES).not.toContain("Do not generate text");
   });
-  it("uses a compact protected-clause fallback without emitting raw steps", async () => {
-    vi.mocked(callLlm).mockResolvedValue(result({ groups: "invalid" }));
-    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
-    expect(callLlm).toHaveBeenCalledTimes(2);
-  });
-  it("recovers the observed relationship rejection through compact fallback without changing reviewed evidence", async () => {
-    const rubric: AnnouncementSection = { id: "rubric", title: "Assessment rubric", kind: "context", instructions: ["AI: Explainability and Executive Communication", ...Array.from({ length: 30 }, (_, index) => `Excellent: ${index + 1}.5 points for additional e.g. rubric scoring details.`)], anchors: ["AI: Explainability and Executive Communication"], evidence: [{ source: "notes", quote: "AI: Explainability and Executive Communication" }] };
-    rubric.evidence[0].quote = rubric.instructions.join("\n");
-    const reviewed = [section, rubric];
-    const before = structuredClone(reviewed);
-    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0", quote: section.instructions[0], text: "Send your reflection and photo by Friday." }] }] }));
-    const draft = await draftLectureRecordingAnnouncementAction({ sections: reviewed, exemplar: "Review this week's work. Keep the update short." });
-    expect(draft).not.toHaveProperty("error");
-    expect(draft).toHaveProperty("message", expect.stringContaining("AI: Explainability and Executive Communication"));
-    expect(draft).toHaveProperty("message", expect.stringContaining("120-180"));
-    expect(draft).toHaveProperty("issues", [expect.objectContaining({ message: expect.stringContaining("fallback") })]);
-    expect(JSON.stringify(draft)).not.toMatch(/Friday|Excellent|e\.g\./);
-    expect(reviewed).toEqual(before);
-    expect(callLlm).toHaveBeenCalledTimes(2);
-  });
-  it("uses safe source selection without requesting generated prose, and falls back on incomplete model selection", async () => {
-    vi.mocked(callLlm).mockResolvedValue(result({ groups: [{ kind: "submission", items: [{ sourceId: "s0_0" }] }] }));
-    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
-    expect(vi.mocked(callLlm).mock.calls[0][0].systemInstruction).toContain("Do not generate text");
-    vi.mocked(callLlm).mockReset().mockResolvedValue({ ok: true, text: "", finishReason: "MAX_TOKENS" });
-    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("message", expect.stringContaining(section.instructions[0]));
-    expect(callLlm).toHaveBeenCalledTimes(1);
-  });
-  it("returns a saved bounded draft and source-review warning when protected extraction exceeds the copy budget", async () => {
-    const make = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: instructions.join("\n") }] });
-    const reviewed = [section,
-      make("rubric", "Assessment rubric", "context", ["UX: Interface quality", "DB: Data quality", "AI: Explainability and Executive Communication"]),
+  it("accepts ordered concept-first optimization prose in the exemplar's emoji paragraph style", async () => {
+    const make = (id: string, title: string, kind: AnnouncementSection["kind"], instructions: string[]): AnnouncementSection => ({ id, title, kind, instructions, anchors: [instructions[0]], evidence: [{ source: "notes", quote: `${title}\n${instructions.join("\n")}` }] });
+    const facts = [
+      make("project", "Final Project Phase 2", "assignment", ["Apply business constraints to feasible solutions.", "Build a DecisionAgent class and explain recommendations.", "Submit your public GitHub repository URL containing optimization_engine.ipynb, data/, images/ (5+ images), FINAL_RECOMMENDATION.txt, README.md and requirements.txt with clear commit history."]),
+      make("guide", "Final Project Phase 2 Guide", "resource", ["Read the Final Project Phase 2 Guide."]),
+      make("rubric", "Assessment rubric", "context", ["Phase 1 Integration and Instructor Feedback", "AI: Scenario Testing and System Adaptability", "AI: Explainability and Executive Communication"]),
       make("privacy", "Privacy and anonymity", "context", ["Your responses are fully anonymized"]),
-      make("attendance", "Participation alternatives", "context", ["find a virtual or in-person career fair to attend"]),
-      make("files", "Project supporting files", "assignment", Array.from({ length: 25 }, (_, index) => `Include report_${index}.csv with the detailed supporting explanation of all project calculations and the final business recommendation.`)),
+      make("survey", "Extra credit survey", "optional", ["Screenshot your confirmation email by 11:59 PM on Sunday."]),
+      make("event", "Extra credit career fair", "optional", ["Attend a virtual or in-person career fair, take a photo and write a 200-300 word reflection about value, changes and how you found the event."]),
     ];
-    const before = structuredClone(reviewed);
-    vi.mocked(callLlm).mockResolvedValue(result({ groups: [] }));
-    const draft = await draftLectureRecordingAnnouncementAction({ sections: reviewed });
-    expect(draft).not.toHaveProperty("error");
-    if ("error" in draft) throw new Error(draft.error);
-    expect(draft.message.split(/\s+/).length).toBeLessThanOrEqual(260);
-    expect(draft.message).toContain("AI: Explainability and Executive Communication");
-    expect(draft.message).toContain("Your responses are fully anonymized");
-    expect(draft.message).toContain("virtual or in-person");
-    expect(draft.issues.some((issue) => issue.message.includes("[source-review]"))).toBe(true);
-    expect(reviewed).toEqual(before);
-    expect(callLlm).toHaveBeenCalledTimes(1);
+    const icons = [0x1f3ac, 0x1f4da, 0x1f4bb, 0x1f4c5].map((point) => String.fromCodePoint(point));
+    const exemplar = `## ${icons[0]} Earlier course update\n\nHi everyone,\n\n${"A friendly paragraph connects the ideas before introducing useful student actions. ".repeat(12)}\n\n### ${icons[1]} Previous readings\n\n### ${icons[2]} Prior activity\n\n### ${icons[3]} Holiday reminder\n\nForum discussion on Friday.`;
+    const message = `Hi everyone,\n\nOptimization can reveal promising options, but real decisions also depend on what is feasible. Clear constraints remove impractical choices, while explainable recommendations help a decision-maker understand why an option fits the situation.\n\n### ${icons[2]} Turn options into recommendations\n\nFor Phase 2, apply your business constraints, implement the DecisionAgent class, and explain your recommendation. Submit your public GitHub repository with optimization_engine.ipynb, data/, images/ (5+ images), FINAL_RECOMMENDATION.txt, README.md and requirements.txt, with clear commit history. Use the Final Project Phase 2 Guide.\n\n### ${icons[1]} Make the reasoning visible\n\nUse Phase 1 Integration and Instructor Feedback, AI: Scenario Testing and System Adaptability, and AI: Explainability and Executive Communication to guide your work.\n\n### ${icons[3]} Explore optional opportunities\n\nSurvey responses are anonymous; upload the confirmation screenshot by 11:59 PM on Sunday. For optional career-fair credit, attend virtually or in-person, take a photo, and write a 200-300 word reflection on what was valuable, what you would change, and how you found the event.`;
+    const candidate = { title: `${icons[0]} From promising options to explainable recommendations`, message, evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"] };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(candidate)).mockResolvedValueOnce(result(acceptedReview));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message: candidate.message, issues: [] });
+    expect(candidate.message.indexOf("Clear constraints remove")).toBeLessThan(candidate.message.indexOf("Submit"));
+    expect(candidate.message).not.toMatch(/recording covers|this video|Forum|Friday|Holiday reminder/);
+    expect(candidate.message.split(/\s+/).length).toBeLessThanOrEqual(260);
+  });
+  it("separates exemplar style from source facts and preserves plain authored prose", async () => {
+    const exemplar = "Use a friendly short paragraph and clear action. ".repeat(12) + "Forum discussion on Friday at https://unrelated.example";
+    const message = `${concept}\n\nSubmit your photo and a reflection of 120-180 words, using your experience to explain what you learned.`;
+    const written = { title: "Connect experience with insight", message, evidenceIds: ["s0_0"] };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockResolvedValueOnce(result(acceptedReview));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section], exemplar })).toEqual({ title: written.title, message, issues: [] });
+    const parts = vi.mocked(callLlm).mock.calls[0][0].contents[0].parts as { text: string }[];
+    expect(parts[0].text).not.toMatch(/Friday|unrelated|Forum/);
+    expect(parts[1].text).toContain("Friday");
+    expect(message).not.toMatch(/Friday|unrelated|Forum|^#|Hi everyone/m);
+  });
+  it("corrects invented exemplar facts without returning or silently formatting the rejected text", async () => {
+    const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
+    vi.mocked(callLlm).mockResolvedValueOnce(result({ ...good, message: `${good.message}\n\nSubmit by Friday at https://unrelated.example` })).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
+    expect(callLlm).toHaveBeenCalledTimes(3);
+    expect(JSON.stringify(vi.mocked(callLlm).mock.calls[1][0])).toContain("correctionRequired");
+  });
+  it("uses independent semantic review to reject misclassified actions and permits one corrective writer/reviewer round", async () => {
+    const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
+    const bad = { ...good, message: good.message.replace("Submit a photo", "Optional: submit a photo") };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result({ ...acceptedReview, grounded: false, essentialFactsPreserved: false, issues: ["The required reflection/photo became optional; restore required status."] })).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
+    expect(callLlm).toHaveBeenCalledTimes(4);
+    expect(new Set(vi.mocked(callLlm).mock.calls.map((call) => call[2]?.deadlineMs)).size).toBe(1);
+    expect(JSON.stringify(vi.mocked(callLlm).mock.calls[2][0])).toContain("restore required status");
+  });
+  it("reports failed review honestly after the bounded correction and preserves reviewed evidence", async () => {
+    const before = structuredClone(section);
+    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? result(writtenFromRequest(request)) : result({ ...acceptedReview, grounded: false, issues: ["The action changes the source qualification."] }));
+    const draft = await draftLectureRecordingAnnouncementAction({ sections: [section] });
+    expect(draft).toHaveProperty("error", expect.stringContaining("no replacement draft was substituted"));
+    expect(draft).not.toHaveProperty("message");
+    expect(callLlm).toHaveBeenCalledTimes(4);
+    expect(section).toEqual(before);
+  });
+  it("rejects incomplete or invalid reviewer output rather than approving by a truthy field", async () => {
+    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? result(writtenFromRequest(request)) : result({ approved: true }));
+    expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toHaveProperty("error", expect.stringContaining("invalid independent"));
+    expect(callLlm).toHaveBeenCalledTimes(4);
   });
 });

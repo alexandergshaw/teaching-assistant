@@ -1,9 +1,9 @@
-const SHORT_BASELINE_FRAMES = 36;
+export const MAX_VISUAL_CAPTION_FRAMES = 36;
 export const ANNOUNCEMENT_MAX_FRAMES = 48;
 const OPENING_DETAIL_SECONDS = 4;
 
 export function announcementFrameLimit(duration: number): number {
-  return duration >= 8 && duration <= 30 ? ANNOUNCEMENT_MAX_FRAMES : duration > 0 && duration <= 30 ? SHORT_BASELINE_FRAMES : 24;
+  return duration >= 8 && duration <= 30 ? ANNOUNCEMENT_MAX_FRAMES : duration > 0 && duration <= 30 ? MAX_VISUAL_CAPTION_FRAMES : 24;
 }
 
 export function announcementOpeningDetail(time: number, duration: number): boolean {
@@ -15,7 +15,7 @@ export function announcementFrameTimes(duration: number, limit: number, changes:
   const end = Math.max(0, duration - 0.1);
   const count = Math.min(limit, Math.ceil(end * 2) + 1);
   if (duration <= 30) {
-    const baseline = Math.min(count, SHORT_BASELINE_FRAMES);
+    const baseline = Math.min(count, MAX_VISUAL_CAPTION_FRAMES);
     const dense = Array.from({ length: baseline }, (_, index) => end * index / Math.max(1, baseline - 1));
     const add = (time: number, separation: number) => {
       if (time < 0 || time > end || dense.some((existing) => Math.abs(existing - time) < separation)) return;

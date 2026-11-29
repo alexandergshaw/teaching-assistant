@@ -342,7 +342,8 @@ describe("recording evidence actions", () => {
       evidenceIds: ["s0_0", "s0_1", "s0_2", "s1_0", "s2_0", "s2_1", "s2_2", "s3_0", "s4_0", "s5_0"],
     };
     const incomplete = { ...candidate, successCriteria: undefined };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(candidate)).mockResolvedValueOnce(result(acceptedReview));
+    const formattedTask = { ...candidate, task: { ...candidate.task, heading: `### ${icons[1]} **${candidate.task.heading}**` } };
+    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(formattedTask)).mockResolvedValueOnce(result(acceptedReview));
     const message = `${candidate.opening}\n\n### ${icons[1]} ${candidate.task.heading}\n\n${candidate.task.body}\n\n### ${icons[2]} ${candidate.successCriteria.heading}\n\n${candidate.successCriteria.body}\n\n### ${icons[3]} ${candidate.optionalOpportunities.heading}\n\n${candidate.optionalOpportunities.body}`;
     expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(3);

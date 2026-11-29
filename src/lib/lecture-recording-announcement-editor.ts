@@ -229,6 +229,23 @@ export function announcementSectionPlan(style: AnnouncementStyleProfile, evidenc
 }
 
 type AnnouncementBodyField = "opening" | AnnouncementSectionSlot;
+const sectionLabels: Record<AnnouncementSectionSlot, string> = {
+  task: "Assignment",
+  successCriteria: "Success criteria",
+  optionalOpportunities: "Optional opportunities",
+};
+
+function plainSectionLabel(value: unknown): string {
+  if (typeof value !== "string" || value.length > 320 || /[\r\n\u0000-\u001f]/.test(value)) return "";
+  const stripMarkers = (text: string) => text.trim().replace(/^(?:#+|[-+*](?=\s))\s*/, "").replace(/\s+#+$/, "").trim();
+  const stripEmphasis = (text: string) => text.replace(/^(\*{1,3}|_{1,3}|`)(.+)\1$/, "$2").trim();
+  const chars = emojiGraphemes(stripEmphasis(stripMarkers(value)));
+  const firstWord = chars.findIndex((char) => char.trim() && !isSingleEmoji(char));
+  if (firstWord < 0) return "";
+  const label = stripEmphasis(stripMarkers(chars.slice(firstWord).join("")));
+  if (label.length > 160 || !/[\p{L}\p{N}]/u.test(label) || /[\[\]<>`*_~]|https?:\/\//i.test(label) || emojiGraphemes(label).some(isSingleEmoji)) return "";
+  return label;
+}
 
 /** Budget authored words separately from headings and emoji added on export. */
 export function sectionedAnnouncementBudget(style: AnnouncementStyleProfile, slots: AnnouncementSectionSlot[], targetTotalWords: number) {
@@ -266,13 +283,15 @@ export function renderSectionedAnnouncement(raw: Record<string, unknown>, slots:
     const section = raw[slot];
     if (!section || typeof section !== "object" || Array.isArray(section) || Object.keys(section).some((key) => !["heading", "body", "compactBody"].includes(key))) throw new Error(`Provide ${slot} with its own heading and body.`);
     const { heading, body, compactBody } = section as { heading?: unknown; body?: unknown; compactBody?: unknown };
-    if (typeof heading !== "string" || !heading.trim() || heading.length > 160 || /^[#\s]*#|[\r\n]/.test(heading) || emojiGraphemes(heading).some(isSingleEmoji)) throw new Error(`Use a single plain heading label for ${slot}.`);
+    const authoredLabel = plainSectionLabel(heading);
+    const reservedForAnotherSlot = slots.some((other) => other !== slot && canonical(sectionLabels[other]) === canonical(authoredLabel));
+    const label = !authoredLabel || reservedForAnotherSlot || labels.has(canonical(authoredLabel)) ? sectionLabels[slot] : authoredLabel;
     const bodyText = compact.has(slot) ? prose(compactBody, `${slot} compact body`) : prose(body, `${slot} body`);
-    if (labels.has(canonical(heading)) || bodies.has(canonical(bodyText))) throw new Error(`Give ${slot} distinct content and a distinct heading.`);
-    labels.add(canonical(heading));
+    if (bodies.has(canonical(bodyText))) throw new Error(`Give ${slot} distinct content.`);
+    labels.add(canonical(label));
     bodies.add(canonical(bodyText));
     const emoji = style.headingEmoji ? style.headingEmojis[index] || style.headingEmojis[0] : "";
-    return `${"#".repeat(style.headingLevel)} ${emoji ? `${emoji} ` : ""}${heading.trim()}\n\n${bodyText}`;
+    return `${"#".repeat(style.headingLevel)} ${emoji ? `${emoji} ` : ""}${label}\n\n${bodyText}`;
   });
   return { title: raw.title, message: [opening, ...formatted, closing].filter(Boolean).join("\n\n"), evidenceIds: raw.evidenceIds };
 }

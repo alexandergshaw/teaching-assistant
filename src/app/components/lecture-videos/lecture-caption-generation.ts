@@ -1,5 +1,5 @@
 import { requestLectureOutput, type LectureOutputArgs } from "@/lib/lecture-output-transport";
-import { announcementFrameLimit } from "@/lib/announcement-frame-selection";
+import { announcementFrameLimit, MAX_VISUAL_CAPTION_FRAMES } from "@/lib/announcement-frame-selection";
 import { extractVideoFrames } from "@/lib/narrate-video";
 import { NoLectureSpeechError, transcribeLectureCaptions } from "./lecture-caption-transcription";
 import type { LectureCaptionDraft } from "./lecture-captions";
@@ -9,7 +9,7 @@ import type { LecturePart } from "./lectureProject";
 const browserCaptions = (signal: AbortSignal) => ({
   speech: transcribeLectureCaptions,
   frames: (source: Blob, signal: AbortSignal, duration: number) => withBlobUrl(source, async (url) =>
-    (await extractVideoFrames(url, announcementFrameLimit(duration), { signal, timestampNotes: "", profile: "announcement" })).frames),
+    (await extractVideoFrames(url, Math.min(announcementFrameLimit(duration), MAX_VISUAL_CAPTION_FRAMES), { signal, timestampNotes: "", profile: "announcement" })).frames),
   visual: (input: LectureOutputArgs["visual"][0]) => requestLectureOutput("visual", [input], signal),
 });
 

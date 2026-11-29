@@ -66,7 +66,7 @@ describe("Gemini-written announcement validation", () => {
     expect(parseWrittenAnnouncement(draft, sections, announcementStyleProfile(example))).toEqual(draft);
     expect(draft.title).not.toMatch(/^#/);
   });
-  it("rejects empty prose, duplicate topics, and embedded headings in named sections", () => {
+  it("uses alternate labels for malformed headings and still rejects empty, duplicate, or misstructured prose", () => {
     const style = announcementStyleProfile("## Example\n\n### Earlier task\n\n### Earlier opportunity");
     const candidate = {
       title: "Apply the reasoning",
@@ -79,7 +79,11 @@ describe("Gemini-written announcement validation", () => {
     const render = (optionalOpportunities: typeof candidate.optionalOpportunities) => renderSectionedAnnouncement({ ...candidate, optionalOpportunities }, ["task", "optionalOpportunities"], style);
     expect(render(candidate.optionalOpportunities)).toHaveProperty("message", `${intro}\n\n### Make a choice\n\nApply your constraints first.\n\n### Practice the method\n\nTry it on another case for extra credit.`);
     expect(() => render({ ...candidate.optionalOpportunities, body: " " })).toThrow(/nonempty/);
-    expect(() => render({ ...candidate.optionalOpportunities, heading: candidate.task.heading })).toThrow(/distinct/);
+    for (const heading of [candidate.task.heading, "\u{1F4C5}", "[A link](https://not-source.example)", "Two\nlines"]) {
+      expect(render({ ...candidate.optionalOpportunities, heading })).toHaveProperty("message", expect.stringContaining("### Optional opportunities\n\nTry it on another case"));
+    }
+    expect(render({ ...candidate.optionalOpportunities, heading: "### \u{1F4C5} **Practice the method** ###" })).toHaveProperty("message", expect.stringContaining("### Practice the method\n\nTry it on another case"));
+    expect(() => render({ ...candidate.optionalOpportunities, body: candidate.task.body })).toThrow(/distinct content/);
     expect(() => render({ ...candidate.optionalOpportunities, body: "### Extra heading\n\nA paragraph." })).toThrow(/embedded headings/);
   });
   it("keeps a genuinely short exemplar short without a target floor or duplicated intro field", () => {

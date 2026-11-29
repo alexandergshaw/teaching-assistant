@@ -3,6 +3,7 @@
 import { requireOwner } from "@/lib/supabase/auth";
 import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
+import { MAX_VISUAL_CAPTION_FRAMES } from "@/lib/announcement-frame-selection";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
 import { MAX_CAPTION_CUES, MAX_CAPTION_TEXT, type LectureCaptionDraft } from "@/app/components/lecture-videos/lecture-captions";
 
@@ -43,7 +44,7 @@ function parseVisualCues(raw: string, input: VisualInput) {
 export async function generateVisualLectureCaptionsAction(input: VisualInput): Promise<{ drafts: LectureCaptionDraft[] } | { error: string }> {
   try {
     const owner = await requireOwner();
-    if (!input || !Number.isFinite(input.duration) || input.duration <= 0 || input.duration > 1200 || !Array.isArray(input.frames) || !input.frames.length || input.frames.length > 36) throw new Error("Provide readable video frames within the 20 minute caption limit.");
+    if (!input || !Number.isFinite(input.duration) || input.duration <= 0 || input.duration > 1200 || !Array.isArray(input.frames) || !input.frames.length || input.frames.length > MAX_VISUAL_CAPTION_FRAMES) throw new Error("Provide readable video frames within the 20 minute caption limit.");
     const budget = checkWireBudget(new TextEncoder().encode(JSON.stringify(input)).byteLength, "Caption screens");
     if (!budget.ok) throw new Error(budget.error);
     let previous = -1;

@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, type Ref } from "react";
+import { useEffect, useMemo, type RefObject } from "react";
 import { Box, Stack, Typography } from "@mui/material";
+import { ensureFiniteDuration } from "@/lib/caption-burn";
 import { lectureCaptionBlob, lectureCaptionMode } from "./lecture-captions";
 import { lectureSectionScrollMargin, useBlobUrl } from "./lectureControls";
 import { lectureDownloads } from "./lecture-downloads";
@@ -11,10 +12,27 @@ import { partName, type LecturePart } from "./lectureProject";
 export default function LectureRecordingPlayer({ part, index, player, disabled }: {
   part: LecturePart;
   index: number;
-  player: Ref<HTMLVideoElement>;
+  player: RefObject<HTMLVideoElement | null>;
   disabled: boolean;
 }) {
   const sourceUrl = useBlobUrl(part.source);
+  useEffect(() => {
+    const video = player.current;
+    if (!sourceUrl || !video) return;
+    const controller = new AbortController();
+    const readDuration = () => {
+      // Screen-recorded WebM can play before Chrome has found its end time.
+      if (video.paused && !Number.isFinite(video.duration)) {
+        void ensureFiniteDuration(video, controller.signal).catch(() => undefined);
+      }
+    };
+    if (video.readyState >= 1) readDuration();
+    else video.addEventListener("loadedmetadata", readDuration, { once: true });
+    return () => {
+      controller.abort();
+      video.removeEventListener("loadedmetadata", readDuration);
+    };
+  }, [player, sourceUrl]);
   const captions = useMemo(() => {
     if (lectureCaptionMode(part) !== "custom" || part.captionMedia === "narrated"
       || (!part.captionMedia && part.captionedNarrated && !part.captionedOriginal)) return undefined;

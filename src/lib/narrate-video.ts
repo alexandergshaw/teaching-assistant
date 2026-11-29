@@ -9,6 +9,34 @@ import { narrationFrameChange, narrationNoteTimes, narrationProbeTimes, selectNa
 import { UPLOAD_WIRE_BUDGET_BYTES } from "./upload-budget";
 import { announcementFrameTimes } from "./announcement-frame-selection";
 
+function fitAnnouncementScreen(canvas: HTMLCanvasElement, budget: number): string | undefined {
+  const encode = (target: HTMLCanvasElement, type: string, quality: number) => {
+    const data = target.toDataURL(type, quality);
+    // Unsupported canvas encoders may silently return PNG instead.
+    if (!data.startsWith(`data:${type};base64,`)) return;
+    const base64 = data.split(",")[1];
+    return base64 && base64.length <= budget ? base64 : undefined;
+  };
+  for (const quality of [0.8, 0.72, 0.58]) {
+    const base64 = encode(canvas, "image/webp", quality);
+    if (base64) return base64;
+  }
+  const smaller = document.createElement("canvas");
+  const context = smaller.getContext("2d");
+  if (!context) return;
+  for (const scale of [0.85, 0.7, 0.55]) {
+    smaller.width = Math.max(1, Math.round(canvas.width * scale));
+    smaller.height = Math.max(1, Math.round(canvas.height * scale));
+    context.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+    for (const [type, qualities] of [["image/jpeg", [0.65, 0.45]], ["image/webp", [0.72, 0.58]]] as const) {
+      for (const quality of qualities) {
+        const base64 = encode(smaller, type, quality);
+        if (base64) return base64;
+      }
+    }
+  }
+}
+
 export async function extractVideoFrames(
   url: string,
   maxFrames = 24,
@@ -76,6 +104,7 @@ export async function extractVideoFrames(
       if (narration && b64 && b64.length > frameBudget) {
         b64 = canvas.toDataURL("image/jpeg", narration.profile === "announcement" ? 0.65 : 0.35).split(",")[1];
         if (narration.profile === "announcement" && b64 && b64.length > frameBudget) b64 = canvas.toDataURL("image/jpeg", 0.45).split(",")[1];
+        if (narration.profile === "announcement" && b64 && b64.length > frameBudget) b64 = fitAnnouncementScreen(canvas, frameBudget) ?? b64;
         if (b64 && b64.length > frameBudget) throw new Error(narration.profile === "announcement"
           ? "A screen image exceeds the announcement upload limit. Import captions or add instructor notes."
           : "A video frame is too large to draft narration.");

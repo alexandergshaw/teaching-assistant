@@ -26,14 +26,17 @@ describe("recording announcement evidence", () => {
     expect(io.draft.mock.calls[0]).toBeDefined();
     expect(JSON.stringify(io.draft.mock.calls)).not.toContain("Unrelated finance");
   });
-  it("keeps visible instructions and timestamps on silent recordings without converting them to a slide outline", async () => {
+  it.each(["rejected", "empty"])("drafts from screenshots alone when audio is %s and notes and captions are absent", async (audio) => {
     const io = runtime();
-    io.speech.mockRejectedValue(new Error("silent"));
-    const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [part] }, signal(), vi.fn(), io);
+    if (audio === "rejected") io.speech.mockRejectedValue(new Error("silent"));
+    else io.speech.mockResolvedValue({ text: "", truncated: false });
+    const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, focus: "", cues: [], captions: undefined }] }, signal(), vi.fn(), io);
     expect(result.message).toContain("pages 1-3");
     expect(result.evidence[0].sections[0].evidence[0]).toEqual(section.evidence[0]);
-    expect(io.read).toHaveBeenCalledWith(expect.objectContaining({ speech: "", frames: [{ timeSec: 3, base64: "screen" }] }));
-    expect(result.issues.some((issue) => issue.message.includes("Audio could not"))).toBe(true);
+    expect(io.speech).toHaveBeenCalledOnce();
+    expect(io.read).toHaveBeenCalledWith({ speech: "", notes: "", duration: part.duration, frames: [{ timeSec: 3, base64: "screen" }] });
+    expect(io.draft).toHaveBeenCalledWith({ sections: [expect.objectContaining({ evidence: section.evidence, instructions: section.instructions })], exemplar: undefined });
+    expect(result.issues.some((issue) => issue.message.includes("Audio could not"))).toBe(audio === "rejected");
   });
   it("preserves caption timestamps and still samples screens", async () => {
     const io = runtime();

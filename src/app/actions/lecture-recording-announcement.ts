@@ -1,9 +1,11 @@
 "use server";
 
 import { requireOwner } from "@/lib/supabase/auth";
+import { ANNOUNCEMENT_MAX_FRAMES } from "@/lib/announcement-frame-selection";
 import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
+import { reviewOpeningAnnouncementMinimums } from "@/lib/lecture-recording-minimum-review";
 import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_MINIMUM_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
 import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacingError, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, sectionedAnnouncementBudget, renderSectionedAnnouncement, fitSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview, type WrittenAnnouncement } from "@/lib/lecture-recording-announcement-editor";
 import {
@@ -80,7 +82,7 @@ function announcementStageJson(text: string, stage: string): Record<string, unkn
 }
 
 function validateInput(value: LectureAnnouncementInput): void {
-  if (!value || typeof value !== "object" || !Array.isArray(value.frames) || value.frames.length > 36 || typeof value.duration !== "number" || !Number.isFinite(value.duration) || value.duration <= 0 || value.duration > 14400 || typeof value.speech !== "string" || value.speech.length > 80000 || typeof value.notes !== "string" || value.notes.length > 20000) throw new Error("Invalid recording evidence or recording limits exceeded.");
+  if (!value || typeof value !== "object" || !Array.isArray(value.frames) || value.frames.length > (value.duration <= 30 ? ANNOUNCEMENT_MAX_FRAMES : 36) || typeof value.duration !== "number" || !Number.isFinite(value.duration) || value.duration <= 0 || value.duration > 14400 || typeof value.speech !== "string" || value.speech.length > 80000 || typeof value.notes !== "string" || value.notes.length > 20000) throw new Error("Invalid recording evidence or recording limits exceeded.");
   if (!value.frames.length && !value.speech.trim() && !value.notes.trim()) throw new Error("Provide recording frames, speech, or instructor notes first.");
   const timestamps = new Set<number>();
   for (const frame of value.frames) {
@@ -106,6 +108,7 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
       frameParts.set(index + 1, [{ text: `Frame ID ${index + 1}` }, { text: `Captured recording frame at ${frame.timeSec} seconds:` }, { inlineData: { mimeType, data: frame.base64 } }]);
     }
     const windows = announcementFrameWindows(input);
+    const openingReview = reviewOpeningAnnouncementMinimums(input, frameParts, checkOwner, Date.now() + 82000);
     // Direct image transcription is independent of both overview selection and
     // its audit. Start it alongside those windows under the same owner/deadline.
     const factsPromise = Promise.allSettled(windows.map(async (frameIds) => {
@@ -164,8 +167,9 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     const merged = mergeAnnouncementWindows([{ sections: retained, issues: [] }, { sections: final.sections, issues: [] }]);
     return { sections: merged.sections, issues: [...issues, ...merged.issues] };
     }));
-    const factResults = await factsPromise;
+    const [factResults, reviewedMinimums] = await Promise.all([factsPromise, openingReview]);
     const final = mergeAnnouncementWindows([
+      reviewedMinimums,
       ...results.map((result, index) => result.status === "fulfilled" ? result.value : { sections: [], issues: windows[index].length ? windows[index].map((frameId) => ({ timeSec: input.frames[frameId - 1].timeSec, message: `[window] Focused evidence window ${index + 1} did not complete. Review this screen or retry the recording.` })) : [{ message: "[window] Evidence review did not complete. Try again." }] }),
       ...factResults.map((result, index) => result.status === "fulfilled" ? result.value : { sections: [], issues: windows[index].map((frameId) => ({ timeSec: input.frames[frameId - 1].timeSec, message: "[source-facts] Direct rubric, privacy, participation and required-minimum transcription did not complete; review this screen or retry." })) }),
     ]);

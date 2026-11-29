@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
-import { announcementFrameLimit, announcementFrameTimes } from "@/lib/announcement-frame-selection";
+import { announcementFrameLimit, announcementFrameTimes, announcementOpeningDetail } from "@/lib/announcement-frame-selection";
 import { emptyProject, type LecturePart } from "./lectureProject";
 import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 vi.mock("@/app/actions/lecture-recording-announcement", () => ({ readLectureAnnouncementEvidenceAction: vi.fn(), draftLectureRecordingAnnouncementAction: vi.fn() }));
@@ -66,12 +66,16 @@ describe("recording announcement evidence", () => {
     expect(io.draft).not.toHaveBeenCalled();
   });
   it("distributes the short recording budget across brief screens without exceeding the duration", () => {
-    const times = announcementFrameTimes(24.85, announcementFrameLimit(24.85), []);
-    expect(times).toHaveLength(36);
+    const baseline = announcementFrameTimes(24.85, 36, []);
+    const times = announcementFrameTimes(24.85, announcementFrameLimit(24.85), [], [6.01]);
+    expect(times.length).toBeLessThanOrEqual(48);
+    expect(times).toEqual(expect.arrayContaining(baseline));
+    expect(times).toContain(6.01);
     expect(times[0]).toBe(0);
     expect(times.at(-1)).toBeCloseTo(24.75);
-    expect(times[7]).toBeCloseTo(4.950, 3);
-    expect(times[28]).toBeCloseTo(19.800, 3);
+    expect(times.some((time) => Math.abs(time - 19.800) < 0.001)).toBe(true);
+    expect(baseline.some((time) => time >= 3.05 && time <= 3.35)).toBe(false);
+    expect(times.some((time) => time >= 3.05 && time <= 3.35 && announcementOpeningDetail(time, 24.85))).toBe(true);
     expect(times.every((time, index) => time >= 0 && time < 24.85 && (!index || time > times[index - 1]))).toBe(true);
     expect(Math.max(...times.slice(1).map((time, index) => time - times[index]))).toBeLessThan(0.71);
   });
@@ -79,7 +83,7 @@ describe("recording announcement evidence", () => {
     expect(announcementFrameTimes(2.1, announcementFrameLimit(2.1), [])).toEqual([0, 0.5, 1, 1.5, 2]);
     expect(announcementFrameTimes(0.05, announcementFrameLimit(0.05), [])).toEqual([0]);
     expect(announcementFrameTimes(0, announcementFrameLimit(0), [])).toEqual([0]);
-    expect(announcementFrameLimit(30)).toBe(36);
+    expect(announcementFrameLimit(30)).toBe(48);
     expect(announcementFrameLimit(30.01)).toBe(24);
     expect(announcementFrameTimes(120, announcementFrameLimit(120), Array.from({ length: 30 }, (_, i) => i + 1))).toHaveLength(24);
   });

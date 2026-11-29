@@ -15,8 +15,11 @@ const recordingKey = (id: string) => id.match(/^part_\d+_/i)?.[0] ?? "recording"
 const activityTitleKey = (title: string) => canonical(title).replace(/\b(?:extra[\s-]*credit|optional)\b/g, "").replace(/[^a-z0-9]/g, "");
 const activityWords = (title: string) => canonical(title).match(/[a-z]{4,}/g)?.filter((word) => !/^(?:extra|credit|optional|activity|assignment|opportunity|participation|complete|attend|course|project|phase|school|final|about|this|that)$/.test(word)) ?? [];
 
-function unsupportedActivityChoice(message: string, sections: AnnouncementSection[], optionalTitles: string[]): boolean {
-  const names = [...new Set(optionalTitles.map((title) => activityWords(title).join(" ")).filter(Boolean))];
+function unsupportedActivityChoice(message: string, sections: AnnouncementSection[]): boolean {
+  // Window classification can disagree about optionality. The source titles
+  // can still identify two different activities in an unsupported choice.
+  const names = [...new Set(sections.filter(({ kind, title }) => kind !== "resource" && !focusedTitles.includes(title) && title !== REQUIRED_MINIMUM_TITLE)
+    .map(({ title }) => activityWords(title).join(" ")).filter(Boolean))];
   const distinct = names.filter((name) => !names.some((other) => other.endsWith(` ${name}`)));
   if (distinct.length < 2) return false;
   const unique = distinct.map((name) => name.split(" ").filter((word) => !distinct.some((other) => other !== name && other.split(" ").includes(word))));
@@ -316,8 +319,7 @@ export function parseWrittenAnnouncement(raw: Record<string, unknown>, sections:
   if (evidence.requiredDetails.limitedCompletionVisibility.length && !hasCompletionOnlyAccess(message)) corrections.push("State the source-backed limit on who can see completion without exposing responses.");
   const usedMinimums = statedMinimums(message);
   for (const bound of evidence.requiredDetails.minimums) if (!usedMinimums.some((used) => used.count === bound.count && used.unit === bound.unit)) corrections.push(`Preserve the source-backed minimum: ${bound.phrase}.`);
-  const optionalTitles = evidence.sources.filter((source) => source.kind === "optional" && !focusedTitles.includes(source.title)).map((source) => source.title);
-  if (unsupportedActivityChoice(message, sections, optionalTitles)) corrections.push("Present separately available optional activities independently. Use an either/or choice only when the source establishes the choice, such as attendance modes for one activity.");
+  if (unsupportedActivityChoice(message, sections)) corrections.push("Present separately available optional activities independently. Use an either/or choice only when the source establishes the choice, such as attendance modes for one activity.");
   if (releaseClaim.test(output) && !releaseClaim.test(sourceText)) corrections.push("Remove the newly ready or published claim unless the recording explicitly establishes it.");
   if (executionDirective.test(message) && !executionDirective.test(sourceText)) corrections.push("Remove the instruction to run a verification or validation step unless the source states it.");
   const finalLine = message.trim().split(/\r?\n/).at(-1)!.trim();

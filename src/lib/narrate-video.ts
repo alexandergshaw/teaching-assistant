@@ -7,7 +7,7 @@ import { awaitVideoFrameData, awaitVideoMetadata, ensureFiniteDuration, seekVide
 import { startFrameTicker } from "./frame-ticker";
 import { narrationFrameChange, narrationNoteTimes, narrationProbeTimes, selectNarrationFrameTimes } from "./narration-frame-selection";
 import { UPLOAD_WIRE_BUDGET_BYTES } from "./upload-budget";
-import { announcementFrameTimes } from "./announcement-frame-selection";
+import { announcementFrameTimes, announcementOpeningDetail } from "./announcement-frame-selection";
 
 function fitAnnouncementScreen(canvas: HTMLCanvasElement, budget: number): string | undefined {
   const encode = (target: HTMLCanvasElement, type: string, quality: number) => {
@@ -41,7 +41,7 @@ export async function extractVideoFrames(
   url: string,
   maxFrames = 24,
   narration?: { timestampNotes: string; signal: AbortSignal; profile?: "announcement" },
-): Promise<{ frames: Array<{ timeSec: number; base64: string }>; durationSec: number }> {
+): Promise<{ frames: Array<{ timeSec: number; base64: string; openingDetail?: true }>; durationSec: number }> {
   const v = document.createElement("video");
   v.playsInline = true;
   v.preload = "auto";
@@ -71,7 +71,7 @@ export async function extractVideoFrames(
     if (narration) {
       canvas.width = narration.profile === "announcement" ? 224 : 112;
       canvas.height = narration.profile === "announcement" ? 128 : 64;
-      const probes = [];
+      const probes: { timeSec: number; change: number }[] = [];
       let previous: Uint8ClampedArray | undefined;
       for (const time of narrationProbeTimes(dur)) {
         await seekFrame(time);
@@ -81,7 +81,12 @@ export async function extractVideoFrames(
         previous = pixels;
       }
       times = selectNarrationFrameTimes(dur, maxFrames, probes, narrationNoteTimes(narration.timestampNotes, dur));
-      if (narration.profile === "announcement") times = announcementFrameTimes(dur, maxFrames, times);
+      if (narration.profile === "announcement") {
+        const edges = probes.slice(1).map((probe, index) => ({ ...probe, previous: probes[index].timeSec }))
+          .filter((probe) => probe.change >= 0.035).sort((left, right) => right.change - left.change)
+          .map((probe) => (probe.previous + probe.timeSec) / 2);
+        times = announcementFrameTimes(dur, maxFrames, times, edges);
+      }
     } else {
       times = [];
       const step = Math.max(5, dur / maxFrames);
@@ -93,7 +98,7 @@ export async function extractVideoFrames(
     canvas.width = v.videoWidth ? Math.max(1, Math.round(v.videoWidth * scale)) : 640;
     canvas.height = v.videoHeight && v.videoWidth ? Math.max(1, Math.round(v.videoHeight * scale)) : 360;
 
-    const frames: Array<{ timeSec: number; base64: string }> = [];
+    const frames: Array<{ timeSec: number; base64: string; openingDetail?: true }> = [];
     // Leave room for context and the action envelope in the existing request cap.
     const frameBudget = Math.floor((UPLOAD_WIRE_BUDGET_BYTES - 384 * 1024) / maxFrames);
 
@@ -111,7 +116,8 @@ export async function extractVideoFrames(
       }
       if (b64) {
         const timeSec = narration?.profile === "announcement" ? Math.min(dur, Math.round(v.currentTime * 1000) / 1000) : v.currentTime;
-        if (!frames.some((frame) => frame.timeSec === timeSec)) frames.push({ timeSec, base64: b64 });
+        if (!frames.some((frame) => frame.timeSec === timeSec)) frames.push({ timeSec, base64: b64,
+          ...(narration?.profile === "announcement" && announcementOpeningDetail(timeSec, dur) && { openingDetail: true }) });
       }
     }
 

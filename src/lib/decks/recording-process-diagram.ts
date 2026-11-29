@@ -1,8 +1,11 @@
 import type { ProcessGraphic, ProcessStep } from "../slide-graphics";
-import { recordingBrandSlides, type RecordingBrandSlide } from "./recording-brand-fit";
+import { MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_BULLET_LENGTH, recordingBrandSlides, type RecordingBrandSlide, type RecordingDiagramCitation } from "./recording-brand-fit";
 
 const normalized = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 const administrative = /\b(?:submission checklist|rubric|assessment criteria|deadlines?|survey|privacy|attendance|extra credit|optional|check your understanding)\b/i;
+export function instructionalDiagramHost(slide: RecordingBrandSlide): boolean {
+  return !!slide.bullets.length && !administrative.test(slide.title);
+}
 const instructional = /\b(?:worked example|hypothetical|process|workflow|sequence|procedure|decision|steps|method|mechanism)\b/i;
 const numbered = /^(?:(?:stage|step)\s+)?(\d+)(?:[.):]\s+|\s+-\s+)/i;
 const decisionRole = /^(?:starting (?:point|situation)|situation|scenario|given|constraint|rule(?: applied)?|action|decision|choice|result|outcome|reason(?:ing)?|why (?:it works|an alternative fails))\s*:/i;
@@ -76,10 +79,20 @@ function fromOneSequence(line: string): ProcessGraphic | undefined {
   }
 }
 
+// Preserve exact contiguous phrases from explicit transitions. Chunking by
+// the sequence markers works for unfamiliar disciplines and passive verbs.
+function linkedClauses(line: string): ProcessGraphic | undefined {
+  const first = line.replace(/^.*?\b(?:you (?:should|must|can)|you will need to|the steps are|the procedure is)\s*:?\s+/i, "");
+  const parts = first.split(/\s*[,;.]?\s+(?:and\s+)?(?:then|next|finally|afterwards|subsequently)\s*[,，:]?\s+|\s*;\s*/i)
+    .map((part) => part.trim().replace(/^(?:first(?:ly)?[,:]?\s+|(?:step|stage)\s+\d+\s*[:.)-]\s*)/i, ""));
+  if (!/\b(?:then|next|finally|afterwards|subsequently)\b/i.test(first) && !parts.every((part) => action.test(part))) return;
+  return fromClauses(parts);
+}
+
 function derive(slide: RecordingBrandSlide, evidence: string[]): ProcessGraphic | undefined {
-  if (administrative.test(slide.title) || !slide.bullets.length) return;
+  if (!instructionalDiagramHost(slide)) return;
   for (const bullet of slide.bullets) {
-    const graphic = fromOneSequence(bullet);
+    const graphic = fromOneSequence(bullet) ?? linkedClauses(bullet);
     if (graphic) return graphic;
   }
   const numberedBullets = slide.bullets.filter((line) => numbered.test(line));
@@ -108,17 +121,40 @@ function derive(slide: RecordingBrandSlide, evidence: string[]): ProcessGraphic 
     const localWords = new Set(normalized([slide.title, ...slide.bullets].join(" ")).match(/[\p{L}\p{N}]{4,}/gu));
     const common = /^(?:with|that|this|from|into|your|each|then|first|next|finally|worked|process|example|workflow|steps)$/;
     for (const quote of evidence) {
-      const sequence = fromOneSequence(quote);
+      const sequence = fromOneSequence(quote) ?? linkedClauses(quote);
       if (sequence && normalized(quote).match(/[\p{L}\p{N}]{4,}/gu)?.some((word) => !common.test(word) && localWords.has(word))) return sequence;
     }
   }
 }
 
 /** Repair proposed visuals in place, or place one on a coherent teaching slide. */
-export function recoverRecordingDiagrams(slides: RecordingBrandSlide[], conceptual: boolean, evidence: string[],
+export function recoverRecordingDiagrams(slides: RecordingBrandSlide[], conceptual: boolean, citations: { quote: string; frame: number }[],
   includesLiteral: LiteralCheck): void {
-  const invalid: RecordingBrandSlide[] = [];
+  const evidence = citations.map(({ quote }) => quote);
   const supported = (phrase: string, sources: string[]) => supportedDiagramText(phrase, sources, includesLiteral);
+  function recover(slide: RecordingBrandSlide): boolean {
+    const candidate = derive(slide, evidence);
+    const support = [slide.title, ...slide.bullets, ...evidence].map(normalized);
+    if (!candidate || !candidate.steps.every((step) => readableDiagramStep(step) && supported(step.label, support)
+      && (!step.caption || supported(step.caption, support)))) return false;
+    slide.graphic = candidate;
+    const sources: RecordingDiagramCitation[] = [];
+    for (const { label } of candidate.steps) {
+      const local = slide.bullets.find((line) => line.includes(label) && supported(label, [normalized(line)]));
+      const cited = local ? undefined : citations.find(({ quote }) => quote.length <= MAX_RECORDING_BRAND_BULLET_LENGTH && quote.includes(label) && supported(label, [normalized(quote)]));
+      const quote = local ?? cited?.quote;
+      if (!quote) break;
+      const start = quote.indexOf(label);
+      sources.push({ quote, start, end: start + label.length, ...(cited && { frame: cited.frame }) });
+    }
+    if (sources.length === candidate.steps.length) {
+      slide.graphicSources = sources;
+      const first = sources[0];
+      if (first.frame !== undefined && sources.every((entry) => entry.quote === first.quote) && slide.bullets.length < MAX_RECORDING_BRAND_BULLETS
+        && !/\b(?:submit|upload|deadline|extra credit|survey)\b/i.test(first.quote) && !slide.bullets.includes(first.quote)) slide.bullets.push(first.quote);
+    }
+    return true;
+  }
   for (const slide of slides) {
     if (!slide.graphic) continue;
     const support = [slide.title, ...slide.bullets, ...evidence].map(normalized);
@@ -129,18 +165,12 @@ export function recoverRecordingDiagrams(slides: RecordingBrandSlide[], conceptu
         caption && readableDiagramStep({ label, caption }) && supported(caption, support) ? { label, caption } : { label }) };
       if (recordingBrandSlides([{ ...slide, graphic }])) { slide.graphic = graphic; continue; }
     }
-    const replacement = derive(slide, evidence);
-    if (replacement) slide.graphic = replacement;
-    else invalid.push(slide);
+    if (!recover(slide)) delete slide.graphic;
   }
-  if (!invalid.length && (!conceptual || slides.some((slide) => slide.graphic))) return;
+  if (!conceptual || slides.some((slide) => slide.graphic)) return;
   const alternate = slides.filter((slide) => !slide.graphic).sort((a, b) => Number(instructional.test(b.title)) - Number(instructional.test(a.title)));
   for (const slide of alternate) {
-    const graphic = derive(slide, evidence);
-    if (!graphic) continue;
-    slide.graphic = graphic;
-    for (const prior of invalid) delete prior.graphic;
-    return;
+    if (recover(slide)) return;
   }
-  // Leave unsupported proposals intact for the independent final rejection.
+  // The final gate still requires a verified visual for a conceptual deck.
 }

@@ -17,7 +17,7 @@ export interface AnnouncementSection {
   evidence: AnnouncementEvidence[];
 }
 export interface LectureAnnouncementInput {
-  frames: { timeSec: number; base64: string }[];
+  frames: { timeSec: number; base64: string; openingDetail?: true }[];
   speech: string;
   notes: string;
   duration: number;

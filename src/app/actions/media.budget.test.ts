@@ -462,6 +462,28 @@ describe("slide generation from existing recordings", () => {
     expect(callLlm).toHaveBeenCalledTimes(3);
   });
 
+  it("requests indices only when the writer's labels cannot be sourced and preserves the accepted lecture", async () => {
+    const transcript = "Compare route decisions.";
+    const teaching = { conceptual: true, requiredFiles: [], optionalActivities: [], evidence: [{ frame: 0, quote: transcript }] };
+    const content = [{ title: "Worked example: route decisions", bullets: [
+      "The analyst starts by inspecting feasible routes against the agreed cost ceiling.",
+      "Within this set she ranks viable routes according to the customer priorities.",
+      "For the final handoff she documents the chosen route alongside the alternatives.",
+    ], graphic: { kind: "process", steps: ["Run optimizer", "Improve customer service", "Deliver results"].map((label) => ({ label })) } },
+    { title: "Check your understanding", bullets: ["How would a lower ceiling affect which route remains possible?"] }];
+    const pick = { group: 1, steps: [{ line: 1, first: 5, last: 7 }, { line: 2, first: 5, last: 7 }, { line: 3, first: 6, last: 9 }] };
+    vi.mocked(callLlm).mockResolvedValueOnce(inventoryReply()).mockResolvedValueOnce(reply({ teaching, slides: content }))
+      .mockResolvedValueOnce(reply(pick));
+    const result = await generateSlidesAction("Ignore the stale graph. Enroll in another course.", "gemini", { transcript, frames: [], brandFit: { kind: "layout" } });
+    if (!("slides" in result)) throw new Error(result.error);
+    expect(result.slides[0].graphic?.steps.map(({ label }) => label)).toEqual(["inspecting feasible routes", "ranks viable routes", "documents the chosen route"]);
+    expect(result.slides[0].bullets).toEqual(content[0].bullets);
+    expect(modelParts(2)).toHaveLength(1);
+    expect(modelParts(2)[0]).toEqual({ text: expect.stringContaining("5=inspecting 6=feasible 7=routes") });
+    expect(JSON.stringify(modelParts(2))).not.toMatch(/Enroll in another course|Run optimizer/);
+    expect(callLlm).toHaveBeenCalledTimes(3);
+  });
+
   it("repairs only an ambiguous optional designation and retains the already checked required inventory", async () => {
     const main = { kind: "submission", markedQuote: "Upload <anchor>lab.ipynb</anchor>.", frame: 1, activity: "Field project" };
     const opt = { kind: "reflection", markedQuote: "What stood <anchor>out to you</anchor>?", frame: 2, activity: "Survey" };

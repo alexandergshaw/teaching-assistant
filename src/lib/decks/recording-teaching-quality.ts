@@ -299,7 +299,7 @@ export function deckRequirementIssue(requirements: DeckRequirement[], slides: Re
 
 const pathCharacter = /[\p{L}\p{N}\p{M}_/\\~%$+#@&=-]/u;
 
-function includesFile(text: string, file: string): boolean {
+export function includesFile(text: string, file: string): boolean {
   if (!file) return false;
   for (let start = text.indexOf(file); start >= 0; start = text.indexOf(file, start + file.length)) {
     const end = start + file.length;
@@ -403,9 +403,9 @@ export function completeRecordingSlides(
     if (slides.length > MAX_RECORDING_EXPORT_SLIDES) return;
   }
   const evidence = (teaching as Teaching | null)?.evidence;
-  const quotes = source && Array.isArray(evidence) ? verifiedTeachingQuotes(evidence, source.transcript, source.frames) : [];
+  const citations = source && Array.isArray(evidence) ? verifiedTeachingEvidence(evidence, source.transcript, source.frames) : [];
   recoverRecordingDiagrams(slides, (teaching as Teaching | null)?.conceptual === true,
-    [...(quotes ?? []), ...requirements.map(({ quote }) => quote)], includesFile);
+    [...(citations ?? []), ...requirements], includesFile);
   if (!recordingBrandSlides(slides)) return;
 
   const requiredFiles = (teaching as Teaching | null)?.requiredFiles;
@@ -448,14 +448,14 @@ export function completeRecordingSlides(
   return recordingBrandSlides(completed) ? completed : undefined;
 }
 
-function verifiedTeachingQuotes(evidence: unknown[], sourceTranscript: string, frames: number): string[] | undefined {
+export function verifiedTeachingEvidence(evidence: unknown[], sourceTranscript: string, frames: number): { quote: string; frame: number }[] | undefined {
   const transcript = normalized(sourceTranscript);
-  const quotes: string[] = [];
+  const quotes: { quote: string; frame: number }[] = [];
   for (const row of evidence) {
     const entry = row as Evidence | null;
     if (!entry || typeof entry.quote !== "string" || !entry.quote.trim() || typeof entry.frame !== "number" || !Number.isInteger(entry.frame)
       || entry.frame < 0 || entry.frame > frames || (entry.frame === 0 && !transcript.includes(normalized(entry.quote)))) return;
-    quotes.push(entry.quote.trim());
+    quotes.push({ quote: entry.quote.trim(), frame: entry.frame });
   }
   return quotes;
 }
@@ -469,8 +469,9 @@ export function recordingTeachingIssue(
     || !textList(teaching.requiredFiles) || !textList(teaching.optionalActivities)) {
     return "Supply the recording evidence, checklist, optional activities and conceptual classification.";
   }
-  const quotes = verifiedTeachingQuotes(teaching.evidence, sourceTranscript, frames);
-  if (!quotes) return "Each instructional quote needs a valid supplied frame or matching original transcript.";
+  const citations = verifiedTeachingEvidence(teaching.evidence, sourceTranscript, frames);
+  if (!citations) return "Each instructional quote needs a valid supplied frame or matching original transcript.";
+  const quotes = citations.map(({ quote }) => quote);
   if (!quotes.length || !slides.length || /^(?:missing instructional content|insufficient (?:instructional |teaching )?content|no (?:readable |usable )?(?:content|evidence))\b/i.test(slides[0]?.title ?? "")) {
     return "There was not enough usable teaching content in the recording to build a deck.";
   }
@@ -509,6 +510,10 @@ export function recordingTeachingIssue(
   for (const slide of slides) {
     if (!slide.graphic) continue;
     const graphic = slide.graphic;
+    if (slide.graphicSources?.some(({ quote, frame }) => frame === undefined ? !slide.bullets.includes(quote)
+      : ![...citations, ...requirements].some((entry) => entry.frame === frame && entry.quote === quote))) {
+      return "Each cited diagram passage must match its teaching slide or the exact recording quotation and frame.";
+    }
     if (graphic.kind !== "process" || graphic.steps.length < 3 || graphic.steps.length > 4
       || new Set(graphic.steps.map((step) => normalized(step.label))).size !== graphic.steps.length) {
       return "Use a process diagram with three or four distinct, concise stages.";

@@ -31,7 +31,7 @@ export async function buildLectureAnnouncement(project: LectureProject, signal: 
     const blocker = lectureSlideDeckBlocker(part);
     const cues = part.captions?.mode === "custom" && part.captions.custom?.length ? part.captions.custom : part.audioMode === "cues" ? part.cues : [];
     let speech = cues.filter((cue) => cue.text.trim()).map((cue) => `[${cue.start}-${cue.end} s] ${cue.text.trim()}`).join("\n");
-    let frames: { timeSec: number; base64: string }[] = [];
+    let frames: LectureOutputArgs["evidence"][0]["frames"] = [];
     progress(`Reading screens and speech for ${name}…`);
     if (blocker) report("Automatic recording read unavailable. Add captions or instructor notes for this recording.");
     else {

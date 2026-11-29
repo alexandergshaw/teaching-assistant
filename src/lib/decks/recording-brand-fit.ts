@@ -15,7 +15,8 @@ export type RecordingBrandFit =
   | { kind: "fixed"; bulletSlots: number[] }
   | { kind: "layout" };
 
-export type RecordingBrandSlide = { title: string; bullets: string[]; graphic?: ProcessGraphic; keepTogether?: [number, number][] };
+export type RecordingDiagramCitation = { quote: string; start: number; end: number; frame?: number };
+export type RecordingBrandSlide = { title: string; bullets: string[]; graphic?: ProcessGraphic; graphicSources?: RecordingDiagramCitation[]; keepTogether?: [number, number][] };
 
 export function recordingBrandTitle(value: unknown): value is string {
   return validText(value, MAX_RECORDING_BRAND_TITLE_LENGTH);
@@ -38,6 +39,14 @@ function validRanges(value: unknown, bullets: number): boolean {
       && range[0] >= 0 && range[0] < range[1] && range[1] < bullets);
 }
 
+function validDiagramSources(sources: unknown, graphic?: ProcessGraphic): boolean {
+  return !!graphic && Array.isArray(sources) && sources.length === graphic.steps.length && sources.every((item, index) =>
+    item && typeof item === "object" && validText(item.quote, MAX_RECORDING_BRAND_BULLET_LENGTH)
+    && Number.isSafeInteger(item.start) && Number.isSafeInteger(item.end) && item.start >= 0 && item.start < item.end && item.end <= item.quote.length
+    && item.quote.slice(item.start, item.end) === graphic.steps[index].label
+    && (item.frame === undefined || (Number.isSafeInteger(item.frame) && item.frame >= 0)));
+}
+
 export function recordingBrandFit(value: unknown): value is RecordingBrandFit {
   if (!value || typeof value !== "object" || !("kind" in value)) return false;
   if (value.kind === "layout") return true;
@@ -52,6 +61,7 @@ export function recordingBrandSlides(value: unknown): value is RecordingBrandSli
       && Array.isArray(slide.bullets) && slide.bullets.length <= MAX_RECORDING_BRAND_BULLETS
       && slide.bullets.every((bullet: unknown) => validText(bullet, MAX_RECORDING_BRAND_BULLET_LENGTH))
       && (slide.graphic === undefined || validGraphic(slide.graphic))
+      && (slide.graphicSources === undefined || validDiagramSources(slide.graphicSources, slide.graphic))
       && (slide.keepTogether === undefined || validRanges(slide.keepTogether, slide.bullets.length)));
   if (!valid) return false;
   try { return new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_RECORDING_SLIDES_JSON_BYTES; }

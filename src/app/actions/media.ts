@@ -11,7 +11,8 @@ import { type DeckTemplate, type DeckTheme } from "@/lib/decks/types";
 import { listDeckTemplates } from "@/lib/deck-templates";
 import { DECK_PRESETS } from "@/lib/decks/presets";
 import { buildSlidesPptx, type PptxSlide, type PptxTheme } from "@/lib/pptx";
-import { completeRecordingSlides, DeckOptionalScopeError, DeckRequirementValidationError, deckInventoryRows, deckInventorySchema, deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
+import { completeRecordingSlides, DeckOptionalScopeError, DeckRequirementValidationError, deckInventoryRows, deckInventorySchema, deckRequirementIssue, deckRequirementsPrompt, readDeckRequirements, recordingTeachingInstructions, recordingTeachingIssue, verifiedTeachingEvidence, type DeckRequirement } from "@/lib/decks/recording-teaching-quality";
+import { applyDiagramSpans, diagramPassages, diagramSpanPrompt, diagramSpanSchema } from "@/lib/decks/recording-diagram-spans";
 import { coerceSlideGraphic } from "@/lib/slide-graphics";
 import { MAX_RECORDING_BRAND_BULLET_LENGTH, MAX_RECORDING_BRAND_BULLETS, MAX_RECORDING_BRAND_SLIDES, MAX_RECORDING_BRAND_TITLE_LENGTH, MAX_RECORDING_EXPORT_SLIDES, recordingBrandFit, recordingBrandSlides, recordingBrandTitle, type RecordingBrandFit, type RecordingBrandSlide } from "@/lib/decks/recording-brand-fit";
 import { saveRecordingFile } from "@/lib/recording-files";
@@ -259,6 +260,7 @@ Requirements:
       parts.push(...evidenceParts);
     }
     let revision: LlmPart | undefined;
+    let triedDiagramSelection = false;
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await callLlm(
         {
@@ -308,7 +310,7 @@ Requirements:
         .filter((s) => s.title || s.bullets.length > 0);
       const flexibleSlides = recording && brandFit?.kind !== "fixed"
         ? completeRecordingSlides(parsedSlides, parsed.teaching, requirements, { transcript, frames: recording.frames.length }) : undefined;
-      const slides = flexibleSlides ?? parsedSlides;
+      let slides = flexibleSlides ?? parsedSlides;
       const fixedFitFailed = brandFit?.kind === "fixed" && (!recordingBrandSlides(slides) || slides.length !== brandFit.bulletSlots.length
         || slides.some((slide, index) => slide.bullets.length !== brandFit.bulletSlots[index]));
       const fitIssue = fixedFitFailed ? "Fit the generated slides to the institution template using the supplied count, bullet slots and text limits."
@@ -317,10 +319,34 @@ Requirements:
           : undefined;
 
       if (recording) {
-        const teachingIssue = recordingTeachingIssue(parsed.teaching, slides, transcript, recording.frames.length, requirements, brandFit?.kind !== "fixed");
+        let teachingIssue = recordingTeachingIssue(parsed.teaching, slides, transcript, recording.frames.length, requirements, brandFit?.kind !== "fixed");
         const coverIssue = brandFit?.kind !== "fixed" && presentationTitle && !recordingBrandTitle(presentationTitle)
           ? `Use a readable cover title of at most ${MAX_RECORDING_BRAND_TITLE_LENGTH} characters.` : undefined;
-        const issues = [teachingIssue, fitIssue, coverIssue, deckRequirementIssue(requirements, slides)].filter(Boolean);
+        let coverage = deckRequirementIssue(requirements, slides);
+        if (!triedDiagramSelection && flexibleSlides && !fitIssue && !coverIssue && !coverage
+          && teachingIssue?.startsWith("Illustrate one source-supported process")) {
+          const evidence = (parsed.teaching as { evidence: unknown[] }).evidence;
+          const quotes = verifiedTeachingEvidence(evidence, transcript, recording.frames.length) ?? [];
+          const groups = diagramPassages(slides, [...quotes, ...requirements.filter((row) => !row.optional)]);
+          if (groups.length) {
+            triedDiagramSelection = true;
+            const selection = await callLlm({
+              contents: [{ role: "user", parts: [{ text: diagramSpanPrompt(slides, groups) }] }],
+              generationConfig: { temperature: 0, responseMimeType: "application/json", responseJsonSchema: diagramSpanSchema, maxOutputTokens: 2048 },
+            }, provider);
+            if (selection.ok && (!selection.finishReason || selection.finishReason === "STOP")) {
+              let choice: unknown;
+              try { choice = JSON.parse(selection.text); } catch { /* The ordinary outline repair can still run. */ }
+              const selected = applyDiagramSpans(slides, groups, choice);
+              if (selected) {
+                slides = selected;
+                teachingIssue = recordingTeachingIssue(parsed.teaching, slides, transcript, recording.frames.length, requirements, true);
+                coverage = deckRequirementIssue(requirements, slides);
+              }
+            }
+          }
+        }
+        const issues = [teachingIssue, fitIssue, coverIssue, coverage].filter(Boolean);
         if (issues.length) {
           if (!slides.length) return { error: teachingIssue ?? "There was not enough usable teaching content in the recording to build a deck." };
           if (attempt === 1) {

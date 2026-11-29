@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 const auth = vi.hoisted(() => ({ cookie: vi.fn(), getUser: vi.fn(), account: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: auth.cookie, createServiceClient: vi.fn() }));
 vi.mock("@/lib/supabase/app-users", async (importOriginal) => ({
@@ -39,23 +40,32 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
-  it("carries both assignment minimums from the same frame through editing and rejects a false extra-credit choice", async () => {
+  it("recovers the short-lived scenario minimum from a reviewed opening crop and rejects a false choice with mixed activity kinds", async () => {
     const constraints = "Business Constraint Implementation: Define and code at least THREE real-world business constraints that filter your Pareto frontier based on realistic limitations";
     const scenarios = "Scenario-Based Testing: Demonstrate how your agent responds to different\nbusiness conditions by testing at least THREE distinct scenarios";
     const rows = [
       { id: "project", title: "Final Project Phase 2", kind: "assignment", line: "Submit your public GitHub repository URL." },
       { id: "survey", title: "Extra Credit: End-of-Semester Survey", kind: "optional", line: "Upload a confirmation screenshot by 11:59 PM on Sunday." },
-      { id: "fair", title: "Extra Credit: Career Assignment 4: Attend a Career Fair", kind: "optional", line: "Then, find a virtual or in-person career fair to attend." },
+      { id: "fair", title: "Career Assignment 4: Attend a career fair", kind: "assignment", line: "Write a reflection about the career fair." },
     ];
     const base = `${concept}\n\nUse at least three business constraints and submit your public GitHub repository URL.`;
     const optional = "For extra credit, upload the End-of-Semester Survey confirmation screenshot by 11:59 PM on Sunday. You can also attend a virtual or in-person career fair.";
     const title = "Make a feasible recommendation";
-    const messages = [`${base}\n\n${optional.replace("You can also", "Alternatively,")}`, `${base} Test at least three distinct scenarios.\n\n${optional}`];
+    const messages = [`${base}\n\n${optional.replace("You can also attend a virtual or in-person", "Alternatively, attend a")}`, `${base} Test at least three distinct scenarios.\n\n${optional}`];
     let writes = 0;
+    let detailedReads = 0;
+    const allFacts = [{ frameId: 1, quote: constraints }, { frameId: 2, quote: scenarios }];
     vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction?.startsWith("Read only the original captured screen images")) {
+        detailedReads++;
+        const parts = request.contents[0].parts;
+        expect(JSON.parse((parts[0] as { text: string }).text)).toMatchObject({ capturedFrames: [{ frameId: 1, timeSec: 2.827 }, { frameId: 2, timeSec: 3.125 }] });
+        expect(parts.filter((part) => "inlineData" in part)).toHaveLength(4);
+        if (detailedReads === 2) expect(request.systemInstruction).toContain("Independently check the proposed facts");
+        return result({ facts: allFacts });
+      }
       if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, {
-        facts: [{ kind: "minimum", quote: constraints, frameId: 1 }, { kind: "minimum", quote: "Conducts exceptional scenario testing with at least four realistic business scenarios", frameId: 2 }],
-        minimumScreens: [{ frameId: 1, quotes: [constraints, scenarios] }, { frameId: 2, quotes: [] }, { frameId: 3, quotes: [] }], issues: [],
+        facts: [{ kind: "minimum", quote: constraints, frameId: 1 }], issues: [],
       });
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
         const parts = request.contents[0].parts as { text: string }[];
@@ -69,11 +79,14 @@ describe("recording evidence actions", () => {
         expect(JSON.parse((request.contents[0].parts[2] as { text: string }).text).candidateData.written.message).toBe(messages[1]);
         return result(acceptedReview);
       }
-      return result({ sections: rows.map(({ line, ...row }, i) => ({ ...row, instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: i + 1, quote: `${row.title}\n${line}` }] })), issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
+      const frameIds = [1, 3, 4];
+      return result({ sections: rows.map(({ line, ...row }, i) => ({ ...row, instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: frameIds[i], quote: `${row.title}\n${line}` }] })), issues: [], coverage: [1, 2, 3, 4].map((frameId) => ({ frameId, covered: true })) });
     });
-    const recording = await readLectureAnnouncementEvidenceAction({ duration: 24.8, frames: [3.8, 5.3, 19.8].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })), speech: "", notes: "" });
+    const base64 = (await sharp({ create: { width: 400, height: 500, channels: 3, background: "white" } }).png().toBuffer()).toString("base64");
+    const recording = await readLectureAnnouncementEvidenceAction({ duration: 24.85, frames: [2.827, 3.125, 5.3, 19.8].map((timeSec) => ({ timeSec, base64, ...(timeSec <= 4 && { openingDetail: true }) })), speech: "", notes: "" });
     if ("error" in recording) throw new Error(recording.error);
-    expect(recording.sections.find(({ title }) => title === "Required minimums")).toMatchObject({ evidence: [{ source: "frame", quote: constraints, timeSec: 3.8 }, { source: "frame", quote: scenarios, timeSec: 3.8 }] });
+    expect(detailedReads).toBe(2);
+    expect(recording.sections.find(({ title }) => title === "Required minimums")).toMatchObject({ evidence: [{ source: "frame", quote: constraints, timeSec: 2.827 }, { source: "frame", quote: scenarios, timeSec: 3.125 }] });
     const exemplar = "A friendly short paragraph explains the concept and describes an action. ".repeat(14);
     expect(await draftLectureRecordingAnnouncementAction({ sections: recording.sections, exemplar })).toEqual({ title, message: messages[1], issues: [] });
     expect(writes).toBe(2);

@@ -13,7 +13,7 @@ const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.prese
 
 const browserDeck = (signal: AbortSignal) => ({
   frames: (part: LecturePart, signal: AbortSignal) => withBlobUrl(part.source, async (url) => {
-    const { frames } = await extractVideoFrames(url, MAX_DECK_FRAMES, { timestampNotes: part.focus.slice(0, 4000), signal });
+    const { frames } = await extractVideoFrames(url, MAX_DECK_FRAMES, { timestampNotes: part.focus.slice(0, 4000), profile: "announcement", signal });
     return frames;
   }),
   speech: transcribeLectureRecordingSpeech,

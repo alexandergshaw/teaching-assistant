@@ -108,6 +108,21 @@ describe("Gemini-written announcement validation", () => {
     for (const message of [`This recording covers business constraints and explains what to submit.\n\n${written().message}`, `## Introduction\n\n${written().message}`, `Hi everyone,\n\n${written().message}`, `${written().message}\n\n${String.fromCodePoint(0x1f4da)}`]) expect(() => parseWrittenAnnouncement({ ...written(), message }, sections, profile)).toThrow();
     expect(() => parseWrittenAnnouncement({ ...written(), title: "## A subject" }, sections, profile)).toThrow(/subject/);
   });
+  it("routes students to the evidenced guide early and delegates file inventories to it", () => {
+    const facts = [...sections, row("guide", "Project Guide", "resource", ["Read the Project Guide."]), row("files", "Repository", "assignment", ["Submit notebook.ipynb and report.txt."])];
+    const draft = written();
+    const profile = announcementStyleProfile(plainExample);
+    const message = draft.message.replace("Apply the business constraints", "Start with the Project Guide. Apply the business constraints");
+    expect(parseWrittenAnnouncement({ ...draft, message }, facts, profile).message).toBe(message);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + "\n\nRead the Project Guide." }, facts, profile)).toThrow(/guide.*opening/);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: message.replace("README.md and requirements.txt", "README.md, requirements.txt, notebook.ipynb and report.txt") }, facts, profile)).toThrow(/inventory/);
+  });
+  it("tracks the exemplar's closing and keeps distinct required and optional sections visible", () => {
+    const style = announcementStyleProfile(plainExample + "\n\n### Main activity\n\n### Optional work\n\nProfessor Sample");
+    expect(style).toMatchObject({ personalClosing: true, bodyHeadingCount: 2 });
+    const draft = written();
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + "\n\n### Updates" }, sections, style)).toThrow(/distinct sections/);
+  });
   it("requires all independent semantic/style review verdicts and rejects prose-only or malformed approvals", () => {
     const passed = { grounded: true, styleMatched: true, conceptFirst: true, essentialFactsPreserved: true, issues: [] };
     expect(() => acceptAnnouncementReview(passed)).not.toThrow();

@@ -559,6 +559,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               </Box>)}</Stack></AccordionDetails>
             </Accordion>}
             <TextField fullWidth label="Module or lecture resource URL" type="url" value={project.resourceUrl} disabled={disabled}
+              helperText={/\bguide\b/i.test(project.announcementBody) && !watchLink(project.resourceUrl) && !/https?:\/\//i.test(project.announcementBody) ? "Your draft mentions a guide. Add its verified URL here to include a link in the copied and downloaded announcement." : undefined}
               error={Boolean(project.resourceUrl.trim() && !watchLink(project.resourceUrl))}
               onChange={(event) => field("resourceUrl", event.target.value)} />
             <TextField fullWidth label="GitHub starter URL" type="url" value={project.starterUrl} disabled={disabled}

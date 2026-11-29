@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { ensureFiniteDuration } from "@/lib/caption-burn";
 import { lectureCaptionBlob, lectureCaptionMode } from "./lecture-captions";
@@ -16,15 +16,17 @@ export default function LectureRecordingPlayer({ part, index, player, disabled }
   disabled: boolean;
 }) {
   const sourceUrl = useBlobUrl(part.source);
+  const [readySource, setReadySource] = useState<string>();
   useEffect(() => {
     const video = player.current;
     if (!sourceUrl || !video) return;
     const controller = new AbortController();
+    const finish = () => {
+      if (!controller.signal.aborted) setReadySource(sourceUrl);
+    };
     const readDuration = () => {
-      // Screen-recorded WebM can play before Chrome has found its end time.
-      if (video.paused && !Number.isFinite(video.duration)) {
-        void ensureFiniteDuration(video, controller.signal).catch(() => undefined);
-      }
+      // Let the probe rewind before exposing a play or seek control.
+      void ensureFiniteDuration(video, controller.signal).then(finish, finish);
     };
     if (video.readyState >= 1) readDuration();
     else video.addEventListener("loadedmetadata", readDuration, { once: true });
@@ -33,6 +35,7 @@ export default function LectureRecordingPlayer({ part, index, player, disabled }
       video.removeEventListener("loadedmetadata", readDuration);
     };
   }, [player, sourceUrl]);
+  const ready = Boolean(sourceUrl && readySource === sourceUrl);
   const captions = useMemo(() => {
     if (lectureCaptionMode(part) !== "custom" || part.captionMedia === "narrated"
       || (!part.captionMedia && part.captionedNarrated && !part.captionedOriginal)) return undefined;
@@ -42,7 +45,7 @@ export default function LectureRecordingPlayer({ part, index, player, disabled }
   const original = lectureDownloads(part, index).find((entry) => entry.kind === "original");
   return (
     <Stack spacing={1} sx={{ minWidth: 0 }}>
-      <Box component="video" ref={player} src={sourceUrl} controls playsInline preload="metadata"
+      <Box component="video" ref={player} src={sourceUrl} controls={ready} playsInline preload="metadata" aria-busy={!ready}
         aria-label={`Source recording for ${partName(part, index)}`}
         sx={{ width: "100%", maxHeight: 280, bgcolor: "common.black", borderRadius: 1, scrollMarginTop: lectureSectionScrollMargin }}>
         {captionUrl && <track kind="captions" label="Captions" srcLang="en" src={captionUrl} />}

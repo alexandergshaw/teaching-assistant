@@ -23,7 +23,9 @@ describe("lecture workspace shortcuts", () => {
     expect(recordingTile).toContain("<LectureRecordingPlayer");
     expect(recordingTile).toContain('onFiles={(files) => addRecordings(files)}');
     expect(recordingTile).toContain('onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)}');
-    expect(source("./LectureRecordingPlayer.tsx")).toContain("controls playsInline");
+    const player = source("./LectureRecordingPlayer.tsx");
+    expect(player).toContain("controls={ready} playsInline");
+    expect(player).toContain("ensureFiniteDuration(video, controller.signal).then(finish, finish)");
   });
 
   it("combines narration and CC beside PowerPoint and announcement actions", () => {

@@ -167,7 +167,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
 
   function seekRecording(seconds: number) {
     const player = sourcePlayer.current;
-    if (!player) return;
+    if (!player?.controls) return;
     player.currentTime = seconds;
     player.scrollIntoView({ block: "nearest" });
     player.focus({ preventScroll: true });

@@ -1,4 +1,4 @@
-import { readLectureAnnouncementEvidenceAction, draftLectureRecordingAnnouncementAction } from "@/app/actions/lecture-recording-announcement";
+import { requestLectureOutput, type LectureOutputArgs } from "@/lib/lecture-output-transport";
 import type { AnnouncementIssue, AnnouncementSection } from "@/lib/lecture-recording-announcement";
 import { extractVideoFrames } from "@/lib/narrate-video";
 import { announcementFrameLimit } from "@/lib/announcement-frame-selection";
@@ -7,18 +7,18 @@ import { lectureSlideDeckBlocker } from "./lecture-recording-deck";
 import { withBlobUrl } from "./lectureMedia";
 import { partName, type LecturePart, type LectureProject } from "./lectureProject";
 
-const browserEvidence = {
+const browserEvidence = (signal: AbortSignal) => ({
   speech: transcribeLectureRecordingSpeech,
   frames: (part: LecturePart, signal: AbortSignal) => withBlobUrl(part.source, async (url) =>
     (await extractVideoFrames(url, announcementFrameLimit(part.duration), { signal, timestampNotes: part.focus.slice(0, 4000), profile: "announcement" })).frames),
-  read: readLectureAnnouncementEvidenceAction,
-  draft: draftLectureRecordingAnnouncementAction,
-};
+  read: (input: LectureOutputArgs["evidence"][0]) => requestLectureOutput("evidence", [input], signal),
+  draft: (input: LectureOutputArgs["announcement"][0]) => requestLectureOutput("announcement", [input], signal),
+});
 
 export type LectureAnnouncementEvidence = { recordingId: string; recordingTitle: string; sections: AnnouncementSection[] };
 
 export async function buildLectureAnnouncement(project: LectureProject, signal: AbortSignal,
-  progress: (value: string) => void, runtime = browserEvidence) {
+  progress: (value: string) => void, runtime = browserEvidence(signal)) {
   if (!project.parts.length) throw new Error("Add a recording before drafting an announcement.");
   if (project.parts.length > 24) throw new Error("Choose fewer recordings for one announcement (up to 24).");
   const issues: AnnouncementIssue[] = [];

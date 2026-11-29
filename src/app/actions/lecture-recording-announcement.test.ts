@@ -15,6 +15,10 @@ import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 const section: AnnouncementSection = { id: "reflection", kind: "assignment", title: "Workshop reflection", instructions: ["Submit a 120-180-word reflection and photo."], anchors: ["120-180", "photo"], evidence: [{ source: "notes", quote: "Submit a 120-180-word reflection and photo." }] };
 const input = { duration: 12, frames: [], speech: "", notes: section.evidence[0].quote };
 const result = (body: unknown) => ({ ok: true as const, text: JSON.stringify(body), finishReason: "STOP" });
+function focusedResult(request: Parameters<typeof callLlm>[0], body: Record<string, unknown>) {
+  const manifest = JSON.parse((request.contents[0].parts[0] as { text: string }).text).capturedFrames as { frameId: number }[];
+  return result({ ...body, participationScreens: body.participationScreens ?? manifest.map(({ frameId }) => ({ frameId, status: "none" })) });
+}
 const acceptedReview = { grounded: true, styleMatched: true, conceptFirst: true, essentialFactsPreserved: true, issues: [] };
 const concept = "Understanding your work means connecting evidence with careful reasoning, so another person can see why your conclusion is useful.";
 function writtenFromRequest(request: Parameters<typeof callLlm>[0]) {
@@ -34,12 +38,38 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("carries the brief 19.8-second modality through independent screen evidence and writer review after the career photo overview omits it", async () => {
+    const mode = "Then, find a virtual or in-person career fair to attend by using the strategies outlined after the video.";
+    const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
+    let writes = 0;
+    vi.mocked(callLlm).mockImplementation(async (request) => {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [{ kind: "participation", quote: marker, frameId: 1 }], participationScreens: [{ frameId: 1, status: "none" }, { frameId: 2, status: "visible", quote: mode }, { frameId: 3, status: "none" }], issues: [] });
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) {
+        writes++;
+        const evidence = JSON.parse((request.contents[0].parts[0] as { text: string }).text).recordingEvidence;
+        expect(evidence.preserveBothAttendanceModes).toBe(true);
+        return result({ title: "Connect experience with opportunity", message: `Hi everyone,\n\n${concept}\n\n## Explore an optional opportunity\n\nTake an event photo and write a 200-300 word reflection.${writes === 1 ? "" : " You may attend a virtual or in-person career fair."}`, evidenceIds: evidence.sources.map((source: { id: string }) => source.id) });
+      }
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
+        expect(JSON.stringify(request)).toContain(mode);
+        return result(acceptedReview);
+      }
+      return result({ sections: [{ id: "career", kind: "optional", title: "Career fair Extra Credit", instructions: ["Take an event photo and write a 200-300 word reflection."], anchors: ["200-300"], evidence: [{ source: "frame", frameId: 3, quote: "Career fair Extra Credit\nTake an event photo and write a 200-300 word reflection." }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
+    });
+    const read = await readLectureAnnouncementEvidenceAction({ duration: 24.8, speech: "", notes: "", frames: [19.1, 19.8, 22.6].map((timeSec) => ({ timeSec, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" })) });
+    if ("error" in read) throw new Error(read.error);
+    expect(read.sections.flatMap((source) => source.evidence)).toContainEqual({ source: "frame", quote: mode, timeSec: 19.8 });
+    const drafted = await draftLectureRecordingAnnouncementAction({ sections: read.sections });
+    expect(drafted).toHaveProperty("message", expect.stringContaining("virtual or in-person"));
+    expect(writes).toBe(2);
+    expect(vi.mocked(callLlm).mock.calls.filter((call) => call[0].systemInstruction === ANNOUNCEMENT_REVIEW_RULES)).toHaveLength(1);
+  });
   it("reproduces the first live audit loss and retains the frame-zero repository checklist even at the forty-line cap", async () => {
     const files = ["Submit your public GitHub repository URL containing:", "optimization_engine.ipynb", "data/ folder with dataset", "images/ folder with visualizations (5+ images)", "FINAL_RECOMMENDATION.txt", "Updated README.md", "requirements.txt", "Clear commit history"];
     const make = (instructions: string[], frameId: number) => ({ id: "project", kind: "assignment", title: "Final Project Phase 2", instructions, anchors: [instructions[0]], evidence: [{ source: "frame", frameId, quote: `Final Project Phase 2\n${instructions.join("\n")}` }] });
     const audited = Array.from({ length: 40 }, (_, index) => `Rubric detail ${index + 1} describing assessment expectations.`);
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [], issues: [] });
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
       if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
       const audit = JSON.stringify(request).includes("Candidate DATA:");
@@ -56,7 +86,7 @@ describe("recording evidence actions", () => {
   });
   it("does not resurrect initial submission claims explicitly rejected by the original-image audit", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [], issues: [] });
       const audit = JSON.stringify(request).includes("Candidate DATA:");
       const line = audit ? "Review the rubric." : "Submit your public repository URL containing README.md.";
       return result({ sections: [{ id: "project", kind: "assignment", title: "Project", instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: audit ? 2 : 1, quote: line }] }], issues: audit ? [{ frameId: 1, message: "README.md was not visible; the initial quote was unsupported." }] : [], coverage: [1, 2].map((frameId) => ({ frameId, covered: true })) });
@@ -79,7 +109,7 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
       if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) {
         await waitForAudit;
-        return result({ facts, issues: [] });
+        return focusedResult(request, { facts, issues: [] });
       }
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
       if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
@@ -105,7 +135,7 @@ describe("recording evidence actions", () => {
   it("extracts and audits concurrent focused windows with stable global frame IDs", async () => {
     const manifests: number[][] = [];
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number; timeSec: number }[];
       manifests.push(frames.map((frame) => frame.frameId));
@@ -127,7 +157,7 @@ describe("recording evidence actions", () => {
       if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) {
         const manifest = JSON.parse((request.contents[0].parts[0] as { text: string }).text).capturedFrames as { frameId: number }[];
         manifests.push(manifest.map((frame) => frame.frameId));
-        return result({ facts: [], issues: [] });
+        return focusedResult(request, { facts: [], issues: [] });
       }
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const manifest = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
@@ -149,7 +179,7 @@ describe("recording evidence actions", () => {
   });
   it("rejects evidence that cites a global image not sent in its focused window", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
-      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return result({ facts: [], issues: [] });
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [], issues: [] });
       const metadata = request.contents[0].parts.find((part) => "text" in part && part.text.startsWith('{"speech":'));
       const frames = JSON.parse((metadata as { text: string }).text).capturedFrames as { frameId: number }[];
       return result({ sections: [{ id: "topic", kind: "assignment", title: "Topic", instructions: ["Upload the screenshot."], anchors: ["screenshot"], evidence: [{ source: "frame", frameId: 9, quote: "Upload the screenshot." }] }], issues: [], coverage: frames.map((frame) => ({ frameId: frame.frameId, covered: true })) });
@@ -188,7 +218,7 @@ describe("recording evidence actions", () => {
 
   it("retains original timestamped images in repair and reports unresolved screens", async () => {
     const frameInput = { ...input, frames: [{ timeSec: 4.125, base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" }] };
-    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES) ? result({ facts: [], issues: [] }) : result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
+    vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES) ? focusedResult(request, { facts: [], issues: [] }) : result({ sections: [section], issues: [], coverage: [{ timeSec: 4.125, covered: false }] }));
     const response = await readLectureAnnouncementEvidenceAction(frameInput);
     expect(response).toMatchObject({ issues: [expect.objectContaining({ timeSec: 4.125 })] });
     const parts = vi.mocked(callLlm).mock.calls[2][0].contents[0].parts;

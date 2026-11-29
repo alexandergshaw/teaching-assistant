@@ -1,7 +1,7 @@
 import { lectureCaptionBlob, lectureCaptionCues, lectureCaptionMode } from "./lecture-captions";
 import { partName, type LecturePart } from "./lectureProject";
 
-type ArtifactKind = "original" | "narration" | "transcript" | "captions" | "narrated" | "captioned-original" | "captioned-narrated" | "slides";
+type ArtifactKind = "original" | "narration" | "transcript" | "captions" | "narrated" | "captioned-original" | "captioned-narrated" | "slides" | "announcement";
 
 export type LectureDownload = {
   id: string;

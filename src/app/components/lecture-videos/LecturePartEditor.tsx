@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, Box, Button, Divider, FormControl, FormControlLabel, FormLabel, LinearProgress, Paper, Radio, RadioGroup, Stack, Switch, TextField, Typography } from "@mui/material";
 import { renderNarratedVideo, type NarrationClip } from "@/lib/narrate-video";
 import LectureCaptions from "./LectureCaptions";
@@ -28,22 +28,20 @@ type Props = {
   run: RunLectureTask;
   confirm: (title: string, message: string, action: () => void, trigger: HTMLElement | null) => void;
   openContext: () => void;
+  seekRecording: (seconds: number) => void;
   institutionDecks: LectureInstitutionDecks;
   onDeckBrandingChange: (value: LectureDeckBranding | undefined) => void;
 };
 
-export default function LecturePartEditor({ outputActions, part, project, index, disabled, update, run, confirm, openContext, institutionDecks, onDeckBrandingChange }: Props) {
-  const sourceUrl = useBlobUrl(part.source);
+export default function LecturePartEditor({ outputActions, part, project, index, disabled, update, run, confirm, openContext, seekRecording, institutionDecks, onDeckBrandingChange }: Props) {
   const outputUrl = useBlobUrl(part.output);
   const captionFile = useMemo(() => lectureCaptionBlob(part), [part]);
   const captionUrl = useBlobUrl(captionFile);
   const downloads = useMemo(() => lectureDownloads(part, index), [part, index]);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const name = partName(part, index);
   const blocker = renderBlocker(part);
   const originalAudioOnly = part.audioMode === "source";
-  const originalDownload = downloads.find((file) => file.kind === "original");
   const narratedDownload = downloads.find((file) => file.kind === "narrated");
   const audioDownload = downloads.find((file) => file.kind === "narration");
   const audioCount = part.cues.filter((cue) => cue.audio).length;
@@ -129,7 +127,6 @@ export default function LecturePartEditor({ outputActions, part, project, index,
               <TextField fullWidth multiline label="Recording focus and timestamp notes" placeholder="For example, 1:23 — explain the menu that opens." value={part.focus} disabled={disabled}
                 onChange={(event) => update((previous) => ({ ...previous, focus: event.target.value }))} />
             </Stack>
-            <Typography variant="body2" color="text.secondary">{part.source.name} · {part.duration.toFixed(1)} s</Typography>
             <FormControl component="fieldset" disabled={disabled}>
               <FormLabel component="legend" id="lecture-export-audio-label">Audio for export</FormLabel>
               <RadioGroup row aria-labelledby="lecture-export-audio-label" value={part.audioMode}
@@ -150,13 +147,6 @@ export default function LecturePartEditor({ outputActions, part, project, index,
               <Button size="small" aria-controls="lecture-slides" onClick={() => focusLectureSection("lecture-slides")}>Slide deck</Button>
               {downloads.length > 0 && <Button size="small" aria-controls="lecture-downloads" onClick={() => focusLectureSection("lecture-downloads")}>Downloads</Button>}
             </Stack>
-            {originalDownload && <Stack direction="row">
-              <LectureDownloadButton file={originalDownload} label="Download original recording" disabled={disabled} />
-            </Stack>}
-            <Box component="video" ref={videoRef} src={sourceUrl} controls muted={!originalAudioOnly} playsInline preload="metadata"
-              aria-label={`Source recording for ${name}`} sx={{ width: "100%", maxHeight: 380, bgcolor: "common.black", borderRadius: 1 }}>
-              {captionUrl && <track kind="captions" label="Captions" srcLang="en" src={captionUrl} />}
-            </Box>
           </Section>
         </Box>
 
@@ -188,11 +178,8 @@ export default function LecturePartEditor({ outputActions, part, project, index,
                     <TextField size="small" type="number" label="End (seconds)" value={cue.end} disabled={disabled}
                       error={Boolean(timingError)} slotProps={{ htmlInput: { min: 0, max: part.duration, step: "any" } }}
                       onChange={(event) => changeCue(cue.id, (previous) => ({ ...previous, end: event.target.value }))} />
-                    <Button disabled={!sourceUrl || disabled} onClick={() => {
-                      if (videoRef.current) videoRef.current.currentTime = Math.min(part.duration, Math.max(0, Number(cue.start) || 0));
-                      videoRef.current?.scrollIntoView({ block: "nearest" });
-                      videoRef.current?.focus({ preventScroll: true });
-                    }}>Seek to cue</Button>
+                    <Button disabled={disabled}
+                      onClick={() => seekRecording(Math.min(part.duration, Math.max(0, Number(cue.start) || 0)))}>Seek to cue</Button>
                   </Stack>
                   {timingError && <Typography variant="body2" color="error">{timingError}</Typography>}
                   <TextField fullWidth multiline minRows={2} label="What to say" value={cue.text} disabled={disabled}

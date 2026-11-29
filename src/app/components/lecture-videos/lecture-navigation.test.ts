@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("lecture workspace shortcuts", () => {
   it("places recording controls and the selected part before optional disclosures", () => {
     const workspace = source("./LectureVideos.tsx");
-    const upload = workspace.indexOf('label="Add recordings"');
+    const upload = workspace.indexOf('label="Upload recording video"');
     const selected = workspace.indexOf("<LecturePartEditor");
     const context = workspace.indexOf("Video context and voice (optional)");
     expect(upload).toBeGreaterThan(-1);
@@ -18,14 +18,18 @@ describe("lecture workspace shortcuts", () => {
     expect(workspace.indexOf('title="Student announcement" id="video-announcement"')).toBeGreaterThan(context);
     expect(workspace).toContain("watchUrl: event.target.value");
     expect(source("./LecturePartEditor.tsx")).not.toContain("watchUrl");
+    const recordingTile = workspace.slice(workspace.indexOf('<Section title="Recordings"'), workspace.indexOf("<LectureOutputChoices"));
+    expect(recordingTile).toContain("<LectureScreenCapture");
+    expect(recordingTile).toContain("<LectureRecordingPlayer");
+    expect(recordingTile).toContain('onFiles={(files) => addRecordings(files)}');
+    expect(recordingTile).toContain('onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)}');
+    expect(source("./LectureRecordingPlayer.tsx")).toContain("controls playsInline");
   });
 
-  it("places four generation actions beside their settings and exemplar fields", () => {
+  it("combines narration and CC beside PowerPoint and announcement actions", () => {
     const choices = source("./LectureOutputChoices.tsx");
-    expect(choices).toContain('label: "Generate captions"');
-    expect(choices).toContain('action: actions.captions');
-    expect(choices).toContain('label: actions.narrationLabel');
-    expect(choices).toContain('action: actions.narration');
+    expect(choices).toContain('mode === "captions" ? "Generate captions" : "Generate narration + CC"');
+    expect(choices).toContain('mode === "narration" ? actions.narration : mode === "captions" ? actions.captions : actions.narrationAndCaptions');
     expect(choices).toContain('label: "Generate PowerPoint"');
     expect(choices).toContain('action: actions.slides');
     expect(choices).toContain('label: "Draft announcement"');
@@ -34,8 +38,8 @@ describe("lecture workspace shortcuts", () => {
     expect(choices).toContain('key={output.id}');
     expect(choices).not.toContain('key={output.target}');
     expect(choices).toContain('xs: "repeat(2, minmax(0, 1fr))"');
-    expect(choices).toContain('md: "repeat(4, minmax(0, 1fr))"');
-    expect(choices).toContain("focusLectureSection(output.target)");
+    expect(choices).toContain('md: "repeat(3, minmax(0, 1fr))"');
+    expect(choices).toContain('inputs.openSettings(item.id, item.target)');
     expect(choices).toContain('needsVoice ? openContext()');
     expect(choices).toContain("Upload PowerPoint exemplar");
     expect(choices).toContain("Upload announcement exemplar");
@@ -43,10 +47,32 @@ describe("lecture workspace shortcuts", () => {
     const workspace = source("./LectureVideos.tsx");
     expect(workspace.indexOf("<LectureOutputChoices")).toBeLessThan(workspace.indexOf("<LecturePartEditor"));
     expect(workspace).toContain('actions={outputActions}');
-    expect(source("./LectureCaptions.tsx")).toContain('outputActions.captions(event.currentTarget)');
+    expect(source("./LectureCaptions.tsx")).toContain('outputActions.transcribeCaptions(event.currentTarget)');
     expect(source("./LecturePartEditor.tsx")).toContain('outputActions.draftNarration(event.currentTarget)');
     expect(source("./LectureSlideDeckOutput.tsx")).toContain('onClick={outputActions.slides}');
     expect(source("./LecturePartEditor.tsx")).toContain('id="lecture-recording-audio"');
+  });
+
+  it("persists the Video radio selection and one automatic checkbox while retaining independent source controls", () => {
+    const choices = source("./LectureOutputChoices.tsx");
+    expect(choices).toContain('const mode = project.videoOutputMode ?? "captions"');
+    expect(choices).toContain('setVideoOutputMode(event.target.value as LectureVideoOutputMode)');
+    expect(choices).toContain('<RadioGroup row aria-labelledby="lecture-video-output-mode" value={mode}');
+    expect(choices.match(/<FormControlLabel value="(?:narration|captions|both)"/g)).toHaveLength(3);
+    const tiles = choices.slice(choices.indexOf("const outputs ="), choices.indexOf('return <Box component="section"'));
+    expect(tiles).toContain('id: "video"');
+    expect(tiles).not.toContain('id: "captions"');
+    expect(tiles).not.toContain('id: "narration"');
+    expect(choices).toContain('checked={Boolean(project.autoGenerate?.[output.id])}');
+    expect(choices).toContain('setAutomaticOutput(output.id, checked)');
+    expect(choices).toContain('automaticProgress?.outputs[output.id]');
+    expect(choices).toContain('actions.narrationBlocker || actions.captionsBlocker');
+    expect(choices).toContain('capabilities.filter((item) => item.show)');
+    expect(choices).toContain('inputs.upload(item.id, file)');
+    expect(choices).toContain('inputs.clear(item.id)');
+    expect(choices).toContain('usesNarratedCaptionVideo(item.part)');
+    expect(choices).toContain('Download narrated video with CC');
+    expect(choices).toContain('Download original video with CC');
   });
 
   it("targets a focusable section and accounts for the sticky app header", () => {

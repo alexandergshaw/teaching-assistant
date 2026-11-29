@@ -14,14 +14,20 @@ import { ModalShell } from "../ui/ModalShell";
 import LecturePartEditor, { type RunLectureTask } from "./LecturePartEditor";
 import LectureDownloads from "./LectureDownloads";
 import LectureScreenCapture from "./LectureScreenCapture";
+import LectureRecordingPlayer from "./LectureRecordingPlayer";
 import LectureVoiceManager from "./LectureVoiceManager";
 import { Section, UploadButton, focusLectureSection, lectureSectionScrollMargin, lectureStickyTop } from "./lectureControls";
 import { partFromVideo, readBase64 } from "./lectureMedia";
-import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject } from "./lectureProject";
+import { assignCues, changePartCue, missingCueVoices, partName, removeProjectVoiceReference, type LecturePart, type LectureProject, type LectureVideoOutputMode } from "./lectureProject";
 import LectureOutputChoices from "./LectureOutputChoices";
 import { useLectureOutputActions } from "./lecture-output-actions";
+import { useLectureOutputInputs } from "./useLectureOutputInputs";
+import { requestLectureFileDownload } from "./lecture-output-downloads";
+import type { LectureDownload } from "./lecture-downloads";
+import { runAutomaticLectureOutputs, type LectureAutomaticOutput, type LectureAutomaticProgress } from "./lecture-automatic-outputs";
+import { generateLectureAnnouncementOutput, newRecordingOutputTasks } from "./lecture-recording-output-tasks";
 import { lectureExemplarError } from "./lecture-output-exemplars";
-import { announcementParts, buildLectureAnnouncement, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
+import { announcementParts, copiedLectureAnnouncement, watchLink } from "./lecture-announcement";
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
@@ -41,6 +47,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const [busy, setBusy] = useState("");
   const [announcementScope, setAnnouncementScope] = useState("all");
   const [capturing, setCapturing] = useState(false);
+  const [automaticProgress, setAutomaticProgress] = useState<LectureAutomaticProgress>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [voices, setVoices] = useState<Voice[] | null>(null);
@@ -54,6 +61,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const voiceSelect = useRef<HTMLDivElement>(null);
   const work = useRef<AbortController | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
+  const sourcePlayer = useRef<HTMLVideoElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const hasFeedback = Boolean(busy || error || notice);
   useLayoutEffect(() => () => work.current?.abort(), []);
@@ -110,8 +118,9 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     update((previous) => ({ ...previous, [key]: value }));
   }
 
-  function addVideos(files: File[], mixSourceAudio = false) {
+  function addRecordings(files: File[], mixSourceAudio = false) {
     run("Reading recordings", async (signal) => {
+      setAutomaticProgress(undefined);
       const accepted: LecturePart[] = [];
       const failures: string[] = [];
       for (const file of files) {
@@ -124,11 +133,44 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         }
       }
       signal.throwIfAborted();
-      if (accepted.length) {
-        update((previous) => ({ ...previous, parts: [...previous.parts, ...accepted], selectedId: accepted[0].id }));
+      const first = accepted[0];
+      if (first) {
+        let next = project;
+        update((previous) => {
+          next = { ...previous, parts: [...previous.parts, ...accepted], selectedId: first.id };
+          return next;
+        });
+        if (Object.values(next.autoGenerate ?? {}).some(Boolean)) {
+          for (const recording of accepted) {
+            signal.throwIfAborted();
+            setAutomaticProgress({ recordingId: recording.id, outputs: {} });
+            setBusy(`Generating checked outputs for ${recording.title}`);
+            const tasks = newRecordingOutputTasks(recording, next, account, signal, update, requestLectureFileDownload);
+            await runAutomaticLectureOutputs(next.autoGenerate, tasks, signal, (kind, message) => {
+              setAutomaticProgress((previous) => previous?.recordingId === recording.id
+                ? { ...previous, outputs: { ...previous.outputs, [kind]: message } } : previous);
+            });
+          }
+        }
       }
       if (failures.length) throw new Error(failures.join("\n"));
     });
+  }
+
+  function setAutomaticOutput(kind: LectureAutomaticOutput, checked: boolean) {
+    update((previous) => ({ ...previous, autoGenerate: { ...previous.autoGenerate, [kind]: checked } }));
+  }
+
+  function setVideoOutputMode(mode: LectureVideoOutputMode) {
+    field("videoOutputMode", mode);
+  }
+
+  function seekRecording(seconds: number) {
+    const player = sourcePlayer.current;
+    if (!player) return;
+    player.currentTime = seconds;
+    player.scrollIntoView({ block: "nearest" });
+    player.focus({ preventScroll: true });
   }
 
   function addMaterials(files: File[]) {
@@ -289,10 +331,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   function draftAnnouncement(trigger: HTMLElement) {
     const draft = () => run("Drafting the announcement", async (signal) => {
       const parts = announcementScope === "selected" ? project.parts.filter((part) => part.id === project.selectedId) : project.parts;
-      const result = await buildLectureAnnouncement({ ...project, parts }, signal, setBusy);
-      signal.throwIfAborted();
-      update((previous) => ({ ...previous, announcementTitle: result.title, announcementBody: result.message,
-        announcementPartIds: result.partIds, announcementIssues: result.issues, announcementEvidence: result.evidence }));
+      await generateLectureAnnouncementOutput({ ...project, parts }, signal, setBusy, update, downloadOutput);
     });
     if (project.announcementTitle.trim() || project.announcementBody.trim()) {
       confirm("Replace announcement draft?", "This will replace the current subject and message.", draft, trigger);
@@ -326,7 +365,14 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     });
   }
 
-  const outputActions = useLectureOutputActions({ part: selected, index, project, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
+  function downloadOutput(file: LectureDownload) {
+    requestLectureFileDownload(file);
+    setNotice(`${file.label} ready. Download requested; use the tile download link if needed.`);
+  }
+
+  const outputInputs = useLectureOutputInputs(project, update, run);
+  const outputActions = useLectureOutputActions({ part: selected, captionPart: outputInputs.captionPart, narrationPart: outputInputs.narrationPart,
+    commit: outputInputs.commit, download: downloadOutput, index, project, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
 
   if (loading) return <Typography role="status">Opening your saved project…</Typography>;
   if (loadError) return <Alert severity="error">{loadError}</Alert>;
@@ -358,47 +404,54 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
       </Stack>}
 
-      <Section title="Recordings">
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-          <UploadButton label="Add recordings" accept=".mp4,.webm,.mov,.m4v,.ogg,.ogv" multiple disabled={disabled} onFiles={(files) => addVideos(files)} />
-          <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
-        </Stack>
-        <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
-          onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addVideos([file], hasSystemAudio)} />
-        {project.parts.length > 0 && <>
-          <List disablePadding aria-label="Recordings">
-            {project.parts.map((part, partIndex) => (
-              <ListItemButton key={part.id} selected={part.id === project.selectedId} disabled={disabled}
-                aria-current={part.id === project.selectedId ? "true" : undefined} onClick={() => field("selectedId", part.id)}>
-                <ListItemText primary={`${partIndex + 1}. ${partName(part, partIndex)}`}
-                  secondary={`${part.duration.toFixed(1)} s · ${part.output ? "Rendered" : part.cues.length ? `${part.cues.length} cues` : "Recording added"}`} />
-              </ListItemButton>
-            ))}
-          </List>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-            <Button disabled={disabled || index < 1} onClick={() => movePart(-1)}>Move part up</Button>
-            <Button disabled={disabled || index < 0 || index >= project.parts.length - 1} onClick={() => movePart(1)}>Move part down</Button>
-            <Button color="error" disabled={disabled || !selected} onClick={(event) => removePart(event.currentTarget)}>Remove part</Button>
+      <Section title="Recordings" id="lecture-recordings">
+        <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
+          <Stack spacing={1} sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <UploadButton label="Upload recording video" accept="video/*,.mp4,.webm,.mov,.m4v,.ogg,.ogv" multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
+              <Button onClick={openContext} aria-controls="lecture-context-details">Video context and voice</Button>
+            </Stack>
+            <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
+              onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)} />
+            {project.parts.length > 0 && <>
+              <List disablePadding aria-label="Recordings" sx={{ maxHeight: 180, overflowY: "auto" }}>
+                {project.parts.map((part, partIndex) => (
+                  <ListItemButton key={part.id} selected={part.id === project.selectedId} disabled={disabled}
+                    aria-current={part.id === project.selectedId ? "true" : undefined} onClick={() => field("selectedId", part.id)}>
+                    <ListItemText primary={`${partIndex + 1}. ${partName(part, partIndex)}`}
+                      secondary={`${part.duration.toFixed(1)} s · ${part.output ? "Rendered" : part.cues.length ? `${part.cues.length} cues` : "Recording added"}`} />
+                  </ListItemButton>
+                ))}
+              </List>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Button disabled={disabled || index < 1} onClick={() => movePart(-1)}>Move part up</Button>
+                <Button disabled={disabled || index < 0 || index >= project.parts.length - 1} onClick={() => movePart(1)}>Move part down</Button>
+                <Button color="error" disabled={disabled || !selected} onClick={(event) => removePart(event.currentTarget)}>Remove part</Button>
+              </Stack>
+              {project.parts.length > 1 && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Button variant="outlined" disabled={disabled || !project.parts.some((part) => part.audioMode === "cues" && !part.cues.length)} onClick={draftMissingCues}>
+                  Draft cues for remaining parts
+                </Button>
+                <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !project.parts.some((part) => part.audioMode === "cues" && missingCueVoices(part).length)} onClick={generateMissingVoices}>
+                  Generate missing voices across parts
+                </Button>
+              </Stack>}
+            </>}
           </Stack>
-          {project.parts.length > 1 && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-            <Button variant="outlined" disabled={disabled || !project.parts.some((part) => part.audioMode === "cues" && !part.cues.length)} onClick={draftMissingCues}>
-              Draft cues for remaining parts
-            </Button>
-            <Button variant="outlined" disabled={disabled || project.voiceSelectionRequired || !project.parts.some((part) => part.audioMode === "cues" && missingCueVoices(part).length)} onClick={generateMissingVoices}>
-              Generate missing voices across parts
-            </Button>
-          </Stack>}
-        </>}
+          {selected && <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />}
+        </Box>
       </Section>
 
       <LectureOutputChoices project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
+        inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
         setAnnouncementScope={setAnnouncementScope} draftAnnouncement={draftAnnouncement} onSlides={(file) => addExemplar(file, "slides")}
         onAnnouncement={(file) => addExemplar(file, "announcement")} clearSlides={() => field("slideDeckExemplar", undefined)}
         clearAnnouncement={() => field("announcementExemplar", undefined)} />
 
       {selected && <LecturePartEditor key={selected.id} part={selected} project={project} index={index} disabled={disabled}
         outputActions={outputActions}
-        update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} institutionDecks={institutionDecks}
+        update={(change) => updatePart(selected.id, change)} run={run} confirm={confirm} openContext={openContext} seekRecording={seekRecording}
+        institutionDecks={institutionDecks}
         onDeckBrandingChange={(value) => field("slideDeckBranding", value)} />}
 
       <LectureDownloads parts={project.parts} disabled={disabled} />

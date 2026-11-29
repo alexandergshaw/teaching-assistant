@@ -74,6 +74,15 @@ describe("Gemini-written announcement validation", () => {
     expect(parseWrittenAnnouncement(draft, facts, short)).toEqual(draft);
     expect(announcementStyleProfile("## A subject\n\nOne plain paragraph.").headingLevel).toBe(0);
   });
+  it("keeps the word allowance and paragraph pacing near the actual exemplar instead of the old 231-word/100-word opener", () => {
+    const example = ["Hi everyone,", Array.from({ length: 55 }, () => "context").join(" "), "### Ideas", Array.from({ length: 50 }, () => "explanation").join(" "), "### Actions", Array.from({ length: 40 }, () => "practice").join(" "), "### Opportunity", Array.from({ length: 35 }, () => "optional").join(" ")].join("\n\n");
+    const profile = announcementStyleProfile(example);
+    expect(profile.targetWords).toBe(example.split(/\s+/).length);
+    expect(profile.maxWords).toBeLessThan(231);
+    expect(profile.maxParagraphWords).toBeLessThan(100);
+    const draft = { title: "Make reasoning useful", message: `Hi everyone,\n\n${Array.from({ length: 100 }, () => "reasoning").join(" ")}\n\n### Ideas\n\nExplain your conclusion.`, evidenceIds: ["s0_0"] };
+    expect(() => parseWrittenAnnouncement(draft, sections, profile)).toThrow(/paragraph|pacing/);
+  });
   it("counts source titles as evidence and treats ordered-list markers as formatting", () => {
     const draft = { ...written(), title: "Lesson 7: Practical recommendations", message: `${intro}\n\n1. Apply business constraints.\n2. Submit README.md and requirements.txt.\n3. Optional: attend a virtual or in-person career fair and write between 200 and 300 words.` };
     const profile = announcementStyleProfile(`${plainExample}\n1. First action.\n2. Second action.`);

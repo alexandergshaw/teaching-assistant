@@ -40,7 +40,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
   }
 
   function changeCustom(change: (captions: LectureCaptionDraft[]) => LectureCaptionDraft[]) {
-    update((previous) => ({ ...previous, captions: { mode: "custom", custom: change(previous.captions?.custom ?? []) } }));
+    update((previous) => ({ ...previous, captionBasis: undefined, captions: { mode: "custom", custom: change(previous.captions?.custom ?? []) } }));
   }
 
   function replaceCustom(action: () => void, trigger: HTMLElement | null) {
@@ -54,7 +54,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
         if (file.size > MAX_CAPTION_FILE_BYTES) throw new Error("Choose a caption file under 256 KB.");
         const drafts = parseLectureCaptionFile(await file.text(), file.name);
         signal.throwIfAborted();
-        changeCustom(() => drafts);
+        update((previous) => ({ ...previous, captionBasis: undefined, captionMedia: undefined, captions: { mode: "custom", custom: drafts } }));
       });
     }, trigger);
   }
@@ -110,7 +110,7 @@ export default function LectureCaptions({ outputActions, part, disabled, update,
       </TextField>
       <UploadButton label="Import SRT or VTT" accept=".srt,.vtt,text/vtt,application/x-subrip" disabled={disabled}
         onFiles={([file], input) => importCaptions(file, input)} />
-      <Button variant="outlined" disabled={disabled || !audio} onClick={(event) => outputActions.captions(event.currentTarget)}>Transcribe audible audio</Button>
+      <Button variant="outlined" disabled={disabled || !audio} onClick={(event) => outputActions.transcribeCaptions(event.currentTarget)}>Transcribe audible audio</Button>
     </Stack>
     {!audio && <Typography variant="body2" color="text.secondary">Render the narrated audio mix before transcribing it.</Typography>}
 

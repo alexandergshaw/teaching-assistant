@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { generateVideoNarrationAction } from "@/app/actions";
+import { requestLectureOutput } from "@/lib/lecture-output-transport";
 import { extractVideoFrames } from "@/lib/narrate-video";
 import { draftPartCues } from "./lectureWorkflow";
 import { emptyProject, type LecturePart } from "./lectureProject";
 
-vi.mock("@/app/actions", () => ({ generateVideoNarrationAction: vi.fn(), synthesizeNarrationAction: vi.fn() }));
+vi.mock("@/lib/lecture-output-transport", () => ({ requestLectureOutput: vi.fn() }));
 vi.mock("@/lib/narrate-video", () => ({ extractVideoFrames: vi.fn() }));
 
 it("uses the current video goal and notes for Gemini's generic drafting path", async () => {
@@ -19,15 +19,16 @@ it("uses the current video goal and notes for Gemini's generic drafting path", a
   };
   const frames = [{ timeSec: 122.8, base64: "FRAME" }];
   vi.mocked(extractVideoFrames).mockResolvedValue({ frames, durationSec: 155 });
-  vi.mocked(generateVideoNarrationAction).mockResolvedValue({ segments: [{ start: 122.8, end: 129.2, text: "Open settings." }] });
+  vi.mocked(requestLectureOutput).mockResolvedValue({ segments: [{ start: 122.8, end: 129.2, text: "Open settings." }] });
 
   const cues = await draftPartCues(video, 0, project, signal);
 
   const [, count, selection] = vi.mocked(extractVideoFrames).mock.lastCall!;
   expect(count).toBe(18);
   expect(selection).toEqual({ timestampNotes: `${video.focus}\n${project.goal}\n${project.guidance}`, signal });
-  const [sentFrames, duration, context, provider, mode] = vi.mocked(generateVideoNarrationAction).mock.lastCall!;
-  expect([sentFrames, duration, provider, mode]).toEqual([frames, 155, "gemini", "general"]);
+  const [operation, args, requestSignal] = vi.mocked(requestLectureOutput).mock.lastCall!;
+  const [sentFrames, duration, context] = args as [typeof frames, number, string];
+  expect([operation, sentFrames, duration, requestSignal]).toEqual(["narration", frames, 155, signal]);
   for (const value of [project.title, project.goal, project.guidance, project.sample, project.materials, video.focus]) {
     expect(context).toContain(value);
   }

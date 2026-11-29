@@ -1,4 +1,4 @@
-import { generateVideoNarrationAction, synthesizeNarrationAction } from "@/app/actions";
+import { requestLectureOutput } from "@/lib/lecture-output-transport";
 import { extractVideoFrames } from "@/lib/narrate-video";
 import { audioFromBase64, withBlobUrl } from "./lectureMedia";
 import { materialContext, partName, type LectureCue, type LecturePart, type LectureProject } from "./lectureProject";
@@ -22,8 +22,9 @@ export async function draftPartCues(part: LecturePart, index: number, project: L
     project.sample.trim() && `Writing sample for style and cadence:\n${project.sample.trim().slice(0, 10000)}`,
     materials && `Reference material for factual context:\n${materials.slice(0, 24000)}`,
     "Draft narration only for the current video. Use the sequence for orientation and keep details about other videos out of this script.",
+    "Allow time for pauses and synthesized speech. Use at most 1.5 spoken words per second of each cue. Keep any extra detail out of short cues.",
   ].filter(Boolean).join("\n\n");
-  const result = await generateVideoNarrationAction(frames, durationSec, context, "gemini", "general");
+  const result = await requestLectureOutput("narration", [frames, durationSec, context], signal);
   signal.throwIfAborted();
   if ("error" in result) throw new Error(result.error);
   return result.segments.map(({ start, end, text }) => ({
@@ -33,7 +34,7 @@ export async function draftPartCues(part: LecturePart, index: number, project: L
 
 export async function synthesizeCue(cue: LectureCue, voiceId: string | undefined, signal: AbortSignal) {
   signal.throwIfAborted();
-  const response = await synthesizeNarrationAction(cue.text.trim(), voiceId);
+  const response = await requestLectureOutput("voice", [cue.text.trim(), voiceId], signal);
   signal.throwIfAborted();
   if ("error" in response) throw new Error(response.error);
   const audio = await audioFromBase64(response.base64, response.mimeType);

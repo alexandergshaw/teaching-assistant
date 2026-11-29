@@ -68,6 +68,8 @@ it("opens an existing lecture under the same account and storage key", async () 
     title: "Lecture 15",
     parts: [{ ...part, slideDeck }],
     selectedId: part.id,
+    autoGenerate: { video: true, slides: false, announcement: true },
+    videoOutputMode: "both",
     voice: { id: "saved-voice", name: "Saved voice" },
     announcementBody: "Watch both recordings.",
   };

@@ -2,6 +2,7 @@ import { lectureCaptionMode, type LectureCaptionSettings } from "./lecture-capti
 import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { AnnouncementIssue } from "@/lib/lecture-recording-announcement";
 import type { LectureAnnouncementEvidence } from "./lecture-announcement";
+import type { LectureAutomaticSettings } from "./lecture-automatic-outputs";
 
 export type LectureAudio = {
   blob: Blob;
@@ -28,6 +29,8 @@ export type LecturePart = {
   cues: LectureCue[];
   audioMode: "source" | "cues" | "take";
   captions?: LectureCaptionSettings;
+  captionBasis?: "speech" | "screens";
+  captionMedia?: "original" | "narrated";
   take?: LectureAudio;
   output?: Blob;
   narrationWav?: Blob;
@@ -45,6 +48,8 @@ export type LectureMaterial = {
   truncated: boolean;
 };
 
+export type LectureVideoOutputMode = "narration" | "captions" | "both";
+
 export type LectureProject = {
   title: string;
   goal?: string;
@@ -59,6 +64,9 @@ export type LectureProject = {
   announcementExemplar?: { name: string; text: string };
   parts: LecturePart[];
   selectedId: string | null;
+  outputInputIds?: { captions?: string; narration?: string };
+  autoGenerate?: LectureAutomaticSettings;
+  videoOutputMode?: LectureVideoOutputMode;
   announcementTitle: string;
   announcementBody: string;
   announcementPartIds?: string[];
@@ -82,6 +90,10 @@ export function emptyProject(): LectureProject {
     resourceUrl: "",
     starterUrl: "",
   };
+}
+
+export function usesNarratedCaptionVideo(part: LecturePart): boolean {
+  return part.audioMode !== "source" && !!part.output?.size;
 }
 
 type StoredProject = { revision: number; project: LectureProject };
@@ -179,8 +191,8 @@ export function keepCurrentLectureExports(previous: LecturePart, next: LecturePa
   return {
     ...next,
     narrationWav: sourceChanged || cuesChanged ? undefined : next.narrationWav,
-    captionedOriginal: captionTrackChanged ? undefined : next.captionedOriginal,
-    captionedNarrated: narratedInputsChanged ? undefined : next.captionedNarrated,
+    captionedOriginal: sourceChanged || (captionTrackChanged && previous.captionedOriginal === next.captionedOriginal) ? undefined : next.captionedOriginal,
+    captionedNarrated: sourceChanged || (narratedInputsChanged && previous.captionedNarrated === next.captionedNarrated) ? undefined : next.captionedNarrated,
     slideDeck: sourceChanged ? undefined : next.slideDeck,
   };
 }

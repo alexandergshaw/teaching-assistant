@@ -1,4 +1,5 @@
-import { generateSlidesAction } from "@/app/actions/media";
+import { requestLectureOutput } from "@/lib/lecture-output-transport";
+import type { generateSlidesAction } from "@/app/actions/media";
 import { extractVideoFrames } from "@/lib/narrate-video";
 import { VIDEO_MAX_BYTES, VIDEO_MAX_SECONDS } from "../walkthrough-announcement/walkthrough-video-limits";
 import { transcribeLectureRecordingSpeech } from "./lecture-caption-transcription";
@@ -10,19 +11,19 @@ const MAX_DECK_FRAMES = 18;
 const DECK_READ_TIMEOUT_MS = 240_000;
 const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
-const browserDeck = {
+const browserDeck = (signal: AbortSignal) => ({
   frames: (part: LecturePart, signal: AbortSignal) => withBlobUrl(part.source, async (url) => {
     const { frames } = await extractVideoFrames(url, MAX_DECK_FRAMES, { timestampNotes: part.focus.slice(0, 4000), signal });
     return frames;
   }),
   speech: transcribeLectureRecordingSpeech,
-  slides: generateSlidesAction,
+  slides: (context: string, _provider: Parameters<typeof generateSlidesAction>[1], recording: Parameters<typeof generateSlidesAction>[2]) => requestLectureOutput("slides", [context, recording], signal),
   brand: openLectureDeckBrand,
   async pptx(slides: { presentationTitle: string; slides: { title: string; bullets: string[] }[] }) {
     const { buildSlidesPptx } = await import("@/lib/pptx");
     return buildSlidesPptx(slides);
   },
-};
+});
 
 export function lectureSlideDeckBlocker(part: LecturePart): string | undefined {
   if (!part.source.size || !Number.isFinite(part.duration) || part.duration <= 0) return "Add a readable recording first.";
@@ -33,7 +34,7 @@ export function lectureSlideDeckBlocker(part: LecturePart): string | undefined {
 
 export async function buildLectureRecordingDeck(
   part: LecturePart, index: number, project: LectureProject, signal: AbortSignal,
-  progress: (value: string) => void, runtime: Omit<typeof browserDeck, "brand"> & Partial<Pick<typeof browserDeck, "brand">> = browserDeck,
+  progress: (value: string) => void, runtime: Omit<ReturnType<typeof browserDeck>, "brand"> & Partial<Pick<ReturnType<typeof browserDeck>, "brand">> = browserDeck(signal),
   account?: string,
 ): Promise<LectureSlideDeck> {
   const blocker = lectureSlideDeckBlocker(part);

@@ -113,7 +113,11 @@ async function readLectureSpeech(
   }
 }
 
-export async function transcribeLectureCaptions(source: CaptionAudioSource, signal: AbortSignal, progress: (value: string) => void, audio = browserAudio): Promise<LectureCaptionDraft[]> {
+export class NoLectureSpeechError extends Error {
+  constructor() { super("Gemini did not detect speech in the selected audio."); this.name = "NoLectureSpeechError"; }
+}
+
+export async function transcribeLectureCaptions(source: CaptionAudioSource, signal: AbortSignal, progress: (value: string) => void, audio = browserAudio, skipEncodedSilence = false): Promise<LectureCaptionDraft[]> {
   const drafts: LectureCaptionDraft[] = [];
   await readLectureSpeech(source, signal, progress, audio, 15, (text, start, end) => {
     const newDrafts = captionDraftsFromTranscript(text, start, end);
@@ -121,8 +125,8 @@ export async function transcribeLectureCaptions(source: CaptionAudioSource, sign
       throw new Error("The transcript is too long for one caption track. Import a caption file or use a shorter video.");
     }
     drafts.push(...newDrafts);
-  });
-  if (!drafts.length) throw new Error("Gemini did not detect speech in the selected audio.");
+  }, skipEncodedSilence);
+  if (!drafts.length) throw new NoLectureSpeechError();
   return drafts;
 }
 

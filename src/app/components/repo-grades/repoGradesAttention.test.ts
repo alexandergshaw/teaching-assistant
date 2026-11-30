@@ -160,3 +160,35 @@ describe("attention view scope", () => {
     expect(filterRepoGradesAttention(selected, reasons).flatMap(({ repos }) => repos.map(({ name }) => name))).toEqual(["org/b"]);
   });
 });
+
+describe("attention filter interaction matrix", () => {
+  const statuses = ["succeeded", "partial", "unknown", "failed", "claimed", "no-submission"] as const;
+  const posts = ["posted", "error", "skipped", "idle"] as const;
+  const folders = ["lab", "other", ALL_FOLDERS];
+  for (const status of statuses) for (const postStatus of posts) for (const scope of folders) {
+    it(`${status}, ${postStatus}, scope ${scope}: exact reasons and visible repository identity`, () => {
+      for (const incomplete of [false, true]) for (const truncated of [false, true]) for (const gradeError of ["", "fixture rubric unavailable"]) {
+        const matrix = matrixFor(attempt(status));
+        const repo = matrix.rows[0].repos[0];
+        repo.scanIncomplete = incomplete;
+        repo.cells.get("lab")!.local = { ...defaultRepoGradeCellEdit(), postStatus, postMessage: "fixture Canvas locked", submissionTruncated: truncated, gradeError };
+        const result = repoGradesAttentionReasons(matrix, scope);
+        const expected: string[] = [];
+        if (incomplete) expected.push("scan is incomplete");
+        if (scope !== "other") {
+          if (status === "failed") expected.push("Grading failed. Check the saved");
+          if (status === "partial") expected.push("Grading is incomplete");
+          if (status === "unknown") expected.push("Grading outcome is unknown");
+          if (postStatus === "error") expected.push("fixture Canvas locked");
+          if (gradeError) expected.push(gradeError);
+          if (truncated) expected.push("submission was truncated");
+        }
+        const observed = result.get("org/a") ?? [];
+        expect(observed).toHaveLength(expected.length);
+        for (const reason of expected) expect(observed.some(s => s.includes(reason))).toBe(true);
+        const kept = filterRepoGradesAttention(matrix.rows, result).flatMap(row => row.repos.map(r => r.name));
+        expect(kept).toEqual(expected.length ? ["org/a"] : []);
+      }
+    });
+  }
+});

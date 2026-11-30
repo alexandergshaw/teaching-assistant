@@ -38,6 +38,8 @@ describe('automatic supervisor',()=>{
     const { task } = JSON.parse(await readFile(job.packetPath, 'utf8'));
     expect(task.instructions).toContain('web-positioning.md#plan-and-test-alignment');
     expect(task.instructions).toContain('element pairs');
+    expect(task.instructions).toContain('change-stress-testing.md#edge-case-research-and-execution');
+    expect(task.instructions).toContain('first outcome, recovery and evidence');
     expect(task.instructions).toContain(task.kind === 'plan' ? 'alignment after wrapping' : 'measured offsets');
   }
   for (const job of relevantPackets) {

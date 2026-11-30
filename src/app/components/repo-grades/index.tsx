@@ -404,7 +404,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
     cellEdits, saved.results, columnsWithMapping, assignments, roster, effectiveStudentRepos, automaticBlocks.targets,
   );
   const changedSubmissions = useRepoChangedSubmissions(ownerId, selectedCourseId, scan, targetBranch,
-    saved.results, automaticBlocks.targets, !!targetedGrading && !scanLoading && !saved.pending && !saved.incomplete,
+    saved.results, automaticBlocks.targets, !!targetedGrading && !scanLoading && !saved.checking && !saved.incomplete,
     targetedGrading?.status?.status === "loaded" && targetedGrading.status.enabled);
   const selectionFiltered = selectionFilterSummary({
     folderScopedCount: displayedRows.length,
@@ -870,7 +870,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status">Saved results are incomplete. Older or unavailable attempts may be missing.</Typography>
       )}
       {(saved.hasOlder || saved.olderComplete) && (
-        <Button type="button" size="small" aria-disabled={saved.pending || saved.olderComplete} onClick={saved.loadOlder}>
+        <Button type="button" size="small" aria-disabled={saved.checking || saved.olderComplete} onClick={saved.loadOlder}>
           {saved.olderComplete ? "All saved results loaded"
             : saved.pending ? "Loading saved results…" : "Load older results"}
         </Button>

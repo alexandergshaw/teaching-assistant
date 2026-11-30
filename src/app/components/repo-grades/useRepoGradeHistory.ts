@@ -2,17 +2,28 @@ import { readRepoGradeHistoryAction } from "@/app/actions/repo-grades-dashboard"
 import { recordSessionDiagnosticEntry } from "@/lib/session-diagnostic-log";
 import { recordRepoFeedbackStorage } from "./repoFeedbackClipboard";
 
-type ReadResult = Awaited<ReturnType<typeof readRepoGradeHistoryAction>> | { status: "request-failed" };
+type ReadResult = Awaited<ReturnType<typeof readRepoGradeHistoryAction>> | { status: "request-failed" | "request-timeout" };
+
+const HISTORY_PAGE_TIMEOUT_MS = 15_000;
 
 export async function loadRepoGradeHistoryPage(
   courseId: string, accountId: string, before?: number, isCurrent = () => true,
+  timeoutMs = HISTORY_PAGE_TIMEOUT_MS,
 ): Promise<ReadResult> {
   const started = performance.now();
   let result: ReadResult;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    result = await readRepoGradeHistoryAction(courseId, accountId, before);
+    result = await Promise.race([
+      readRepoGradeHistoryAction(courseId, accountId, before),
+      new Promise<ReadResult>((resolve) => {
+        timer = setTimeout(() => resolve({ status: "request-timeout" }), Math.min(HISTORY_PAGE_TIMEOUT_MS, timeoutMs));
+      }),
+    ]);
   } catch {
     result = { status: "request-failed" };
+  } finally {
+    clearTimeout(timer);
   }
   try {
     if (!isCurrent()) {

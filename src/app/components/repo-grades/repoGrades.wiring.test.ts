@@ -845,7 +845,8 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
       readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesFolderPicker.tsx"), "utf8")
     );
     expect(pickerText).toContain('htmlFor="repo-grades-folder"');
-    expect(pickerText).toContain('inputProps={{ id: "repo-grades-folder" }}');
+    expect(pickerText).toContain('id="repo-grades-folder"');
+    expect(pickerText).toContain('labelId="repo-grades-folder-label"');
     expect(pickerText).toContain("onChange={(e) => onSelectedFolderChange(e.target.value)}");
     // Anchored to the <RepoGradesStickyHeader ...> tag region, not a file-wide match.
     const tagIdx = indexText.indexOf("<RepoGradesStickyHeader");

@@ -14,7 +14,7 @@ import Typography from "@mui/material/Typography";
 import { ALL_FOLDERS, describeFolderOption, type FolderOption } from "./repoGradesFolderSelection";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
-import NativeSelect from "@mui/material/NativeSelect";
+import { MenuItem, Select } from "@mui/material";
 import pageStyles from "../../page.module.css";
 import styles from "./repo-grades.module.css";
 
@@ -33,25 +33,32 @@ export default function RepoGradesFolderPicker({
   onSelectedFolderChange,
   folderDropNotice,
 }: RepoGradesFolderPickerProps) {
+  const selected = folderOptions.find(({ folder }) => folder === selectedFolder);
+  const caption = selected ? describeFolderOption(selected, folderCensus).trimStart() : "All folders";
+
   return (
     <>
       <Box className={styles.headerField}>
         <FormControl fullWidth size="small" variant="standard">
-        <InputLabel htmlFor="repo-grades-folder" shrink>
-          Assignment folder to grade
-        </InputLabel>
-        <NativeSelect
-          inputProps={{ id: "repo-grades-folder" }}
-          value={selectedFolder}
-          onChange={(e) => onSelectedFolderChange(e.target.value)}
-        >
-          <option value={ALL_FOLDERS}>All folders</option>
-          {folderOptions.map((option) => (
-            <option key={option.folder} value={option.folder}>
-              {describeFolderOption(option, folderCensus)}
-            </option>
-          ))}
-        </NativeSelect>
+          <InputLabel id="repo-grades-folder-label" htmlFor="repo-grades-folder" shrink>
+            Assignment folder to grade
+          </InputLabel>
+          <Select
+            id="repo-grades-folder"
+            labelId="repo-grades-folder-label"
+            value={selectedFolder}
+            renderValue={() => caption}
+            onChange={(e) => onSelectedFolderChange(e.target.value)}
+            SelectDisplayProps={{ style: { whiteSpace: "normal", textOverflow: "clip", overflowWrap: "anywhere" } }}
+            MenuProps={{ slotProps: { paper: { sx: { maxWidth: "calc(100vw - var(--space-6))" } } } }}
+          >
+            <MenuItem value={ALL_FOLDERS}>All folders</MenuItem>
+            {folderOptions.map((option) => (
+              <MenuItem key={option.folder} value={option.folder} sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                {describeFolderOption(option, folderCensus)}
+              </MenuItem>
+            ))}
+          </Select>
         </FormControl>
       </Box>
       {(folderOptions.length === 0 || folderDropNotice) && (

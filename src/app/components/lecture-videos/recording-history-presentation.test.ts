@@ -73,3 +73,15 @@ describe("history interaction wiring", () => {
     expect(table).not.toContain("requestAnimationFrame(");
   });
 });
+
+
+describe("independent history failure feedback", () => {
+  it("does not clear a sibling generation failure when previewing or downloading a ready file", () => {
+    const action = table.slice(table.indexOf("  const simpleAction ="), table.indexOf("  const generate ="));
+    const isolated = (source: string) => source.includes("setActionErrors") && !source.includes("setRowErrors");
+    expect(isolated(action)).toBe(true);
+    expect(isolated(action.replaceAll("setActionErrors", "setRowErrors"))).toBe(false);
+    expect(table).toContain('{rowErrors[row.id] && <Alert severity="error">{rowErrors[row.id]}</Alert>}');
+    expect(table).toContain('{actionErrors[row.id] && <Alert severity="error">{actionErrors[row.id]}</Alert>}');
+  });
+});

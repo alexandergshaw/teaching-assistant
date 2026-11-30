@@ -43,6 +43,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
   const [earlier, setEarlier] = useState<Set<string>>(new Set());
   const [work, setWork] = useState<Record<string, Work>>({});
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [actionErrors, setActionErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [editor, setEditor] = useState<HistoryEditor>();
   const openButton = useRef<HTMLElement | null>(null);
@@ -113,9 +114,9 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
   };
   const closeEditor = () => setEditor(undefined);
   const simpleAction = async (recordingId: string, action: () => Promise<void>) => {
-    setRowErrors((value) => ({ ...value, [recordingId]: "" }));
+    setActionErrors((value) => ({ ...value, [recordingId]: "" }));
     try { await action(); }
-    catch { if (mounted.current) setRowErrors((value) => ({ ...value, [recordingId]: "This action could not be completed. Try again; your saved files are unchanged." })); }
+    catch { if (mounted.current) setActionErrors((value) => ({ ...value, [recordingId]: "This action could not be completed. Try again; your saved files are unchanged." })); }
   };
   const generate = async (row: RecordingHistoryRow, kinds: RecordingHistoryKind[], prompt = "", previous?: RecordingHistoryFile) => {
     if (controllers.current.has(row.id) || !kinds.length) return;
@@ -180,9 +181,10 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
                   <Button onClick={(event) => showEditor({ row, mode: "rename" }, event.currentTarget)}>Rename</Button>
                 </Box></TableCell>
               </TableRow>
-              {(work[row.id] || rowErrors[row.id]) && <TableRow><TableCell colSpan={4}>
+              {(work[row.id] || rowErrors[row.id] || actionErrors[row.id]) && <TableRow><TableCell colSpan={4}>
                 {work[row.id] && <Box sx={actions}><Box><LoadingStatus>{work[row.id].label}</LoadingStatus><Typography aria-hidden="true" variant="body2">{work[row.id].text}</Typography></Box><Button onClick={() => work[row.id].controller.abort()}>Cancel generation</Button></Box>}
                 {rowErrors[row.id] && <Alert severity="error">{rowErrors[row.id]}</Alert>}
+                {actionErrors[row.id] && <Alert severity="error">{actionErrors[row.id]}</Alert>}
               </TableCell></TableRow>}
               {expanded.has(row.id) && <TableRow role="row" sx={rowStyle}><TableCell role="cell" colSpan={4} sx={{ p: 0 }}><Box id={`${id}-${row.id}`} role="group" aria-label={`Generated files for ${row.title}`} sx={{ borderLeft: "3px solid", borderColor: "divider" }}>
                 {fileLoading[row.id] && <LoadingStatus>Loading saved files…</LoadingStatus>}

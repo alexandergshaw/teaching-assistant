@@ -31,6 +31,7 @@ import { formatRelative } from "../../utils/time";
 import styles from "../../page.module.css";
 import { SCHEDULING_TIME_ZONES, initials } from "./utils";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 function InboxPanel() {
   const [provider] = useLlmProvider();
@@ -350,6 +351,8 @@ function InboxPanel() {
               void loadInbox();
               refreshUnread();
             }}
+            loading={inboxState.status === "loading"}
+            loadingPosition="start"
             disabled={inboxState.status === "loading"}
           >
             {inboxState.status === "loading" ? "Refreshing…" : "Refresh"}
@@ -381,7 +384,7 @@ function InboxPanel() {
 
         {inboxState.status === "loading" && (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
               <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading inbox…</Typography>
             </Box>
@@ -447,7 +450,7 @@ function InboxPanel() {
           <Typography component="p" variant="inherit" className={styles.emptyState}>Select a conversation to read and reply.</Typography>
         ) : threadState.status === "loading" ? (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
               <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading conversation…</Typography>
             </Box>
@@ -532,6 +535,8 @@ function InboxPanel() {
                     variant="outlined"
                     size="small"
                     onClick={handleDraftReply}
+                    loading={drafting}
+                    loadingPosition="start"
                     disabled={drafting}
                   >
                     {drafting ? "Drafting…" : "Draft with AI"}
@@ -559,6 +564,8 @@ function InboxPanel() {
                   variant="contained"
                   size="small"
                   onClick={handleSendReply}
+                  loading={sending}
+                  loadingPosition="start"
                   disabled={sending || !replyBody.trim()}
                 >
                   {sending ? "Sending…" : "Send reply"}
@@ -669,6 +676,8 @@ function InboxPanel() {
                 variant="contained"
                 size="small"
                 onClick={handleOfferAll}
+                loading={offering}
+                loadingPosition="start"
                 disabled={offering || booking}
               >
                 {offering ? "Drafting…" : `Offer these times to ${offerTarget}`}

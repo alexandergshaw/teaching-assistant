@@ -96,7 +96,7 @@ export default function ProfileEditor({
       </Typography>
       {error && <Typography component="p" variant="inherit" role="alert" style={{ color: "var(--danger)", gridColumn: "1 / -1" }}>{error}</Typography>}
       <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", gridColumn: "1 / -1" }}>
-        <Button type="submit" variant="contained" disabled={busy}>{busy ? "Saving…" : "Save institution"}</Button>
+        <Button type="submit" variant="contained" loading={busy} loadingPosition="start" disabled={busy}>{busy ? "Saving…" : "Save institution"}</Button>
         <Button type="button" onClick={onCancel} disabled={busy}>Cancel</Button>
       </Box>
     </Box>

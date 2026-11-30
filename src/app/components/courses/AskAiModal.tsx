@@ -6,7 +6,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
-import { Button, TextField, CircularProgress } from "@mui/material";
+import { Button, TextField } from "@mui/material";
 import { askAboutCourseAction } from "@/app/actions";
 import { getStoredProvider } from "@/lib/llm-provider";
 import { renderCourseFacts } from "@/lib/course-facts";
@@ -14,6 +14,7 @@ import type { Course } from "@/lib/supabase/courses";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const SUGGESTIONS = [
   "What is this course missing before the term starts?",
@@ -131,7 +132,7 @@ export default function AskAiModal({
             </Button>
             {busy && (
               <>
-                <CircularProgress size={18} />
+                <LoadingSpinner size={18} />
                 <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Asking…</Box>
               </>
             )}

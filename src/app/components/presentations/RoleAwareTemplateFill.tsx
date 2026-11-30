@@ -119,6 +119,6 @@ function RoleSelector({ libraryId, libraryName, selection, sourceFileId, title, 
       <MenuItem value="">Choose a role</MenuItem>{SLIDE_ROLES.map((role) => <MenuItem key={role} value={role}>{role}</MenuItem>)}
     </TextField>)}
     {error && <Alert severity="error">{error}</Alert>}
-    <Button variant="outlined" onClick={() => void download()} disabled={disabled || busy || stale || !slides.length || roles.some((role) => !role)}>{busy ? "Preparing..." : "Download with matched roles"}</Button>
+    <Button variant="outlined" onClick={() => void download()} loading={busy} loadingPosition="start" disabled={disabled || busy || stale || !slides.length || roles.some((role) => !role)}>{busy ? "Preparing..." : "Download with matched roles"}</Button>
   </Stack>;
 }

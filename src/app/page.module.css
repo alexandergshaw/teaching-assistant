@@ -107,26 +107,6 @@
   background: color-mix(in srgb, var(--field-background) 84%, var(--accent) 16%);
 }
 
-/* X6: THE canonical spinner recipe for the whole app. The same recipe was
-   written five times across the codebase, one copy in a different color -
-   this is the reference implementation every other stylesheet's spinner
-   aligns to: border `2px solid color-mix(in srgb, var(--accent) 20%,
-   transparent)`, `border-top-color: var(--accent-ink)`, `animation:
-   var(--ta-spin-animation)` (the shared rotation keyframe - see globals.css's
-   --ta-spin-animation comment for why the whole shorthand must be routed
-   through a token rather than a bare `animation: ta-spin ...` reference). Do
-   not fork this rule - if a spinner needs a different size or color, add a
-   new class that still uses these three declarations verbatim. */
-.spinner {
-  width: 16px;
-  height: 16px;
-  margin-top: var(--space-1);
-  border-radius: var(--radius-round);
-  border: 2px solid color-mix(in srgb, var(--accent) 20%, transparent);
-  border-top-color: var(--accent-ink);
-  animation: var(--ta-spin-animation);
-}
-
 .loadingTitle {
   font-size: var(--font-size-md);
   font-weight: 700;
@@ -503,16 +483,6 @@
   transition: background-color 0.2s ease;
 }
 
-/* Small spinner that sits inside an accent button while it is working. */
-.btnSpinner {
-  width: 15px;
-  height: 15px;
-  border-radius: var(--radius-round);
-  border: 2px solid color-mix(in srgb, var(--text-on-accent) 40%, transparent);
-  border-top-color: var(--text-on-accent);
-  animation: spin 0.8s linear infinite;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .submitButton:hover,
   .fileField input::file-selector-button:hover {
@@ -733,17 +703,23 @@
 }
 
 .scheduleModeToggle {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
-  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1px;
+  width: 100%;
   margin-bottom: var(--space-5);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
+  background: var(--field-border);
   overflow: hidden;
-  width: fit-content;
 }
 
-.scheduleModeBtn {
-  padding: var(--space-2) var(--space-5);
+.scheduleModeToggle .scheduleModeBtn {
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-md);
   font-weight: 600;
   background: var(--field-background);
@@ -753,11 +729,7 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.scheduleModeBtn:not(:last-child) {
-  border-right: 1px solid var(--field-border);
-}
-
-.scheduleModeBtn.active {
+.scheduleModeToggle .scheduleModeBtn[aria-pressed="true"] {
   background: color-mix(in srgb, var(--field-background) 80%, var(--accent) 20%);
   color: var(--text-primary);
 }
@@ -879,14 +851,14 @@
 
 /* A horizontal, wrapping row of inputs that bottom-align (the Canvas placement
    controls). */
-.adaptRow {
+.adaptRow, .adaptRow:global(.MuiListItem-root) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), max-content));
   gap: var(--space-2);
   align-items: end;
   justify-content: start;
 }
 
-.adaptRow + .adaptRow {
+.adaptRow + .adaptRow, .adaptRow:global(.MuiListItem-root) + .adaptRow {
   margin-top: var(--space-2);
 }
 
@@ -2020,6 +1992,10 @@ a.instFieldValue:hover {
 
 @media (max-width: 1000px) {
   .libHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .libHead > :not(:first-child) {
     display: none;
   }
 
@@ -2030,6 +2006,18 @@ a.instFieldValue:hover {
   .libRow .libNum,
   .libRow .libKindCell {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .libRow {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .libRow .libActions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    justify-content: start;
   }
 }
 
@@ -3251,7 +3239,7 @@ a.instFieldValue:hover {
   gap: var(--space-1);
 }
 
-.matrixFileItem {
+.matrixFileItem, .matrixFileItem:global(.MuiListItem-root) {
   margin: 0;
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -3598,14 +3586,58 @@ a.instFieldValue:hover {
 
 .lessonPreviewModal {
   width: min(100%, 780px);
-  max-height: min(90vh, 860px);
-  display: grid; grid-template-columns: minmax(0, 1fr); align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: auto;
+  max-height: min(90dvh, 860px, calc(100dvh - var(--space-6) - var(--space-6)));
   gap: var(--space-4);
   padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--field-border);
-  background: var(--field-background);
-  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+}
+
+.lessonPreviewModal :global(.MuiTabs-list) {
+  flex-wrap: wrap;
+}
+
+.lessonPreviewModal :global(.MuiTabs-indicator) {
+  display: none;
+}
+
+.lessonPreviewModal :global(.MuiTab-root) {
+  border-bottom: 2px solid transparent;
+  white-space: normal;
+}
+
+.lessonPreviewModal :global(.MuiTab-root.Mui-selected) {
+  border-bottom-color: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .lessonPreviewModal {
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .lessonPreviewModal :global(.MuiTab-root) {
+    max-width: 8.5rem;
+  }
+
+  .lessonPreviewModal .weekNav {
+    grid-template-columns: 32px minmax(0, max-content) 32px;
+  }
+
+  .lessonPreviewModal .weekNav :global(.MuiButton-root) {
+    min-width: 32px;
+    min-height: 36px;
+    padding-inline: 0;
+  }
+
+  .lessonPreviewModal .weekNavLabel {
+    overflow-wrap: anywhere;
+  }
+
+  .lessonPreviewModal .editorToolbar,
+  .lessonPreviewModal .lessonRevisionRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .lessonSlideList {
@@ -3617,7 +3649,7 @@ a.instFieldValue:hover {
   list-style: none;
 }
 
-.lessonSlideCard {
+.lessonSlideCard, .lessonSlideCard:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
@@ -3654,19 +3686,15 @@ a.instFieldValue:hover {
 }
 
 .lessonInnerTabs {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), max-content));
-  /* docs/recording-controls-ux-acceptance-criteria.md CC9: the Recording
-     tab's strip carries nine tabs; with `width: fit-content` and no wrap
-     it overflowed its column instead of folding to a second row. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), max-content));
+  width: 100%;
+  min-width: 0;
   gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--field-border) 40%, transparent 60%);
-  width: fit-content;
   justify-content: start;
 }
 
-.lessonInnerTab {
+.lessonInnerTabs .lessonInnerTab {
   padding: var(--space-1) var(--space-4);
   border: 0;
   border-radius: var(--radius-xs);
@@ -3679,7 +3707,7 @@ a.instFieldValue:hover {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.lessonInnerTabActive {
+.lessonInnerTabs .lessonInnerTab.lessonInnerTabActive {
   background: var(--field-background);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
@@ -3753,7 +3781,7 @@ a.instFieldValue:hover {
   counter-reset: step-counter;
 }
 
-.assignmentStepCard {
+.assignmentStepCard, .assignmentStepCard:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-3);
@@ -3765,7 +3793,7 @@ a.instFieldValue:hover {
   padding-left: var(--space-6);
 }
 
-.assignmentStepCard::before {
+.assignmentStepCard::before, .assignmentStepCard:global(.MuiListItem-root)::before {
   content: counter(step-counter);
   position: absolute;
   left: 14px;
@@ -3826,7 +3854,7 @@ a.instFieldValue:hover {
   counter-reset: example-counter;
 }
 
-.exampleCard {
+.exampleCard, .exampleCard:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -4161,11 +4189,6 @@ a.instFieldValue:hover {
   text-decoration: none;
 }
 
-.selectionChatTyping {
-  letter-spacing: 0.12em;
-  animation: selectionChatPulse 1.2s ease-in-out infinite;
-}
-
 .selectionChatMsgGroup {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
@@ -4474,7 +4497,7 @@ a.instFieldValue:hover {
   gap: 2px;
 }
 
-.institutionTypeaheadOption {
+.institutionTypeaheadOption, .institutionTypeaheadOption:global(.MuiListItem-root) {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
@@ -4486,7 +4509,7 @@ a.instFieldValue:hover {
   cursor: pointer;
 }
 
-.institutionTypeaheadOption[aria-selected="true"] {
+.institutionTypeaheadOption[aria-selected="true"], .institutionTypeaheadOption:global(.MuiListItem-root)[aria-selected="true"] {
   background: var(--accent-surface);
   color: var(--accent-ink);
 }
@@ -4496,7 +4519,7 @@ a.instFieldValue:hover {
   color: var(--text-muted);
 }
 
-.institutionTypeaheadOption[aria-selected="true"] .institutionTypeaheadMeta {
+.institutionTypeaheadOption[aria-selected="true"] .institutionTypeaheadMeta, .institutionTypeaheadOption:global(.MuiListItem-root)[aria-selected="true"] .institutionTypeaheadMeta {
   color: inherit;
 }
 
@@ -4640,16 +4663,6 @@ a.instFieldValue:hover {
 
 .suggestionBubble:active {
   background: var(--accent-surface);
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* ── Deadlines & Events window ──────────────────────────────────────────────── */
@@ -5179,14 +5192,14 @@ a.instFieldValue:hover {
   letter-spacing: 0.02em;
 }
 
-.bulkRow {
+.bulkRow, .bulkRow:global(.MuiListItem-root) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
 }
 
-.bulkRow + .bulkRow {
+.bulkRow + .bulkRow, .bulkRow:global(.MuiListItem-root) + .bulkRow {
   border-top: 1px solid var(--card-border);
 }
 
@@ -6260,7 +6273,7 @@ a.instFieldValue:hover {
     row-gap: var(--space-3);
   }
 
-  .bulkRow {
+  .bulkRow, .bulkRow:global(.MuiListItem-root) {
     row-gap: var(--space-2);
   }
 
@@ -6301,7 +6314,7 @@ a.instFieldValue:hover {
     order: -1;
   }
 
-  .bulkRow {
+  .bulkRow, .bulkRow:global(.MuiListItem-root) {
     gap: var(--space-2);
     grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; align-content: start;
   }

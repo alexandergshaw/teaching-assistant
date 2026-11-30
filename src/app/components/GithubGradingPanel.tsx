@@ -40,6 +40,7 @@ import {
   persistGithubGradingRun,
 } from "@/lib/github-grading-run-store";
 import { timeGradingAction } from "./grading/gradingActionSeam";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type GradingRun = NonNullable<GradeActionState["run"]>;
 
@@ -543,7 +544,7 @@ export default function GithubGradingPanel() {
               disabled={importing}
               sx={{ flex: "1 1 180px" }}
             />
-            <Button type="button" variant="contained" size="small" onClick={importFromOrg} disabled={importing || !selectedOrg}>
+            <Button type="button" variant="contained" size="small" onClick={importFromOrg} loading={importing} loadingPosition="start" disabled={importing || !selectedOrg}>
               {importing ? "Importing…" : "Import"}
             </Button>
           </Box>
@@ -586,6 +587,8 @@ export default function GithubGradingPanel() {
                   variant="outlined"
                   size="small"
                   onClick={() => void runTests(row)}
+                  loading={row.test.status === "running"}
+                  loadingPosition="start"
                   disabled={row.test.status === "running"}
                   sx={{ flexShrink: 0 }}
                 >
@@ -671,6 +674,8 @@ export default function GithubGradingPanel() {
             variant="outlined"
             size="small"
             onClick={() => void scanFolders()}
+            loading={folderScanning}
+            loadingPosition="start"
             disabled={!!busy || folderScanning}
             title={queue[0] ? `Scan "${queue[0].repoRef}" for candidate folders` : "Add a repository to the queue first"}
           >
@@ -752,7 +757,7 @@ export default function GithubGradingPanel() {
       <Button type="button" variant="contained" size="small" onClick={gradeAll} disabled={!!busy || queue.length === 0}>
         {busy === "grade" ? (
           <>
-            <Box component="span" className={styles.btnSpinner} aria-hidden="true" />
+            <LoadingSpinner />
             Grading {queue.length} repo{queue.length === 1 ? "" : "s"}…
           </>
         ) : (
@@ -762,7 +767,7 @@ export default function GithubGradingPanel() {
 
       {busy === "grade" && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading In Progress</Typography>
             <Typography component="p" variant="inherit" className={styles.loadingText}>

@@ -25,6 +25,7 @@ import SessionLogSection from "./SessionLogSection";
 import ConnectivitySection from "./ConnectivitySection";
 import { recordSessionDiagnosticEntry } from "@/lib/session-diagnostic-log";
 import styles from "../security/security.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 /**
  * This screen exists to tell the truth about a course's Canvas content
@@ -352,6 +353,8 @@ export default function DiagnosticsPage() {
                     type="button"
                     className={styles.secondary}
                     onClick={refresh}
+                    loading={loadState === "loading"}
+                    loadingPosition="start"
                     disabled={!courseUrl || loadState === "loading"}
                   >
                     {loadState === "loading" ? "Loading…" : "Refresh"}
@@ -366,8 +369,8 @@ export default function DiagnosticsPage() {
                   </Typography>
                 ) : loadState === "loading" && migrations.length === 0 ? (
                   <Box className={styles.loadingRow} role="status" aria-live="polite">
-                    <Box component="span" className={styles.spinner} aria-hidden="true" />
-                    <Box component="span">Loading…</Box>
+                    <LoadingSpinner />
+                    <Box component="span">Loading content migrations…</Box>
                   </Box>
                 ) : migrations.length === 0 ? (
                   <Typography component="p" variant="inherit" className={styles.emptyState}>No content migrations found for this course.</Typography>

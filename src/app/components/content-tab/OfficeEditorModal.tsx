@@ -18,6 +18,7 @@ import { useModalDismiss } from "../ui/useModalDismiss";
 import { ModalShell } from "../ui/ModalShell";
 import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // ── Office file editor (.docx / .pptx, in place) ──────────────────────────────
 
@@ -262,9 +263,9 @@ export function OfficeEditorModal({
 
         {loading ? (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
-              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading file…</Typography>
             </Box>
           </Box>
         ) : loadError ? (
@@ -332,6 +333,8 @@ export function OfficeEditorModal({
                 variant="contained"
                 size="small"
                 onClick={handleSave}
+                loading={saving}
+                loadingPosition="start"
                 disabled={saving || changedCount === 0}
               >
                 {saving
@@ -368,7 +371,7 @@ export function OfficeEditorModal({
           </Box>
           <Box style={{ padding: "var(--space-2) var(--space-3)", overflowY: "auto" }}>
             {!moveFiles ? (
-              <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Typography>
+              <LoadingStatus component="p" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</LoadingStatus>
             ) : moveFiles.length === 0 ? (
               <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>No other Word (.docx) files in this course.</Typography>
             ) : (

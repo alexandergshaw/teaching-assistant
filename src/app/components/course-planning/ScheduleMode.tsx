@@ -145,6 +145,8 @@ export default function ScheduleMode({
           variant="contained"
           size="small"
           onClick={onGenerateSchedule}
+          loading={isGeneratingSchedule}
+          loadingPosition="start"
           disabled={isGeneratingSchedule || !courseDescription.trim()}
         >
           {isGeneratingSchedule ? "Generating schedule…" : "Generate Schedule"}
@@ -241,6 +243,8 @@ export default function ScheduleMode({
               variant="contained"
               size="small"
               onClick={onUseScheduleForProject}
+              loading={isGeneratingProjectPrompt}
+              loadingPosition="start"
               disabled={isGeneratingProjectPrompt}
               title="Use this schedule for Course Project Planning and generate the Copilot prompt"
             >

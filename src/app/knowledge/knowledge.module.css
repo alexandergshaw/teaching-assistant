@@ -25,20 +25,7 @@
   line-height: var(--line-normal);
 }
 
-/* Empty / loading / error text (AC8): centred, muted, one line - no bordered
-   box, so it reads the same whether it is this page's top-level state or
-   ProblemsPanel's nested "no solutions yet" line inside a card.
-   AM10: a real spinner keyframe (globals.css `ta-spin`) is reachable now,
-   but this class stays plain text deliberately - ProblemsPanel.tsx (out of
-   scope for this group) renders its OWN loading string through this exact
-   class too, as a bare <p>, with no child element for a spinner to sit in.
-   Retrofitting a spinner onto `.status` itself (e.g. a ::before icon) would
-   also spin next to this class's EMPTY-state uses (ProblemsPanel's "No
-   problems yet", "No solutions proposed yet", and this page's own "Nothing
-   awaiting review") which are not loading states - a spinner next to static
-   text is a wrong signal, not a nicety. See .loadingRow/.loadingSpinner
-   below for the real spinner, used only by this page's own loading branch,
-   which the shared-class constraint does not reach into ProblemsPanel. */
+/* Empty, loading and error copy is shared with ProblemsPanel. Keep the wrapper neutral so static empty states do not acquire a loading indicator. */
 .status {
   padding: var(--space-6) var(--space-4);
   text-align: center;
@@ -46,12 +33,7 @@
   font-size: var(--font-size-md);
 }
 
-/* This page's own loading state (AM10/AM11: a spinner, not bare text, for
-   anything over ~400ms) - kept as a class ProblemsPanel.tsx does not
-   reference, so it stays exclusively mine to redesign. Visual recipe
-   matches page.module.css's own .spinner (16px circle, 2px ring, accent
-   ink) so a loading indicator looks the same everywhere, just driven by the
-   now-global `ta-spin` keyframe instead of that file's module-scoped one. */
+/* Spacing and typography for this page's shared loading status. */
 .loadingRow {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
@@ -60,18 +42,6 @@
   padding: var(--space-6) var(--space-4);
   color: var(--text-secondary);
   font-size: var(--font-size-md);
-}
-
-.loadingSpinner {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-round);
-  border: 2px solid color-mix(in srgb, var(--accent) 20%, transparent 80%);
-  border-top-color: var(--accent-ink);
-  /* Routed through the --ta-spin-animation token, not a bare animation-name
-     reference: Lightning CSS scopes the latter inside a CSS Module, which
-     compiled to a hashed name matching no keyframes (AM10, corrected). */
-  animation: var(--ta-spin-animation);
 }
 
 .error {

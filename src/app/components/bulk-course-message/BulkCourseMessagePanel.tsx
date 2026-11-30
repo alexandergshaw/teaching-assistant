@@ -37,6 +37,7 @@ import {
   writeStoredDraft,
   type DraftMap,
 } from "./bulk-message-storage";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type Notice = { tone: NoticeTone; text: string };
 
@@ -152,7 +153,7 @@ export default function BulkCourseMessagePanel() {
         Compose one Canvas Inbox message addressed to a whole course. It is not an announcement: nothing is posted on the course page.
       </Typography>
 
-      {courses === null && !loadError ? <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading your courses...</Typography> : null}
+      {courses === null && !loadError ? <LoadingStatus component="p" className={styles.fieldHint}>Loading your courses…</LoadingStatus> : null}
       {loadError ? <Typography component="p" variant="inherit" className={styles.error}>Could not load your courses. {loadError}</Typography> : null}
       {courses !== null && eligible.length === 0 ? (
         <Typography component="p" variant="inherit" className={styles.emptyState}>
@@ -254,6 +255,8 @@ export default function BulkCourseMessagePanel() {
                       type="button"
                       size="small"
                       variant="contained"
+                      loading={sending}
+                      loadingPosition="start"
                       disabled={sending}
                       onClick={() => void runSend(confirmed)}
                     >

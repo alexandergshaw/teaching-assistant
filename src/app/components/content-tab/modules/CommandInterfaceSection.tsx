@@ -88,6 +88,8 @@ export function CommandInterfaceSection({
         <Button
           variant="outlined"
           size="small"
+          loading={generateBusy}
+          loadingPosition="start"
           disabled={generateBusy || !commandText.trim()}
           onClick={(e) => {
             onCommandInterfaceTrigger(e.currentTarget);

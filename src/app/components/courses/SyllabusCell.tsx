@@ -154,27 +154,29 @@ export default function SyllabusCell({
         <Box className={styles.courseResourceActions}>
           {syllabusName && (
             <>
-              <Button type="button" className={styles.linkButton} onClick={() => onPreview(course)} disabled={previewBusy}>
+              <Button type="button" className={styles.linkButton} onClick={() => onPreview(course)} loading={previewBusy} loadingPosition="start" disabled={previewBusy}>
                 {previewBusy ? "Opening…" : "Preview"}
               </Button>
-              <Button type="button" className={styles.linkButton} onClick={() => onDownload(course)} disabled={downloadBusy}>
+              <Button type="button" className={styles.linkButton} onClick={() => onDownload(course)} loading={downloadBusy} loadingPosition="start" disabled={downloadBusy}>
                 {downloadBusy ? "Downloading…" : "Download"}
               </Button>
             </>
           )}
           {canLms && (
-            <Button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromLms(course)}>
+            <Button type="button" className={styles.linkButton} loading={busy} loadingPosition="start" disabled={busy} onClick={() => onFromLms(course)}>
               {busy ? "Loading…" : "From LMS"}
             </Button>
           )}
           {canImport && (
-            <Button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromImport(course)}>
+            <Button type="button" className={styles.linkButton} loading={busy} loadingPosition="start" disabled={busy} onClick={() => onFromImport(course)}>
               {busy ? "Loading…" : "From import"}
             </Button>
           )}
           <Button
             type="button"
             className={styles.linkButton}
+            loading={generating}
+            loadingPosition="start"
             disabled={generating || !course.syllabusTemplateId}
             title={course.syllabusTemplateId ? undefined : "Choose a syllabus template for this course first"}
             onClick={() => void handleGenerate()}
@@ -206,7 +208,7 @@ export default function SyllabusCell({
           ))}
         </TextField>
         <Box className={styles.tileEditorActions}>
-          <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+          <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>

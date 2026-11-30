@@ -213,6 +213,7 @@ case a user objective, representative inputs, and observable pass conditions for
 completing the task and for the quality of any artifact it produces.
 
 For every code change the test designer MUST define a risk-based stress matrix for affected entry points, callers, state and dependencies. Use the [change stress-testing protocol](loop/change-stress-testing.md) to select cases, expected outcomes and execution environments.
+For rendered workflows, inventory affected routes and conditional states and connect research on actual user tasks to checks for layout, accessibility and asynchronous feedback. For authentication or shared request dependencies, include call counts on repeated no-op paths and the expected access decision. Select the applicable cases from the [rendered workflow and dependency checks](loop/change-stress-testing.md#rendered-workflows).
 For recording workflows include real recordings and controlled media with known
 speech, sound events and visual transitions. Use the [recording stress-testing
 protocol](loop/recording-stress-testing.md) to choose cases and expected results.
@@ -270,6 +271,7 @@ affected cases on the corrected deployment.
 [GOV.UK moderated usability testing](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
 
 For every code change the verifier MUST execute the selected cases, preserve first-pass results and account for untested risks. Independent review MUST reconcile that evidence with the as-built diff.
+For rendered cases, establish view identity and loaded state in the browser and exercise the affected interactions and timing boundaries. For request amplification, record dependency counts alongside the user outcome. The reviewer checks the evidence against the inventory, including conditional views, faults and retests. Where live execution is unsafe or unauthorized, use an isolated synthetic case and record the remaining live gap.
 
 For generated outputs, the verifier MUST distinguish first-pass delivery from
 artifact quality. Exercise the normal live workflow, preserve the fresh unedited

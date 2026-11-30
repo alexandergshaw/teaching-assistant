@@ -8,6 +8,7 @@ import type { LecturePart, LectureProject } from "./lectureProject";
 import type { LectureOutputActions } from "./lecture-output-actions";
 import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export default function LectureSlideDeckOutput({ outputActions, part, project, disabled, download, institutionDecks, onBrandingChange }: {
   part: LecturePart;
@@ -40,7 +41,7 @@ export default function LectureSlideDeckOutput({ outputActions, part, project, d
         {file.acronym} · {file.name}
       </MenuItem>)}
     </TextField>
-    {!project.slideDeckExemplar && institutionDecks.loading && <Typography role="status" variant="body2">Checking for institution templates…</Typography>}
+    {!project.slideDeckExemplar && institutionDecks.loading && <LoadingStatus component="p">Checking for institution templates…</LoadingStatus>}
     {!project.slideDeckExemplar && !institutionDecks.loading && institutionDecks.error && <Alert severity="warning" action={
       <Button size="small" disabled={disabled} onClick={institutionDecks.refresh}>Retry</Button>
     }>{institutionDecks.error}</Alert>}

@@ -27,6 +27,7 @@ import RubricProvenance from "./grading-results/RubricProvenance";
 import { isCanvasCredentialRequiredError, CANVAS_CREDENTIAL_CTA_HREF, CANVAS_CREDENTIAL_CTA_LABEL } from "@/lib/canvas-credential-cta";
 import styles from "../page.module.css";
 import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const AUTO_REFRESH_KEY = "ta-livefeed-autorefresh";
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
@@ -425,7 +426,7 @@ export default function LiveFeedPanel({
 
         {isGradingSelected ? (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
               <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading {row.title}…</Typography>
               <Typography component="p" variant="inherit" className={styles.loadingText}>Using the {graderLabel}.</Typography>
@@ -517,6 +518,8 @@ export default function LiveFeedPanel({
                     void loadQueue(active);
                     refreshCounts();
                   }}
+                  loading={queueState.status === "loading"}
+                  loadingPosition="start"
                   disabled={queueState.status === "loading"}
                   sx={{ textTransform: "none" }}
                 >
@@ -619,7 +622,7 @@ export default function LiveFeedPanel({
 
             {queueState.status === "loading" && (
               <Box className={styles.lfRailLoading} role="status" aria-live="polite">
-                <Box component="span" className={styles.spinner} aria-hidden="true" />
+                <LoadingSpinner />
                 <Box component="span">Loading {active}…</Box>
               </Box>
             )}

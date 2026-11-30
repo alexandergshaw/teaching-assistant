@@ -51,6 +51,7 @@ import {
 import { ModalShell } from "../ui/ModalShell";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 /**
  * Cap on how many characters of a text attachment get rendered into the
@@ -191,7 +192,7 @@ export default function AttachmentPreviewModal({
           <Typography component="p" variant="inherit" className={styles.previewMeta}>{formatByteSize(attachment.sizeBytes)}</Typography>
         </Box>
         <Box className={kbStyles.attachmentPreviewActions}>
-          <Button type="button" className={styles.previewCloseButton} onClick={onDownload} disabled={downloading}>
+          <Button type="button" className={styles.previewCloseButton} onClick={onDownload} loading={downloading} loadingPosition="start" disabled={downloading}>
             {downloading ? "Downloading…" : "Download"}
           </Button>
           <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
@@ -206,7 +207,7 @@ export default function AttachmentPreviewModal({
           another application.
         </Typography>
       ) : status === "loading" ? (
-        <Typography component="p" variant="inherit" className={styles.previewMeta} role="status" aria-live="polite">Loading preview…</Typography>
+        <LoadingStatus component="p" className={styles.previewMeta}>Loading preview…</LoadingStatus>
       ) : status === "error" ? (
         <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
       ) : mode === "image" && objectUrl ? (

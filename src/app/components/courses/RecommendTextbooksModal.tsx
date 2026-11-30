@@ -25,7 +25,7 @@ import ListItem from "@mui/material/ListItem";
 import MaterialLink from "@mui/material/Link";
 import { useState } from "react";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -36,6 +36,7 @@ import type { Source } from "@/lib/llm";
 import type { Course } from "@/lib/supabase/courses";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface RecommendTextbooksModalProps {
   course: Course;
@@ -142,7 +143,7 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
           </Button>
           {busy && (
             <>
-              <CircularProgress size={18} />
+              <LoadingSpinner size={18} />
               <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Searching…</Box>
             </>
           )}
@@ -225,7 +226,7 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
                       </Button>
                       {savingIndex === index && (
                         <>
-                          <CircularProgress size={16} />
+                          <LoadingSpinner size={16} />
                           <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
                         </>
                       )}

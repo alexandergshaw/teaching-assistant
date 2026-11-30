@@ -150,7 +150,7 @@ export function MaterialsCell({ course, onCourseUpdated, setError, menu }: Mater
             <>
               <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
               <Box className={styles.courseResourceActions}>
-                <Button variant="outlined" size="small" disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
+                <Button variant="outlined" size="small" loading={uploadingMaterials} loadingPosition="start" disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
                   {uploadingMaterials ? "Uploading…" : "Upload zip"}
                 </Button>
               </Box>
@@ -162,7 +162,7 @@ export function MaterialsCell({ course, onCourseUpdated, setError, menu }: Mater
                 <Button type="button" className={styles.linkButton} onClick={() => void downloadMaterials()}>
                   Download
                 </Button>
-                <Button type="button" className={styles.linkButton} disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
+                <Button type="button" className={styles.linkButton} loading={uploadingMaterials} loadingPosition="start" disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
                   {uploadingMaterials ? "Uploading…" : "Replace"}
                 </Button>
                 <Button type="button" className={`${styles.linkButton} ${tableStyles.dangerLink}`} onClick={() => setMaterialsRemoveConfirm((v) => !v)}>
@@ -395,7 +395,7 @@ export function LmsExportsCell({ course, onCourseUpdated, setError, canLms, expo
             <>
               <Box component="span" className={styles.courseResourceEmpty}>No exports yet - Course Refresh saves its cartridge here, or upload an LMS export.</Box>
               <Box className={styles.courseResourceActions}>
-                <Button variant="outlined" size="small" disabled={uploadingExport} onClick={openUploadPicker}>
+                <Button variant="outlined" size="small" loading={uploadingExport} loadingPosition="start" disabled={uploadingExport} onClick={openUploadPicker}>
                   {uploadingExport ? "Uploading…" : "Upload export"}
                 </Button>
                 {canLms && (
@@ -449,7 +449,7 @@ export function LmsExportsCell({ course, onCourseUpdated, setError, canLms, expo
                 ))}
               </Box>
               <Box className={`${styles.courseResourceActions} ${tableStyles.mt3}`}>
-                <Button variant="outlined" size="small" disabled={uploadingExport} onClick={openUploadPicker}>
+                <Button variant="outlined" size="small" loading={uploadingExport} loadingPosition="start" disabled={uploadingExport} onClick={openUploadPicker}>
                   {uploadingExport ? "Uploading…" : "Upload export"}
                 </Button>
                 {canLms && (

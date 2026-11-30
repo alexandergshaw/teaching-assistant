@@ -89,6 +89,7 @@ import { submitLooseVideo } from "./videoClient";
 import styles from "../../page.module.css";
 import chatStyles from "./grading-chat.module.css";
 import controls from "../recording/RecordingControls.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // RG-CLEANUP: the two older global slots (ta-grading-chat-instructions and
 // ta-grading-chat-rubric) are FROZEN pre-upgrade values and are no longer read
@@ -249,8 +250,8 @@ function RunDiagnostics({ items, copiedKey, onCopy }: { items: readonly ItemDiag
 function GradingProgress({ status }: { status: RunStatus | null }) {
   if (status === null) return null;
   return (
-    <Box className={styles.loadingState} role="status" aria-live="polite" aria-busy="true">
-      <Box component="span" className={styles.spinner} aria-hidden="true" />
+    <Box className={styles.loadingState} role="status" aria-live="polite">
+      <LoadingSpinner />
       <Box>
         <Typography component="p" variant="inherit" className={styles.loadingTitle}>{status.title}</Typography>
         {status.detail !== "" && <Typography component="p" variant="inherit" className={styles.loadingText}>{status.detail}</Typography>}
@@ -917,7 +918,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
       }} />
 
       {hasRows && driver.run && (
-        <Box className={chatStyles.stream}>
+        <Box component="section" aria-label="Grading results" className={chatStyles.stream} aria-busy={busy}>
         {prioritySourceIndices.size > 0 && <Alert severity="info">Latest ZIP submissions appear first; earlier results remain below.</Alert>}{driver.run && <RubricProvenance run={driver.run} />}
         <SubmissionClassificationBadge classification={driver.run.submissionClassification} />
         {driver.generatedRubric && <GeneratedRubricCard generatedRubric={driver.generatedRubric} />}

@@ -9,6 +9,7 @@ import { defaultDiscussionPrompt, detectDiscussionRosterExport, discussionDraftK
 import { writeClipboardText } from "../ui/clipboard";
 import { useSupabase } from "@/context/SupabaseProvider";
 import DiscussionClassFilters from "./DiscussionClassFilters";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type ReplyRow = { name: string; reply: string; key: string };
 type ClassRoster = { id: string; name: string; roster: string | null; courseCode: string | null; term: string | null; institution: string | null };
@@ -16,7 +17,7 @@ const courseDescription = (course: ClassRoster) => [course.name, course.courseCo
 
 export default function DiscussionsTool() {
   const { user, loading } = useSupabase();
-  if (loading) return <Alert severity="info" role="status">Loading your session...</Alert>;
+  if (loading) return <LoadingStatus>Loading your session…</LoadingStatus>;
   return <DiscussionsSession key={user?.id ?? "signed-out"} userId={user?.id ?? null} />;
 }
 
@@ -143,7 +144,7 @@ function DiscussionsSession({ userId }: { userId: string | null }) {
     } catch { if (courseRevision === courseDataRevision.current) setCoursesError("Could not load class rosters."); }
     finally { if (courseRevision === courseDataRevision.current) setCoursesLoading(false); }
   };
-  if (!draftReady) return <Alert severity="info" role="status">Loading your discussion draft...</Alert>;
+  if (!draftReady) return <LoadingStatus>Loading your discussion draft…</LoadingStatus>;
   return <Stack spacing={2}>
     {coursesError && <Alert severity="error" onClose={() => setCoursesError("")}>{coursesError} <Button size="small" onClick={() => void retryCourses()} disabled={coursesLoading}>Retry loading classes</Button></Alert>}
     <Typography variant="body2">{draftKey ? "Draft inputs are saved on this browser for your account. Generated replies and review confirmations are not saved." : "Sign in to save your draft on this browser."} Changing an input clears the generated replies; you can generate them again.</Typography>
@@ -152,7 +153,7 @@ function DiscussionsSession({ userId }: { userId: string | null }) {
     {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
     <TextField label="Discussion prompt" multiline minRows={5} fullWidth value={discussion} disabled={busy} onChange={(event) => { setDiscussion(event.target.value); setRows([]); }} />
     {!userId && <Alert severity="info">Sign in to use your saved class rosters.</Alert>}
-    {coursesLoading && <Typography role="status">Loading class rosters...</Typography>}
+    {coursesLoading && <LoadingStatus component="p">Loading class rosters…</LoadingStatus>}
     {userId && !coursesLoading && !coursesError && courses.length === 0 && <Alert severity="info">No classes found. Add a class in Courses first.</Alert>}
     {userId && <Button size="small" onClick={() => void retryCourses()} disabled={busy || coursesLoading} sx={{ alignSelf: "flex-start" }}>Refresh classes</Button>}
     {courses.length > 0 && <Box><Typography>Use a class roster</Typography><DiscussionClassFilters courses={courses} selectedId={responseCourse} disabled={busy || fileReading} onSelect={(id) => { if (fileReadLock.current) return; const course = courses.find((item) => item.id === id); if (!course || responseCourse === id) return; if (roster.trim()) setPendingUse({ course, revision: rosterRevision.current }); else applyCourse(course); }} />{responseCourse && courses.find((course) => course.id === responseCourse) && <Typography variant="body2">Selected: {courseLabel(courses.find((course) => course.id === responseCourse)!)}</Typography>}</Box>}
@@ -166,7 +167,7 @@ function DiscussionsSession({ userId }: { userId: string | null }) {
     <TextField label="Reply template" helperText="Paste a generic reply or generate one. Use {{name}} where the student name belongs." multiline minRows={4} fullWidth value={template} disabled={busy} onChange={(event) => { setTemplate(event.target.value); setGeneratedFromDiscussion(null); setRows([]); setTemplateReviewed(false); }} />
     {templateProblem && <Alert severity="warning">{templateProblem}</Alert>}
     {template.trim() && !templateProblem && <Box><Typography variant="subtitle2">Reply preview for {names[0] || "Student"}</Typography><Typography sx={{ whiteSpace: "pre-wrap" }}>{personalizeDiscussionReply(template, names[0] || "Student")}</Typography><FormControlLabel control={<Checkbox checked={templateReviewed} onChange={(event) => { setTemplateReviewed(event.target.checked); if (!event.target.checked) setRows([]); }} disabled={busy} />} label="I checked the template is generic and contains no other student's name" /></Box>}
-    <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))" }}><Button variant="outlined" onClick={() => { if (template.trim()) setConfirmReplacement(true); else void run(true); }} disabled={busy || fileReading}>Generate template</Button><Button variant="contained" onClick={() => void run(false)} disabled={busy || fileReading}>{busy ? "Generating..." : "Generate replies"}</Button></Stack>
+    <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))" }}><Button variant="outlined" onClick={() => { if (template.trim()) setConfirmReplacement(true); else void run(true); }} disabled={busy || fileReading}>Generate template</Button><Button variant="contained" onClick={() => void run(false)} loading={busy} loadingPosition="start" disabled={busy || fileReading}>{busy ? "Generating..." : "Generate replies"}</Button></Stack>
     <Dialog open={confirmReplacement} onClose={() => setConfirmReplacement(false)} aria-labelledby="replace-template-title"><DialogTitle id="replace-template-title">Replace the reply template?</DialogTitle><DialogContent>A new template will replace the current text and clear any generated replies. Your current template stays if generation fails.</DialogContent><DialogActions><Button onClick={() => setConfirmReplacement(false)}>Cancel</Button><Button onClick={() => { setConfirmReplacement(false); void run(true); }} variant="contained">Generate replacement</Button></DialogActions></Dialog>
     {rows.length > 0 && <Box><TextField label="Search replies" fullWidth size="small" value={search} onChange={(event) => setSearch(event.target.value)} /><TableContainer component={Paper} sx={{ mt: 1 }}><Table size="small"><TableHead><TableRow><TableCell>Student</TableCell><TableCell>Reply</TableCell><TableCell>Copy</TableCell></TableRow></TableHead><TableBody>{visible.map((row) => <TableRow key={row.key}><TableCell>{row.name}</TableCell><TableCell sx={{ whiteSpace: "pre-wrap" }}>{row.reply}</TableCell><TableCell><Button onClick={() => void copy(row)} aria-label={`Copy reply for ${row.name}`}>Copy</Button>{copyStatus?.key === row.key && copyStatus.reply === row.reply && <Typography role="status" variant="caption">{copyStatus.text}</Typography>}</TableCell></TableRow>)}</TableBody></Table></TableContainer><Typography role="status">{visible.length} of {rows.length} replies shown</Typography></Box>}
     <Dialog open={Boolean(pendingUse)} onClose={() => setPendingUse(null)} aria-labelledby="replace-response-roster-title"><DialogTitle id="replace-response-roster-title">Replace the current response roster?</DialogTitle><DialogContent>The current names and generated replies will be replaced by the selected class roster.</DialogContent><DialogActions><Button onClick={() => setPendingUse(null)}>Cancel</Button><Button variant="contained" onClick={() => { if (pendingUse) { const current = courses.find((course) => course.id === pendingUse.course.id); if (pendingUse.revision !== rosterRevision.current) setError("Your roster changed. Select the class again to review the replacement."); else if (!current || current.roster !== pendingUse.course.roster) setError("The class roster changed. Select it again to review the updated names."); else applyCourse(current); } setPendingUse(null); }}>Use class roster</Button></DialogActions></Dialog>

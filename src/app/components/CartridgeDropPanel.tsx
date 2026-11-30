@@ -34,6 +34,7 @@ import MenuItem from "@mui/material/MenuItem";
 import styles from "../page.module.css";
 import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // A39 wave 2, path H: this surface's own ta- key for rubric-memory.ts,
 // scoped per "cartridge:<course>|<assignment>" - never a global slot.
@@ -541,9 +542,9 @@ export default function CartridgeDropPanel() {
           </Typography>
         )}
         {triggersLoading && (
-          <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+          <LoadingStatus component="p" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
             Loading auto-grading settings…
-          </Typography>
+          </LoadingStatus>
         )}
         {!triggersLoading && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-4)" }}>
@@ -578,7 +579,7 @@ export default function CartridgeDropPanel() {
 
       {loading && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading submissions…</Typography>
           </Box>

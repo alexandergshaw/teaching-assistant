@@ -10,6 +10,7 @@ import type { RubricBuilderTarget } from "./useRubrics";
 import { resolveSyllabusQuizTarget, type LmsSyllabusButtonsBusy } from "./useLmsSyllabusButtons";
 import { NEW_MODULE_TARGET_VALUE } from "@/lib/syllabus-ack-quiz-target";
 import { LIVE_CONTENT_SOURCE, gateCartridgeUpload, gateOperation, type ContentSourceContext } from "../contentSourceGating";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface ModulesHeaderBarProps {
   courseName?: string;
@@ -241,7 +242,7 @@ export function ModulesHeaderBar({
             disabled={busy || refreshing}
             title="Reload this course's content"
           >
-            {refreshing && <Box component="span" className={styles.spinner} aria-hidden="true" />}
+            {refreshing && <LoadingSpinner />}
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
         </Box>

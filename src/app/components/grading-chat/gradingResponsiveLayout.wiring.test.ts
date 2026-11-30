@@ -43,7 +43,7 @@ describe("responsive grading chat presentation wiring", () => {
   });
 
   it("keeps the composer in normal flow whenever results are present", () => {
-    expect(panel).toMatch(/\{hasRows && driver\.run && \([\s\S]*?<Box className=\{chatStyles\.stream\}>/);
+    expect(panel).toMatch(/\{hasRows && driver\.run && \([\s\S]*?<Box component="section" aria-label="Grading results" className=\{chatStyles\.stream\} aria-busy=\{busy\}>/);
     expect(panel.indexOf("chatStyles.stream")).toBeLessThan(panel.indexOf("chatStyles.stickyComposer"));
     expect(css).toMatch(/\.stream\s*~\s*\.stickyComposer\s*\{\s*position:\s*static\s*;/);
   });

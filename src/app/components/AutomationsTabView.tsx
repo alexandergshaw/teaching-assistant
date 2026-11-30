@@ -24,6 +24,7 @@ import type { WorkflowSchedule } from "@/lib/workflow-schedules";
 import type { WorkflowTrigger } from "@/lib/workflow-triggers";
 import TabShell from "./TabShell";
 import styles from "../page.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface AutomationsTabViewProps {
   onOpenWorkflow: (id: string, panel: "automate") => void;
@@ -222,7 +223,7 @@ export default function AutomationsTabView({ onOpenWorkflow }: AutomationsTabVie
   return (
     <TabShell eyebrow="Automate" title="Automations">
       {loading ? (
-        <Typography role="status">Loading automations…</Typography>
+        <LoadingStatus component="p">Loading automations…</LoadingStatus>
       ) : error ? (
         <Alert severity="error">Error: {error}</Alert>
       ) : (

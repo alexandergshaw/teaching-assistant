@@ -6,7 +6,7 @@ import FormLabel from "@mui/material/FormLabel";
 import dynamic from "next/dynamic";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -16,25 +16,12 @@ import { submitOnEnter } from "../ui/submitOnEnter";
 import type { RepoTreeEntry } from "@/lib/github";
 import type { useFilesTab } from "./useFilesTab";
 import styles from "../../page.module.css";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Monaco (the VS Code editor) is client-only; load it lazily with SSR disabled.
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
-  loading: () => (
-    <Box role="status" aria-live="polite" style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-      <Box component="span"
-        style={{
-          width: 16,
-          height: 16,
-          borderRadius: "var(--radius-round)",
-          border: "2px solid color-mix(in srgb, var(--accent) 20%, transparent 80%)",
-          borderTopColor: "var(--accent-ink)",
-          animation: "ta-spin 0.8s linear infinite",
-        }}
-      />
-      Loading editor…
-    </Box>
-  ),
+  loading: () => <LoadingStatus layout="block">Loading editor…</LoadingStatus>,
 });
 
 type FilesTabState = ReturnType<typeof useFilesTab>;
@@ -155,7 +142,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             disabled={creatingFile}
           />
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
-            <Button variant="contained" size="small" disabled={creatingFile || !newFilePath.trim()} onClick={handleCreateFile}>
+            <Button variant="contained" size="small" loading={creatingFile} loadingPosition="start" disabled={creatingFile || !newFilePath.trim()} onClick={handleCreateFile}>
               {creatingFile ? "Creating…" : `Create file on ${branch}`}
             </Button>
             <Button variant="text" size="small" onClick={() => setShowNewFile(false)}>
@@ -229,7 +216,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
               : "Git does not track empty folders, so a .gitkeep file is added inside the new folder."}
           </Typography>
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
-            <Button variant="contained" size="small" disabled={creatingFolder || !newFolderPath.trim()} onClick={handleCreateFolder}>
+            <Button variant="contained" size="small" loading={creatingFolder} loadingPosition="start" disabled={creatingFolder || !newFolderPath.trim()} onClick={handleCreateFolder}>
               {creatingFolder ? "Creating…" : bulkFolders ? `Create folders on ${branch}` : `Create folder on ${branch}`}
             </Button>
             <Button variant="text" size="small" onClick={() => setShowNewFolder(false)}>
@@ -352,7 +339,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           <Box className={styles.ghTreeList}>
             {treeState === "loading" && (
               <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-                <CircularProgress size={24} />
+                <LoadingSpinner size={24} />
                 <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Box>
               </Box>
             )}
@@ -481,7 +468,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
               </Typography>
               {fileState === "loading" ? (
                 <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-                  <CircularProgress size={24} />
+                  <LoadingSpinner size={24} />
                   <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file…</Box>
                 </Box>
               ) : (

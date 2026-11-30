@@ -6,7 +6,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import FormLabel from "@mui/material/FormLabel";
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { Box, Tab, Tabs } from "@mui/material";
@@ -17,6 +17,7 @@ import { looksLikeAssignmentSlug, stripAssignmentSlugPrefix } from "@/lib/assign
 import SlideGraphicPreview from "./SlideGraphicPreview";
 import { subtabSx } from "./tabs/subtab-style";
 import styles from "../page.module.css";
+import { ModalShell } from "./ui/ModalShell";
 
 type PreviewTab = "slides" | "intro" | "instructions";
 
@@ -37,6 +38,7 @@ type LecturePlanPreviewModalProps = {
   ) => void;
   onDownloadDoc: (index: number, kind: "slides" | "intro" | "instructions") => Promise<void>;
   onClose: () => void;
+  restoreFocusRef?: RefObject<HTMLElement | null>;
 };
 
 function isHeadingLine(line: string): boolean {
@@ -179,6 +181,7 @@ export default function LecturePlanPreviewModal({
   onResetSection,
   onDownloadDoc,
   onClose,
+  restoreFocusRef,
 }: LecturePlanPreviewModalProps) {
   const plan = plans[index];
   const [activeTab, setActiveTab] = useState<PreviewTab>("slides");
@@ -256,14 +259,12 @@ export default function LecturePlanPreviewModal({
   ];
 
   return (
-    <Box className={styles.previewBackdrop} onClick={onClose}>
-      <Box component="section"
-        className={styles.lessonPreviewModal}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Edit ${plan.presentationTitle}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalShell
+      label={`Edit ${plan.presentationTitle}`}
+      onDismiss={onClose}
+      restoreFocusRef={restoreFocusRef}
+      contentClassName={styles.lessonPreviewModal}
+    >
         {/* Header: week navigator + editable deck title */}
         <Box className={styles.previewHeader}>
           <Box style={{ flex: 1, minWidth: 0 }}>
@@ -296,7 +297,7 @@ export default function LecturePlanPreviewModal({
               size="small"
               value={plan.presentationTitle}
               onChange={(e) => onUpdatePlan(index, { presentationTitle: e.target.value })}
-              aria-label="Deck title"
+              slotProps={{ htmlInput: { "aria-label": "Deck title" } }}
             />
           </Box>
           <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
@@ -304,8 +305,7 @@ export default function LecturePlanPreviewModal({
           </Button>
         </Box>
 
-        <Tabs value={activeTab} onChange={(_, tab: PreviewTab) => setActiveTab(tab)} aria-label="Lecture plan sections"
-          variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={subtabSx}>
+        <Tabs value={activeTab} onChange={(_, tab: PreviewTab) => setActiveTab(tab)} aria-label="Lecture plan sections" sx={subtabSx}>
           {tabs.map((tab) => (
             <Tab
               key={tab.id}
@@ -331,6 +331,7 @@ export default function LecturePlanPreviewModal({
           )}
           <TextField
             size="small"
+            label="Revision instructions"
             style={{ flex: "1 1 220px", minWidth: 0 }}
             placeholder={
               activeTab === "slides"
@@ -389,10 +390,11 @@ export default function LecturePlanPreviewModal({
                   size="small"
                   value={slide.title}
                   onChange={(e) => updateSlide(i, { title: e.target.value })}
-                  aria-label={`Slide ${i + 2} title`}
+                  slotProps={{ htmlInput: { "aria-label": `Slide ${i + 2} title` } }}
                 />
-                <FormLabel className={styles.editorFieldLabel}>Bullets (one per line)</FormLabel>
+                <FormLabel className={styles.editorFieldLabel} htmlFor={`${tabsId}-bullets-${i}`}>Bullets (one per line)</FormLabel>
                 <TextField
+                  id={`${tabsId}-bullets-${i}`}
                   className={styles.fieldEditArea}
                   multiline
                   minRows={Math.max(3, slide.bullets.length)}
@@ -400,14 +402,14 @@ export default function LecturePlanPreviewModal({
                   size="small"
                   value={slide.bullets.join("\n")}
                   onChange={(e) => updateSlide(i, { bullets: e.target.value.split("\n") })}
-                  aria-label={`Slide ${i + 2} bullets`}
                 />
                 {slide.code !== undefined && (
                   <>
-                    <FormLabel className={styles.editorFieldLabel}>
+                    <FormLabel className={styles.editorFieldLabel} htmlFor={`${tabsId}-code-${i}`}>
                       Code{slide.codeLanguage ? ` (${slide.codeLanguage})` : ""}
                     </FormLabel>
                     <TextField
+                      id={`${tabsId}-code-${i}`}
                       className={`${styles.fieldEditArea} ${styles.editorCodeArea}`}
                       multiline
                       minRows={Math.max(4, slide.code.split("\n").length)}
@@ -415,7 +417,6 @@ export default function LecturePlanPreviewModal({
                       size="small"
                       value={slide.code}
                       onChange={(e) => updateSlide(i, { code: e.target.value })}
-                      aria-label={`Slide ${i + 2} code`}
                     />
                   </>
                 )}
@@ -443,7 +444,7 @@ export default function LecturePlanPreviewModal({
                 fullWidth
                 value={proseText}
                 onChange={(e) => onUpdatePlan(index, { [proseField]: e.target.value })}
-                aria-label="Document source"
+                slotProps={{ htmlInput: { "aria-label": "Document source" } }}
               />
               <Box className={styles.docPreviewPane}>
                 <PlainTextSection text={proseText} />
@@ -459,7 +460,6 @@ export default function LecturePlanPreviewModal({
             </Box>
           ))}
         </Box>
-      </Box>
-    </Box>
+    </ModalShell>
   );
 }

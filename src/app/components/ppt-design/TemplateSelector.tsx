@@ -224,6 +224,8 @@ export default function TemplateSelector({
           <Button
             variant="outlined"
             size="small"
+            loading={fileUploadBusy}
+            loadingPosition="start"
             disabled={fileUploadBusy}
             onClick={() => fileInputRef.current?.click()}
             sx={{ textTransform: "none" }}

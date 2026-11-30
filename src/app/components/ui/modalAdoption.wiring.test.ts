@@ -431,7 +431,7 @@ describe("inventory sanity - the scan is not vacuous", () => {
     // 39 as of the LIVE-LMS-STUDENT-MESSAGING W3 chunk - the thirty-eight
     // described above plus live-messaging/MessagingModal.tsx, which likewise
     // adopts ModalShell from birth.
-    expect(ADOPTING_PATHS.size).toBe(42);
+    expect(ADOPTING_PATHS.size).toBe(44);
     expect(DIALOG_SITES.length - ADOPTING_PATHS.size).toBe(
       PERMANENT_EXCLUSIONS.length + DEFERRED_CLASS_MISMATCH.length + PENDING_ADOPTION.length,
     );

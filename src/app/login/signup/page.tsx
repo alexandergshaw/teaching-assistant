@@ -186,7 +186,7 @@ export default function SignUpPage() {
           <AuthAlert message={codeError} />
           {resent && !codeError ? <Typography component="p" variant="inherit" className={styles.hint}>A new code is on its way.</Typography> : null}
 
-          <Button variant="contained" className={styles.button} type="submit" disabled={verifying}>
+          <Button variant="contained" className={styles.button} type="submit" loading={verifying} loadingPosition="start" disabled={verifying}>
             {verifying ? "Verifying…" : "Verify code"}
           </Button>
 
@@ -262,7 +262,7 @@ export default function SignUpPage() {
 
         <AuthAlert message={error} />
 
-        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </Box>

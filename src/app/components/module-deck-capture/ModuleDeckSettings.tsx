@@ -20,6 +20,7 @@ import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import type { UseDiscussionCoursesReturn } from "../recording/useDiscussionCourses";
 import type { DeckTemplate } from "@/lib/decks/types";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface ModuleDeckSettingsProps {
   courseId: string;
@@ -94,7 +95,7 @@ export default function ModuleDeckSettings({
       </Box>
       {coursesLoading && (
         <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your courses…
+          <LoadingSpinner /> Loading your courses…
         </Typography>
       )}
       {coursesError && (

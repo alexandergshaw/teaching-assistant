@@ -6,10 +6,11 @@ import Typography from "@mui/material/Typography";
 import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import { formatRelative } from "../../utils/time";
 import type { useCopilotTab } from "./useCopilotTab";
 import styles from "../../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type CopilotTabState = ReturnType<typeof useCopilotTab>;
 
@@ -106,7 +107,7 @@ export function CopilotTab({
         </Box>
         {copilotTasksState === "loading" && copilotTasks.length === 0 && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-            <CircularProgress size={24} />
+            <LoadingSpinner size={24} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading Copilot tasks…</Box>
           </Box>
         )}

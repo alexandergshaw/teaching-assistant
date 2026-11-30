@@ -160,6 +160,8 @@ export default function SyllabusTemplateCell({ course, templates, onSave, onTemp
         <Button
           type="button"
           className={styles.linkButton}
+          loading={uploading}
+          loadingPosition="start"
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -177,7 +179,7 @@ export default function SyllabusTemplateCell({ course, templates, onSave, onTemp
           <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only} ${tableStyles.dangerLink}`}>{uploadError}</Typography>
         )}
         <Box className={styles.tileEditorActions}>
-          <Button variant="contained" size="small" disabled={saving || uploading} onClick={() => void commit()}>
+          <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving || uploading} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>

@@ -7,13 +7,14 @@ import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import Typeahead from "../ui/Typeahead";
 import { submitOnEnter } from "../ui/submitOnEnter";
 import type { PullRequestReviewInfo } from "@/lib/github";
 import type { usePullsTab } from "./usePullsTab";
 import styles from "../../page.module.css";
 import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // The effective (latest) review per reviewer, ignoring plain comments.
 function latestReviews(list: PullRequestReviewInfo[]): PullRequestReviewInfo[] {
@@ -131,6 +132,8 @@ export function PullsTab({
         <Button
           variant="contained"
           size="small"
+          loading={prBusy}
+          loadingPosition="start"
           disabled={prBusy || !prTitle.trim()}
           onClick={handleCreatePr}
         >
@@ -172,7 +175,7 @@ export function PullsTab({
 
         {pullsState === "loading" && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-            <CircularProgress size={24} />
+            <LoadingSpinner size={24} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading pull requests…</Box>
           </Box>
         )}
@@ -285,7 +288,7 @@ export function PullsTab({
                   <Box style={{ marginTop: "var(--space-2)" }}>
                     {filesLoadingPr === p.number && (
                       <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-3)" }} role="status" aria-live="polite">
-                        <CircularProgress size={20} />
+                        <LoadingSpinner size={20} />
                         <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file changes…</Box>
                       </Box>
                     )}

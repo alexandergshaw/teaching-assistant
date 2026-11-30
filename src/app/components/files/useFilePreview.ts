@@ -38,7 +38,7 @@ import JSZip from "jszip";
 interface UseFilePreviewState {
   file: PreviewFile | null;
   blobUrl: string | null;
-  loading: boolean;
+  loadingFileId: string | null;
   error: string | null;
 }
 
@@ -51,7 +51,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
   const [state, setState] = useState<UseFilePreviewState>({
     file: null,
     blobUrl: null,
-    loading: false,
+    loadingFileId: null,
     error: null,
   });
 
@@ -60,7 +60,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
       if (prev.blobUrl) {
         URL.revokeObjectURL(prev.blobUrl);
       }
-      return { file: null, blobUrl: null, loading: false, error: null };
+      return { file: null, blobUrl: null, loadingFileId: null, error: null };
     });
   }, []);
 
@@ -70,7 +70,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
         if (prev.blobUrl) {
           URL.revokeObjectURL(prev.blobUrl);
         }
-        return { file: null, blobUrl: null, loading: true, error: null };
+        return { file: null, blobUrl: null, loadingFileId: file.id, error: null };
       });
 
       try {
@@ -87,7 +87,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
               truncated: false,
             },
             blobUrl: null,
-            loading: false,
+            loadingFileId: null,
             error: "This file plays via the Play button, not inline preview.",
           });
           return;
@@ -105,7 +105,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
               mimeType: file.mimeType,
             },
             blobUrl,
-            loading: false,
+            loadingFileId: null,
             error: null,
           });
           return;
@@ -126,7 +126,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
               truncated,
             },
             blobUrl: null,
-            loading: false,
+            loadingFileId: null,
             error: null,
           });
           return;
@@ -146,7 +146,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
                 truncated: false,
               },
               blobUrl: null,
-              loading: false,
+              loadingFileId: null,
               error: result.error,
             });
             return;
@@ -161,7 +161,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
               truncated: false,
             },
             blobUrl: null,
-            loading: false,
+            loadingFileId: null,
             error: null,
           });
           return;
@@ -181,7 +181,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
                 truncated: false,
               },
               blobUrl: null,
-              loading: false,
+              loadingFileId: null,
               error: result.error,
             });
             return;
@@ -200,7 +200,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
               truncated: false,
             },
             blobUrl: null,
-            loading: false,
+            loadingFileId: null,
             error: null,
           });
           return;
@@ -227,7 +227,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
                 truncated: false,
               },
               blobUrl: null,
-              loading: false,
+              loadingFileId: null,
               error: null,
             });
             return;
@@ -241,7 +241,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
                 truncated: false,
               },
               blobUrl: null,
-              loading: false,
+              loadingFileId: null,
               error: "Could not read archive contents.",
             });
             return;
@@ -258,7 +258,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
             truncated: false,
           },
           blobUrl: null,
-          loading: false,
+          loadingFileId: null,
           error: null,
         });
       } catch (err) {
@@ -271,7 +271,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
             truncated: false,
           },
           blobUrl: null,
-          loading: false,
+          loadingFileId: null,
           error: err instanceof Error ? err.message : "Failed to load file",
         });
       }
@@ -282,7 +282,7 @@ export function useFilePreview(): UseFilePreviewState & UseFilePreviewActions {
   return {
     file: state.file,
     blobUrl: state.blobUrl,
-    loading: state.loading,
+    loadingFileId: state.loadingFileId,
     error: state.error,
     openPreview,
     closePreview,

@@ -14,9 +14,10 @@ import type { SyllabusTemplateMeta } from "@/lib/supabase/syllabus-templates";
 import { checkFileWireBudget } from "@/lib/upload-budget";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import styles from "../page.module.css";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Read a File as a bare base64 string (without the data: prefix).
 function readFileBase64(file: File): Promise<string> {
@@ -166,9 +167,7 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
   return (
     <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
       {state === "loading" && (
-        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center", padding: "var(--space-3)" }}>
-          <CircularProgress size={20} />
-        </Box>
+        <LoadingStatus layout="block">Loading syllabus templates…</LoadingStatus>
       )}
       {state === "error" && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
       {state === "idle" && templates.length === 0 && (
@@ -220,7 +219,7 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
       <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-2)" }}>
         <TextField size="small" placeholder="New template name" value={newName} onChange={(e) => setNewName(e.target.value)} disabled={creating} sx={{ flex: "1 1 180px" }} />
         <AppInput ref={createFileRef} type="file" accept=".docx" aria-label="New syllabus template file" disabled={creating} />
-        <Button variant="outlined" size="small" onClick={handleCreate} disabled={creating || !newName.trim()}>
+        <Button variant="outlined" size="small" onClick={handleCreate} loading={creating} loadingPosition="start" disabled={creating || !newName.trim()}>
           {creating ? "Saving…" : "Save template"}
         </Button>
       </Box>

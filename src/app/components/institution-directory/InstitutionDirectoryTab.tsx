@@ -38,6 +38,9 @@ import InstitutionBrandedDeckCell from "./InstitutionBrandedDeckCell";
 import { DIRECTORY_LOAD_TIMEOUT_MS, directoryLoaderForAccount, selectDirectoryAccount } from "./directory-loader";
 import { createClient } from "@/lib/supabase/client";
 import { useDraftNavigation } from "./useDraftNavigation";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
+
+import styles from "./InstitutionDirectory.module.css";
 
 const EMPTY_STATE: InstitutionDirectoryState = { records: [], columns: [] };
 const EMPTY_SNAPSHOT = { data: null, loading: false, error: null };
@@ -285,13 +288,13 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
 
   return (
     <Box component="section" ref={sectionRef} aria-labelledby="institution-directory-title" style={{ padding: "var(--space-4)" }}>
-      <Box component="header" style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", gap: "var(--space-3)", alignContent: "start", alignItems: "center" }}>
+      <Box component="header" className={styles.header}>
         <Box><Typography component="h1" variant="h4" id="institution-directory-title">Institutions</Typography><Typography component="p" variant="inherit" className="field-hint">Keep institution contacts and links together. Passwords belong in Bitwarden; this directory never stores them.</Typography></Box>
         <Button variant="contained" disabled={busy || !authenticated} onClick={() => openEditor(null)}>Add institution</Button>
       </Box>
       {error && <Typography component="p" variant="inherit" role="alert">{error}</Typography>}
       {account === "signed-out" && <Typography component="p" variant="inherit" role="alert">Sign in to view and edit your institutions.</Typography>}
-      {!account && !authFailed && <Typography component="p" variant="inherit" role="status">Checking your session…</Typography>}
+      {!account && !authFailed && <LoadingStatus component="p">Checking your session…</LoadingStatus>}
       {!account && authFailed && <Box><Typography component="p" variant="inherit" role="alert">Checking your session took too long.</Typography><Button onClick={retryAuth}>Try again</Button></Box>}
       {authenticated && (snapshot.loading || (!snapshot.data && !snapshot.error)) && <Typography component="p" variant="inherit" role="status">{snapshot.data ? "Refreshing institutions; your last saved rows are shown." : "Loading institutions…"}</Typography>}
       {snapshot.error && <Typography component="p" variant="inherit" role="alert">{snapshot.error}</Typography>}
@@ -324,7 +327,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
               {["Institution", "Email", "Email client", "LMS", "Faculty portal", "Website", "Department"].map((label) => <TableCell key={label}>{label}</TableCell>)}
               <TableCell>
                 {INSTITUTION_BRANDED_DECKS_LABEL}
-                {authenticated && decksStatus === "loading" && <Box role="status">Loading slide decks…</Box>}
+                {authenticated && decksStatus === "loading" && <LoadingStatus>Loading slide decks…</LoadingStatus>}
                 {authenticated && decksStatus === "failed" && <Box><Box component="span" role="alert">Could not load slide decks.</Box> <Button size="small" onClick={reloadDeckFiles}>Retry</Button></Box>}
               </TableCell>
               {state.columns.map((column) => <TableCell key={column.id}>

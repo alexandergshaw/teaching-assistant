@@ -114,6 +114,15 @@ const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { textTransform: "none", borderRadius: 8, fontWeight: 600 },
+        loadingIndicator: {
+          "@media (prefers-reduced-motion: reduce)": {
+            "& .MuiCircularProgress-root": { animation: "none" },
+            "& .MuiCircularProgress-circle": {
+              animation: "none",
+              strokeDasharray: "80px, 200px",
+            },
+          },
+        },
       },
     },
     MuiOutlinedInput: {

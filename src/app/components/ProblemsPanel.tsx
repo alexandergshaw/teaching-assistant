@@ -20,6 +20,7 @@ import {
 import { createWorkflowTrigger, deleteWorkflowTrigger, listWorkflowTriggers, updateWorkflowTrigger } from "@/lib/workflow-triggers";
 import styles from "../knowledge/knowledge.module.css";
 import { AppInput, AppTextarea } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 /**
  * Panel for managing user problems and their proposed solutions.
@@ -218,6 +219,8 @@ export default function ProblemsPanel() {
         <Button type="submit"
           className={styles.secondaryButton}
           onClick={handleToggleAutoProposal}
+          loading={checkingAutoProposal}
+          loadingPosition="start"
           disabled={checkingAutoProposal}
         >
           {checkingAutoProposal ? "Loading…" : autoProposalEnabled ? "Auto-proposal: On" : "Auto-proposal: Off"}
@@ -275,38 +278,7 @@ export default function ProblemsPanel() {
       </Box>
 
       {loading ? (
-        // A real spinner (AM10/AM11: anything over ~400ms), not bare text -
-        // .status stays plain deliberately (see knowledge.module.css's own
-        // comment on that class) since it is shared with this panel's static
-        // empty-state uses just below, so the spinner is built inline here
-        // instead, matching the exact page.module.css .spinner recipe.
-        <Box
-          role="status"
-          aria-live="polite"
-          style={{
-            display: "grid", gridAutoFlow: "column", alignContent: "start",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "var(--space-2)",
-            padding: "var(--space-6) var(--space-4)",
-            color: "var(--text-secondary)",
-            fontSize: "var(--font-size-md)",
-          }}
-        >
-          <Box component="span"
-            aria-hidden="true"
-            style={{
-              width: 16,
-              height: 16,
-              flexShrink: 0,
-              borderRadius: "var(--radius-round)",
-              border: "2px solid color-mix(in srgb, var(--accent) 20%, transparent 80%)",
-              borderTopColor: "var(--accent-ink)",
-              animation: "ta-spin 0.8s linear infinite",
-            }}
-          />
-          Loading problems…
-        </Box>
+        <LoadingStatus layout="block" sx={{ py: "var(--space-6)" }}>Loading problems…</LoadingStatus>
       ) : filteredProblems.length === 0 ? (
         <Typography component="p" variant="inherit" className={styles.status}>No {filter === "all" ? "" : filter} problems yet.</Typography>
       ) : (
@@ -339,6 +311,8 @@ export default function ProblemsPanel() {
                   <Button type="submit"
                     className={styles.secondaryButton}
                     onClick={() => handleUpdateStatus(problem.id, "resolved")}
+                    loading={savingId === problem.id}
+                    loadingPosition="start"
                     disabled={savingId === problem.id}
                   >
                     {savingId === problem.id ? "Saving…" : "Mark Resolved"}
@@ -348,6 +322,8 @@ export default function ProblemsPanel() {
                   <Button type="submit"
                     className={styles.secondaryButton}
                     onClick={() => handleUpdateStatus(problem.id, "open")}
+                    loading={savingId === problem.id}
+                    loadingPosition="start"
                     disabled={savingId === problem.id}
                   >
                     {savingId === problem.id ? "Saving…" : "Reopen"}
@@ -356,6 +332,8 @@ export default function ProblemsPanel() {
                 <Button type="submit"
                   className={styles.deleteButton}
                   onClick={() => handleDeleteClick(problem.id)}
+                  loading={savingId === problem.id}
+                  loadingPosition="start"
                   disabled={savingId === problem.id}
                   title={pendingDeleteId === problem.id ? "Click again to confirm" : "Click to delete"}
                 >

@@ -13,6 +13,7 @@ import { listUnverifiedKnowledgeAction, reviewKnowledgeEntryAction } from "../ac
 import type { KnowledgeRow } from "@/lib/research/db";
 import styles from "./knowledge.module.css";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type Edits = { lesson: string; organization: string; year: string };
 
@@ -83,7 +84,7 @@ export default function KnowledgeReviewPage() {
 
         {loading ? (
           <Box className={styles.loadingRow} role="status" aria-live="polite">
-            <Box component="span" className={styles.loadingSpinner} aria-hidden="true" />
+            <LoadingSpinner />
             Loading learned entries…
           </Box>
         ) : entries.length === 0 && !error ? (
@@ -156,6 +157,8 @@ export default function KnowledgeReviewPage() {
                       type="button"
                       className={styles.verify}
                       onClick={() => void review(entry, "verify")}
+                      loading={busy}
+                      loadingPosition="start"
                       disabled={busy}
                     >
                       {busy ? "Saving…" : "Verify"}

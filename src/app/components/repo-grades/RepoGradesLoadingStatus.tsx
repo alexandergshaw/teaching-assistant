@@ -1,4 +1,5 @@
-import { Box, LinearProgress, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 export function RepoGradesLoadingStatus({ label, settledLabel }: { label: string | null; settledLabel?: string }) {
   return (
@@ -11,7 +12,7 @@ export function RepoGradesLoadingStatus({ label, settledLabel }: { label: string
       {label ? (
         <>
           <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: "anywhere" }}>{label}</Typography>
-          <LinearProgress aria-hidden="true" sx={{ mt: "var(--space-2)", borderRadius: 1 }} />
+          <LoadingProgress aria-hidden="true" sx={{ mt: "var(--space-2)", borderRadius: 1 }} />
         </>
       ) : settledLabel && <Typography variant="body2">{settledLabel}</Typography>}
     </Box>
@@ -36,11 +37,11 @@ export function RepoGradesColumnProgress({ folder, progress, state }: {
         {label}{count && ` · ${count}`}
       </Typography>
       {progress && count ? (
-        <LinearProgress variant="determinate" max={progress.total} value={progress.done}
+        <LoadingProgress max={progress.total} value={progress.done}
           color={state === "paused" ? "warning" : "primary"} aria-label={label}
           aria-valuetext={count} sx={{ mt: "var(--space-1)", borderRadius: 1 }} />
       ) : state !== "paused" && (
-        <LinearProgress aria-label={label} sx={{ mt: "var(--space-1)", borderRadius: 1 }} />
+        <LoadingProgress aria-label={label} sx={{ mt: "var(--space-1)", borderRadius: 1 }} />
       )}
     </Box>
   );

@@ -262,7 +262,7 @@ describe("R4i: the drops table gains no column", () => {
 
 describe("R5: zero added interactions (source-text proxy; see A40-D1)", () => {
   const FROZEN_ON_HANDLERS: Record<string, number> = { onChange: 7, onClick: 4 };
-  const FROZEN_STYLE_CLASS_COUNT = 14;
+  const FROZEN_STYLE_CLASS_COUNT = 13;
 
   // RULING 123 MA1: R5b's own framing claimed it catches "any NEW token, of
   // any kind ... rather than a list of banned things", but the shipped
@@ -286,13 +286,15 @@ describe("R5: zero added interactions (source-text proxy; see A40-D1)", () => {
     HTMLInputElement: 2,
     div: 17,
     h2: 1,
-    p: 15,
+    p: 14,
     label: 7,
     TextField: 6,
     MenuItem: 4,
     AppInput: 1,
+    LoadingSpinner: 1,
+    LoadingStatus: 1,
     Button: 4,
-    span: 2,
+    span: 1,
     table: 1,
     thead: 1,
     tr: 2,
@@ -339,7 +341,7 @@ describe("R5: zero added interactions (source-text proxy; see A40-D1)", () => {
   // Shipped as a cardinality check only (found.size === 14), which a
   // same-count swap (drop one class, add a different one) would pass. The
   // notes specify SET membership, not a count, so this asserts the actual
-  // frozen 14 names, not merely their number.
+  // frozen names, not merely their number.
   const FROZEN_STYLE_CLASSES = [
     "styles.card",
     "styles.courseScheduleTable",
@@ -354,10 +356,9 @@ describe("R5: zero added interactions (source-text proxy; see A40-D1)", () => {
     "styles.ghBadgeWarning",
     "styles.loadingState",
     "styles.loadingTitle",
-    "styles.spinner",
   ];
 
-  it("R5c: the styles.* class names used are exactly the frozen set of 14 (set membership, not just a count)", () => {
+  it("R5c: the styles.* class names used are exactly the frozen set (membership and count)", () => {
     const found = new Set(PANEL_SOURCE.match(/styles\.[A-Za-z0-9_]*/g) ?? []);
     expect(found.size).toBe(FROZEN_STYLE_CLASS_COUNT);
     expect([...found].sort()).toEqual([...FROZEN_STYLE_CLASSES].sort());

@@ -361,6 +361,8 @@ export default function AccessibilityCenter() {
                 variant="outlined"
                 size="small"
                 onClick={() => a11y.checkLinks()}
+                loading={a11y.linkStatus === "running"}
+                loadingPosition="start"
                 disabled={a11y.linkStatus === "running"}
                 title="Run Canvas's link validator and merge broken links into this list"
               >
@@ -379,6 +381,8 @@ export default function AccessibilityCenter() {
                 variant="outlined"
                 size="small"
                 onClick={() => a11y.rescanAll()}
+                loading={a11y.status === "scanning"}
+                loadingPosition="start"
                 disabled={a11y.status === "scanning"}
               >
                 {a11y.status === "scanning" ? "Scanning…" : "Rescan"}

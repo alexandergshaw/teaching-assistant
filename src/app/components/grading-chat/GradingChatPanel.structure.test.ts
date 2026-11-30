@@ -861,14 +861,15 @@ describe("GradingChatPanel - recording analyzing indicator", () => {
     expect(src).not.toContain("Analyzing the recording");
   });
 
-  it("GradingProgress renders the canonical spinner as a busy status region", () => {
+  it("GradingProgress announces progress separately from the busy grading results", () => {
     const src = source();
     const start = src.indexOf("function GradingProgress");
     expect(start).toBeGreaterThan(-1);
-    const body = src.slice(start, src.indexOf("\n}\n", start));
-    expect(body).toContain("styles.spinner");
+    const body = src.slice(start, src.indexOf("export function GradingChatPanel(", start));
+    expect(body).toContain("<LoadingSpinner");
     expect(body).toContain('role="status"');
-    expect(body).toContain("aria-busy");
+    expect(body).not.toContain("aria-busy");
+    expect(src).toContain('aria-label="Grading results" className={chatStyles.stream} aria-busy={busy}');
   });
 
   it("keeps normal-flow order: confirm card, then progress, then composer", () => {

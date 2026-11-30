@@ -21,8 +21,9 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import styles from "../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 interface GithubRepoSummary {
   fullName: string;
@@ -555,13 +556,12 @@ export default function CopyRepoPanel({
         <FormLabel className={styles.panelTitle} style={{ display: "block" }}>
           Destination
         </FormLabel>
-        <Box className={styles.scheduleModeToggle} style={{ marginBottom: "var(--space-3)" }}>
+        <Box className={styles.scheduleModeToggle} role="group" aria-label="Repository destination" style={{ marginBottom: "var(--space-3)" }}>
           {(["new", "existing"] as const).map((mode) => (
-            <Button type="submit"
+            <Button type="button"
               key={mode}
-              className={`${styles.scheduleModeBtn} ${
-                copyDestMode === mode ? styles.active : ""
-              }`}
+              className={styles.scheduleModeBtn}
+              aria-pressed={copyDestMode === mode}
               onClick={() => setCopyDestMode(mode)}
             >
               {mode === "new" ? "New repository" : "Existing repository"}
@@ -599,13 +599,12 @@ export default function CopyRepoPanel({
                 setDestDescription(e.target.value);
               }}
             />
-            <Box className={styles.scheduleModeToggle}>
+            <Box className={styles.scheduleModeToggle} role="group" aria-label="Repository visibility">
               {(["private", "public"] as const).map((vis) => (
-                <Button type="submit"
+                <Button type="button"
                   key={vis}
-                  className={`${styles.scheduleModeBtn} ${
-                    visibility === vis ? styles.active : ""
-                  }`}
+                  className={styles.scheduleModeBtn}
+                  aria-pressed={visibility === vis}
                   onClick={() => setVisibility(vis)}
                 >
                   {vis === "private" ? "Private" : "Public"}
@@ -723,7 +722,7 @@ export default function CopyRepoPanel({
         >
           {treeState === "loading" && (
             <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-              <CircularProgress size={24} />
+              <LoadingSpinner size={24} />
               <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Box>
             </Box>
           )}
@@ -863,6 +862,8 @@ export default function CopyRepoPanel({
         <Button
           variant="contained"
           size="small"
+          loading={copyBusy}
+          loadingPosition="start"
           disabled={
             copyBusy ||
             selection.size === 0 ||

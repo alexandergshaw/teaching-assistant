@@ -131,7 +131,7 @@ export function MiscFilesCell({ course, onCourseUpdated, setError, menu }: MiscF
           </Box>
 
           <Box className={styles.courseResourceActions}>
-            <Button variant="outlined" size="small" disabled={uploading} onClick={() => uploadRef.current?.click()}>
+            <Button variant="outlined" size="small" loading={uploading} loadingPosition="start" disabled={uploading} onClick={() => uploadRef.current?.click()}>
               {uploading ? "Uploading…" : "Upload a file"}
             </Button>
           </Box>

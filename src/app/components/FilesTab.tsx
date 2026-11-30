@@ -1,7 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TabHeader from "./TabHeader";
@@ -56,6 +56,7 @@ import {
   parseUrlState,
   resolveFilesViewFromUrl,
 } from "../url-state";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const FILE_VIEWS = [["library", "Library"], ["submissions", "Submissions"]] as const;
 
@@ -673,7 +674,10 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
   }, [expandedPlay, playUrls, files, handlePlayUrlLoad]);
 
   // Derived list: filter and sort files (filterAndSortFiles, files/filter-sort.ts)
-  const shown = filterAndSortFiles(files || [], { search, filterWorkflow, filterKind, sortBy });
+  const shown = useMemo(
+    () => filterAndSortFiles(files || [], { search, filterWorkflow, filterKind, sortBy }),
+    [files, search, filterWorkflow, filterKind, sortBy],
+  );
 
   const allShownSelected = shown.length > 0 && shown.every((f) => selected.has(f.id));
   const toggleSelectAll = () =>
@@ -718,7 +722,7 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
     onPlayToggle: setExpandedPlay,
     onPreview: handleFilePreview,
     onPreviewTrigger: handlePreviewTrigger,
-    previewLoading: filePreview.loading,
+    previewLoadingId: filePreview.loadingFileId,
     addTarget,
     onAddTargetToggle: setAddTarget,
     courseUrl,
@@ -784,7 +788,7 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
         <>
           {status === "loading" && (
             <Box className={styles.loadingState} role="status" aria-live="polite">
-              <Box className={styles.spinner} />
+              <LoadingSpinner />
               <Box className={styles.loadingTitle}>Loading files…</Box>
             </Box>
           )}
@@ -846,6 +850,7 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
               )}
 
           <FileList
+            key={JSON.stringify([search, filterKind, filterWorkflow, sortBy, groupBy])}
             files={files}
             shown={shown}
             groupBy={groupBy}

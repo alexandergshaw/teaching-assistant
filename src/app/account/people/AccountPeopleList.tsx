@@ -35,6 +35,7 @@ import { ModalShell } from "../../components/ui/ModalShell";
 import securityStyles from "../security/security.module.css";
 import styles from "./people.module.css";
 import { TableRow as MuiTableRow, TableCell as MuiTableCell, Table as MuiTable, TableHead as MuiTableHead, TableBody as MuiTableBody } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // Rendered left-to-right in this order on every row - matches
 // docs/account-people-copy.md's own "Action buttons" table order, not
@@ -644,7 +645,7 @@ export default function AccountPeopleList({ rows }: AccountPeopleListProps) {
         </Button>
         {isRefreshing && (
           <Box component="span" id={loadingId} role="status" aria-live="polite" className={securityStyles.loadingRow}>
-            <Box component="span" className={securityStyles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             Loading accounts...
           </Box>
         )}

@@ -8,8 +8,9 @@ import type { GithubModel, ModelUsage, ChatMessage } from "@/lib/github-models";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import styles from "../page.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface CopilotChatPanelProps {
   filePath: string;
@@ -104,10 +105,7 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
           </Box>
         ))}
         {busy && (
-          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
-            <CircularProgress size={16} />
-            <Box component="span" className={styles.fieldHint}>Thinking…</Box>
-          </Box>
+          <LoadingStatus className={styles.fieldHint}>Thinking…</LoadingStatus>
         )}
         {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
       </Box>

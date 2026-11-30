@@ -133,7 +133,7 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
         onChange={(e) => setAiPrompt(e.target.value)}
         aria-label="AI prompt for the added item's body"
       />
-      <Button variant="outlined" size="small" disabled={aiBusy || !aiPrompt.trim()} onClick={() => void generate()}>
+      <Button variant="outlined" size="small" loading={aiBusy} loadingPosition="start" disabled={aiBusy || !aiPrompt.trim()} onClick={() => void generate()}>
         {aiBusy ? "Generating…" : "Generate with AI"}
       </Button>
       <Button variant="contained" size="small" disabled={!canAdd} onClick={submit}>

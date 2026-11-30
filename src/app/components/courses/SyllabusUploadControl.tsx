@@ -96,6 +96,8 @@ export function SyllabusUploadControl({
     <Box className={tableStyles.stackSm}>
       <Button type="submit"
         onClick={() => fileInputRef.current?.click()}
+        loading={busy}
+        loadingPosition="start"
         disabled={busy}
         className={tableStyles.primaryButton}
       >

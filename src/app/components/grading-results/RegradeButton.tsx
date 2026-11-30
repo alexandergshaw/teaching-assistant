@@ -1,4 +1,5 @@
-import { Button, CircularProgress } from "@mui/material";
+import { Button } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // Per-row Regrade control. While the row is queued or in flight it shows a small
 // spinner and "Regrading...", is disabled, and announces the state politely; it
@@ -11,7 +12,7 @@ export function RegradeButton({ busy, onClick }: { busy: boolean; onClick: () =>
       onClick={onClick}
       disabled={busy}
       aria-busy={busy}
-      startIcon={busy ? <CircularProgress size={14} color="inherit" aria-hidden="true" /> : undefined}
+      startIcon={busy ? <LoadingSpinner size={14} /> : undefined}
     >
       {busy ? "Regrading..." : "Regrade"}
     </Button>

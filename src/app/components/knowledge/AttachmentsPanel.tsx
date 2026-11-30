@@ -50,6 +50,7 @@ import { useSupabase } from "@/context/SupabaseProvider";
 import AttachmentPreviewModal from "./AttachmentPreviewModal";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface AttachmentsPanelProps {
   pageId: string;
@@ -293,6 +294,8 @@ export default function AttachmentsPanel({
             <Button
               size="small"
               variant="outlined"
+              loading={uploading}
+              loadingPosition="start"
               disabled={uploading || atCap}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -321,9 +324,9 @@ export default function AttachmentsPanel({
           {actionError && <Typography component="p" variant="inherit" className={styles.error}>{actionError}</Typography>}
 
           {attachments === null ? (
-            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
+            <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>
               Loading attachments…
-            </Typography>
+            </LoadingStatus>
           ) : attachments.length === 0 ? (
             <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               No files attached yet.
@@ -350,6 +353,8 @@ export default function AttachmentsPanel({
                     <Button
                       size="small"
                       onClick={() => void handleDownload(attachment)}
+                      loading={downloadingId === attachment.id}
+                      loadingPosition="start"
                       disabled={downloadingId === attachment.id}
                     >
                       {downloadingId === attachment.id ? "Downloading…" : "Download"}

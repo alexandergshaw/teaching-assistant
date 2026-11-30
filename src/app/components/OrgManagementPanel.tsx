@@ -32,6 +32,7 @@ import { buildTabHref, isPlainLeftClick } from "./tabs/tab-link";
 import { subtabSx } from "./tabs/subtab-style";
 import styles from "../page.module.css";
 import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type OrgMember = { login: string; role: "admin" | "member" };
 type RepoCollaborator = { login: string; permission: "pull" | "triage" | "push" | "maintain" | "admin" };
@@ -380,7 +381,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
         <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Members</>}>
 
         <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
-          {membersState === "loading" && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading members…</Typography>}
+          {membersState === "loading" && <LoadingStatus component="p" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading members…</LoadingStatus>}
           {membersState === "error" && membersError && <Typography component="p" variant="inherit" className={styles.error}>{membersError}</Typography>}
           {membersState === "ready" && members.length === 0 && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No members.</Typography>}
           {membersState === "ready" &&
@@ -447,7 +448,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
 
           {accessRepo && (
             <>
-              {collaboratorsLoading && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading collaborators…</Typography>}
+              {collaboratorsLoading && <LoadingStatus component="p" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading collaborators…</LoadingStatus>}
               {!collaboratorsLoading &&
                 collaborators.map((collab) => (
                   <Box key={collab.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
@@ -580,6 +581,8 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 variant="contained"
                 size="small"
                 onClick={handleCreatePr}
+                loading={prBusy}
+                loadingPosition="start"
                 disabled={prBusy || !prHead || !prBase || !prTitle.trim()}
               >
                 {prBusy ? "Creating…" : "Create PR"}
@@ -755,7 +758,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                   {filtered.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No repositories match.</Typography>}
                 </Box>
                 <Box style={{ marginTop: "var(--space-2)" }}>
-                  <Button variant="contained" size="small" color="error" disabled={delBusy || delSelected.size === 0} onClick={handleDeleteRepos}>
+                  <Button variant="contained" size="small" color="error" loading={delBusy} loadingPosition="start" disabled={delBusy || delSelected.size === 0} onClick={handleDeleteRepos}>
                     {delBusy ? "Deleting…" : `Delete ${delSelected.size || ""} selected`.replace("  ", " ")}
                   </Button>
                 </Box>

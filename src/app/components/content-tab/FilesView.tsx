@@ -31,6 +31,7 @@ import { LIVE_CONTENT_SOURCE, gateOperation, type ContentSourceContext } from ".
 // boolean that survived a selection change untouched.
 import { isConfirmArmed, selectionSignature } from "./modules/confirmArming";
 import { bulkDeleteConfirmLabel } from "../files/bulkDeleteLabel";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export function FilesView({
   courseUrl,
@@ -61,7 +62,7 @@ export function FilesView({
   const [busy, setBusy] = useState(false);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [preview, setPreview] = useState<{ file: PreviewFile; blobUrl: string | null } | null>(null);
+  const [preview, setPreview] = useState<{ file: PreviewFile; blobUrl: string | null; loading?: boolean } | null>(null);
   const [uploads, setUploads] = useState<Array<{ name: string; status: "uploading" | "done" | "error"; error?: string }>>([]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -105,6 +106,7 @@ export function FilesView({
   // input driven by a ref, the same idiom ModulesHeaderBar.tsx uses for
   // "Import cartridge".
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const previewRequest = useRef(0);
   const previewTriggerRef = useRef<HTMLElement | null>(null);
   const officeEditorTriggerRef = useRef<HTMLElement | null>(null);
   const structureTriggerRef = useRef<HTMLElement | null>(null);
@@ -268,9 +270,11 @@ export function FilesView({
     // Captured synchronously, before the await below (decision 3) - this
     // function itself performs the await, so capture cannot happen from the
     // onClick's async continuation.
+    const request = ++previewRequest.current;
     previewTriggerRef.current = trigger;
-    setPreview({ file: { student: "", name: f.displayName, extension: "", content: "Loading…", truncated: false }, blobUrl: null });
-    const result = await previewFileAction(courseUrl, f.id, acronym);
+    setPreview({ file: { student: "", name: f.displayName, extension: "", content: "", truncated: false }, blobUrl: null, loading: true });
+    const result = await previewFileAction(courseUrl, f.id, acronym).catch(() => ({ error: "Could not load file preview." }));
+    if (request !== previewRequest.current) return;
     if ("error" in result) {
       setPreview({ file: { student: "", name: f.displayName, extension: "", content: result.error, truncated: false }, blobUrl: null });
       return;
@@ -282,11 +286,13 @@ export function FilesView({
       blobUrl,
     });
   };
-  const closePreview = () =>
+  const closePreview = () => {
+    previewRequest.current++;
     setPreview((prev) => {
       if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
       return null;
     });
+  };
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -471,7 +477,7 @@ export function FilesView({
 
       {status === "loading" ? (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading files…</Typography>
           </Box>
@@ -585,6 +591,7 @@ export function FilesView({
         <FilePreviewModal
           selectedPreview={preview.file}
           previewBlobUrl={preview.blobUrl}
+          loading={preview.loading}
           onClose={closePreview}
           restoreFocusRef={previewTriggerRef}
           fallbackFocusRefs={[filesListFallbackRef, filesToolbarFallbackRef]}

@@ -16,6 +16,7 @@ import controls from "./RecordingControls.module.css";
 import { fmt } from "./types";
 import type { Take } from "./types";
 import type { UseWalkthroughReturn } from "./useWalkthrough";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 export interface WalkthroughPanelProps {
   take: Take | null;
@@ -142,29 +143,7 @@ export default function WalkthroughPanel({
         </Box>
       </Box>
 
-      <Box
-        title="Walkthrough progress"
-        style={{
-          height: 8,
-          background: "color-mix(in srgb, var(--field-border) 40%, transparent)",
-          borderRadius: "var(--radius-pill)",
-          overflow: "hidden",
-        }}
-      >
-        <Box
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progressPct}
-          style={{
-            width: `${progressPct}%`,
-            height: "100%",
-            background: "var(--success)",
-            borderRadius: "var(--radius-pill)",
-            transition: "width 0.05s ease",
-          }}
-        />
-      </Box>
+      <LoadingProgress aria-label="Walkthrough progress" value={progressPct} />
 
       <Box className={styles.adaptFieldGrid2}>
         <TextField

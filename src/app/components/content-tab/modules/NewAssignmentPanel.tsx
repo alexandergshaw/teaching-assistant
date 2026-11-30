@@ -310,6 +310,8 @@ export function NewAssignmentPanel({
               <Button
                 variant="text"
                 size="small"
+                loading={naDrafting}
+                loadingPosition="start"
                 disabled={naDrafting || !naName.trim()}
                 onClick={() => void handleDraftDescription()}
               >
@@ -323,6 +325,8 @@ export function NewAssignmentPanel({
               <Button
                 variant="contained"
                 size="small"
+                loading={naBusy}
+                loadingPosition="start"
                 disabled={naBusy || !naName.trim()}
                 onClick={handleCreateAssignment}
               >

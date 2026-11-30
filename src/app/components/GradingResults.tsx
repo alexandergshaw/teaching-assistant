@@ -622,7 +622,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
         <Typography component="h2" variant="h5">Grading Results</Typography>
         <Box className={layout.actions}>
           {canvasGradable && (
-            <Button variant="contained" size="small" onClick={() => handlePostGrades()} disabled={posting}>
+            <Button variant="contained" size="small" onClick={() => handlePostGrades()} loading={posting} loadingPosition="start" disabled={posting}>
               {posting ? "Posting…" : `Post ${gradableResults.length} grade(s) to Canvas`}
             </Button>
           )}
@@ -794,6 +794,8 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                             <Button
                               variant="outlined"
                               size="small"
+                              loading={codeRunning[result.student]}
+                              loadingPosition="start"
                               disabled={codeRunning[result.student]}
                               onClick={() => handleRunCode(result)}
                             >

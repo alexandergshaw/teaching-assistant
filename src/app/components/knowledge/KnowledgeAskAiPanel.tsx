@@ -17,6 +17,7 @@ import KnowledgeOverviewHistory from "./KnowledgeOverviewHistory";
 import { renderOverviewMarkdown, citationPageExists, describeOmittedPages } from "./knowledge-overview-storage";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface KnowledgeAskAiPanelProps {
   institution: string;
@@ -165,9 +166,9 @@ export default function KnowledgeAskAiPanel({ institution, pages, onSelectPage }
           </Box>
 
           {loading ? (
-            <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+            <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>
               Loading history…
-            </Typography>
+            </LoadingStatus>
           ) : loadError ? (
             <Typography component="p" variant="inherit" className={styles.error} role="alert">
               {loadError}

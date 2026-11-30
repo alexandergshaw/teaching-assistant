@@ -38,6 +38,7 @@ import {
 import { formatRelative } from "../../utils/time";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 /** Renders one of h2-h6 for a numeric level (BUILD.md's "inner section
  *  titles are always headingLevel + 1, no level skipped" contract) without
@@ -125,9 +126,9 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
 
               {/* ── AI summary (AC2/AC3) ────────────────────────────────── */}
               {loading ? (
-                <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+                <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>
                   Loading AI overview…
-                </Typography>
+                </LoadingStatus>
               ) : loadError ? (
                 <Typography component="p" variant="inherit" className={styles.error} role="alert">
                   {loadError}

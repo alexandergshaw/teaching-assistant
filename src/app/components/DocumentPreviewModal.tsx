@@ -13,11 +13,12 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
-import { Button, TextField, CircularProgress } from "@mui/material";
+import { Button, TextField } from "@mui/material";
 import { reviseDocumentAction } from "@/app/actions";
 import { getStoredProvider } from "@/lib/llm-provider";
 import styles from "../page.module.css";
 import { ModalShell } from "./ui/ModalShell";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export interface DocumentPreviewModalProps {
   /** File or document name, shown in the header. */
@@ -201,7 +202,7 @@ export default function DocumentPreviewModal({
             >
               Regenerate with these instructions
             </Button>
-            {busy === "revise" && <CircularProgress size={18} />}
+            {busy === "revise" && <LoadingStatus component="span">Regenerating document…</LoadingStatus>}
             {!onSave && (
               <Box component="span" className={styles.previewMeta}>
                 This document cannot be saved from here - download the result instead.

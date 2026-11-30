@@ -41,6 +41,7 @@ import GradingCoursePicker from "./GradingCoursePicker";
 import { describeCanvasRetrieval } from "./grading/canvasRetrieveMessage";
 import styles from "../page.module.css";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type GradingMode = "zip" | "canvas" | "livefeed" | "github";
 
@@ -288,7 +289,7 @@ export default function GradingTab({
 
       {source !== "livefeed" && pending && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading In Progress</Typography>
             <Typography component="p" variant="inherit" className={styles.loadingText}>
@@ -484,7 +485,7 @@ export default function GradingTab({
         >
           {pending || incrementalRunning ? (
             <>
-              <Box component="span" className={styles.btnSpinner} aria-hidden="true" />
+              <LoadingSpinner />
               Grading…
             </>
           ) : (
@@ -498,7 +499,7 @@ export default function GradingTab({
           above (A6 requires no `||` there). */}
       {source !== "livefeed" && incrementalRunning && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Typography component="p" variant="inherit" className={styles.loadingTitle}>{progressLine}</Typography>
           <Button variant="outlined" size="small" onClick={cancelIncrementalRun} disabled={phase === "stopping"}>Stop grading</Button>
         </Box>

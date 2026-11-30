@@ -223,6 +223,8 @@ export function CastletopCell({ course, onCourseUpdated, menu }: CastletopCellPr
           <Button
             variant="outlined"
             size="small"
+            loading={generating}
+            loadingPosition="start"
             disabled={generating}
             onClick={handleGenerate}
             className={tableStyles.mb3}

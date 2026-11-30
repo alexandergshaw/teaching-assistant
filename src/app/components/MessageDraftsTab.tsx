@@ -27,6 +27,7 @@ import {
 import styles from "../page.module.css";
 import RecordingAnnouncementEditor from "./recording/RecordingAnnouncementEditor";
 import { sanitizeRecordingAnnouncementHtml } from "@/lib/recording-announcement-html";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: (id: string) => void }) {
   const { supabase, user } = useSupabase();
@@ -310,7 +311,7 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
 
       {status === "loading" && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box className={styles.spinner} />
+          <LoadingSpinner />
           <Box className={styles.loadingTitle}>Loading drafted messages…</Box>
         </Box>
       )}
@@ -377,6 +378,8 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           <Button
                             variant="contained"
                             size="small"
+                            loading={busy === draft.id}
+                            loadingPosition="start"
                             disabled={busy === draft.id}
                             onClick={() => void saveEdit(draft)}
                           >
@@ -411,6 +414,8 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           <Button
                             variant="contained"
                             size="small"
+                            loading={busy === draft.id}
+                            loadingPosition="start"
                             disabled={busy === draft.id}
                             onClick={() => setArmedFor(messageDraftArmSignature(draft, "post"))}
                           >
@@ -420,6 +425,8 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                             <Button
                               variant="outlined"
                               size="small"
+                              loading={busy === draft.id}
+                              loadingPosition="start"
                               disabled={busy === draft.id}
                               onClick={() => setArmedFor(messageDraftArmSignature(draft, "email"))}
                             >
@@ -434,6 +441,8 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                             variant="outlined"
                             size="small"
                             color="error"
+                            loading={busy === draft.id}
+                            loadingPosition="start"
                             disabled={busy === draft.id}
                             onClick={() => setArmedFor(messageDraftArmSignature(draft, "delete"))}
                           >

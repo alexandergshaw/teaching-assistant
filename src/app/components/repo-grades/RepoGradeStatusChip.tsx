@@ -1,4 +1,5 @@
-import { Chip, CircularProgress } from "@mui/material";
+import { Chip } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const STATUS = {
   queued: { label: "Queued", color: "default" },
@@ -25,7 +26,7 @@ export default function RepoGradeStatusChip({ status, active = false, source }: 
   const label = STATUS[status].label;
   return (
     <Chip component="span" size="small" variant="outlined" label={source ? `${source}: ${label}` : label} color={STATUS[status].color}
-      icon={active ? <CircularProgress color="inherit" size={14} aria-hidden="true" /> : undefined}
+      icon={active ? <LoadingSpinner size={14} /> : undefined}
       sx={{
         maxWidth: "100%", height: "auto", minHeight: 24,
         "& .MuiChip-label": { whiteSpace: "normal", py: 0.25 },

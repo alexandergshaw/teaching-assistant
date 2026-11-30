@@ -9,6 +9,7 @@ import CoursePicker from "../CoursePicker";
 import styles from "../../page.module.css";
 import filesStyles from "./files.module.css";
 import { fmt, formatBytes, getDisplayKind, canPlayInline } from "./helpers";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface FileRowProps {
   file: RecordingFile;
@@ -44,7 +45,7 @@ interface FileRowProps {
    * A wrong-element restore is worse than no restore, so the type system
    * closes that class rather than leaving it to discipline. */
   onPreviewTrigger: (trigger: HTMLElement) => void;
-  previewLoading: boolean;
+  previewLoadingId: string | null;
   addTarget: string | null;
   onAddTargetToggle: (fileId: string | null) => void;
   courseUrl: string;
@@ -85,7 +86,7 @@ export function FileRow({
   onPlayToggle,
   onPreview,
   onPreviewTrigger,
-  previewLoading,
+  previewLoadingId,
   addTarget,
   onAddTargetToggle,
   courseUrl,
@@ -112,7 +113,7 @@ export function FileRow({
             size="small"
             checked={selected.has(file.id)}
             onChange={() => onSelectToggle(file.id)}
-            aria-label={`Select ${file.name}`}
+            slotProps={{ input: { "aria-label": `Select ${file.name}` } }}
           />
         </Box>
         <Box className={styles.libKindCell}>
@@ -164,13 +165,15 @@ export function FileRow({
           <Button
             size="small"
             variant="outlined"
-            disabled={previewLoading}
+            loading={previewLoadingId === file.id}
+            loadingPosition="start"
+            disabled={previewLoadingId !== null}
             onClick={(e) => {
               onPreviewTrigger(e.currentTarget);
               void onPreview(file);
             }}
           >
-            {previewLoading ? "Loading…" : "Preview"}
+            {previewLoadingId === file.id ? "Loading…" : "Preview"}
           </Button>
           <Button
             size="small"
@@ -217,7 +220,7 @@ export function FileRow({
       {expandedPlay === file.id && (
         <Box className={styles.libExpand}>
           {!playUrls[file.id] ? (
-            <Box component="span" className={styles.ccHint}>Loading…</Box>
+            <LoadingStatus component="span" className={styles.ccHint}>Loading media preview…</LoadingStatus>
           ) : isAudio ? (
             <audio
               controls

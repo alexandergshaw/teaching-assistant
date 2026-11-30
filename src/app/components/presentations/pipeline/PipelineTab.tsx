@@ -593,7 +593,7 @@ export default function PipelineTab() {
               <Typography variant="subtitle1">Student learning objectives</Typography>
               <Typography variant="body2" color="text.secondary">Paste homework separately. Generated objectives are suggestions to guide lesson creation, not proof students have mastered them.</Typography>
               <TextField label="Paste homework" multiline minRows={5} value={homework} onChange={(event) => { homeworkRef.current = event.target.value; setHomework(event.target.value); }} error={homework.length > 20_000} helperText={homework.length > 20_000 ? "Homework must be 20,000 characters or fewer." : `${homework.length}/20,000`} />
-              <Button variant="outlined" onClick={handleGenerateObjectives} disabled={objectiveBusy || !homework.trim() || homework.length > 20_000} sx={{ textTransform: "none", justifySelf: "start" }}>{objectiveBusy ? "Generating objectives..." : "Generate objective suggestions"}</Button>
+              <Button variant="outlined" onClick={handleGenerateObjectives} loading={objectiveBusy} loadingPosition="start" disabled={objectiveBusy || !homework.trim() || homework.length > 20_000} sx={{ textTransform: "none", justifySelf: "start" }}>{objectiveBusy ? "Generating objectives..." : "Generate objective suggestions"}</Button>
               {generatedForHomework && generatedForHomework !== homework && <Alert severity="warning">Homework changed. These suggestions are outdated; regenerate them. Applied objectives remain active until you replace or clear them.</Alert>}
               {objectiveError && <Alert severity="error">{objectiveError}</Alert>}
               {objectiveDrafts.length > 0 && <>
@@ -782,6 +782,8 @@ export default function PipelineTab() {
                 <Button
                   variant="outlined"
                   onClick={handleDownload}
+                  loading={downloading}
+                  loadingPosition="start"
                   disabled={downloading || roleDownloading || templateResolutionPending || !pipelineState.deck.artifact || pipelineState.deck.status !== "done"}
                   sx={{ textTransform: "none" }}
                 >

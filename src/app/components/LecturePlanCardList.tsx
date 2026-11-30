@@ -19,7 +19,7 @@ type Props = {
   originalPlans: AssignmentPlan[];
   regeneratingIndex: number | null;
   regenerateArmed: RegenerateArmed;
-  onSelect: (index: number) => void;
+  onSelect: (index: number, trigger: HTMLButtonElement) => void;
   onRegenerateClick: (index: number) => void;
 };
 
@@ -76,7 +76,7 @@ export default function LecturePlanCardList({
           >
             <Button
               type="button"
-              onClick={() => onSelect(i)}
+              onClick={(event) => onSelect(i, event.currentTarget)}
               style={{
                 border: 0,
                 background: "transparent",

@@ -54,6 +54,7 @@ import {
   computeLecturePlansZipBaseName,
 } from "./lecture-planning-file-utils";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const ZIP_FILE_KEY = "lecture-planning-zip";
 const INTRO_TEMPLATE_KEY = "lecture-planning-intro-template";
@@ -87,6 +88,7 @@ export default function LecturePlanningTab() {
   const [originalPlans, setOriginalPlans] = useState<AssignmentPlan[]>([]);
   const [isDownloading, setIsDownloading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const previewTriggerRef = useRef<HTMLElement | null>(null);
   // Scope of generation: every assignment in the zip, or a single chosen one.
   const [scope, setScope] = useState<"all" | "single">("all");
   const [folders, setFolders] = useState<{ slug: string; label: string }[]>([]);
@@ -628,6 +630,8 @@ export default function LecturePlanningTab() {
               variant="contained"
               size="small"
               onClick={loadRepoFromGithub}
+              loading={githubLoading}
+              loadingPosition="start"
               disabled={githubLoading || !githubRepo.trim()}
             >
               {githubLoading ? "Loading…" : "Load from GitHub"}
@@ -772,7 +776,7 @@ export default function LecturePlanningTab() {
 
       {status === "loading" && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box className={styles.spinner} />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>
               {scope === "single" ? "Generating this module…" : "Generating your lecture plans…"}
@@ -860,7 +864,10 @@ export default function LecturePlanningTab() {
             originalPlans={originalPlans}
             regeneratingIndex={regeneratingIndex}
             regenerateArmed={regenerateArmed}
-            onSelect={setSelectedIndex}
+            onSelect={(index, trigger) => {
+              previewTriggerRef.current = trigger;
+              setSelectedIndex(index);
+            }}
             onRegenerateClick={handleRegenerateClick}
           />
         </Box>
@@ -876,6 +883,7 @@ export default function LecturePlanningTab() {
           onResetSection={resetSection}
           onDownloadDoc={downloadDoc}
           onClose={() => setSelectedIndex(null)}
+          restoreFocusRef={previewTriggerRef}
         />
       )}
 

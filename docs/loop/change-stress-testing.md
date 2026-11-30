@@ -19,6 +19,22 @@ For each selected case record the entry point, initial conditions, input or faul
 | Tooling or CI | Run a known failing fixture through the real command | The process exits unsuccessfully and identifies the failed check |
 | Recording generator | Upload a silent clip with known visual transitions | Inspect fresh downloads for delivery, timing and source fidelity using the [recording protocol](recording-stress-testing.md) |
 
+## Rendered workflows
+
+For changes that affect a rendered workflow, inventory its reachable views, nested tabs and conditional states. Include role, data and feature prerequisites, dialogs, and generated previews when relevant. For a shared shell or component, trace its consumers across routes. Pair each selected view with a user task and a finding from applicable research, accessibility guidance or observed use. Choose cases where a failure would prevent understanding or completing that task.
+
+- Capture the actual selected route or tab and a distinctive heading or content marker. Wait for the expected loaded content, empty result or error before capturing that state. Record pending states separately. A screenshot filename alone cannot establish which view loaded.
+- Check heading and action hierarchy, text measure, and control and label bounds in a desktop and a narrow viewport. Resize back across layout breakpoints. Exercise long labels, populated tables, cards and overflowing content. Check sticky offsets, page versus local scrolling, and access to the last row, column or action. Use the [positioning checklist](web-positioning.md) for affected layouts.
+- Check the supported themes, computed text and control contrast, selected and unselected appearance, focus visibility, keyboard activation, disabled controls and accessible selection state. Exercise framework-injected styles and portal content where the workflow uses them.
+- Exercise realistic upper-bound lists in both grouped and flat views. Verify bounded rendering, access to later results, filter changes, selections across pages and recovery when results shrink. Start a row action and verify that only the affected row indicates progress. For multi-step forms and dialogs, check focus at each transition and again on dismissal.
+- When work is asynchronous, test the relevant route fallback, inline status, field, button, skeleton, preview, overlay and progress bar. Inspect the first render and the transition from pending to success, empty, error, retry or cancel. Exercise unknown, zero, intermediate and complete progress with actual measurements. Check accessible names, status announcements, busy and progress values, preserved focus, and reduced motion. For overlapping jobs, finish one while another remains pending and verify each control reflects its own job. Measure actual reveal delays, timeout boundaries and rapid completion with elapsed time or a controlled clock. Capture both sides of a meaningful threshold.
+
+Use production only within existing authorization and with safe data. Use a synthetic account, isolated browser, controlled clock or synthetic network responses for private, destructive, costly or timing-sensitive cases. Mark which claims the substitute establishes, which live or conditional views remain unverified and how to retest them. Share redacted or synthetic evidence.
+
+## Authentication and request volume
+
+When authentication, request-time initialization or a shared dependency changes, trace calls for an established account, a missing or incomplete account, and a repeated or concurrent request. Count reads, writes and privileged lookups at each dependency boundary using an instrumented local route or controlled client. Compare before and after for the same input. A successful login alone cannot establish whether a no-op path amplifies reads. Exercise the relevant timeout, unavailable dependency, retry and denied-access cases. Verify redirects and access decisions alongside request counts. A production count can motivate a case without establishing its cause.
+
 ## Execute and review
 
 Run the cases through the normal UI, API, command, worker, library caller or deployment path as applicable. Exercise user workflows directly in the live app within existing authorization. Use isolated representative environments for destructive, fault-injection or load cases. Capture the tested revision, environment, fixture, observed result and evidence for each case. Inspect both returned results and downstream state.

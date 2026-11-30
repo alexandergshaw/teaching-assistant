@@ -79,3 +79,13 @@
 .rowHint {
   margin-top: var(--space-1);
 }
+
+.allFilesLabel {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .allFilesLabel {
+    display: inline;
+  }
+}

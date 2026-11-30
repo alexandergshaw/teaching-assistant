@@ -217,7 +217,7 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
           <Typography component="p" variant="inherit" className={styles.fieldHint}>Add an institution to pick a connected course.</Typography>
         )}
         <Box className={styles.tileEditorActions}>
-          <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+          <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>

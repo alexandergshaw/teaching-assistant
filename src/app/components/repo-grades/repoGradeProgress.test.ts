@@ -137,7 +137,7 @@ it("places the scoped panel above the grid with an accessible disclosure and pro
   expect(panel).toContain("aria-expanded={expanded}");
   expect(panel).toContain('role="progressbar"');
   expect(panel).toContain("aria-valuenow={entry.settled}");
-  expect(panel).toContain("prefers-reduced-motion");
+  expect(panel).toContain('<LoadingProgress aria-hidden="true"');
   expect(panel).toContain('document.querySelector<HTMLElement>("[data-repo-grades-quota]")?.offsetHeight');
   expect(panel).toContain("panel.focus({ preventScroll: true })");
   expect(page).toContain("onClick={focusRepoGradesRunProgress}");
@@ -155,7 +155,7 @@ it("renders cell activity next to the saved result and leaves request controls i
   expect(grid).toContain("progress={progress}");
   expect(result).toContain("<RepoGradeCellProgress state={progress}");
   expect(result).toContain("<SavedMatrixResult result={cell.saved}");
-  expect(cell).toContain('state === "running" && <LinearProgress');
-  expect(cell).toContain("prefers-reduced-motion");
+  expect(cell).toContain('state === "running" && <LoadingProgress');
+  expect(cell).toContain("aria-label={`Grading");
   expect(cell).not.toContain('role="status"');
 });

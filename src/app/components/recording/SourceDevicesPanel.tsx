@@ -18,6 +18,7 @@ import type { UseTitleCardsReturn } from "./useTitleCards";
 import type { DirHandle } from "@/lib/backup-dir";
 import { Box as MuiDisclosureBox } from "@mui/material";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface SourceDevicesPanelProps {
   devices: UseDevicesReturn["devices"];
@@ -466,7 +467,7 @@ export default function SourceDevicesPanel({
                 }}
               />
             </Box>
-            {bgStatus === "loading" && <Box component="span" className={styles.ghMeta} role="status" aria-live="polite">Loading background model…</Box>}
+            {bgStatus === "loading" && <LoadingStatus component="span" className={styles.ghMeta}>Loading background model…</LoadingStatus>}
             {bgStatus === "failed" && <Box component="span" className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>Background effects unavailable (model failed to load)</Box>}
             {bgMode !== "none" && bgStatus === "ready" && <Box component="span" className={styles.ghMeta}>Effect is applied to the recording; the preview stays raw.</Box>}
           </Box>

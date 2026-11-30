@@ -16,6 +16,7 @@ import Typeahead from "./ui/Typeahead";
 import { ImportCourseExportControl } from "./content-tab/ImportCourseExportControl";
 import styles from "../page.module.css";
 import tableStyles from "./courses/CoursesTable.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const SAVED_COURSES_KEY = "ta-canvas-saved-courses";
 
@@ -417,7 +418,7 @@ export default function CoursePicker({
             </>
           )}
           {exportSectionState.kind === "loading" && (
-            <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading your saved courses…</Typography>
+            <LoadingStatus component="p" className={styles.fieldHint}>Loading your saved courses…</LoadingStatus>
           )}
           {exportSectionState.kind === "error" && (
             <Typography component="p" variant="inherit" className={styles.fieldHint}>{exportSectionState.message}</Typography>

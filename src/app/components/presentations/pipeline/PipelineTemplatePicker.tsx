@@ -23,6 +23,7 @@ import {
   type TemplateChoiceState,
 } from "./template-choice";
 import type { LibraryMeta } from "@/lib/powerpoint-template-library/types";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type Props = {
   effectiveChoice: PipelineTemplateChoice;
@@ -196,7 +197,7 @@ export default function PipelineTemplatePicker({ effectiveChoice, rawTemplateFil
             return <MenuItem key={library.id} value={library.id}>{pipelineLibraryLabel(library, libraries)}{source ? ` — ${source.fileName}` : ""}</MenuItem>;
           })}
         </TextField>
-        {choiceState.libraryLoading && <Typography role="status">Checking saved library…</Typography>}
+        {choiceState.libraryLoading && <LoadingStatus component="p">Checking saved library…</LoadingStatus>}
         {currentChoice.kind !== "own" && <Button size="small" onClick={clearChoice} sx={{ textTransform: "none" }}>Clear effective template</Button>}
       </Box>
       {choiceState.libraryError && <Alert severity="error">{choiceState.libraryError.error}</Alert>}

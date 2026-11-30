@@ -356,7 +356,7 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
               <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
             ))}
           </TextField>
-          <Button variant="outlined" size="small" disabled={uploadingSyllabus} onClick={() => syllabusUploadRef.current?.click()}>
+          <Button variant="outlined" size="small" loading={uploadingSyllabus} loadingPosition="start" disabled={uploadingSyllabus} onClick={() => syllabusUploadRef.current?.click()}>
             {uploadingSyllabus ? "Uploading…" : "Upload .docx"}
           </Button>
           <input
@@ -416,7 +416,7 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           onChange={(e) => update({ roster: e.target.value })}
         />
         <Box>
-          <Button variant="outlined" size="small" disabled={fetchingRoster} onClick={() => void handleFetchRoster()}>
+          <Button variant="outlined" size="small" loading={fetchingRoster} loadingPosition="start" disabled={fetchingRoster} onClick={() => void handleFetchRoster()}>
             {fetchingRoster ? "Fetching…" : "Fetch from Canvas"}
           </Button>
         </Box>
@@ -457,7 +457,7 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           14px) - see CoursesTable.tsx's identical override for why this
           stays inline rather than a same-specificity CSS class. */}
       <Box className={styles.adaptActionBar} style={{ marginTop: 0 }}>
-        <Button variant="contained" size="small" onClick={() => void handleSave()} disabled={saving || !form.name.trim()}>
+        <Button variant="contained" size="small" onClick={() => void handleSave()} loading={saving} loadingPosition="start" disabled={saving || !form.name.trim()}>
           {saving ? "Saving…" : form.id ? "Save changes" : "Create course"}
         </Button>
         <Button variant="text" size="small" onClick={onCancel} disabled={saving}>

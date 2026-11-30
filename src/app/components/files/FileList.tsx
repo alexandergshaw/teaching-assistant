@@ -1,13 +1,16 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import { Button, Checkbox } from "@mui/material";
+import { Button, Checkbox, TablePagination } from "@mui/material";
+import { useMemo, useState } from "react";
 import type { RecordingFile } from "@/lib/recording-files";
 import { groupRecordingFiles } from "@/lib/recording-file-groups";
 import { formatRelative } from "@/app/utils/time";
 import styles from "../../page.module.css";
 import filesStyles from "./files.module.css";
 import { FileRow, type FileRowSharedProps } from "./FileRow";
+
+const FILES_PER_PAGE = 25;
 
 // Extracted structurally out of FilesTab.tsx (which was at 999 of this
 // repo's 1000-line ceiling) - a pure move of the row-rendering block
@@ -53,6 +56,14 @@ export function FileList({
   listRef,
   fileRowProps,
 }: FileListProps) {
+  const [requestedPage, setPage] = useState(0);
+  const page = Math.min(requestedPage, Math.max(0, Math.ceil(shown.length / FILES_PER_PAGE) - 1));
+  const orderedFiles = useMemo(() => {
+    if (groupBy === "flat") return shown;
+    const { groups, ungrouped } = groupRecordingFiles(shown);
+    return groups.flatMap((group) => group.files).concat(ungrouped);
+  }, [shown, groupBy]);
+  const pageFiles = orderedFiles.slice(page * FILES_PER_PAGE, (page + 1) * FILES_PER_PAGE);
   if (files.length === 0) {
     return (
       <Box className={styles.emptyState}>
@@ -67,15 +78,26 @@ export function FileList({
       tabIndex={-1}
       className={styles.libTable}
     >
+      {shown.length > FILES_PER_PAGE && (
+        <TablePagination
+          component="div"
+          count={shown.length}
+          rowsPerPage={FILES_PER_PAGE}
+          rowsPerPageOptions={[]}
+          page={page}
+          onPageChange={(_, nextPage) => setPage(nextPage)}
+        />
+      )}
       <Box className={styles.libHead}>
-        <Box style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+        <Box component="label" style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           <Checkbox
             size="small"
             checked={allShownSelected}
             onChange={onToggleSelectAll}
             disabled={shown.length === 0}
-            aria-label="Select all files"
+            slotProps={{ input: { "aria-label": "Select all matching files" } }}
           />
+          <Box component="span" className={filesStyles.allFilesLabel}>Select all matching files</Box>
         </Box>
         <Box>Kind</Box>
         <Box>Type</Box>
@@ -93,7 +115,7 @@ export function FileList({
       ) : groupBy === "grouped" ? (
         <>
           {(() => {
-            const grouped = groupRecordingFiles(shown);
+            const grouped = groupRecordingFiles(pageFiles);
             return (
               <>
                 {grouped.groups.map((group) => (
@@ -104,7 +126,7 @@ export function FileList({
                           {group.workflowName || "Workflow run"}
                         </Box>
                         <Box className={filesStyles.groupHeaderMeta}>
-                          {group.files.length} file{group.files.length === 1 ? "" : "s"} {formatRelative(group.newest)}
+                          {group.files.length} file{group.files.length === 1 ? "" : "s"} on this page · {formatRelative(group.newest)}
                         </Box>
                       </Box>
                       {group.workflowId && onOpenWorkflow && (
@@ -137,7 +159,7 @@ export function FileList({
           })()}
         </>
       ) : (
-        shown.map((file) => (
+        pageFiles.map((file) => (
           <FileRow key={file.id} file={file} {...fileRowProps} />
         ))
       )}

@@ -96,6 +96,8 @@ export function AskAiSelectionSection({ facts, groupsState, busy, onAskAi }: Ask
           variant="outlined"
           size="small"
           onClick={onAskAi}
+          loading={busy}
+          loadingPosition="start"
           disabled={busy}
           title="Open the AI Chatbot with the selected modules/items loaded as context - nothing is written to Canvas or saved anywhere"
         >

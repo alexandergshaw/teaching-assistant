@@ -16,7 +16,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Checkbox from "@mui/material/Checkbox";
 import ListItemText from "@mui/material/ListItemText";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -55,6 +55,7 @@ import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
 import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 import { AppTextarea } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const SORT_KEY = "ta-courses-sort";
 const COLUMNS_KEY = "ta-courses-columns";
@@ -513,7 +514,7 @@ export default function CoursesTable({
         <Button variant="contained" size="small" onClick={onNewCourse}>
           New course
         </Button>
-        <Button variant="text" size="small" onClick={onRefresh} disabled={refreshing}>
+        <Button variant="text" size="small" onClick={onRefresh} loading={refreshing} loadingPosition="start" disabled={refreshing}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </Button>
         {totalCourseCount > 0 && (
@@ -708,7 +709,7 @@ export default function CoursesTable({
 
       {loading && (
         <Box className={styles.finalizedLoading} role="status" aria-live="polite" style={{ alignItems: "center", gap: "var(--space-2)" }}>
-          <CircularProgress size={22} />
+          <LoadingSpinner size={22} />
           <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading courses…</Box>
         </Box>
       )}
@@ -828,7 +829,7 @@ export default function CoursesTable({
             <Button variant="text" size="small" disabled={copyBusy} onClick={closeCopyDialog}>
               Cancel
             </Button>
-            <Button variant="contained" size="small" disabled={copyBusy} onClick={() => void runCopy()}>
+            <Button variant="contained" size="small" loading={copyBusy} loadingPosition="start" disabled={copyBusy} onClick={() => void runCopy()}>
               {copyBusy ? "Copying…" : "Copy"}
             </Button>
           </DialogActions>

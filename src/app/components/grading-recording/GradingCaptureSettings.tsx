@@ -29,6 +29,7 @@ import { Autocomplete, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import type { GradingCourseOption } from "./useGradingCourses";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface GradingCaptureSettingsProps {
   courseId: string;
@@ -88,7 +89,7 @@ export default function GradingCaptureSettings({
       </Box>
       {coursesLoading && (
         <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your courses…
+          <LoadingSpinner /> Loading your courses…
         </Typography>
       )}
       {coursesError && (

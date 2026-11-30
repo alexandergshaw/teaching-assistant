@@ -36,6 +36,7 @@ import SegmentedToggle from "../ui/SegmentedToggle";
 import { visuallyHidden } from "../ui/visuallyHidden";
 import styles from "../../page.module.css";
 import controls from "./RecordingControls.module.css";
+import { LoadingProgress, LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // There is deliberately no `active` prop. An earlier draft of the AC had this
 // view move focus to its heading when switched to, "matching the other inner
@@ -133,7 +134,7 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
             </Typography>
             {videoImport.libraryBusy && !videoImport.libraryVideos && (
               <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-                <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your library…
+                <LoadingSpinner /> Loading your library…
               </Typography>
             )}
             {videoImport.libraryVideos && videoImport.libraryVideos.length === 0 && (
@@ -296,30 +297,11 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
       </Box>
       {speed.busy && (
         <Box className={styles.field}>
-          <Box
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={speed.progress?.pct ?? 0}
-            aria-valuetext={speed.progressAriaValueText ?? undefined}
+          <LoadingProgress
             aria-label="Re-encoding progress"
-            style={{
-              height: 8,
-              background: "color-mix(in srgb, var(--field-border) 40%, transparent)",
-              borderRadius: "var(--radius-pill)",
-              overflow: "hidden",
-            }}
-          >
-            <Box
-              style={{
-                width: `${speed.progress?.pct ?? 0}%`,
-                height: "100%",
-                background: "var(--success)",
-                borderRadius: "var(--radius-pill)",
-                transition: "width 0.05s ease",
-              }}
-            />
-          </Box>
+            value={speed.stage === "rendering" ? speed.progress?.pct : undefined}
+            aria-valuetext={speed.progressAriaValueText ?? undefined}
+          />
           <Typography component="p" variant="inherit" className={styles.fieldHint} aria-hidden="true">
             {speed.progressLine ?? `Re-encoding at ${formatSpeedLabel(speed.rate)}…`}
           </Typography>

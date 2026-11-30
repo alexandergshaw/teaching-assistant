@@ -104,16 +104,16 @@ export function ScheduleCsvCell({
         <>
           <Box component="span" className={styles.courseResourceEmpty}>No schedule saved yet - Course Refresh saves one here, or upload a CSV.</Box>
           <Box className={styles.courseResourceActions}>
-            <Button variant="outlined" size="small" disabled={uploadingCsv} onClick={() => csvUploadRef.current?.click()}>
+            <Button variant="outlined" size="small" loading={uploadingCsv} loadingPosition="start" disabled={uploadingCsv} onClick={() => csvUploadRef.current?.click()}>
               {uploadingCsv ? "Uploading…" : "Upload CSV"}
             </Button>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={csvBusy} onClick={() => onCsvFromLms(course)}>
+              <Button type="button" className={styles.linkButton} loading={csvBusy} loadingPosition="start" disabled={csvBusy} onClick={() => onCsvFromLms(course)}>
                 {csvBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
             {canImport && (
-              <Button type="button" className={styles.linkButton} disabled={csvBusy} onClick={() => onCsvFromImport(course)}>
+              <Button type="button" className={styles.linkButton} loading={csvBusy} loadingPosition="start" disabled={csvBusy} onClick={() => onCsvFromImport(course)}>
                 {csvBusy ? "Loading…" : "From import"}
               </Button>
             )}
@@ -157,19 +157,19 @@ export function ScheduleCsvCell({
             >
               Download
             </Button>
-            <Button type="button" className={styles.linkButton} disabled={uploadingCsv} onClick={() => csvUploadRef.current?.click()}>
+            <Button type="button" className={styles.linkButton} loading={uploadingCsv} loadingPosition="start" disabled={uploadingCsv} onClick={() => csvUploadRef.current?.click()}>
               {uploadingCsv ? "Uploading…" : "Replace"}
             </Button>
             <Button type="button" className={`${styles.linkButton} ${tableStyles.dangerLink}`} onClick={() => setCsvRemoveConfirm((v) => !v)}>
               {csvRemoveConfirm ? "Confirm" : "Remove"}
             </Button>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={csvBusy} onClick={() => onCsvFromLms(course)}>
+              <Button type="button" className={styles.linkButton} loading={csvBusy} loadingPosition="start" disabled={csvBusy} onClick={() => onCsvFromLms(course)}>
                 {csvBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
             {canImport && (
-              <Button type="button" className={styles.linkButton} disabled={csvBusy} onClick={() => onCsvFromImport(course)}>
+              <Button type="button" className={styles.linkButton} loading={csvBusy} loadingPosition="start" disabled={csvBusy} onClick={() => onCsvFromImport(course)}>
                 {csvBusy ? "Loading…" : "From import"}
               </Button>
             )}
@@ -299,16 +299,16 @@ export function RubricCell({
         <>
           <Box component="span" className={styles.courseResourceEmpty}>No rubric yet - Course Refresh generates one here, or upload a rubric.</Box>
           <Box className={styles.courseResourceActions}>
-            <Button variant="outlined" size="small" disabled={uploadingRubric} onClick={openRubricPicker}>
+            <Button variant="outlined" size="small" loading={uploadingRubric} loadingPosition="start" disabled={uploadingRubric} onClick={openRubricPicker}>
               {uploadingRubric ? "Uploading…" : "Upload rubric"}
             </Button>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={rubricBusy} onClick={() => onRubricFromLms(course)}>
+              <Button type="button" className={styles.linkButton} loading={rubricBusy} loadingPosition="start" disabled={rubricBusy} onClick={() => onRubricFromLms(course)}>
                 {rubricBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
             {canImport && (
-              <Button type="button" className={styles.linkButton} disabled={rubricBusy} onClick={() => onRubricFromImport(course)}>
+              <Button type="button" className={styles.linkButton} loading={rubricBusy} loadingPosition="start" disabled={rubricBusy} onClick={() => onRubricFromImport(course)}>
                 {rubricBusy ? "Loading…" : "From import"}
               </Button>
             )}
@@ -341,19 +341,19 @@ export function RubricCell({
             >
               Download
             </Button>
-            <Button type="button" className={styles.linkButton} disabled={uploadingRubric} onClick={openRubricPicker}>
+            <Button type="button" className={styles.linkButton} loading={uploadingRubric} loadingPosition="start" disabled={uploadingRubric} onClick={openRubricPicker}>
               {uploadingRubric ? "Uploading…" : "Replace"}
             </Button>
             <Button type="button" className={`${styles.linkButton} ${tableStyles.dangerLink}`} onClick={() => setRubricRemoveConfirm((v) => !v)}>
               {rubricRemoveConfirm ? "Confirm" : "Remove"}
             </Button>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={rubricBusy} onClick={() => onRubricFromLms(course)}>
+              <Button type="button" className={styles.linkButton} loading={rubricBusy} loadingPosition="start" disabled={rubricBusy} onClick={() => onRubricFromLms(course)}>
                 {rubricBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
             {canImport && (
-              <Button type="button" className={styles.linkButton} disabled={rubricBusy} onClick={() => onRubricFromImport(course)}>
+              <Button type="button" className={styles.linkButton} loading={rubricBusy} loadingPosition="start" disabled={rubricBusy} onClick={() => onRubricFromImport(course)}>
                 {rubricBusy ? "Loading…" : "From import"}
               </Button>
             )}

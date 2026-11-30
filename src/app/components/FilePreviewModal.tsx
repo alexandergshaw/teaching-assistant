@@ -8,6 +8,7 @@ import { runSubmissionCodeAction } from "../actions";
 import type { CodeRunResult } from "@/lib/code-runner";
 import { codeRunDisplay } from "@/lib/code-run-display";
 import { ModalShell } from "./ui/ModalShell";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const RUNNABLE_EXTENSIONS = new Set(["ts", "py", "java", "c", "cpp", "cc", "cxx", "hpp", "h", "js"]);
 
@@ -44,6 +45,7 @@ export type PreviewFile = {
 type FilePreviewModalProps = {
   selectedPreview: PreviewFile;
   previewBlobUrl: string | null;
+  loading?: boolean;
   onClose: () => void;
   /** The opener to return focus to on close, forwarded to ModalShell. */
   restoreFocusRef?: RefObject<HTMLElement | null>;
@@ -54,6 +56,7 @@ type FilePreviewModalProps = {
 export default function FilePreviewModal({
   selectedPreview,
   previewBlobUrl,
+  loading = false,
   onClose,
   restoreFocusRef,
   fallbackFocusRefs,
@@ -106,11 +109,13 @@ export default function FilePreviewModal({
             )}
           </Box>
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
-            {isRunnable && (
+            {isRunnable && !loading && (
               <Button
                 variant="outlined"
                 size="small"
                 onClick={handleRun}
+                loading={running}
+                loadingPosition="start"
                 disabled={running}
               >
                 {running ? "Running…" : "Run"}
@@ -121,7 +126,9 @@ export default function FilePreviewModal({
             </Button>
           </Box>
         </Box>
-        {previewBlobUrl && selectedPreview.mimeType === "application/pdf" ? (
+        {loading ? (
+          <LoadingStatus layout="block">Loading file preview…</LoadingStatus>
+        ) : previewBlobUrl && selectedPreview.mimeType === "application/pdf" ? (
           <iframe
             src={previewBlobUrl}
             className={styles.previewIframe}

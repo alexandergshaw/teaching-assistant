@@ -31,6 +31,7 @@ import { visuallyHidden } from "./ui/visuallyHidden";
 import ResponseModeStrip, { type ResponseModeStripProps } from "./chat/ResponseModeStrip";
 import FormalityStrip, { type FormalityStripProps } from "./chat/FormalityStrip";
 import { AttachIcon, CheckIcon, CloseIcon, CopyIcon, ResendIcon, SendIcon } from "./chat/AiChatWindowIcons";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 /** Primary-action accent for the send control (tokens only). */
 const sendButtonSx = {
@@ -830,7 +831,7 @@ export default function AiChatWindow({
 
         {isLoading && (
           <Box className={styles.selectionChatAiMsg}>
-            <Box component="span" className={styles.selectionChatTyping}>···</Box>
+            <LoadingStatus component="span">Generating a reply…</LoadingStatus>
           </Box>
         )}
 

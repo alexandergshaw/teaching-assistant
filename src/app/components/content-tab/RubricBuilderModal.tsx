@@ -16,6 +16,7 @@ import styles from "../../page.module.css";
 import type { EditCriterion, EditRating } from "./types";
 import { defaultCriterion, nextRubricKey } from "./utils";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export function RubricBuilderModal({
   courseUrl,
@@ -231,7 +232,7 @@ export function RubricBuilderModal({
             <TextField id="rubric-title" type="text" size="small" fullWidth value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Essay rubric" />
           </Box>
 
-          {loading && <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>Loading rubric…</Typography>}
+          {loading && <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>Loading rubric…</LoadingStatus>}
 
           {!editing && (
             <>
@@ -347,7 +348,7 @@ export function RubricBuilderModal({
           </Box>
 
           <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-            <Button variant="contained" size="small" onClick={() => void handleCreate()} disabled={saving || loading || !title.trim()}>
+            <Button variant="contained" size="small" onClick={() => void handleCreate()} loading={saving} loadingPosition="start" disabled={saving || loading || !title.trim()}>
               {saving
                 ? "Saving…"
                 : editing

@@ -10,6 +10,7 @@ import type { Take } from "../RecordingTab";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import { fmtTime } from "./utils/formatting";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 interface VideoSourceProps {
   fileName: string;
@@ -104,7 +105,7 @@ export function VideoSource({
               </Typography>
               {libraryBusy && !libraryVideos && (
                 <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-                  <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your library…
+                  <LoadingSpinner /> Loading your library…
                 </Typography>
               )}
               {libraryVideos && libraryVideos.length === 0 && (

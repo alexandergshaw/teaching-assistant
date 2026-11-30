@@ -138,7 +138,7 @@
   padding: 0;
 }
 
-.row {
+.row, .row:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   justify-content: space-between;

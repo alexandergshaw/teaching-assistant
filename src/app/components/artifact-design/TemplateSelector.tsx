@@ -5,6 +5,7 @@ import Typography from "@mui/material/Typography";
 import { Button } from "@mui/material";
 import { isPresetArtifactTemplateId, presetsForKind } from "@/lib/artifact-templates/presets";
 import type { ArtifactTemplate, ArtifactTemplateKind } from "@/lib/artifact-templates/types";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface TemplateSelectorProps {
   kind: ArtifactTemplateKind;
@@ -113,9 +114,7 @@ export default function TemplateSelector({
           Your templates
         </Typography>
         {loading ? (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
-            Loading…
-          </Box>
+          <LoadingStatus layout="block" sx={{ mb: "var(--space-4)" }}>Loading your templates…</LoadingStatus>
         ) : custom.length === 0 ? (
           <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
             No custom templates yet.

@@ -70,6 +70,7 @@ import {
 } from "./tasks/tasksUiState";
 import pageStyles from "../page.module.css";
 import styles from "./tasks/TasksGrid.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // Impure Date.now() read isolated in this tiny top-level helper (mirrors
 // currentTimeMs in WeeklyChecklistCell.tsx) so eslint's react-hooks/purity
@@ -635,13 +636,9 @@ export default function TasksTab({ view }: TasksTabProps) {
           </Box>
         )}
 
-        {/* AC8: the app's existing spinner idiom (.loadingState + .spinner +
-            .loadingTitle, page.module.css) rather than a bare MUI spinner -
-            the same pattern used elsewhere in the app for a surface's
-            loading state, so every tab reads identically while data loads. */}
         {data.state === "loading" && (
           <Box className={pageStyles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={pageStyles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
               <Typography component="p" variant="inherit" className={pageStyles.loadingTitle}>Loading tasks…</Typography>
             </Box>

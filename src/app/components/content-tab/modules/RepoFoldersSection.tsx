@@ -70,6 +70,7 @@ import type { UseRepoPairingReturn } from "./useRepoPairing";
 // selectItemsButtonLabel/selectItemsButtonTooltip stay: that three-state
 // treatment lives entirely on the "Select files" button (AC2b).
 import { containerItemKeys, moduleSelectionState, selectItemsButtonLabel, selectItemsButtonTooltip, toggleContainerItems } from "./moduleItemSelection";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export interface RepoFoldersSectionProps {
   repoPairing: UseRepoPairingReturn;
@@ -288,7 +289,7 @@ export function RepoFoldersSection({
         </Box>
       )}
 
-      {repoRef.trim() && treeState === "loading" && <Typography component="p" variant="inherit" style={mutedHint}>Loading repository contents…</Typography>}
+      {repoRef.trim() && treeState === "loading" && <LoadingStatus component="p" style={mutedHint}>Loading repository contents…</LoadingStatus>}
 
       {/* AC10: the tree fetch failed or was rate-limited - `treeError` is
           getRepoTreeAction's own message, already status-differentiated (see

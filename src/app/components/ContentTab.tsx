@@ -64,6 +64,7 @@ import {
   tryExportFallbackForFailedLiveRead,
   backfillCanvasUrlForExportSelection,
 } from "./content-tab/content-load-recovery";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export default function ContentTab({
   view,
@@ -735,7 +736,7 @@ export default function ContentTab({
                   disabled={busy || refreshing}
                   title="Reload this course's content"
                 >
-                  {refreshing && <Box component="span" className={styles.spinner} aria-hidden="true" />}
+                  {refreshing && <LoadingSpinner />}
                   {refreshing ? "Refreshing…" : "Refresh"}
                 </Button>
               </Box>
@@ -771,7 +772,7 @@ export default function ContentTab({
 
           {courseTab && loadState.status === "loading" && (
             <Box className={styles.loadingState} role="status" aria-live="polite">
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <LoadingSpinner />
               <Box>
                 <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading course content…</Typography>
               </Box>

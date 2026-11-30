@@ -22,8 +22,7 @@ export default function LessonPlanPreviewTabs({
   onTabChange: (tab: PreviewTab) => void;
 }) {
   return (
-    <Tabs value={previewTab} onChange={(_, tab: PreviewTab) => onTabChange(tab)} aria-label="Lesson plan sections"
-      variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={subtabSx}>
+    <Tabs value={previewTab} onChange={(_, tab: PreviewTab) => onTabChange(tab)} aria-label="Lesson plan sections" sx={subtabSx}>
       {lessonPlanPreviewTabs.map(({ id, label }) => (
         <Tab key={id} value={id} label={label} disableRipple id={`${tabsId}-tab-${id}`} aria-controls={`${tabsId}-panel-${id}`} />
       ))}

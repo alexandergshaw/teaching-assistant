@@ -28,6 +28,7 @@ import { Button, Checkbox, FormControlLabel, IconButton, MenuItem, TextField } f
 import styles from "../../page.module.css";
 import { ModalShell } from "../ui/ModalShell";
 import { planAssignmentPurgeDeletes } from "./course-copy-purge";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // ── Course copy / import ──────────────────────────────────────────────────────
 
@@ -477,7 +478,7 @@ export function CourseCopyModal({
               <Box className={styles.field}>
                 <FormLabel>{focus ? "Pick a course" : isExport ? "Copy to these courses" : "Import from these courses"}</FormLabel>
                 {coursesState === "loading" ? (
-                  <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading courses…</Typography>
+                  <LoadingStatus component="p" className={styles.fieldHint}>Loading courses…</LoadingStatus>
                 ) : coursesState === "error" ? (
                   <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
                 ) : courses.length === 0 ? (

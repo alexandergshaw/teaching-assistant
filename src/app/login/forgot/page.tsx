@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
 
         <AuthAlert message={error} />
 
-        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
           {submitting ? "Sending…" : "Send reset code"}
         </Button>
       </Box>

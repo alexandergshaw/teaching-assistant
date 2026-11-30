@@ -7,7 +7,7 @@ describe("PowerPoint template UI wiring (source, not rendering)", () => {
     expect(source).toContain("readSweepOwnerMarker() !== ownerMarkerFor(userId)");
     expect(source).toContain('analyzePowerPointTemplateAction(saved.sourceId, "manual")');
     expect(source).toContain("applyRecoveredRoles(result.definition, saved.roles)");
-    expect(source).toContain('if (!recoveryReady) return <Alert');
+    expect(source).toContain('if (!recoveryReady) return <LoadingStatus>Checking for an unsaved PowerPoint draft…');
     expect(source).toContain("The source file was not saved in this browser; choose it again.");
     expect(source).toContain("!recoveryReady || recoveryBlocked || readSweepOwnerMarker()");
     expect(source).toContain("Discard old recovery record");
@@ -68,7 +68,7 @@ describe("PowerPoint template UI wiring (source, not rendering)", () => {
     expect(source).toContain('if (active) queueMicrotask');
     expect(source).toContain('if (!cancelled) void refreshLibraries()');
     expect(source).toContain('ticket !== listGeneration.current');
-    expect(source).toContain('Loading saved libraries...');
+    expect(source).toContain('librariesLoading && <LoadingStatus component="p" className={styles.helperText}>Loading saved libraries…');
     expect(source).toContain('librariesLoaded && !libraries.length');
     expect(source).toContain('librariesError && <Alert');
     expect(source).toContain('sourceSlidePage(visibleSlides, effectiveSlidePage)');
@@ -89,7 +89,7 @@ describe("PowerPoint template UI wiring (source, not rendering)", () => {
     expect(source).not.toContain('disabled={busy || !slide.text.trim()}');
   });
   it("gates account-owned state and protects unsaved edits before replacement", () => {
-    expect(source).toMatch(/\{loading \?\s*\(\s*<Alert[^>]*role="status"[^>]*>[^<]+<\/Alert>\s*\)\s*:\s*user \?\s*\(\s*<PowerPointTemplatesSession key=\{user\.id\} userId=\{user\.id\}[^>]*\/>\s*\)\s*:\s*\(\s*<Alert\b/);
+    expect(source).toMatch(/\{loading \?\s*\(\s*<LoadingStatus>[^<]+<\/LoadingStatus>\s*\)\s*:\s*user \?\s*\(\s*<PowerPointTemplatesSession key=\{user\.id\} userId=\{user\.id\}[^>]*\/>\s*\)\s*:\s*\(\s*<Alert\b/);
     expect(source).toContain('if (dirty && (file || sourceId || definition)) setPending({ kind: "file"');
     expect(source).toContain('const preserveName = !file && !sourceId && !definition && name.trim()');
     expect(source).toContain('if (!preserveName) setName(next.name');

@@ -10,14 +10,13 @@ import type { CodeRunResult } from "@/lib/code-runner";
 import { codeRunDisplay } from "@/lib/code-run-display";
 import Typography from "@mui/material/Typography";
 import type { SubmissionRepoFile } from "@/lib/submission-repo";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Monaco (the VS Code editor) is client-only; load it lazily with SSR
 // disabled, matching FilesTab's usage in src/app/components/repo-detail.
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
-  loading: () => (
-    <Box style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</Box>
-  ),
+  loading: () => <LoadingStatus layout="block">Loading editor…</LoadingStatus>,
 });
 
 type LoadState =
@@ -94,7 +93,7 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
   }
 
   if (state.status === "loading") {
-    return <Box component="span" className={styles.fieldHint} role="status" aria-live="polite">Loading code from GitHub…</Box>;
+    return <LoadingStatus component="span" className={styles.fieldHint}>Loading code from GitHub…</LoadingStatus>;
   }
 
   if (state.status === "error") {
@@ -140,7 +139,7 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" size="small" onClick={() => void handleRun()} disabled={running}>
+        <Button variant="contained" size="small" onClick={() => void handleRun()} loading={running} loadingPosition="start" disabled={running}>
           {running ? "Running…" : "Run"}
         </Button>
       </Box>

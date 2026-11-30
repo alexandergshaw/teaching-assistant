@@ -15,6 +15,7 @@ import TaskRow from "./TaskRow";
 import { groupTasksByCollege } from "./one-off-task-model";
 import { useOneOffTasks } from "./useOneOffTasks";
 import styles from "./OneOffTasks.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export default function OneOffTasksTab() {
   const institutions = useInstitutions();
@@ -60,9 +61,9 @@ export default function OneOffTasksTab() {
         </Box>
       ) : null}
       {loading ? (
-        <Typography component="p" variant="inherit" className={styles.hint} role="status">
-          Loading tasks...
-        </Typography>
+        <LoadingStatus component="p" className={styles.hint}>
+          Loading tasks…
+        </LoadingStatus>
       ) : tasks.length === 0 ? (
         <Typography component="p" variant="inherit" className={styles.hint}>No tasks yet. Add one above to get started.</Typography>
       ) : visibleTasks.length === 0 ? (

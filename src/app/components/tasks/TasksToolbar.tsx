@@ -348,7 +348,7 @@ export default function TasksToolbar({
 
         {/* SHOULD 8: matches CoursesTable.tsx's own Refresh button exactly -
             disabled label while a silent background reload is in flight. */}
-        <Button variant="text" size="small" onClick={onRefresh} disabled={refreshing}>
+        <Button variant="text" size="small" onClick={onRefresh} loading={refreshing} loadingPosition="start" disabled={refreshing}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </Button>
 

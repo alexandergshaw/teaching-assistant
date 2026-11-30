@@ -129,6 +129,8 @@ export default function DeckTemplatePicker({
         <Button
           variant="outlined"
           size="small"
+          loading={busy}
+          loadingPosition="start"
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
           sx={{ textTransform: "none" }}

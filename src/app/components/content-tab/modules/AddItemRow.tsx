@@ -8,6 +8,7 @@ import type { RecordingFile } from "@/lib/recording-files";
 import styles from "../../../page.module.css";
 import type { DisplayModule } from "../display-module-tree";
 import { LIVE_CONTENT_SOURCE, gateOperation, type ContentSourceContext } from "../contentSourceGating";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export interface AddItemRowProps {
   /** The display view-model for this module (either source). Every control
@@ -269,7 +270,7 @@ export function AddItemRow({
 
         {addType[mc.id] === "VideoLibrary" && videoPickerModuleId === mc.id && (
           <Box style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
-            {videoPickerLoading && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your library…</Box>}
+            {videoPickerLoading && <LoadingStatus component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your library…</LoadingStatus>}
             {videoPickerError && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{videoPickerError}</Box>}
             {!videoPickerLoading && videoPickerFiles && videoPickerFiles.length > 0 && (
               <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
@@ -301,7 +302,7 @@ export function AddItemRow({
 
         {addType[mc.id] === "RepoLink" && repoPickerModuleId === mc.id && (
           <Box style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
-            {repoPickerLoading && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your repositories…</Box>}
+            {repoPickerLoading && <LoadingStatus component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your repositories…</LoadingStatus>}
             {repoPickerError && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{repoPickerError}</Box>}
             {!repoPickerLoading && ownedRepos && (
               <>

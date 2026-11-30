@@ -63,6 +63,7 @@ import { formatScorePercent, scorePercentValue } from "./repo-grades/repoGradeSc
 import { draftPostArmSignature, isConfirmArmed } from "./drafted-grades/draftPostArming";
 import { timeGradingAction } from "./grading/gradingActionSeam";
 import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type CommentEditState = {
   draftId: string;
@@ -439,7 +440,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
 
       {status === "loading" && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box className={styles.spinner} />
+          <LoadingSpinner />
           <Box className={styles.loadingTitle}>Loading drafted grades…</Box>
         </Box>
       )}
@@ -577,7 +578,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                     <Box className={styles.draftSectionActions}>
                       {editingDraftId === draft.id ? (
                         <>
-                          <Button variant="contained" size="small" disabled={busy === draft.id} onClick={() => void saveEdit(draft)}>
+                          <Button variant="contained" size="small" loading={busy === draft.id} loadingPosition="start" disabled={busy === draft.id} onClick={() => void saveEdit(draft)}>
                             {busy === draft.id ? "Saving…" : "Save"}
                           </Button>
                           <Button variant="outlined" size="small" disabled={busy === draft.id} onClick={cancelEdit}>
@@ -606,6 +607,8 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                               <Button
                                 variant="contained"
                                 size="small"
+                                loading={busy === draft.id}
+                                loadingPosition="start"
                                 disabled={busy === draft.id}
                                 onClick={() => void handlePost(draft, gradeCount)}
                               >
@@ -809,7 +812,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                             <Box className={styles.draftExpand}>
                                               {(() => {
                                                 const sub = submissions[expandKey];
-                                                if (!sub || sub.status === "loading") return <Box component="span" className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</Box>;
+                                                if (!sub || sub.status === "loading") return <LoadingStatus component="span" className={styles.fieldHint}>Loading submission…</LoadingStatus>;
                                                 if (sub.status === "error") return <Box className={styles.error}>{sub.error || "Could not load the submission."}</Box>;
                                                 const d = sub.data!;
                                                 const isGithubSubmission = !!d.url && looksLikeGithubUrl(d.url);

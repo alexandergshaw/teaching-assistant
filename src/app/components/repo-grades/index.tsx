@@ -26,7 +26,7 @@
 // repoGradesAssignmentMapping.ts functions, and renders.
 import { FormLabel } from "@mui/material";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Checkbox, CircularProgress, FormControlLabel, InputBase, Stack, SvgIcon, ToggleButton, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Checkbox, FormControlLabel, InputBase, Stack, SvgIcon, ToggleButton, Typography } from "@mui/material";
 import Button from "@mui/material/Button";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { isOwnerDecision } from "@/lib/access";
@@ -103,6 +103,7 @@ import { lmsRenderSourcesFor } from "@/lib/courses-table-helpers";
 import gridStyles from "./repo-grades.module.css";
 import pageStyles from "../../page.module.css";
 import styles from "./repo-grades.module.css";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const NO_GRADE_SET: ReadonlySet<string> = new Set();
 
@@ -746,7 +747,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         ) : null}
         rescanControl={course && (!missingOrg || ownerId) ? (
           <Button type="button" size="small" aria-disabled={scanLoading || saved.pending}
-            startIcon={scanLoading || saved.pending ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : undefined}
+            startIcon={scanLoading || saved.pending ? <LoadingSpinner size={16} /> : undefined}
             onClick={() => {
               if (scanLoading || saved.pending) return;
               if (!missingOrg) reloadScan();
@@ -793,7 +794,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         {!targetedGrading && targetRequests.unavailable && <Alert severity="warning" action={<Button size="small" onClick={() => { void targetRequests.refresh(); }}>Retry</Button>}>
           Grading queue status is unavailable. Displayed request statuses may be out of date; grading controls are disabled until status is restored.
         </Alert>}
-        {!targetedGrading && ownerId && !targetRequests.ready && !targetRequests.unavailable && <Typography variant="caption" role="status">Loading grading queue…</Typography>}
+        {!targetedGrading && ownerId && !targetRequests.ready && !targetRequests.unavailable && <LoadingStatus component="p">Loading grading queue…</LoadingStatus>}
         {targetRequests.ready && targetRequests.activeCellsUnavailable && <Typography variant="caption" color="warning.main">
           Per-cell progress is unavailable. Request totals are still available in Grading progress.
         </Typography>}

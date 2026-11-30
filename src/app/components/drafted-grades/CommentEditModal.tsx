@@ -206,6 +206,8 @@ export default function CommentEditModal({
             variant="contained"
             size="small"
             onClick={handleSave}
+            loading={saving}
+            loadingPosition="start"
             disabled={saving || !isDirty}
           >
             {saving ? "Saving…" : "Save"}

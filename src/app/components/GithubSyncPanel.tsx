@@ -110,7 +110,7 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
         />
       </Box>
 
-      <Button type="button" variant="contained" size="small" onClick={load} disabled={!ready || busy === "load"}>
+      <Button type="button" variant="contained" size="small" onClick={load} loading={busy === "load"} loadingPosition="start" disabled={!ready || busy === "load"}>
         {busy === "load" ? "Loading…" : "Load both sides"}
       </Button>
 

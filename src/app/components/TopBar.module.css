@@ -1,5 +1,5 @@
 .bar {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
@@ -13,7 +13,8 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  min-height: var(--topbar-height, 58px);
+  /* The measured offset must not become this element's minimum height. */
+  min-height: 58px;
   /* Local --focus-ring-color override. The app-wide light-theme ring
      (#1d4ed8) measures only 2.21:1 on --navy - an exhaustive search of the
      24-bit colour space (step 3 per channel, ~600k samples) found ZERO
@@ -35,6 +36,7 @@
 }
 
 .brand {
+  min-width: 0;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--space-2);
@@ -70,6 +72,8 @@
 }
 
 .actions {
+  min-width: 0;
+  justify-content: end;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
   /* 18px was a tie between --space-4 (16) and --space-5 (20); AM4 pins ties
@@ -211,7 +215,7 @@
   gap: var(--space-1);
 }
 
-.instItem {
+.instItem, .instItem:global(.MuiListItem-root) {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
@@ -309,4 +313,46 @@
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-surface, color-mix(in srgb, var(--field-background) 92%, var(--accent) 8%));
+}
+
+/* Give the institution grid a definite share of the available header width. */
+.actions:has(> [role="radiogroup"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.actions > [role="radiogroup"] {
+  justify-content: end;
+}
+
+.actions > [role="radiogroup"] > [role="radio"] {
+  color: var(--on-navy);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--on-navy) 48%, transparent);
+}
+
+.actions > [role="radiogroup"] > [role="radio"]:hover {
+  background: color-mix(in srgb, var(--on-navy) 14%, transparent);
+}
+
+.actions > [role="radiogroup"] > [role="radio"][aria-checked="true"] {
+  color: var(--navy);
+  background: var(--on-navy);
+  border-color: var(--on-navy);
+}
+
+@media (max-width: 900px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+  .actions, .actions:has(> [role="radiogroup"]) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
+    justify-content: start;
+    gap: var(--space-2);
+  }
+  .actions > [role="radiogroup"] {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
 }

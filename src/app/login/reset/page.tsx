@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import FormLabel from "@mui/material/FormLabel";
 import Button from "@mui/material/Button";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { useRouter } from "next/navigation";
 import { useSupabase } from "@/context/SupabaseProvider";
@@ -57,6 +57,11 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nextStepInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (step !== "verify") nextStepInput.current?.focus();
+  }, [step]);
 
   const finish = () => {
     router.refresh();
@@ -156,13 +161,13 @@ export default function ResetPasswordPage() {
             </FormLabel>
             <AppInput
               id="reset-mfa-code"
+              ref={nextStepInput}
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]*"
               maxLength={6}
               required
-              autoFocus
               className={styles.input}
               placeholder="123456"
               value={mfaCode}
@@ -172,7 +177,7 @@ export default function ResetPasswordPage() {
 
           <AuthAlert message={error} />
 
-          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
             {submitting ? "Verifying…" : "Verify"}
           </Button>
         </Box>
@@ -190,6 +195,7 @@ export default function ResetPasswordPage() {
             </FormLabel>
             <AppInput
               id="reset-password"
+              ref={nextStepInput}
               type="password"
               autoComplete="new-password"
               required
@@ -202,7 +208,7 @@ export default function ResetPasswordPage() {
 
           <AuthAlert message={error} />
 
-          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
             {submitting ? "Saving…" : "Save and sign in"}
           </Button>
         </Box>
@@ -257,7 +263,7 @@ export default function ResetPasswordPage() {
 
         <AuthAlert message={error} />
 
-        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
           {submitting ? "Verifying…" : "Verify code"}
         </Button>
       </Box>

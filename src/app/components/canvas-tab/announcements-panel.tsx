@@ -50,6 +50,7 @@ import { useInstitutionSelection } from "@/lib/institutions";
 import { PROMPT_ANNOUNCEMENT_MAX_CHARS } from "@/lib/prompt-announcement-prompt";
 import styles from "../../page.module.css";
 import { COURSE_URL_KEY, formatWhen, toDatetimeLocalValue } from "./utils";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 function AnnouncementsPanel() {
   const [provider] = useLlmProvider();
@@ -328,7 +329,7 @@ function AnnouncementsPanel() {
         courseName={courseName}
       />
       {loadState.status === "loading" && (
-        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Loading announcements…</Typography>
+        <LoadingStatus component="p" className={styles.fieldHint}>Loading announcements…</LoadingStatus>
       )}
 
       {courseUrl && (
@@ -339,6 +340,8 @@ function AnnouncementsPanel() {
               variant="outlined"
               size="small"
               onClick={() => void loadAnnouncements(courseUrl)}
+              loading={loadState.status === "loading"}
+              loadingPosition="start"
               disabled={loadState.status === "loading"}
             >
               {loadState.status === "loading" ? "Refreshing…" : "Refresh"}
@@ -425,6 +428,8 @@ function AnnouncementsPanel() {
           variant="outlined"
           size="small"
           onClick={handleDraft}
+          loading={drafting}
+          loadingPosition="start"
           disabled={drafting || !draftPrompt.trim()}
           sx={{ alignSelf: "flex-start", marginTop: "var(--space-2)" }}
         >

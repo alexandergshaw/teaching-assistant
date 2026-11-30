@@ -33,6 +33,7 @@ import { useTeleprompterSession } from "./useTeleprompterSession";
 import { fmt } from "../../recording/types";
 import { DEFAULT_SINK_ID } from "@/lib/teleprompter/audio-output";
 import { autoScrollTop, isManualScroll, SCROLL_SPEED_MULTIPLIERS } from "@/lib/teleprompter/scroll";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export interface TeleprompterPanelProps {
   /** The version's text on screen elsewhere in the modal - displayed only,
@@ -146,7 +147,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             </Typography>
           )}
           {/* T7: the background model loads from a CDN and can fail - surfaced, not hidden. */}
-          {bgStatus === "loading" && <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading background blur model…</Typography>}
+          {bgStatus === "loading" && <LoadingStatus component="p" className={styles.fieldHint}>Loading background blur model…</LoadingStatus>}
           {bgStatus === "failed" && (
             <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               Background blur could not load (the model failed to download). The preview shows the raw camera image

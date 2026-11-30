@@ -11,6 +11,7 @@ import styles from "../../page.module.css";
 import { formatDueDate } from "./utils";
 import Button from "@mui/material/Button";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // ── Assignment preview (read-only) ────────────────────────────────────────────
 
@@ -84,9 +85,9 @@ export function AssignmentPreviewModal({
         <Box style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
           {loading ? (
             <Box className={styles.loadingState} role="status" aria-live="polite">
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <LoadingSpinner />
               <Box>
-                <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+                <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading assignment preview…</Typography>
               </Box>
             </Box>
           ) : error ? (

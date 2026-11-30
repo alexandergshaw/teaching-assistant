@@ -81,6 +81,7 @@ import LinkUsernamesRosterSection from "./LinkUsernamesRosterSection";
 import styles from "./repo-grades.module.css";
 import dashboardStyles from "./repo-grades-dashboard.module.css";
 import pageStyles from "../../page.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type LinkSource = "roster" | "live";
 
@@ -342,10 +343,10 @@ export default function LinkUsernamesPanel({
             </Typography>
           )}
 
-          {assignmentsLoading && <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the course&apos;s Canvas assignments…</Typography>}
+          {assignmentsLoading && <LoadingStatus component="p" className={pageStyles.fieldHint}>Loading the course&apos;s Canvas assignments…</LoadingStatus>}
           {assignmentsError && <Typography component="p" variant="inherit" className={pageStyles.error}>{assignmentsError}</Typography>}
           {exportAssignmentsLoading && (
-            <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the saved export&apos;s assignments…</Typography>
+            <LoadingStatus component="p" className={pageStyles.fieldHint}>Loading the saved export&apos;s assignments…</LoadingStatus>
           )}
           {exportAssignmentsError && <Typography component="p" variant="inherit" className={pageStyles.error}>{exportAssignmentsError}</Typography>}
           {linkError && <Typography component="p" variant="inherit" className={pageStyles.error}>{linkError}</Typography>}

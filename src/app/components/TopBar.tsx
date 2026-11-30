@@ -499,6 +499,32 @@ export interface TopBarProps {
 export default function TopBar({ guardKbUnsavedEdits = ALWAYS_ALLOW, onSelectCourse }: TopBarProps = {}) {
   const { supabase, user } = useSupabase();
   const { institutions } = useInstitutionSelection();
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Sticky siblings consume the actual height after responsive controls wrap.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const previous = root.style.getPropertyValue("--topbar-height");
+    let published = "";
+    const sync = () => {
+      const next = `${header.getBoundingClientRect().height}px`;
+      if (next === published) return;
+      published = next;
+      root.style.setProperty("--topbar-height", next);
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      if (root.style.getPropertyValue("--topbar-height") === published) {
+        if (previous) root.style.setProperty("--topbar-height", previous);
+        else root.style.removeProperty("--topbar-height");
+      }
+    };
+  }, []);
 
   // A FULL DOCUMENT LOAD, not router.refresh()/router.push(). Those are both
   // client-side Next navigations, which never tear down the JS module
@@ -516,7 +542,7 @@ export default function TopBar({ guardKbUnsavedEdits = ALWAYS_ALLOW, onSelectCou
 
   return (
     <>
-      <Box component="header" className={styles.bar}>
+      <Box component="header" ref={headerRef} className={styles.bar}>
         <MuiLink component={NextLink} underline="none" href="/" onNavigate={(event) => guardRecordingRouteNavigation("/", event)} className={styles.brand}>
           <LogoMark />
           <Box component="span" className={styles.name}>Teaching Assistant</Box>

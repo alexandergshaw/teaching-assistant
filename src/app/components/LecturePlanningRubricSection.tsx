@@ -9,6 +9,7 @@ import { parseGeneratedRubric } from "../utils/rubric";
 import type { LlmProvider } from "@/lib/llm";
 import styles from "../page.module.css";
 import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type Props = {
   provider: LlmProvider;
@@ -71,6 +72,8 @@ export default function LecturePlanningRubricSection({
             variant="contained"
             size="small"
             onClick={onGenerate}
+            loading={rubricStatus === "loading"}
+            loadingPosition="start"
             disabled={rubricStatus === "loading"}
             sx={{ marginBottom: 2 }}
           >
@@ -78,7 +81,7 @@ export default function LecturePlanningRubricSection({
           </Button>
           {rubricStatus === "loading" && (
             <Box className={styles.loadingState} role="status" aria-live="polite">
-              <Box className={styles.spinner} />
+              <LoadingSpinner />
               <Box>
                 <Typography component="p" variant="inherit" className={styles.loadingTitle}>Generating Rubric…</Typography>
                 <Typography component="p" variant="inherit" className={styles.loadingText}>

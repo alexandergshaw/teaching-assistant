@@ -41,6 +41,7 @@ import { useLiveEnrollments } from "./useLiveEnrollments";
 import { useMessagingDraft } from "./useMessagingDraft";
 import styles from "./SuccessTracking.module.css";
 import { AppSelect } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface ConnectionCheck {
   key: string;
@@ -139,9 +140,9 @@ export default function SuccessTrackingView() {
       </Box>
 
       {!checked && instKey ? (
-        <Typography component="p" variant="inherit" className={styles.hint} role="status">
-          Checking your Canvas connections...
-        </Typography>
+        <LoadingStatus component="p" className={styles.hint}>
+          Checking your Canvas connections…
+        </LoadingStatus>
       ) : null}
       {(!instKey || checked) && connected.length === 0 ? (
         <Box className={styles.noticeBanner} role="status">

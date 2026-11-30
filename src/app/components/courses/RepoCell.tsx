@@ -97,7 +97,7 @@ export default function RepoCell({ course, ownedRepos, onSave, menu }: RepoCellP
           />
           <Typography component="p" variant="inherit" className={styles.fieldHint}>One repository per line: owner/repo or owner/repo#branch.</Typography>
           <Box className={styles.tileEditorActions}>
-            <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+            <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>

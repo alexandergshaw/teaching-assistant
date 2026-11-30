@@ -17,6 +17,7 @@ import {
 import { useInstitutions } from "@/lib/institutions";
 import LmsCredentialSection from "./LmsCredentialSection";
 import styles from "../security/security.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const ERROR_MESSAGES: Record<string, string> = {
   state_mismatch: "The sign-in attempt expired or didn't match. Please try connecting again.",
@@ -134,8 +135,8 @@ export default function IntegrationsPage() {
             <Typography component="p" variant="inherit" className={styles.sectionTitle}>Google Calendar</Typography>
             {loading ? (
               <Box className={styles.loadingRow} role="status" aria-live="polite">
-                <Box component="span" className={styles.spinner} aria-hidden="true" />
-                <Box component="span">Loading…</Box>
+                <LoadingSpinner />
+                <Box component="span">Checking Google Calendar connection…</Box>
               </Box>
             ) : connected ? (
               <Box className={styles.factor}>
@@ -174,8 +175,8 @@ export default function IntegrationsPage() {
             <Typography component="p" variant="inherit" className={styles.sectionTitle}>Outlook (per school)</Typography>
             {loading ? (
               <Box className={styles.loadingRow} role="status" aria-live="polite">
-                <Box component="span" className={styles.spinner} aria-hidden="true" />
-                <Box component="span">Loading…</Box>
+                <LoadingSpinner />
+                <Box component="span">Loading Outlook connections…</Box>
               </Box>
             ) : institutions.length === 0 ? (
               <Typography component="p" variant="inherit" className={styles.emptyState}>Add a school in the Settings menu first, then connect its Outlook mailbox here.</Typography>

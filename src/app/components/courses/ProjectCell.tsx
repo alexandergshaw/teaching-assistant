@@ -9,7 +9,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
-import { Button, TextField, CircularProgress } from "@mui/material";
+import { Button, TextField } from "@mui/material";
 import {
   generateCourseProjectAction,
   setCourseProjectAction,
@@ -27,6 +27,7 @@ import type { Course } from "@/lib/supabase/courses";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
 import { TableCell as MuiTableCell } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export function ProjectCell({
   course,
@@ -181,7 +182,7 @@ export function ProjectCell({
             )}
             {busy !== null && (
               <>
-                <CircularProgress size={16} />
+                <LoadingSpinner size={16} />
                 <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
                   {busy === "generate" ? "Generating…" : "Clearing…"}
                 </Box>

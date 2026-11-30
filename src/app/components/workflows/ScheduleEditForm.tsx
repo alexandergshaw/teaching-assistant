@@ -257,6 +257,8 @@ export function ScheduleEditForm({
         <Button
           variant="contained"
           size="small"
+          loading={scheduleBusy}
+          loadingPosition="start"
           disabled={scheduleBusy || !scheduleForm.runAt}
           onClick={() =>
             editingScheduleId

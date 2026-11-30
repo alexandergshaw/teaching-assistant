@@ -15,7 +15,7 @@ import { applyFix, needsAiValue } from "@/lib/accessibility/remediate";
 import type { AccessibleItemType, Issue } from "@/lib/accessibility/types";
 import { getStoredProvider } from "@/lib/llm-provider";
 import { useModalDismiss } from "./ui/useModalDismiss";
-import styles from "../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const REMEDIABLE: AccessibleItemType[] = ["page", "assignment", "quiz", "discussion", "announcement", "syllabus"];
 
@@ -175,8 +175,8 @@ export default function RemediationEditor({
 
         <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }} role="status">
+              <LoadingSpinner />
               Preparing the fix…
             </Box>
           ) : (

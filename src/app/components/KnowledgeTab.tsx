@@ -90,6 +90,7 @@ import { takeKnowledgeReturnPageId } from "@/lib/knowledge-return";
 import styles from "../page.module.css";
 import kbStyles from "./KnowledgeTab.module.css";
 import { AppTextarea } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface KnowledgeTabProps {
   /** Registered institution acronyms - from page.tsx's useKbInstitutionSelection() call. */
@@ -819,7 +820,7 @@ export default function KnowledgeTab({
                 <Box className={styles.kbActions}>
                   {isEditing ? (
                     <>
-                      <Button size="small" variant="contained" onClick={() => void saveEdit(selectedId, refresh)} disabled={pendingAction === "save"}>
+                      <Button size="small" variant="contained" onClick={() => void saveEdit(selectedId, refresh)} loading={pendingAction === "save"} loadingPosition="start" disabled={pendingAction === "save"}>
                         {pendingAction === "save" ? "Saving…" : "Save"}
                       </Button>
                       <Button size="small" onClick={cancelEdit} disabled={pendingAction === "save"}>
@@ -915,7 +916,7 @@ export default function KnowledgeTab({
                   />
                 </Box>
               ) : bodyPending ? (
-                <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Loading content…</Typography>
+                <LoadingStatus component="p" className={styles.fieldHint}>Loading content…</LoadingStatus>
               ) : selectedPage.body.trim() ? (
                 <PageBody body={selectedPage.body} attachments={attachments} />
               ) : (

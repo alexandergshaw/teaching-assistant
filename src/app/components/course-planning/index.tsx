@@ -131,12 +131,13 @@ export default function CoursePlanningTab({ innerTabs }: { innerTabs?: ReactNode
 
       {innerTabs}
 
-      <Box className={styles.scheduleModeToggle}>
+      <Box className={styles.scheduleModeToggle} role="group" aria-label="Course planning mode">
         {PLANNING_MODES.map((m) => (
           <Button
             key={m.key}
             type="button"
-            className={`${styles.scheduleModeBtn}${planningMode === m.key ? ` ${styles.active}` : ""}`}
+            className={styles.scheduleModeBtn}
+            aria-pressed={planningMode === m.key}
             onClick={() => {
               setPlanningMode(m.key);
               localStorage.setItem(LS_KEYS.planningMode, m.key);

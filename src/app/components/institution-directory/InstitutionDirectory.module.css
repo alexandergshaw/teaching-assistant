@@ -1,0 +1,30 @@
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.header > div {
+  min-width: 0;
+}
+.header h1 {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  line-height: var(--line-tight);
+}
+.header p {
+  max-width: 65ch;
+  margin-top: var(--space-2);
+  line-height: var(--line-normal);
+}
+.header > button {
+  justify-self: end;
+}
+@media (max-width: 600px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .header > button {
+    justify-self: start;
+  }
+}

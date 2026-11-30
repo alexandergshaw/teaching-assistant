@@ -10,7 +10,7 @@ describe("discussions wiring", () => {
   });
   it("waits for initial auth before mounting editable state and keys it to the user", () => {
     const wrapper = source.slice(source.indexOf("export default function DiscussionsTool()"), source.indexOf("function DiscussionsSession()"));
-    expect(wrapper).toMatch(/if \(loading\) return <Alert/);
+    expect(wrapper).toContain("if (loading) return <LoadingStatus>Loading your session…</LoadingStatus>");
     expect(wrapper.indexOf("if (loading)")).toBeLessThan(wrapper.indexOf("<DiscussionsSession"));
     expect(wrapper).toContain('key={user?.id ?? "signed-out"}');
   });

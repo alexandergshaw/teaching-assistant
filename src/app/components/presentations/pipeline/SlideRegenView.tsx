@@ -223,6 +223,8 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
             <Button
               variant="contained"
               onClick={handleGenerate}
+              loading={busy}
+              loadingPosition="start"
               disabled={busy || sourcesDirty || pipelineState.deck.status !== "done" || instruction.trim() === ""}
               sx={{ textTransform: "none" }}
             >

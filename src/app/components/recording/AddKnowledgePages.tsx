@@ -80,6 +80,7 @@ import { readKbInstitution, type SelectedContextPage } from "../knowledge/knowle
 import { buildPageTree, type InstitutionPageSummary, type TreeNode } from "@/lib/knowledge-base";
 import type { RecordingKnowledgeContext } from "@/lib/recording-launch";
 import { recomputeCarriedKnowledgeContext } from "./CarriedKnowledgePages";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 /** The InstitutionPageSummary instantiation of buildPageTree's generic
  *  TreeNode - kept as a named alias (rather than writing TreeNode<InstitutionPageSummary>
@@ -371,7 +372,7 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
           )}
           {institution && loading && (
             <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <LoadingSpinner />
               Loading pages…
             </Typography>
           )}

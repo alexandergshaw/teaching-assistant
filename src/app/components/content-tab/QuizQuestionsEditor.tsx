@@ -15,6 +15,7 @@ import styles from "../../page.module.css";
 import { QUIZ_TYPES, QUIZ_TYPE_LABELS } from "./constants";
 import type { EditableQuestion } from "./types";
 import { defaultQuizAnswers, newDraftQuestion, nextQuizKey, quizQuestionToInput } from "./utils";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export function QuizQuestionsEditor({
   courseUrl,
@@ -124,7 +125,7 @@ export function QuizQuestionsEditor({
       <FormLabel>Questions</FormLabel>
       {loading ? (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading questions…</Typography>
           </Box>
@@ -170,7 +171,7 @@ export function QuizQuestionsEditor({
                       <Box component="span" className={styles.ccCount}>pts</Box>
                     </Box>
                     <Box component="span" style={{ minWidth: 0 }} />
-                    <Button variant="contained" size="small" disabled={busyKey === q.key} onClick={() => void saveQuestion(q)}>
+                    <Button variant="contained" size="small" loading={busyKey === q.key} loadingPosition="start" disabled={busyKey === q.key} onClick={() => void saveQuestion(q)}>
                       {busyKey === q.key ? "Saving…" : q.id === 0 ? "Add" : "Save"}
                     </Button>
                     <Button variant="outlined" size="small" color="error" disabled={busyKey === q.key} onClick={() => void deleteQuestion(q)}>

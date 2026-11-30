@@ -39,6 +39,7 @@ import type { DiscussionAudience, ReplyCompositionSettings } from "@/lib/discuss
 import type { ResourceKind } from "@/lib/resource-kind";
 import DiscussionReplyControls from "./DiscussionReplyControls";
 import DiscussionResourceSettings from "./DiscussionResourceSettings";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const AUDIENCE_OPTIONS: readonly SegmentedToggleOption<DiscussionAudience>[] = [
   { value: "students", label: "My students" },
@@ -164,7 +165,7 @@ export default function DiscussionCaptureSettings({
         </Box>
         {coursesLoading && (
           <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             Loading your courses…
           </Typography>
         )}

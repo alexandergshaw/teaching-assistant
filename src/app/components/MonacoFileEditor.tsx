@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
-import styles from "../page.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Map a file extension (or special filename) to a Monaco language id.
 const LANGUAGE_BY_EXT: Record<string, string> = {
@@ -77,21 +77,7 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
         value={value}
         onChange={(v) => onChange(v ?? "")}
         theme={theme}
-        loading={
-          <Box
-            style={{
-              display: "grid", gridAutoFlow: "column", alignContent: "start",
-              alignItems: "center",
-              gap: "var(--space-2)",
-              padding: "var(--space-4)",
-              fontSize: "var(--font-size-md)",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
-            Loading editor…
-          </Box>
-        }
+        loading={<LoadingStatus layout="block">Loading editor…</LoadingStatus>}
         options={{
           // Monaco's own rendering metric (a canvas pixel size passed to a
           // third-party engine), not a CSS font-size on an owned stylesheet

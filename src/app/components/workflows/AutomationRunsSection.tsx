@@ -33,6 +33,7 @@ import {
 } from "./automation-runs-logic";
 import styles from "../../page.module.css";
 import { AppSelect } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const RUNS_LIMIT_KEY = "ta-automation-runs-limit";
 const RUNS_LIMIT_OPTIONS = [5, 10, 20] as const;
@@ -178,9 +179,9 @@ export function AutomationRunsSection({
       </Box>
 
       {status === "loading" && (
-        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+        <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>
           Loading recent runs…
-        </Typography>
+        </LoadingStatus>
       )}
 
       {status === "error" && (
@@ -224,6 +225,8 @@ export function AutomationRunsSection({
                         key={artifact.id}
                         type="button"
                         className={styles.linkButton}
+                        loading={artifactBusyId === artifact.id}
+                        loadingPosition="start"
                         disabled={artifactBusyId === artifact.id}
                         onClick={() => void handleDownloadArtifact(artifact.id)}
                         style={{ textAlign: "left" }}
@@ -251,9 +254,9 @@ export function AutomationRunsSection({
       )}
 
       {logRunId && logBusy && (
-        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
+        <LoadingStatus component="p" className={styles.fieldHint} style={{ margin: 0 }}>
           Loading log…
-        </Typography>
+        </LoadingStatus>
       )}
 
       {logRunId && !logBusy && logError && (

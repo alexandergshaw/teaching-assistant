@@ -7,10 +7,11 @@ import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import { getArtifactDownloadUrlAction, getRunLogsDownloadUrlAction } from "../../actions";
 import type { useActionsTab } from "./useActionsTab";
 import styles from "../../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // Badge tone for a workflow run / job / step conclusion (or live status).
 function conclusionBadge(conclusion: string | null, status: string): { label: string; cls: string } {
@@ -72,7 +73,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
         <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>Workflows</FormLabel>
         {actionsState === "loading" && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-            <CircularProgress size={24} />
+            <LoadingSpinner size={24} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading workflows…</Box>
           </Box>
         )}
@@ -93,7 +94,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
                   <Button variant="text" size="small" onClick={() => handleToggleWorkflow(w, w.state !== "active")}>
                     {w.state === "active" ? "Disable" : "Enable"}
                   </Button>
-                  <Button variant="outlined" size="small" disabled={dispatchingId === w.id || w.state !== "active"} onClick={() => handleDispatch(w)}>
+                  <Button variant="outlined" size="small" loading={dispatchingId === w.id} loadingPosition="start" disabled={dispatchingId === w.id || w.state !== "active"} onClick={() => handleDispatch(w)}>
                     {dispatchingId === w.id ? "Running…" : `Run on ${branch}`}
                   </Button>
                 </Box>
@@ -122,7 +123,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
             ))}
             <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
               <Button variant="text" size="small" onClick={() => setDispatchInputs((rows) => [...rows, { key: "", value: "" }])}>Add input</Button>
-              <Button variant="contained" size="small" disabled={dispatchBusy || !dispatchWorkflowId} onClick={handleDispatchWithInputs}>
+              <Button variant="contained" size="small" loading={dispatchBusy} loadingPosition="start" disabled={dispatchBusy || !dispatchWorkflowId} onClick={handleDispatchWithInputs}>
                 {dispatchBusy ? "Running…" : `Run on ${branch}`}
               </Button>
             </Box>
@@ -158,7 +159,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
         </Box>
         {actionsState === "loading" && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
-            <CircularProgress size={24} />
+            <LoadingSpinner size={24} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading runs…</Box>
           </Box>
         )}
@@ -220,7 +221,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
                 <Box className={styles.ghSubList}>
                   {jobsLoadingRun === run.id && (
                     <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
-                      <CircularProgress size={20} />
+                      <LoadingSpinner size={20} />
                       <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading jobs…</Box>
                     </Box>
                   )}
@@ -257,7 +258,7 @@ export function ActionsTab({ repoRef, branch, actions }: { repoRef: string; bran
                 <Box className={styles.ghSubList}>
                   {artifactsLoadingRun === run.id && (
                     <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
-                      <CircularProgress size={20} />
+                      <LoadingSpinner size={20} />
                       <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading artifacts…</Box>
                     </Box>
                   )}

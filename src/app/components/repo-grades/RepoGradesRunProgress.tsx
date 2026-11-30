@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Alert, Box, Button, Chip, Divider, LinearProgress, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Divider, Paper, Stack, Typography } from "@mui/material";
 import type { AutomaticRepoGradeStatus } from "@/lib/repo-grades-dashboard/automatic-status";
 import { visuallyHidden } from "../ui/visuallyHidden";
 import { repoGradeProgress, type GradeProgressEntry } from "./repoGradeProgress";
 import type { TargetRequest } from "./useRepoGradeTargetRequests";
+import { LoadingProgress, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const INITIAL_ACTIVE_REQUESTS = 2;
 export const REPO_GRADES_PROGRESS_ID = "repo-grades-run-progress";
@@ -58,9 +59,7 @@ function ProgressEntry({ entry, stale }: { entry: GradeProgressEntry; stale: boo
         </Stack>
       </> : <>
         {!stale && (entry.stage === "Checking GitHub repositories" || entry.stage === "Worker is processing the request"
-          || entry.stage === "Worker is processing the run") && <LinearProgress aria-hidden="true" sx={{
-          borderRadius: 1, "@media (prefers-reduced-motion: reduce)": { "& .MuiLinearProgress-bar": { animation: "none" } },
-        }} />}
+          || entry.stage === "Worker is processing the run") && <LoadingProgress aria-hidden="true" />}
         <Typography variant="body2" color="text.secondary">{entry.finished
           ? "No grading targets were recorded." : "No grading targets recorded yet."}</Typography>
       </>}
@@ -107,7 +106,7 @@ export function RepoGradesRunProgress({ courseId, courseName, folder, requests, 
         </Box>
         {unavailable ? <Alert severity="warning" role="note" action={<Button size="small" onClick={() => void refresh()}>Retry</Button>}>
           Grading queue status is unavailable. Last known counts may be out of date. Grading controls are disabled until status is restored.
-        </Alert> : !ready ? <Typography variant="body2">Loading grading queue…</Typography> : null}
+        </Alert> : !ready ? <LoadingStatus component="p">Loading grading queue…</LoadingStatus> : null}
         {automaticStale && courseProgress && <Typography variant="body2" color="warning.main">Showing the last available background run status.</Typography>}
         {none && <Typography variant="body2" color="text.secondary">No recent grading requests for this {folder === null ? "class" : "assignment"}.</Typography>}
         {activeRequests.length > 0 && <Stack spacing={1.5} divider={<Divider />}>

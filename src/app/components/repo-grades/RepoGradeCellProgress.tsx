@@ -1,5 +1,6 @@
-import { LinearProgress, Stack, Typography } from "@mui/material";
+import { Stack, Typography } from "@mui/material";
 import type { GradeCellProgress } from "./repoGradeProgress";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 const cellStatus = {
   running: { label: "Grading", color: "primary.main" },
@@ -17,12 +18,8 @@ export default function RepoGradeCellProgress({ state, repo, folder }: { state: 
   return (
     <Stack spacing={0.5} sx={{ gridColumn: "1 / -1", minWidth: 0, alignSelf: "stretch" }}>
       <Typography variant="caption" color={color} sx={{ fontWeight: state === "running" ? 650 : 500 }}>{label}</Typography>
-      {state === "running" && <LinearProgress aria-label={`Grading ${repo} / ${folder || "repository root"}`} sx={{
-        width: "100%", maxWidth: 180, height: 4, borderRadius: 1,
-        "@media (prefers-reduced-motion: reduce)": {
-          "& .MuiLinearProgress-bar": { animation: "none" },
-          "& .MuiLinearProgress-bar1": { width: "35%", left: 0 },
-        },
+      {state === "running" && <LoadingProgress aria-label={`Grading ${repo} / ${folder || "repository root"}`} sx={{
+        width: "100%", maxWidth: 180, height: 4,
       }} />}
     </Stack>
   );

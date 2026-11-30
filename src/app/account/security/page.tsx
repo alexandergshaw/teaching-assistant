@@ -11,6 +11,7 @@ import { useSupabase } from "@/context/SupabaseProvider";
 import TopBar from "../../components/TopBar";
 import styles from "./security.module.css";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type Factor = {
   id: string;
@@ -135,8 +136,8 @@ export default function SecurityPage() {
             <Typography component="p" variant="inherit" className={styles.sectionTitle}>Your authenticators</Typography>
             {loading ? (
               <Box className={styles.loadingRow} role="status" aria-live="polite">
-                <Box component="span" className={styles.spinner} aria-hidden="true" />
-                <Box component="span">Loading…</Box>
+                <LoadingSpinner />
+                <Box component="span">Loading verification methods…</Box>
               </Box>
             ) : factors.length === 0 ? (
               <Typography component="p" variant="inherit" className={styles.emptyState}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
+import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Stack, Tooltip, Typography } from "@mui/material";
 import type { PartialHashProgress, PartialHashReview, PartialProject, PartialProjects } from "./partialHandoff";
 import { buildRecoverableZip, planRecoverableZip, type RecoverableGroup } from "@/lib/grade/large-zip-subset";
 import { inferArchiveNames } from "@/lib/grade/recoverable-zip-names";
@@ -18,6 +18,7 @@ import { inspectPreparedZipBudget, preparedZipBudgetFits, type PreparedZipBudget
 import { GRADING_ZIP_MAX_BYTES } from "@/lib/grade/grading-zip-transport";
 import { includeAllReviewedFiles, indexedBrightspaceGroup } from "./indexedBrightspaceGroup";
 import { automaticRecoveryIsCurrent, invalidateRecoveryGeneration, type AutomaticRecovery } from "./recovery-generation";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 export function LargeZipRecovery({ onSubmit, onSelectionStart, onAdmitted, incomingFile, knownIdentity, autoSubmit = false, onClose, onManualOpen }: { incomingFile?: File | null; knownIdentity?: { group: string; student: string }; autoSubmit?: boolean; onClose?: () => void; onManualOpen?: () => void; onSelectionStart?: () => void; onAdmitted?: (indices: readonly number[]) => void; onSubmit: (source: File, file: File, selected: readonly RecoverableGroup[], omitted: readonly RecoverableGroup[], mapping: Readonly<Record<string, string>>, review?: PartialHashReview, project?: PartialProject) => Promise<string | null> }) {
   const [open, setOpen] = useState(!!incomingFile), [file, setFile] = useState<File | null>(incomingFile ?? null);
@@ -166,7 +167,7 @@ export function LargeZipRecovery({ onSubmit, onSelectionStart, onAdmitted, incom
         <Button component="label" variant="outlined" disabled={busy}>Choose ZIP<input hidden type="file" accept=".zip,application/zip" onChange={(event) => void choose(event.target.files?.[0])} /></Button>
         {file && <Typography>{file.name}</Typography>}
         {busy && <Typography role="status">{progress ? `Checking ${progress.phase === "source" ? "original archive" : "selected files"}: ${progress.written} of ${progress.total} bytes` : `Preparing submissions${completed ? `; ${completed} groups submitted` : ""}...`}</Typography>}
-        {progress && <LinearProgress variant={progress.total ? "determinate" : "indeterminate"} value={progress.total ? progress.written / progress.total * 100 : undefined} aria-label="Archive verification progress" />}
+        {progress && <LoadingProgress value={progress.written} max={progress.total} aria-label="Archive verification progress" />}
         {error && <Alert severity="error">{error}</Alert>}{uncertain && <Alert severity="warning">Submission may have started. Check results before retrying.</Alert>}
         {!!groups.length && <FormControlLabel control={<Checkbox disabled={busy || !eligible.length} checked={eligible.length > 0 && selected.length === eligible.length} indeterminate={selected.length > 0 && selected.length < eligible.length} onChange={(_, checked) => { automatic.current = null; setSelected(checked ? eligible.map((group) => group.label) : []); }} />} label={`Select all eligible (${eligible.length})`} />}
         <Stack spacing={0} sx={{ maxHeight: 320, overflowY: "auto" }}>{groups.map((group) => <Stack key={group.label} spacing={0.5}><FormControlLabel control={<Checkbox checked={selected.includes(group.label)} disabled={busy || !!blocked(group)} onChange={(_, checked) => { automatic.current = null; setSelected((previous) => checked ? [...previous, group.label] : previous.filter((label) => label !== group.label)); }} />} label={`${names[group.label] ?? group.label}${blocked(group) ? ` — held: ${blocked(group)}` : ""}`} /><Tooltip title={group.members.flatMap((member) => [member.path, ...(projectFiles[member.path] ?? []).filter(isExcludedProjectFile).map((item) => `Excluded: ${member.path}/${item.path}`)]).join("\n")} slotProps={{ tooltip: { sx: { whiteSpace: "pre-line", maxHeight: 300, overflowY: "auto" } } }}><Typography variant="body2" tabIndex={0}>{group.members.length} {group.members.length === 1 ? "file" : "files"}{projectReady(group, projectFiles) ? `; ${group.members.flatMap((member) => projectFiles[member.path] ?? []).filter(isExcludedProjectFile).length} artifacts, unexamined executables, or verified course datasets excluded` : ""}{group.allFilesReviewed ? "; all files included together by instructor choice" : ""}</Typography></Tooltip>{group.reason === "held for review" && !!names[group.label] && (!indexEvidence || indexAccounted) && <Button disabled={busy} size="small" onClick={() => includeAll(group)} sx={{ justifySelf: "start" }}>Include all files together</Button>}</Stack>)}</Stack>

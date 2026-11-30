@@ -15,6 +15,7 @@ import styles from "../../page.module.css";
 import { previewDoc } from "./utils";
 import { HtmlEditor } from "./HtmlEditor";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // ── Page editor modal ─────────────────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ export function PageEditorModal({
 
         {loading ? (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
               <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading page…</Typography>
             </Box>

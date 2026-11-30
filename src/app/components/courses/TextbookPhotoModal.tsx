@@ -26,7 +26,7 @@ import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -45,6 +45,7 @@ import type { UploadedFile } from "@/lib/llm-files";
 import type { Course } from "@/lib/supabase/courses";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface TextbookPhotoModalProps {
   course: Course;
@@ -379,7 +380,7 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           </Button>
           {extracting && (
             <>
-              <CircularProgress size={18} />
+              <LoadingSpinner size={18} />
               <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Extracting…</Box>
             </>
           )}
@@ -423,7 +424,7 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           </Button>
           {saving && (
             <>
-              <CircularProgress size={18} />
+              <LoadingSpinner size={18} />
               <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
             </>
           )}

@@ -47,10 +47,13 @@ import { RecordingAccountBoundary, useRecordingAccountStorage } from "@/context/
 import { LEGACY_RECORDING_KEYS } from "./recording/legacy-recording-storage";
 import { openAnnouncementsTab } from "@/lib/announcements-nav";
 import type { Take } from "./recording/types";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export type { Take } from "./recording/types";
 
-const LectureVideos = dynamic(() => import("./lecture-videos/LectureVideos"));
+const LectureVideos = dynamic(() => import("./lecture-videos/LectureVideos"), {
+  loading: () => <LoadingStatus layout="block">Loading lecture recordings…</LoadingStatus>,
+});
 
 type RecordingTabProps = {
   active?: boolean;
@@ -587,7 +590,7 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
       )}
       {!libraryOwnerId ? <Typography component="p" variant="inherit" className={styles.fieldHint}>Sign in to load your recording library.</Typography> : libraryBusy && libraryFiles === null ? (
         <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your recording library…
+          <LoadingSpinner /> Loading your recording library…
         </Typography>
       ) : !libraryFiles ? null : libraryFiles.length === 0 ? (
         <Typography component="p" variant="inherit" className={styles.fieldHint}>No audio or video recordings found in your library.</Typography>

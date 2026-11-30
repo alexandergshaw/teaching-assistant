@@ -5,11 +5,12 @@ import Typography from "@mui/material/Typography";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import { useRef } from "react";
-import { TextField, Button, CircularProgress, Card, CardContent } from "@mui/material";
+import { TextField, Button, Card, CardContent } from "@mui/material";
 import type { PptxSlide } from "@/lib/pptx";
 import type { DeckTemplate } from "@/lib/decks/types";
 import type { DeckSourceReceipt } from "@/lib/decks/deck-source";
 import { needsOnNavyFocusRing } from "@/lib/focus-ring-fill";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 interface GeneratePanelProps {
   selected: DeckTemplate;
@@ -276,7 +277,7 @@ export default function GeneratePanel({
           >
             {generateBusy ? (
               <Box component="span" role="status" aria-live="polite">
-                <CircularProgress size={16} sx={{ marginRight: "var(--space-2)" }} /> Generating…
+                <LoadingSpinner size={16} sx={{ marginRight: "var(--space-2)" }} /> Generating…
               </Box>
             ) : (
               "Generate deck"
@@ -473,7 +474,7 @@ export default function GeneratePanel({
               >
                 {askBusy ? (
                   <Box component="span" role="status" aria-live="polite">
-                    <CircularProgress size={14} sx={{ marginRight: "var(--space-2)" }} /> Asking…
+                    <LoadingSpinner size={14} sx={{ marginRight: "var(--space-2)" }} /> Asking…
                   </Box>
                 ) : (
                   "Ask"
@@ -553,6 +554,8 @@ export default function GeneratePanel({
               variant="contained"
               size="small"
               onClick={onSaveToFiles}
+              loading={savingFile}
+              loadingPosition="start"
               disabled={savingFile}
               sx={{ textTransform: "none" }}
             >
@@ -561,6 +564,8 @@ export default function GeneratePanel({
             <Button
               variant="outlined"
               size="small"
+              loading={savingDraft}
+              loadingPosition="start"
               disabled={savingDraft}
               onClick={onSaveDraft}
               sx={{ textTransform: "none" }}

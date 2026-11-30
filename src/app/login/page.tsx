@@ -276,7 +276,7 @@ export default function LoginPage() {
 
           <AuthAlert message={error} />
 
-          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
         </Box>
@@ -304,7 +304,7 @@ export default function LoginPage() {
 
           <AuthAlert message={error} />
 
-          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" loading={submitting} loadingPosition="start" disabled={submitting}>
             {submitting ? "Verifying…" : "Verify"}
           </Button>
         </Box>

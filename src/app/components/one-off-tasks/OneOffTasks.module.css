@@ -156,8 +156,8 @@
   gap: var(--space-2);
 }
 
-.row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+.row, .row:global(.MuiListItem-root) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -168,12 +168,16 @@
 
 .checkbox {
   margin-top: var(--space-1);
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .rowBody {
   min-width: 0;
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .rowTitle {
@@ -203,12 +207,15 @@
 .rowActions {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   gap: var(--space-2);
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .editForm {
   min-width: 0;
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-3);
+  grid-column: 1 / -1;
 }
 
 .hint {
@@ -236,4 +243,9 @@
   background: var(--danger-surface);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm);
+}
+
+@media (max-width: 600px) {
+  .row, .row:global(.MuiListItem-root) { grid-template-columns: auto minmax(0, 1fr); }
+  .rowActions { grid-column: 2; grid-row: 2; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 }

@@ -36,6 +36,7 @@ import {
 } from "@/lib/message-reply-prompt";
 import { REPLY_FORMALITY_LABELS, REPLY_FORMALITY_STOPS } from "@/lib/discussion-reply-prompt";
 import { formalityAriaValueText, formalityIndexFromStop, formalityStopFromIndex } from "../recording/discussion-reply-controls";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const FORMALITY_LABEL_ID = "message-reply-formality-label";
 const ADDRESS_BY_NAME_HINT_ID = "message-reply-address-by-name-hint";
@@ -132,7 +133,7 @@ export default function MessageCaptureSettings({
         </Box>
         {coursesLoading && (
           <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             Loading your courses…
           </Typography>
         )}

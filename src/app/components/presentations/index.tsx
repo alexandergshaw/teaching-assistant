@@ -183,6 +183,8 @@ export default function PresentationsTab() {
           <Button
             variant="contained"
             onClick={handleGenerate}
+            loading={generating}
+            loadingPosition="start"
             disabled={generating || kinds.length === 0}
             sx={{ textTransform: "none" }}
           >

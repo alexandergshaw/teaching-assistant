@@ -316,6 +316,8 @@ export function TriggerEditForm({
         <Button
           variant="contained"
           size="small"
+          loading={triggerBusy}
+          loadingPosition="start"
           disabled={triggerBusy}
           onClick={() =>
             editingTriggerId

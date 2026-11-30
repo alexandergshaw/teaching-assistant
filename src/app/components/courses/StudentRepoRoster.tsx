@@ -541,7 +541,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
         <Box component="span">{formatCheckedAt(checkedAt, now)}</Box>
         {notChecked > 0 && <Box component="span">{notChecked} more student{notChecked === 1 ? "" : "s"} not checked this refresh.</Box>}
         {refreshError && <Box component="span" className={tableStyles.dangerLink}>{refreshError}</Box>}
-        <Button type="button" className={styles.linkButton} disabled={checking} onClick={() => refresh()}>
+        <Button type="button" className={styles.linkButton} loading={checking} loadingPosition="start" disabled={checking} onClick={() => refresh()}>
           {checking ? "Refreshing…" : "Refresh"}
         </Button>
         <Button type="button" className={styles.linkButton} onClick={() => setAutoRefresh((v) => !v)}>

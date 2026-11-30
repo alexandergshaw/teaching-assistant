@@ -52,6 +52,7 @@ import {
 } from "./lms-actions";
 import type { LmsCredentialRow } from "@/lib/lms-credential-view";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const INSTITUTION_KEY = "ta-lms-credential-institution";
 const BASE_URL_KEY = "ta-lms-credential-base-url";
@@ -289,8 +290,8 @@ export default function LmsCredentialSection() {
 
       {rows === null ? (
         <Box className={styles.loadingRow} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
-          <Box component="span">Loading...</Box>
+          <LoadingSpinner />
+          <Box component="span">Loading Canvas connections…</Box>
         </Box>
       ) : storedRows.length === 0 ? (
         <Typography component="p" variant="inherit" className={styles.emptyState}>
@@ -316,6 +317,8 @@ export default function LmsCredentialSection() {
                     type="button"
                     className={styles.secondary}
                     onClick={() => runCheckConnection(row)}
+                    loading={checkingInstitution === row.institution}
+                    loadingPosition="start"
                     disabled={checkingInstitution === row.institution || busy}
                   >
                     {checkingInstitution === row.institution ? "Checking..." : "Check connection"}
@@ -327,6 +330,8 @@ export default function LmsCredentialSection() {
                     type="button"
                     className={styles.remove}
                     onClick={() => runDelete(row)}
+                    loading={deletingInstitution === row.institution}
+                    loadingPosition="start"
                     disabled={deletingInstitution === row.institution}
                   >
                     {deletingInstitution === row.institution ? "Deleting..." : "Delete"}
@@ -417,7 +422,7 @@ export default function LmsCredentialSection() {
           )}
           {busy && (
             <Box component="span" className={styles.loadingRow} role="status" aria-live="polite">
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <LoadingSpinner />
               <Box component="span">Checking your Canvas connection...</Box>
             </Box>
           )}

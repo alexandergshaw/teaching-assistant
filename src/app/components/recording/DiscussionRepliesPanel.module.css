@@ -172,14 +172,14 @@ tr.bodyRow td {
   gap: var(--space-1);
 }
 
-.resourceItem {
+.resourceItem, .resourceItem:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 
-.resourceItem a {
+.resourceItem a, .resourceItem:global(.MuiListItem-root) a {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -332,35 +332,6 @@ td:hover .hoverReveal,
   outline-offset: 2px;
 }
 
-/* D8: the drafting state's placeholder is currently an empty box (the reply
-   textarea's placeholder is gated on state === "pending", so "drafting"
-   renders blank). A skeleton line plus a captioned sentence, both aria-hidden
-   - the caption below it (rendered as a normal .fieldHint paragraph in
-   DiscussionReplyRow.tsx) is what a screen reader actually hears. */
-.skeletonLine {
-  display: block;
-  height: 10px;
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--text-secondary) 18%, transparent);
-  margin-bottom: var(--space-1);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .skeletonLine {
-    animation: discReplySkeletonPulse 1.4s ease-in-out infinite;
-  }
-}
-
-@keyframes discReplySkeletonPulse {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 /* D8: the real provider failure reason, relocated from the narrow Status
    cell (where it rendered at styles.error's --font-size-lg, the loudest text
    in the row, in its narrowest column) into the reply block, at
@@ -392,22 +363,6 @@ td:hover .hoverReveal,
 
 .metaTight {
   margin: 0;
-}
-
-/* Matched to the three inline widths DiscussionReplyRow.tsx:840-842 uses
-   today (92%/78%/55%), not the round numbers a first guess would reach for -
-   these replace an inline `style={{ width }}` per line, so the visible
-   skeleton must not shift. */
-.skeletonLineLong {
-  width: 92%;
-}
-
-.skeletonLineMid {
-  width: 78%;
-}
-
-.skeletonLineShort {
-  width: 55%;
 }
 
 .sortGlyph {

@@ -9,7 +9,7 @@ import Typography from "@mui/material/Typography";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { Button, CircularProgress } from "@mui/material";
+import { Button } from "@mui/material";
 import type { ContentArtifactKind, ProducedArtifact } from "@/lib/presentations/types";
 import { useTemplateFillReview } from "./TemplateFillReview";
 import {
@@ -20,6 +20,7 @@ import {
 } from "./panel-logic";
 import SlideDeckPreview from "./SlideDeckPreview";
 import RoleAwareTemplateFill from "./RoleAwareTemplateFill";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export type ArtifactCardState =
   | { phase: "idle" }
@@ -53,7 +54,7 @@ export default function ArtifactCard({
     >
       <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
         <Typography component="h4" variant="subtitle1" style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>{KIND_LABELS[kind]}</Typography>
-        {state.phase === "loading" && <CircularProgress size={18} />}
+        {state.phase === "loading" && <LoadingStatus component="span">Generating {KIND_LABELS[kind].toLowerCase()}…</LoadingStatus>}
       </Box>
 
       {state.phase === "idle" && (
@@ -183,6 +184,8 @@ function ArtifactContent({
           variant="outlined"
           size="small"
           onClick={onRegenerate}
+          loading={regenerating}
+          loadingPosition="start"
           disabled={regenerating}
           sx={{ textTransform: "none" }}
         >
@@ -261,6 +264,8 @@ function DeckArtifact({
           variant="contained"
           size="small"
           onClick={handleDownload}
+          loading={downloading}
+          loadingPosition="start"
           disabled={downloading || roleDownloading}
           sx={{ textTransform: "none" }}
         >

@@ -18,6 +18,7 @@ import { confirmLabel, sendKey } from "@/lib/live-messaging/send-job";
 import type { useLiveSend } from "./useLiveSend";
 import styles from "./SuccessTracking.module.css";
 import { AppCheckbox } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type LiveSend = ReturnType<typeof useLiveSend>;
 
@@ -39,9 +40,9 @@ export default function SendPanel({ send, institution, students }: SendPanelProp
 
   if (state.phase === "preparing") {
     return (
-      <Typography component="p" variant="inherit" className={styles.hintMuted} role="status">
-        Checking the messages...
-      </Typography>
+      <LoadingStatus component="p" className={styles.hintMuted}>
+        Checking the messages…
+      </LoadingStatus>
     );
   }
 

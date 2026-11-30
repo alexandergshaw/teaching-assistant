@@ -1,9 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, CircularProgress, List, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography,
-} from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, List, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { extractDeckSourceFileAction } from "@/app/actions/deck-source";
 import { transcribeLiveAudioAction } from "@/app/actions/live-class";
 import { listElevenVoicesAction } from "@/app/actions/media-voice";
@@ -33,6 +31,7 @@ import { announcementParts, copiedLectureAnnouncement, watchLink } from "./lectu
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type Panel = "context" | "voice" | "announcement";
 type Confirmation = { title: string; message: string; action: () => void };
@@ -381,7 +380,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     commit: outputInputs.commit, download: downloadOutput, index, project, getCurrentProject, update: updatePart, run, confirm, progress: setBusy, institutionDecks });
 
   const taskFeedback = hasFeedback && <>
-    {busy && <Alert severity="info" role="status" icon={<CircularProgress size={20} />}>{busy}…</Alert>}
+    {busy && <Alert severity="info" role="status" icon={<LoadingSpinner size={20} />}>{busy}…</Alert>}
     {error && <Alert severity="error" onClose={() => setError("")} sx={{ whiteSpace: "pre-line" }}>{error}</Alert>}
     {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
   </>;

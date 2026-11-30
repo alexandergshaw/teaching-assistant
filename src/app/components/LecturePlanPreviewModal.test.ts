@@ -7,6 +7,22 @@ import { renderInline } from "./LecturePlanPreviewModal";
 describe("lesson plan preview tabs", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
+  it("uses the shared dialog dismissal and returns focus to the generated preview launcher", () => {
+    for (const file of ["./LecturePlanPreviewModal.tsx", "./lesson-plan/index.tsx"]) {
+      const modal = read(file);
+      expect(modal).toContain("<ModalShell");
+      expect(modal).toContain("onDismiss={onClose}");
+      expect(modal).toContain("restoreFocusRef={restoreFocusRef}");
+      expect(modal).toContain("contentClassName={styles.lessonPreviewModal}");
+    }
+    const lessonLauncher = read("../page.tsx");
+    expect(lessonLauncher).toContain("lessonPreviewTriggerRef.current = trigger");
+    expect(lessonLauncher).toContain("restoreFocusRef={lessonPreviewTriggerRef}");
+    const lectureLauncher = read("./LecturePlanningTab.tsx");
+    expect(lectureLauncher).toContain("previewTriggerRef.current = trigger");
+    expect(lectureLauncher).toContain("restoreFocusRef={previewTriggerRef}");
+  });
+
   it("connects lecture plan tabs to the matching panel without replacing the editing controls", () => {
     const modal = read("./LecturePlanPreviewModal.tsx");
     expect(modal).toContain('<Tabs value={activeTab} onChange={(_, tab: PreviewTab) => setActiveTab(tab)}');

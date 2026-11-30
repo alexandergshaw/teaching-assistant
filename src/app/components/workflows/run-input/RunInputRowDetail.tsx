@@ -20,6 +20,7 @@ import { isTextLikeSubmissionFile, decodeSubmissionFileText } from "./run-input-
 import type { RunInputDetailEntry } from "./run-input-prompt-state";
 import styles from "../../../page.module.css";
 import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 function CodeOutputBlock({ label, text }: { label: string; text: string }) {
   return (
@@ -69,7 +70,7 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
         }}
       >
         {detail.status === "loading" && (
-          <Box className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</Box>
+          <LoadingStatus className={styles.fieldHint}>Loading submission…</LoadingStatus>
         )}
         {detail.status === "error" && (
           <Box style={{ color: "var(--danger)" }}>{detail.error}</Box>
@@ -117,6 +118,8 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
                 <Button
                   size="small"
                   variant="outlined"
+                  loading={detail.run?.status === "running"}
+                  loadingPosition="start"
                   disabled={detail.run?.status === "running"}
                   onClick={onRunCode}
                   style={{ marginTop: "var(--space-2)" }}

@@ -77,6 +77,7 @@ import {
   deleteAccommodationAction,
 } from "@/app/actions";
 import { AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const COURSE_ID_KEY = "ta-accom-course-id";
 const ASSIGNMENT_ID_KEY = "ta-accom-assignment-id";
@@ -457,7 +458,7 @@ export default function AccommodationsPanel({
           </AccommodationsText>
         )}
 
-        {selectionComplete && entries.status === "loading" && <Typography component="p" variant="inherit" className={styles.statusLine}>Loading accommodations for this scope...</Typography>}
+        {selectionComplete && entries.status === "loading" && <LoadingStatus component="p" className={styles.statusLine}>Loading accommodations for this scope…</LoadingStatus>}
 
         {/* Requirement 10: a failed fetch gets its OWN state and copy - never
             rendered as an empty list. "No students have accommodations for
@@ -566,7 +567,7 @@ export default function AccommodationsPanel({
             </Box>
             {addError && <Typography component="p" variant="inherit" className={styles.errorLine}>{addError}</Typography>}
             <Box className={styles.formActions}>
-              <Button type="submit" className={styles.primaryButton} disabled={saving || !newStudentId}>
+              <Button type="submit" className={styles.primaryButton} loading={saving} loadingPosition="start" disabled={saving || !newStudentId}>
                 {saving ? "Saving..." : "Add"}
               </Button>
             </Box>

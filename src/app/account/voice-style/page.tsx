@@ -18,6 +18,7 @@ import { setVoiceId, clearVoiceId } from "@/lib/voice-id";
 import { WRITING_STYLE_PROMPTS, PROMPT_PREFIX, RESPONSE_PREFIX } from "@/lib/writing-style-prompts";
 import styles from "../security/security.module.css";
 import { AppInput, AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type UserStyle = {
   voiceId: string | null;
@@ -328,7 +329,7 @@ export default function VoiceStylePage() {
 
           {loading ? (
             <Box className={styles.loadingRow} role="status" aria-live="polite">
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <LoadingSpinner />
               <Box component="span">Loading your settings…</Box>
             </Box>
           ) : (
@@ -392,6 +393,8 @@ export default function VoiceStylePage() {
                       type="button"
                       className={styles.primary}
                       onClick={handleCreateVoiceClone}
+                      loading={busy}
+                      loadingPosition="start"
                       disabled={busy}
                     >
                       {busy ? "Creating…" : "Create and select clone"}
@@ -404,6 +407,8 @@ export default function VoiceStylePage() {
                         type="button"
                         className={styles.secondary}
                         onClick={handleTestVoice}
+                        loading={testingVoice}
+                        loadingPosition="start"
                         disabled={busy || testingVoice}
                       >
                         {testingVoice ? "Testing…" : "Test my voice"}
@@ -501,6 +506,8 @@ export default function VoiceStylePage() {
                     type="button"
                     className={styles.primary}
                     onClick={() => void handleSaveWritingSample()}
+                    loading={busy}
+                    loadingPosition="start"
                     disabled={busy}
                   >
                     {busy ? "Saving…" : "Save"}

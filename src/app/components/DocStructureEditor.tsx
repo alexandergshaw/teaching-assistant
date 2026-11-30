@@ -12,6 +12,7 @@ import { getOfficeFileStructureAction, saveOfficeFileStructureAction } from "../
 import { suggestHeadingLevels, titleFromFileName } from "@/lib/doc-headings";
 import type { OfficeParagraph, RunSpan } from "@/lib/office-edit";
 import { useModalDismiss } from "./ui/useModalDismiss";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Heading-style ids Word uses; "" is body text.
 const LEVELS: Array<{ value: string; label: string }> = [
@@ -211,21 +212,7 @@ export default function DocStructureEditor({
 
         <Box style={{ padding: "var(--space-3) var(--space-5)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ color: "var(--text-secondary)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
-              <Box component="span"
-                aria-hidden="true"
-                style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: "var(--radius-round)",
-                  border: "2px solid color-mix(in srgb, var(--accent) 20%, transparent)",
-                  borderTopColor: "var(--accent-ink)",
-                  display: "inline-block",
-                  animation: "ta-spin 0.8s linear infinite",
-                }}
-              />
-              Loading document…
-            </Typography>
+            <LoadingStatus component="p">Loading document…</LoadingStatus>
           ) : (
             <>
               <Box style={{ marginBottom: "var(--space-4)" }}>

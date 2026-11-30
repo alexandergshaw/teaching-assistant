@@ -17,6 +17,7 @@ import type { AdaptSection } from "./types";
 import { LS_KEYS } from "./types";
 import AppDisclosure from "@/app/components/ui/AppDisclosure";
 import { AppInput } from "@/app/components/ui/AppFormField";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type PickedTemplate = { id: string; name: string; fileName: string; base64: string } | null;
 
@@ -387,7 +388,7 @@ export default function SyllabusMode({
 
       {adaptStatus === "analyzing" && (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box className={styles.spinner} />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Analyzing your syllabus…</Typography>
             <Typography component="p" variant="inherit" className={styles.loadingText}>
@@ -471,6 +472,8 @@ export default function SyllabusMode({
               variant="outlined"
               size="small"
               onClick={() => onSaveFinalized((adaptCourseCode.trim() && adaptCourseName.trim()) ? `${adaptCourseCode.trim()} ${adaptCourseName.trim()}` : adaptSyllabusName.replace(/\.docx$/i, "") || "Syllabus")}
+              loading={saveBusy}
+              loadingPosition="start"
               disabled={saveBusy || adaptStatus !== "idle"}
             >
               {saveBusy ? "Saving…" : "Save to library"}
@@ -479,6 +482,8 @@ export default function SyllabusMode({
               variant="outlined"
               size="small"
               onClick={onSaveAsCourse}
+              loading={savingCourse}
+              loadingPosition="start"
               disabled={savingCourse || adaptStatus !== "idle"}
               title="Save this syllabus and create a Course pre-filled from these fields"
             >

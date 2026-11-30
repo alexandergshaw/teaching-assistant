@@ -91,8 +91,7 @@
 // over the same 83 files gives 75 - confirming RULING 110's "floor" claim by
 // direct comparison; the 6-key difference is ta-vc-copy-name, ta-vc-copy-msg,
 // ta-workflow-values, ta-tasks (all four real template-literal prefixes) plus
-// ta-spin (a CSS animation name, not a storage key, matched incidentally -
-// also left in per the comment-inclusion policy above) plus ta--prefixed
+// ta--prefixed
 // (the prose false positive described above).
 import { describe, it, expect } from "vitest";
 import fs from "fs";
@@ -186,7 +185,6 @@ const EXPECTED_TA_KEYS = [
   "ta-rec-use-countdown",
   "ta-rec-walk-keep-source-audio",
   "ta-rec-walk-mode",
-  "ta-spin",
   "ta-tasks",
   "ta-tasks-density",
   "ta-tasks-highlight",

@@ -246,36 +246,8 @@ export const PERMANENT_EXCLUSIONS: readonly ListedSite[] = [
   },
 ];
 
-/** A THIRD list, distinct from PERMANENT_EXCLUSIONS: refused on inspection,
- * not settled as permanent. `LecturePlanPreviewModal.tsx` and
- * `lesson-plan/index.tsx` were pulled out of PERMANENT_EXCLUSIONS because
- * that list's contract is "must NEVER adopt" - a closed decision - and entry
- * 279 check 2 explicitly records theirs as open: "whether
- * `.lessonPreviewModal` should survive at all is a later decision", not
- * something this test (or wave 2's commit) settled. Filing an open question
- * under a "never" list would have settled it by stealth, with nothing behind
- * the settlement but this file.
- *
- * Both use `.lessonPreviewModal`, a DIFFERENT content class from
- * `.previewModal` - different width, content-fit height (not ModalShell's
- * fixed min(100%, 980px) box), and no focus-ring reset (commit f16c7aa,
- * entry 279 check 2). Adopting the shell as-is would silently resize and
- * reflow both dialogs. The refusal stands until someone decides whether
- * `.lessonPreviewModal` should be retired in favour of `.previewModal`
- * (making adoption safe) or kept as its own class ModalShell learns to
- * accept (making this exclusion permanent) - this module does not make that
- * call, it only keeps the open question visible and both directions
- * checked (modalAdoption.wiring.test.ts). */
-export const DEFERRED_CLASS_MISMATCH: readonly ListedSite[] = [
-  {
-    path: "src/app/components/LecturePlanPreviewModal.tsx",
-    reason: "wave-2 refusal (commit f16c7aa, entry 279 check 2) - uses .lessonPreviewModal, a different content class than .previewModal; whether that class should survive is still open, not settled here",
-  },
-  {
-    path: "src/app/components/lesson-plan/index.tsx",
-    reason: "wave-2 refusal (commit f16c7aa, entry 279 check 2) - uses .lessonPreviewModal, a different content class than .previewModal; whether that class should survive is still open, not settled here",
-  },
-];
+/** Both plan previews now use ModalShell with a content-fit size override. */
+export const DEFERRED_CLASS_MISMATCH: readonly ListedSite[] = [];
 
 /** The C4/C5 sites not yet converted (docs/modal-dismissal-focus-
  * acceptance-criteria.md, "Waves"). Every entry named the wave that would

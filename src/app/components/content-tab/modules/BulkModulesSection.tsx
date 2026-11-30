@@ -667,6 +667,8 @@ export function BulkModulesSection({
             <Button
               variant="outlined"
               size="small"
+              loading={bulkAiBusy}
+              loadingPosition="start"
               disabled={bulkAiBusy || opBusy || !bulkAiPrompt.trim()}
               onClick={() => bulkAiGenerate()}
             >

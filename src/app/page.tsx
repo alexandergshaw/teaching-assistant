@@ -160,6 +160,7 @@ export default function Home() {
   // candidate is simply absent and the chain falls straight to
   // `previewFallbackRef` - confirmed by reading LiveFeedPanel.tsx, not assumed.
   const previewTriggerRef = useRef<HTMLElement | null>(null);
+  const lessonPreviewTriggerRef = useRef<HTMLElement | null>(null);
   const previewFallbackRef = useRef<HTMLElement | null>(null);
   const resultsSectionFallbackRef = useRef<HTMLElement | null>(null);
 
@@ -697,7 +698,10 @@ export default function Home() {
                         homeworkFileRef={lesson.homeworkFileRef}
                         lessonError={lesson.lessonError}
                         isGeneratingLesson={lesson.isGeneratingLesson}
-                        onGenerate={lesson.handleGenerateLesson}
+                        onGenerate={(trigger) => {
+                          lessonPreviewTriggerRef.current = trigger;
+                          void lesson.handleGenerateLesson();
+                        }}
                       />
                     )}
                   </TabShell>
@@ -948,6 +952,7 @@ export default function Home() {
           examplesPreview={lesson.examplesPreview}
           copiedKey={copiedKey}
           onClose={() => lesson.setLessonPlanPreview(null)}
+          restoreFocusRef={lessonPreviewTriggerRef}
           onCopy={handleCopy}
           onSaveField={lesson.saveLessonFieldEdit}
           onRegenerate={lesson.handleRegenerateLesson}

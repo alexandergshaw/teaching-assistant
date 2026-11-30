@@ -11,7 +11,7 @@ import { getStoredProvider } from "@/lib/llm-provider";
 import type { Issue } from "@/lib/accessibility/types";
 import type { OfficeImage } from "@/lib/office-edit";
 import { useModalDismiss } from "./ui/useModalDismiss";
-import styles from "../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 type ImageWithData = OfficeImage & { mimeType?: string; base64?: string };
 
@@ -219,8 +219,8 @@ export default function OfficeAltEditor({
 
         <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }} role="status">
+              <LoadingSpinner />
               Loading images…
             </Box>
           ) : images.length === 0 ? (

@@ -24,6 +24,7 @@ import { markdownToHtml } from "@/lib/markdown";
 import { splitBodyIntoSegments } from "./attachment-embed";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface PageBodyProps {
   body: string;
@@ -114,7 +115,7 @@ function EmbedBlock({
             Could not load &ldquo;{attachment.fileName}&rdquo;: {resolved.message}
           </Box>
         ) : (
-          <Box className={kbStyles.embedLoading}>Loading {attachment.fileName}…</Box>
+          <LoadingStatus layout="block" className={kbStyles.embedLoading}>Loading {attachment.fileName}…</LoadingStatus>
         )}
         <Box component="figcaption" className={kbStyles.embedCaption}>{caption}</Box>
       </Box>
@@ -134,7 +135,7 @@ function EmbedBlock({
       ) : resolved.status === "error" ? (
         <Box component="span" className={kbStyles.embedError}>{resolved.message}</Box>
       ) : (
-        <Box component="span" className={kbStyles.embedCardMeta}>Loading…</Box>
+        <LoadingStatus component="span" className={kbStyles.embedCardMeta}>Loading attachment…</LoadingStatus>
       )}
     </Box>
   );

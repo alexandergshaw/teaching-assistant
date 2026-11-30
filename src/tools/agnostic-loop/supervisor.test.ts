@@ -30,6 +30,24 @@ describe('automatic supervisor',()=>{
     expect(task.instructions).toContain('existing authorization');
     expect(task.gateNames).toEqual(['verification', 'final-report'].includes(kind) && purpose === 'author' ? ['verify'] : []);
   }
+  const relevantPackets = result.status.jobs.filter(({ task }) =>
+    ['design', 'test-design', 'verification', 'whole-change-review'].includes(task.kind)
+    || (task.kind.startsWith('implementation-wave:') && task.purpose === 'review'));
+  for (const job of relevantPackets) {
+    const { task } = JSON.parse(await readFile(job.packetPath, 'utf8'));
+    for (const caseGroup of [
+      'For rendered workflows', 'user-task research', 'conditional states',
+      'screenshot identity and loaded content', 'responsive layout', 'theme contrast',
+      'keyboard focus and selection', 'independent jobs', 'progress semantics',
+      'reduced motion', 'measured timing boundaries', 'For authentication or shared request dependencies',
+      'access decisions and count repeated no-op reads', 'synthetic cases', 'gaps and post-fix retests',
+    ]) expect(task.instructions, `${task.kind} ${task.purpose}`).toContain(caseGroup);
+  }
+  for (const { task } of result.status.jobs.filter(({ task }) =>
+    ['scope', 'criteria', 'plan', 'final-report'].includes(task.kind)
+    || (task.kind.startsWith('implementation-wave:') && task.purpose === 'author'))) {
+    expect(task.instructions).not.toContain('screenshot identity');
+  }
   expect(result.status.jobs.find(({ task }) => task.kind === 'scope')!.task.instructions).not.toContain(card);
  },180_000);
  it('preserves two-round owner-needed checkpoint without a third checker after restart',async()=>{

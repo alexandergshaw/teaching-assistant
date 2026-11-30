@@ -25,6 +25,7 @@ import type { AvatarLikeness } from "@/lib/avatar-likeness";
 import { AVATAR_VIDEO_PURPOSES } from "@/lib/avatar-video-purpose";
 import type { UseDevicesReturn } from "./useDevices";
 import type { UseAvatarStudioReturn } from "./useAvatarStudio";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 interface AvatarStudioPanelProps {
   devices: UseDevicesReturn["devices"];
@@ -327,9 +328,9 @@ export default function AvatarStudioPanel({
             own existing precedent for the stage heading above. */}
         <Box aria-live="polite">
           {(captureState === "previewing" || captureState === "recording") && !frameRateAssessment && (
-            <Typography component="p" variant="inherit" className={styles.fieldHint}>
+            <LoadingStatus component="p" className={styles.fieldHint}>
               Checking the camera&apos;s frame rate…
-            </Typography>
+            </LoadingStatus>
           )}
           {(captureState === "previewing" || captureState === "recording") &&
             frameRateAssessment?.status === "ok" && (
@@ -552,7 +553,7 @@ export default function AvatarStudioPanel({
         )}
         {!likenessesLoaded && !likenessesError && (
           <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             Loading your likenesses…
           </Typography>
         )}

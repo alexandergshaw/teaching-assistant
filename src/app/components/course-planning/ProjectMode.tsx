@@ -82,6 +82,8 @@ export default function ProjectMode({
         variant="contained"
         size="small"
         onClick={onGenerateProjectPrompt}
+        loading={isGeneratingProjectPrompt}
+        loadingPosition="start"
         disabled={isGeneratingProjectPrompt || !projectFileName}
       >
         {isGeneratingProjectPrompt ? "Generating prompt…" : "Generate Copilot Prompt"}
@@ -167,7 +169,7 @@ export default function ProjectMode({
                 title="Mark as a template so the Version Control Integration tab can generate one repo per student from it"
                 sx={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}
               />
-              <Button variant="contained" size="small" onClick={onCreateRepo} disabled={creatingRepo}>
+              <Button variant="contained" size="small" onClick={onCreateRepo} loading={creatingRepo} loadingPosition="start" disabled={creatingRepo}>
                 {creatingRepo ? "Creating repo…" : "Create GitHub repo"}
               </Button>
             </Box>

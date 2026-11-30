@@ -22,7 +22,6 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Button, MenuItem, TextField } from "@mui/material";
-import LinearProgress from "@mui/material/LinearProgress";
 import styles from "../../page.module.css";
 import controls from "./RecordingControls.module.css";
 import annChat from "./announcement-chat.module.css";
@@ -58,6 +57,7 @@ import {
 import { triggerFileDownload } from "../course-planning/utils";
 import { openMessageDrafts } from "@/lib/drafts-nav";
 import { takeDraftSavedNotice } from "@/lib/take-draft-lifecycle";
+import { LoadingProgress, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 const POST_CONFIRM_CONSEQUENCE_ID = "take-announcement-post-confirm-consequence";
 // CC5: Regenerate announcement is an arm/confirm ONLY once the instructor has
@@ -382,12 +382,9 @@ export default function TakeAnnouncementPanel({
 
       {progress && (
         <Box>
-          <LinearProgress
-            variant={progress.value !== null ? "determinate" : "indeterminate"}
-            value={progress.value !== null ? (progress.value / progress.max) * 100 : undefined}
-            aria-valuemin={0}
-            aria-valuemax={progress.max}
-            aria-valuenow={progress.value ?? undefined}
+          <LoadingProgress
+            value={progress.value}
+            max={progress.max}
             aria-valuetext={progress.valueText}
             aria-labelledby={PROGRESS_LABEL_ID}
           />
@@ -497,7 +494,7 @@ export default function TakeAnnouncementPanel({
             </Box>
             <Typography component="p" variant="inherit" className={styles.fieldHint}>Only courses linked to Canvas can be posted to.</Typography>
             </Box>
-            {coursesLoading && <Typography component="p" variant="inherit" role="status">Loading courses...</Typography>}
+            {coursesLoading && <LoadingStatus component="p">Loading courses…</LoadingStatus>}
             {coursesNeedSignIn && <Typography component="p" variant="inherit" role="status">Sign in to load your courses.</Typography>}
             {coursesError && (
               <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
@@ -517,7 +514,7 @@ export default function TakeAnnouncementPanel({
               action is what makes the controls reachable rather than dead. */}
           <Box component="fieldset" className={controls.section}>
             <Box component="legend" className={controls.sectionLegend}>Announcement style</Box>
-            <Button size="small" variant="outlined" disabled={downloadBusy} onClick={handleDownloadRecording}>
+            <Button size="small" variant="outlined" loading={downloadBusy} loadingPosition="start" disabled={downloadBusy} onClick={handleDownloadRecording}>
               {downloadBusy ? "Preparing recording..." : "Download source recording"}
             </Button>
             {downloadError && <Typography component="p" variant="inherit" role="alert">{downloadError}</Typography>}

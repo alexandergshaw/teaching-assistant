@@ -208,7 +208,7 @@ fieldset.section + fieldset.section {
   color: var(--text-secondary);
 }
 
-/* Cancels .spinner's own margin-top (page.module.css:128). */
+/* Keep the shared loading indicator aligned with the row text. */
 .loadingLine > :first-child {
   margin-top: 0;
 }

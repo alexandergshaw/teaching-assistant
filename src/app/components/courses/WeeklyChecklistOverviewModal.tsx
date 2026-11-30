@@ -66,7 +66,7 @@ import IconButton from "@mui/material/IconButton";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, TextField, Checkbox, FormControlLabel, CircularProgress } from "@mui/material";
+import { Button, TextField, Checkbox, FormControlLabel } from "@mui/material";
 import { listCourseHubAction } from "@/app/actions";
 import type { Course } from "@/lib/supabase/courses";
 import { describeWeeklyChecklistDeadline } from "@/lib/weekly-checklist";
@@ -84,6 +84,7 @@ import { useWindowHeaderDrag } from "@/hooks/useWindowHeaderDrag";
 import styles from "../../page.module.css";
 import tableStyles from "./WeeklyChecklistOverviewModal.module.css";
 import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const SORT_KEY = "ta-weekly-checklist-overview-sort";
 const SEARCH_KEY = "ta-weekly-checklist-overview-search";
@@ -368,7 +369,7 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
       <Box className={tableStyles.windowBody}>
         {loadState === "loading" && (
           <Box className={`${tableStyles.stateMessage} ${tableStyles.stateMessageRow}`} role="status" aria-live="polite">
-            <CircularProgress size={18} />
+            <LoadingSpinner size={18} />
             <Box component="span" className={styles.previewMeta}>Loading checklist items…</Box>
           </Box>
         )}

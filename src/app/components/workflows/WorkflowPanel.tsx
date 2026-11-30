@@ -575,6 +575,8 @@ export function WorkflowPanel({
                 <Button
                   variant="contained"
                   onClick={onRunClick}
+                  loading={running}
+                  loadingPosition="start"
                   disabled={running || !!runPause || !!runInput || !!expandedError || allStepsDisabled}
                   size="small"
                 >

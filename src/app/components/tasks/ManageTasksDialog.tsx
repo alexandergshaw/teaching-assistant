@@ -24,7 +24,7 @@ import MenuItem from "@mui/material/MenuItem";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import IconButton from "@mui/material/IconButton";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import {
   type TaskCadence,
   type TaskDefinition,
@@ -49,6 +49,7 @@ import { groupPositionAssignments, stepWithinGroup, type ReorderableColumn } fro
 // Confirm two-click flow, copied here almost verbatim).
 import { isConfirmArmed } from "../content-tab/modules/confirmArming";
 import styles from "./TasksGrid.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 function generateCustomTaskId(): string {
   const rand =
@@ -437,7 +438,7 @@ export default function ManageTasksDialog({
 
         {busy && (
           <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
-            <CircularProgress size={18} />
+            <LoadingSpinner size={18} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
           </Box>
         )}

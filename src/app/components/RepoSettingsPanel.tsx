@@ -157,6 +157,8 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
         variant="contained"
         size="small"
         onClick={handleSave}
+        loading={saveBusy}
+        loadingPosition="start"
         disabled={saveBusy}
         sx={{ mt: "var(--space-3)" }}
       >

@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { Box } from "@mui/material";
 import styles from "../../page.module.css";
+import { ModalShell } from "../ui/ModalShell";
 import LessonPlanPreviewHeader from "./LessonPlanPreviewHeader";
 import LessonPlanPreviewTabs, { lessonPlanPreviewTabs } from "./LessonPlanPreviewTabs";
 import LessonPlanPreviewIntroTab from "./LessonPlanPreviewIntroTab";
@@ -25,6 +26,7 @@ export default function LessonPlanPreview({
   examplesPreview,
   copiedKey,
   onClose,
+  restoreFocusRef,
   onCopy,
   onSaveField,
   onRegenerate,
@@ -56,14 +58,12 @@ export default function LessonPlanPreview({
   } = useLessonPlanPreviewState();
 
   return (
-    <Box className={styles.previewBackdrop} onClick={onClose}>
-      <Box component="section"
-        className={styles.lessonPreviewModal}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Lesson plan preview"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <ModalShell
+      label="Lesson plan preview"
+      onDismiss={onClose}
+      restoreFocusRef={restoreFocusRef}
+      contentClassName={styles.lessonPreviewModal}
+    >
         <LessonPlanPreviewHeader
           lessonPlanPreview={lessonPlanPreview}
           previewTab={previewTab}
@@ -192,7 +192,6 @@ export default function LessonPlanPreview({
           onAttach={onAttach}
           onSelectedCourseChange={setSelectedCourse}
         />
-      </Box>
-    </Box>
+    </ModalShell>
   );
 }

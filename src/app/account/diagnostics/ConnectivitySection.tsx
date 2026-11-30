@@ -23,6 +23,7 @@ import { probeLmsConnectivityAction } from "./connectivity-actions";
 import type { ConnectivityProbeResult, ConnectivityVerdict } from "@/lib/canvas-connectivity-probe";
 import { recordSessionDiagnosticEntry } from "@/lib/session-diagnostic-log";
 import styles from "../security/security.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 const VERDICT_LABELS: Readonly<Record<ConnectivityVerdict, string>> = {
   connected: "Connected",
@@ -140,8 +141,8 @@ export default function ConnectivitySection() {
       {loadError && <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>}
 
       {institutions === null && !loadError && (
-        <Box className={styles.loadingRow}>
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+        <Box className={styles.loadingRow} role="status">
+          <LoadingSpinner />
           Loading institutions...
         </Box>
       )}

@@ -31,6 +31,7 @@ import { CHAT_LABEL_MAX_CHARS } from "./chatSubmissionIntake";
 import { buildReviewedDiscussionGroups } from "@/lib/grade/reviewed-discussion-groups";
 import type { ReviewedPastedDiscussion } from "@/lib/grade/reviewed-pasted-discussion";
 import { getGeminiMaxCharsPerSubmission } from "@/lib/gemini";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type State = "ready" | "refused" | "identity" | "queued" | "staged" | "uncertain";
 interface Row { id: number; file: File; state: State; reason?: string; assigned?: string }
@@ -357,7 +358,7 @@ export function SubmissionDrop({ disabled, sharedLatch, reviewFiles = false, get
       </Box>}
       {unresolved && <Alert severity="warning">Some uploads were partly queued or could not be confirmed. Check the results before resubmitting them.</Alert>}
       <Box sx={{ display: "grid", gap: 1, gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
-        {pending && <Typography role="status" variant="body2">Preparing submission...</Typography>}
+        {pending && <LoadingStatus component="p">Preparing submission…</LoadingStatus>}
         {assigned.length > 0 && <Button variant="outlined" disabled={busy} onClick={() => void gradeAssigned()}>Grade assigned files</Button>}
         {!pending && ready.length > 0 && <Button variant="outlined" disabled={busy || (!reviewFiles && mode === "one" && (unresolved || ready.length > 12))} onClick={() => void grade(ready, mode, student)}>Retry unsubmitted files</Button>}
         {rows.length > 0 && <Button disabled={busy} onClick={() => setClearing(true)}>Clear list</Button>}

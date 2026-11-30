@@ -298,7 +298,7 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
             </Box>
           )}
           <Box className={styles.tileEditorActions}>
-            <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+            <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
@@ -333,7 +333,7 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
               Copy
             </Button>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
+              <Button type="button" className={styles.linkButton} loading={lmsBusy} loadingPosition="start" disabled={lmsBusy} onClick={() => void pullFromLms()}>
                 {lmsBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
@@ -351,7 +351,7 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
           <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
           <Box className={styles.courseResourceActions}>
             {canLms && (
-              <Button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
+              <Button type="button" className={styles.linkButton} loading={lmsBusy} loadingPosition="start" disabled={lmsBusy} onClick={() => void pullFromLms()}>
                 {lmsBusy ? "Loading…" : "From LMS"}
               </Button>
             )}
@@ -537,7 +537,7 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
           {pullError && <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>{pullError}</Typography>}
           {pullNote && !pullError && <Typography component="p" variant="inherit" className={styles.fieldHint}>{pullNote}</Typography>}
           <Box className={styles.tileEditorActions}>
-            <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+            <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>

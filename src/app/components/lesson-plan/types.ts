@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, RefObject } from "react";
 import type {
   AssignmentData,
   ExamplesData,
@@ -23,6 +23,7 @@ export type LessonPlanPreviewProps = {
   examplesPreview: ExamplesData | null;
   copiedKey: string | null;
   onClose: () => void;
+  restoreFocusRef?: RefObject<HTMLElement | null>;
   onCopy: (copyKey: string, value: string) => Promise<void>;
   onSaveField: (key: string, draft: string) => void;
   onRegenerate: (revisionPrompt: string) => Promise<boolean>;

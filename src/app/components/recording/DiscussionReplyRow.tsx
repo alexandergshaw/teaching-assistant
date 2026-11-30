@@ -71,6 +71,7 @@ const UNKNOWN_LAST_NAME_MARK = "—";
 // element carrying the actual `correctionHint` text, not the "(derived)"
 // marker's own visible text. The clip object is CC12's shared
 // `ui/visuallyHidden.ts` import now (this file used to carry its own copy -
+import { LoadingTextPlaceholder } from "@/app/components/ui/AppLoading";
 // see that module's own doc comment for why it's a plain inline clip-rect
 // object rather than a `.srOnly` class, which does not exist in this repo).
 // SHOULD-2: the hint span also carries `aria-hidden="true"` so it is not
@@ -860,11 +861,7 @@ function DiscussionReplyRowImpl({
                   plus a real, screen-reader-visible caption. */}
               {row.state === "drafting" && (
                 <>
-                  <Box aria-hidden="true">
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
-                  </Box>
+                  <LoadingTextPlaceholder />
                   {/* CC3: `.fieldHint` already sets `margin: 0` - the old
                       inline object was a redundant restatement, not a second
                       authority, so it is simply gone rather than converted. */}

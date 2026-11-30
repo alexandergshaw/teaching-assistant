@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Button, LinearProgress, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { renderNarratedVideo } from "@/lib/narrate-video";
 import { LectureDownloadButton } from "./LectureDownloads";
 import { Section, UploadButton } from "./lectureControls";
@@ -15,6 +15,7 @@ import type { LectureDownload } from "./lecture-downloads";
 import type { LecturePart } from "./lectureProject";
 
 import type { LectureOutputActions } from "./lecture-output-actions";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 type Props = {
   openNarrationExport: () => void;
@@ -130,7 +131,7 @@ export default function LectureCaptions({ openNarrationExport, outputActions, pa
         <Button size="small" onClick={openNarrationExport}>Open narration export</Button>
       </Stack>
     )}
-    {burnProgress !== null && <LinearProgress aria-label="Burning captions into video" variant="determinate" value={burnProgress} />}
+    {burnProgress !== null && <LoadingProgress aria-label="Burning captions into video" value={burnProgress} />}
     {mode === "custom" && <>
       <Typography variant="body2" color="text.secondary">Review automatic caption timing against the audible track before exporting.</Typography>
       <Button variant="outlined" disabled={disabled || custom.length >= MAX_CAPTION_CUES} onClick={addCue} sx={{ justifySelf: "start" }}>Add caption</Button>

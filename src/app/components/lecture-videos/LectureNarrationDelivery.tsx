@@ -9,6 +9,7 @@ import {
 import { AudioPlayer } from "./lectureControls";
 import { previewNarrationPhrase } from "./lectureWorkflow";
 import type { LectureCue } from "./lectureProject";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export function LectureNarrationDeliverySetting({ delivery, disabled, onChange }: {
   delivery: NarrationDelivery;
@@ -85,7 +86,7 @@ export function LectureNarrationPhrases({ cue, cueNumber, source, delivery, voic
         {preview?.index === index && preview.loading ? <Button size="small" onClick={() => { request.current?.abort(); setPreview(undefined); }}>Cancel preview</Button>
           : <Button size="small" disabled={disabled || voiceSelectionRequired || !phrase.text.trim()} onClick={() => previewPhrase(phrase, index)} aria-label={`Preview cue ${cueNumber}, phrase ${index + 1}`}>Preview phrase</Button>}
       </Box>
-      {preview?.index === index && preview.loading && <Typography role="status" variant="caption">Generating phrase preview…</Typography>}
+      {preview?.index === index && preview.loading && <LoadingStatus component="span" sx={{ typography: "caption" }}>Generating phrase preview…</LoadingStatus>}
       {preview?.index === index && preview.error && <Alert severity="warning">{preview.error}</Alert>}
       {preview?.index === index && preview.blob && <>
         <Typography role="status" variant="caption">Preview ready.</Typography>

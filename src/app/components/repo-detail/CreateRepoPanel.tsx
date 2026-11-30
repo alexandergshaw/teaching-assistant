@@ -117,6 +117,8 @@ export function CreateRepoPanel({
       <Button
         variant="contained"
         size="small"
+        loading={createBusy}
+        loadingPosition="start"
         disabled={createBusy || !createName.trim() || (createFromTemplate && !templateSource.trim())}
         onClick={createFromTemplate ? handleCreateFromTemplate : handleCreateRepo}
       >

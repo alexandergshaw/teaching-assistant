@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, Button, Divider, FormControl, FormControlLabel, FormLabel, LinearProgress, Paper, Radio, RadioGroup, Stack, Switch, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Divider, FormControl, FormControlLabel, FormLabel, Paper, Radio, RadioGroup, Stack, Switch, TextField, Typography } from "@mui/material";
 import { renderNarratedVideo, type NarrationClip } from "@/lib/narrate-video";
 import { narrationDelivery, narrationPhraseText, stripNarrationMarkup } from "@/lib/lecture-narration-delivery";
 import LectureRecordingPlayer from "./LectureRecordingPlayer";
@@ -18,6 +18,7 @@ import { changePartCue, cueTimingError, missingCueVoices, partName, renderBlocke
 import type { LectureDeckBranding } from "./lecture-deck-branding";
 import type { LectureOutputActions } from "./lecture-output-actions";
 import type { LectureInstitutionDecks } from "./useLectureInstitutionDecks";
+import { LoadingProgress } from "@/app/components/ui/AppLoading";
 
 export type RunLectureTask = (label: string, task: (signal: AbortSignal) => Promise<void>) => void;
 
@@ -153,7 +154,7 @@ export default function LecturePartEditor({ kind, outputActions, part, project, 
     <Typography variant="body2" color="text.secondary">Exports as MP4 when supported by this browser, or WebM otherwise.</Typography>
     {blocker && <Typography variant="body2" color="text.secondary">{blocker}</Typography>}
     {!blocker && wavBlocker && <Typography variant="body2" color="text.secondary">{wavBlocker}</Typography>}
-    {progress !== null && <LinearProgress variant="determinate" value={progress} aria-label="Rendering video" />}
+    {progress !== null && <LoadingProgress value={progress} aria-label="Rendering video" />}
     {outputUrl && <>
       <Box component="video" src={outputUrl} controls playsInline preload="metadata" aria-label={`${outdatedClips ? "Previous narration" : "Narrated"} preview for ${name}`}
         sx={{ width: "100%", maxHeight: 380, bgcolor: "common.black", borderRadius: 1 }}>

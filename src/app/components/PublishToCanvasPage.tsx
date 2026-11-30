@@ -132,6 +132,8 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                 <Button
                   variant="contained"
                   size="small"
+                  loading={busy}
+                  loadingPosition="start"
                   disabled={
                     busy ||
                     !parseCanvasCourseId(courseUrl) ||

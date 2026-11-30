@@ -76,7 +76,7 @@
   line-height: var(--line-normal);
 }
 
-/* Loading state (AC8): the app's spinner idiom, never a bare paragraph. */
+/* Loading rows align the shared progress indicator with its status text. */
 .loadingRow {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
   align-items: center;
@@ -84,22 +84,6 @@
   padding: var(--space-3) 0;
   color: var(--text-secondary);
   font-size: var(--font-size-md);
-}
-
-.spinner {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-round);
-  border: 2px solid color-mix(in srgb, var(--accent) 20%, transparent);
-  border-top-color: var(--accent-ink);
-  /* AM10 (mid-wave amendment, corrected): page.module.css's own @keyframes
-     spin is CSS-Modules-scoped and unreachable here. A bare
-     `animation: ta-spin ...` would ALSO be scoped by Lightning CSS (it
-     rewrites the animation-name reference, not just @keyframes
-     definitions), producing a hashed name that matches no keyframes -
-     globals.css now defines the whole shorthand as --ta-spin-animation,
-     which is not scoped because idents inside var() are untouched. */
-  animation: var(--ta-spin-animation);
 }
 
 .factorList {
@@ -111,7 +95,9 @@
 /* One row recipe shared by every connection/list row across all four
    settings pages (AC9/AC10): same border, radius, padding and hover. */
 .factor,
-.migrationRow {
+.migrationRow,
+.factor:global(.MuiListItem-root),
+.migrationRow:global(.MuiListItem-root) {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
@@ -122,7 +108,9 @@
 }
 
 .factor:hover,
-.migrationRow:hover {
+.migrationRow:hover,
+.factor:global(.MuiListItem-root):hover,
+.migrationRow:global(.MuiListItem-root):hover {
   background: var(--surface-muted);
 }
 

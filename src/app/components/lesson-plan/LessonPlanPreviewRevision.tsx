@@ -32,6 +32,8 @@ export default function LessonPlanPreviewRevision({
         variant="contained"
         size="small"
         onClick={onRegenerate}
+        loading={isRegenerating}
+        loadingPosition="start"
         disabled={isRegenerating}
       >
         {isRegenerating ? "Regenerating…" : "Regenerate"}

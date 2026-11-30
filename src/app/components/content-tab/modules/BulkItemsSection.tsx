@@ -15,6 +15,7 @@ import { BulkBarGroup } from "./BulkBarGroup";
 import { groupById, type BulkBarFacts, type BulkBarGroupRuntime } from "./bulkBarGroups";
 import type { BulkBarGroupsApi } from "./useBulkBarGroups";
 import { bulkRemoveFromModuleBannerText, bulkRemoveFromModuleButtonLabel } from "./bulkRemoveFromModuleCopy";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Module-level, not recreated per render: the default for `clearRubricRunLog`
 // when a caller (today, only ModulesView.tsx) does not yet pass one - see
@@ -469,7 +470,7 @@ export function BulkItemsSection({
       >
         <Box className={styles.bulkRow}>
           {descSharedState === "loading" && (
-            <Box component="span" className={styles.bulkFieldLabel}>Checking descriptions…</Box>
+            <LoadingStatus component="span" className={styles.bulkFieldLabel}>Checking descriptions…</LoadingStatus>
           )}
           {descSharedState === "same" && (
             <Box component="span" className={styles.bulkFieldLabel}>Loaded the shared description — edits apply to all.</Box>

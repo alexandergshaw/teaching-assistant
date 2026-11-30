@@ -208,6 +208,8 @@ export function BulkUploadModal({
             variant="contained"
             size="small"
             onClick={handleApply}
+            loading={uploading}
+            loadingPosition="start"
             disabled={uploading || matchedCount === 0}
           >
             {uploading ? "Uploading…" : `Upload ${matchedCount} file${matchedCount === 1 ? "" : "s"}`}

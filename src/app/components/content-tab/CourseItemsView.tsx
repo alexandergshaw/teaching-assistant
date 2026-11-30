@@ -61,6 +61,7 @@ import {
   type PointsFilter,
   type QuizKindFilter,
 } from "./courseItems-filters";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export interface CourseItemsViewProps {
   courseUrl: string;
@@ -754,7 +755,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
 
       {status === "loading" ? (
         <Box className={styles.loadingState} role="status" aria-live="polite">
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           <Box>
             <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading {kindLabelPlural}…</Typography>
           </Box>

@@ -245,6 +245,8 @@ export default function CourseRow({
                     <Button
                       type="button"
                       className={styles.linkButton}
+                      loading={busy("startDate")}
+                      loadingPosition="start"
                       disabled={busy("startDate")}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -258,6 +260,8 @@ export default function CourseRow({
                     <Button
                       type="button"
                       className={styles.linkButton}
+                      loading={busy("startDate")}
+                      loadingPosition="start"
                       disabled={busy("startDate")}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -286,6 +290,8 @@ export default function CourseRow({
                 <Button
                   type="button"
                   className={styles.linkButton}
+                  loading={busy("weeks")}
+                  loadingPosition="start"
                   disabled={busy("weeks")}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -299,6 +305,8 @@ export default function CourseRow({
                 <Button
                   type="button"
                   className={styles.linkButton}
+                  loading={busy("weeks")}
+                  loadingPosition="start"
                   disabled={busy("weeks")}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -698,6 +706,8 @@ export default function CourseRow({
           <Button
             type="button"
             className={`${styles.linkButton} ${tableStyles.dangerLink}`}
+            loading={deleteBusy}
+            loadingPosition="start"
             disabled={deleteBusy}
             onClick={() => onDelete(course)}
           >

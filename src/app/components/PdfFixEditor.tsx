@@ -10,7 +10,7 @@ import { getPdfMetaAction, savePdfAccessibilityAction } from "../actions";
 import { titleFromFileName } from "@/lib/doc-headings";
 import type { Issue } from "@/lib/accessibility/types";
 import { useModalDismiss } from "./ui/useModalDismiss";
-import styles from "../page.module.css";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // A short list of common course languages (BCP-47 tags). The user picks one so
 // we never guess a language for them.
@@ -160,8 +160,8 @@ export default function PdfFixEditor({
 
         <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }} role="status">
+              <LoadingSpinner />
               Loading PDF…
             </Box>
           ) : (

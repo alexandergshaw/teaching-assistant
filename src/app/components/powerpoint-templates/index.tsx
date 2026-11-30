@@ -18,6 +18,7 @@ import { applyRecoveredRoles, parseRecovery, recoveryKey, recoverySnapshot } fro
 import TabHeader from "../TabHeader";
 import styles from "../template-tools.module.css";
 import { useSupabase } from "@/context/SupabaseProvider";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export default function PowerPointTemplates({ onUseInSlideDeckCreation, active = true }: { onUseInSlideDeckCreation?: () => void; active?: boolean }) {
   const { user, loading } = useSupabase();
@@ -25,7 +26,7 @@ export default function PowerPointTemplates({ onUseInSlideDeckCreation, active =
     <>
       <TabHeader eyebrow="Presentations" title="PowerPoint Templates" subtitle="Review extracted slide text and save classifications. Standard download fills the original deck by position; choose Match slides by role in Slide Deck Creation to use your classifications. Slides need editable text, and slide and bullet capacity limits apply. Image previews are not available." />
       {loading ? (
-        <Alert severity="info" role="status">Loading your session...</Alert>
+        <LoadingStatus>Loading your session…</LoadingStatus>
       ) : user ? (
         <PowerPointTemplatesSession key={user.id} userId={user.id} active={active} onUseInSlideDeckCreation={onUseInSlideDeckCreation} />
       ) : (
@@ -244,7 +245,7 @@ function PowerPointTemplatesSession({ onUseInSlideDeckCreation, active, userId }
     setDefinition(null); setManualReview(false); setError(null); setStatus(""); setDirty(true);
     if (!preserveName) setName(next.name.replace(/\.pptx$/i, "").slice(0, 160));
   }
-  if (!recoveryReady) return <Alert severity="info" role="status">Checking for an unsaved PowerPoint draft...</Alert>;
+  if (!recoveryReady) return <LoadingStatus>Checking for an unsaved PowerPoint draft…</LoadingStatus>;
   return <Box className={styles.page}>
     <Typography component="p" variant="inherit" className={styles.helperText}>Unsaved names and classifications can be recovered in this browser for this account. Recovery is cleared on sign-out. Source files and slide text are not saved here.</Typography>
     {recoveryMessage && <Alert severity="info">{recoveryMessage}</Alert>}
@@ -277,7 +278,7 @@ function PowerPointTemplatesSession({ onUseInSlideDeckCreation, active, userId }
           <Box><Typography component="h2" variant="h5" id="ppt-library-heading" className={styles.panelTitle}>Saved libraries</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Reopen a deck’s saved slide classifications.</Typography></Box>
           <Button variant="outlined" type="button" disabled={busy || librariesLoading} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void refreshLibraries()}>Reload saved libraries</Button>
         </Box>
-        {librariesLoading && <Typography component="p" variant="inherit" className={styles.helperText} role="status">Loading saved libraries...</Typography>}
+        {librariesLoading && <LoadingStatus component="p" className={styles.helperText}>Loading saved libraries…</LoadingStatus>}
         {librariesError && <Alert severity="error">{librariesError}</Alert>}
         {librariesTruncated && <Alert severity="warning">Only the most recently updated 5,000 library records are loaded. Search covers this partial list; older libraries may be missing.</Alert>}
         {librariesSnapshotUncertain && <Alert severity="info">Libraries were loaded in batches. Changes made while loading may not appear; reload if a library is missing.</Alert>}

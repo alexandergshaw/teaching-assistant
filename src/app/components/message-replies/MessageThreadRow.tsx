@@ -33,6 +33,7 @@ import { openMessageDrafts } from "@/lib/drafts-nav";
 import MessageThreadRowActions from "./MessageThreadRowActions";
 import type { MessageThreadRow as MessageThreadRowData, MessageRowState, ThreadMessage } from "./message-serialization";
 import { TableRow as MuiTableRow, TableCell as MuiTableCell, Box as MuiDisclosureBox } from "@mui/material";
+import { LoadingTextPlaceholder } from "@/app/components/ui/AppLoading";
 
 const UNKNOWN_LAST_NAME_MARK = "—";
 
@@ -303,11 +304,7 @@ function MessageThreadRowImpl({
             <Box className={panelStyles.replyBlock}>
               {row.state === "drafting" && (
                 <>
-                  <Box aria-hidden="true">
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
-                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
-                  </Box>
+                  <LoadingTextPlaceholder />
                   <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting a reply to ${row.student}…`}</Typography>
                 </>
               )}

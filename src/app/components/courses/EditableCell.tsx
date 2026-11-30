@@ -101,7 +101,7 @@ export default function EditableCell({
           </TextField>
           {hint && <Typography component="p" variant="inherit" className={styles.fieldHint}>{hint}</Typography>}
           <Box className={styles.tileEditorActions}>
-            <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
+            <Button variant="contained" size="small" loading={saving} loadingPosition="start" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={cancel}>

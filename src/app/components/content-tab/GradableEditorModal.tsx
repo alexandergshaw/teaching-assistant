@@ -22,6 +22,7 @@ import { QuizQuestionsEditor } from "./QuizQuestionsEditor";
 import { toLocalInput } from "./utils";
 import { HtmlEditor } from "./HtmlEditor";
 import { ModalShell } from "../ui/ModalShell";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 // ── Gradable editor (description + due date + points) ─────────────────────────
 
@@ -206,9 +207,9 @@ export function GradableEditorModal({
         <Box style={{ minHeight: 0, overflowY: "auto", display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 , alignContent: "start"}}>
         {loading ? (
           <Box className={styles.loadingState} role="status" aria-live="polite">
-            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <LoadingSpinner />
             <Box>
-              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading editor…</Typography>
             </Box>
           </Box>
         ) : loadError ? (

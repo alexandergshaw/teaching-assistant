@@ -29,7 +29,7 @@ type LessonPlanningFormProps = {
   homeworkFileRef: RefObject<HTMLInputElement | null>;
   lessonError: string | null;
   isGeneratingLesson: boolean;
-  onGenerate: () => void;
+  onGenerate: (trigger: HTMLButtonElement) => void;
 };
 
 export default function LessonPlanningForm({
@@ -133,7 +133,9 @@ export default function LessonPlanningForm({
       <Button
         variant="contained"
         size="small"
-        onClick={onGenerate}
+        onClick={(event) => onGenerate(event.currentTarget)}
+        loading={isGeneratingLesson}
+        loadingPosition="start"
         disabled={isGeneratingLesson}
       >
         {isGeneratingLesson ? "Generating…" : "Generate"}

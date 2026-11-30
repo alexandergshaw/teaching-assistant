@@ -29,6 +29,7 @@
 import Typography from "@mui/material/Typography";
 import styles from "../../page.module.css";
 import gridStyles from "./repo-grades.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 export interface RepoGradesStatusBannersProps {
   hasCourse: boolean;
@@ -94,9 +95,9 @@ export default function RepoGradesStatusBanners({
       )}
 
       {hasCourse && !canvasGateBlockedReason && rosterLoading && (
-        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
+        <LoadingStatus component="p" className={styles.fieldHint}>
           Loading the Canvas roster…
-        </Typography>
+        </LoadingStatus>
       )}
 
       {hasCourse && !canvasGateBlockedReason && rosterError && (
@@ -106,9 +107,9 @@ export default function RepoGradesStatusBanners({
       )}
 
       {hasCourse && !canvasGateBlockedReason && assignmentsLoading && (
-        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
+        <LoadingStatus component="p" className={styles.fieldHint}>
           Loading the course&apos;s Canvas assignments…
-        </Typography>
+        </LoadingStatus>
       )}
 
       {hasCourse && !canvasGateBlockedReason && assignmentsError && (

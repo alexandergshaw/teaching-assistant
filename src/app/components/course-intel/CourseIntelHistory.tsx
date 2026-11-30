@@ -59,6 +59,7 @@ import type { CourseIntelHistoryEntry } from "@/lib/course-intel/history";
 import { formatRelative } from "../../utils/time";
 import pageStyles from "../../page.module.css";
 import styles from "./course-intel.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 /**
  * What one entry was scoped to, in the instructor's own vocabulary rather
@@ -204,9 +205,9 @@ export default function CourseIntelHistory({
           )}
 
           {loading ? (
-            <Typography component="p" variant="inherit" className={pageStyles.fieldHint} style={{ margin: 0 }}>
-              Loading your question history...
-            </Typography>
+            <LoadingStatus component="p" className={pageStyles.fieldHint} style={{ margin: 0 }}>
+              Loading your question history…
+            </LoadingStatus>
           ) : entries.length === 0 ? (
             <Typography component="p" variant="inherit" className={pageStyles.fieldHint} style={{ margin: 0 }}>
               No questions asked yet - answers you ask for in this tab will be listed here, across every course.

@@ -59,7 +59,7 @@ describe("ContentTab reload in-flight counter", () => {
     const btn = between(tab, "onClick={reload}", "</Button>");
     expect(btn).toMatch(/disabled=\{busy \|\| refreshing\}/);
     expect(btn).toMatch(/refreshing \?/);
-    expect(btn).toMatch(/styles\.spinner/);
+    expect(btn).toMatch(/<LoadingSpinner\s*\/>/);
     expect(btn).not.toMatch(/loadState\.status === "loading"/);
   });
 });
@@ -71,7 +71,7 @@ describe("ModulesHeaderBar Refresh button", () => {
     const start = header.lastIndexOf("<Button", anchor);
     const end = header.indexOf("</Button>", anchor);
     const btn = header.slice(start, end);
-    expect(btn).toMatch(/refreshing && <span className=\{styles\.spinner\}/);
+    expect(btn).toMatch(/refreshing && <LoadingSpinner\s*\/>/);
     expect(btn).toMatch(/disabled=\{busy \|\| refreshing\}/);
   });
 });
@@ -92,7 +92,7 @@ describe("loadContent bad-link exit", () => {
 describe("select/restore indicator is untouched", () => {
   it("P6: the canonical loading block survives and the not-loaded gate precedes the modules branch", () => {
     const block = between(tab, 'courseTab && loadState.status === "loading" && (', ")}");
-    expect(block).toMatch(/styles\.spinner/);
+    expect(block).toMatch(/<LoadingSpinner\s*\/>/);
     expect(block).toMatch(/Loading course content/);
     const gate = tab.indexOf("!loaded ? null : view === \"modules\"");
     expect(gate).toBeGreaterThan(-1);

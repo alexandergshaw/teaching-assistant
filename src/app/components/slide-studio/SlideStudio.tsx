@@ -13,6 +13,7 @@ import { VideoModeSection } from "./VideoModeSection";
 import { VoiceRecordingSection } from "./VoiceRecordingSection";
 import { VoiceCloneSection } from "./VoiceCloneSection";
 import { StockVoiceSection } from "./StockVoiceSection";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 
 export default function SlideStudio() {
   const deckMode = useDeckMode();
@@ -41,7 +42,7 @@ export default function SlideStudio() {
 
       {busy === "extracting" && (
         <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
-          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <LoadingSpinner />
           Reading deck…
         </Typography>
       )}

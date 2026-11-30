@@ -21,14 +21,13 @@ import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
 import { ModalShell } from "../ui/ModalShell";
 import type { GradeRow } from "./gradingResultsHelpers";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Monaco (the VS Code editor) is client-only; load it lazily with SSR
 // disabled, matching SubmissionCodePanel.tsx's identical usage.
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
-  loading: () => (
-    <Box style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</Box>
-  ),
+  loading: () => <LoadingStatus layout="block">Loading editor…</LoadingStatus>,
 });
 
 type SubmittedFile = GradeRow["submittedFiles"][number];

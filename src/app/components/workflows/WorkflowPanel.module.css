@@ -212,7 +212,7 @@
   list-style: none;
 }
 
-.runProgressStepRow {
+.runProgressStepRow, .runProgressStepRow:global(.MuiListItem-root) {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
@@ -227,7 +227,7 @@
    in this file/component (the DisclosureToggle chevron) is already zeroed
    globally under prefers-reduced-motion (see globals.css), and this rule
    itself introduces no transition, so no separate handling is needed here. */
-.runProgressStepRow[aria-current="step"] {
+.runProgressStepRow[aria-current="step"], .runProgressStepRow:global(.MuiListItem-root)[aria-current="step"] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 

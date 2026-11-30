@@ -11,8 +11,9 @@ import {
 } from "../actions";
 import type { FinalizedSyllabusMeta } from "@/lib/supabase/course-syllabi";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import styles from "../page.module.css";
+import { LoadingStatus } from "@/app/components/ui/AppLoading";
 
 // Turn a bare base64 .docx into a download in the browser.
 function downloadDocx(base64: string, fileName: string): void {
@@ -107,9 +108,7 @@ export default function FinalizedSyllabusLibrary({ reloadToken = 0 }: FinalizedS
   return (
     <Box className={styles.finalizedList}>
       {state === "loading" && (
-        <Box className={styles.finalizedLoading}>
-          <CircularProgress size={20} />
-        </Box>
+        <LoadingStatus layout="block" className={styles.finalizedLoading}>Loading finalized syllabi…</LoadingStatus>
       )}
       {state === "error" && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
       {state === "idle" && syllabi.length === 0 && (

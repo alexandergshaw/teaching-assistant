@@ -230,6 +230,8 @@ export function BulkCreateModulesModal({
             variant="contained"
             size="small"
             onClick={handleApply}
+            loading={applying}
+            loadingPosition="start"
             disabled={applying || !!plan.error || plan.createCount === 0}
           >
             {applying ? "Creating…" : `Create ${plan.createCount} module${plan.createCount === 1 ? "" : "s"}`}

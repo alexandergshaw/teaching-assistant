@@ -1,0 +1,58 @@
+name: Chat popup browser interactions
+on:
+  push:
+    branches: [codex/chat-popup-browser-fix-nov30]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c14570c3332d9d7c76c2ee1b7cf047975463544f
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = c14570c3332d9d7c76c2ee1b7cf047975463544f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix /tmp/chat-tools --no-save esbuild@0.25.12 playwright-core@1.57.0
+      - name: Exercise both chat contexts and responsive layouts
+        shell: bash
+        run: |
+          cat > chat-fixture.tsx <<'CHAT_FIXTURE'
+          import React,{useState} from 'react';
+          import {createRoot} from 'react-dom/client';
+          import Chat from './src/app/components/AiChatWindow';
+          import './src/app/globals.css';
+          function App(){
+           const [open,setOpen]=useState(false),[selection,setSelection]=useState(false),[rows,setRows]=useState([]),[mode,setMode]=useState('voice'),[formality,setFormality]=useState('neutral');
+           return <><button onClick={()=>{setOpen(true);setSelection(false)}}>Open fixture chat</button><button onClick={()=>{setOpen(true);setSelection(true)}}>Open fixture selection</button>{open&&<Chat title={selection?'Selected text':'AI Chatbot'} icon={<span>C</span>} messages={rows} isLoading={false} position={{x:8,y:8}} onHeaderMouseDown={()=>{}} onClose={()=>setOpen(false)} onSend={text=>setRows(old=>[...old,{role:'user',text},{role:'assistant',text:'Reply: '+text+' '+('A long demonstration sentence. '.repeat(32))}])} contextText={selection?'Selected course instructions':undefined} responseMode={selection?undefined:{value:mode,onChange:setMode,voiceDisabled:false}} formality={selection?undefined:{value:formality,onChange:setFormality}} />}</>}
+          createRoot(document.getElementById('root')).render(<App/>);
+          CHAT_FIXTURE
+          cat > /tmp/check-chat.cjs <<'CHAT_TEST'
+          const esbuild=require('/tmp/chat-tools/node_modules/esbuild');
+          const {chromium}=require('/tmp/chat-tools/node_modules/playwright-core');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
+          (async()=>{
+           await esbuild.build({entryPoints:['chat-fixture.tsx'],outfile:'/tmp/chat-fixture.js',bundle:true,jsx:'automatic',loader:{'.module.css':'local-css'},define:{'process.env.NODE_ENV':'"production"'}});
+           const html='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/chat.css"><script>window.process={env:{NODE_ENV:"production"},browser:true};window.global=window;</script><div id="root"></div><script src="/chat.js"></script>';
+           const server=http.createServer((req,res)=>{const file={'/chat.js':'/tmp/chat-fixture.js','/chat.css':'/tmp/chat-fixture.css'}[req.url];res.setHeader('content-type',file?(req.url.endsWith('css')?'text/css':'application/javascript'):'text/html');res.end(file?fs.readFileSync(file):html)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+           const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});try {
+           for(const [width,height] of [[1280,800],[360,640],[568,320]]){const page=await browser.newPage({viewport:{width,height}});page.on('pageerror',err=>console.error('BROWSER ERROR',err.stack));page.on('console',msg=>{if(msg.type()==='error')console.log('BROWSER LOG',msg.text())});await page.goto('http://127.0.0.1:'+server.address().port);
+           await page.getByText('Open fixture chat').click(); const dialog=page.getByRole('dialog');const composer=dialog.locator('textarea:visible');await composer.waitFor();assert(await composer.evaluate(el=>document.activeElement===el));const send=dialog.getByRole('button',{name:'Send',exact:true});assert(await send.isDisabled());const settings=dialog.getByRole('button',{name:/reply settings/i});await settings.click();await dialog.getByText('Just answer me',{exact:true}).click();await settings.click();
+           await composer.fill('Multiline');await composer.press('Shift+Enter');assert((await composer.inputValue()).includes('\n'));for(let i=0;i<3;i++){await composer.fill('Question '+i);await composer.press('Enter');await dialog.getByText('Question '+i,{exact:true}).waitFor()}
+           const box=await dialog.boundingBox(),editor=await composer.boundingBox(),sendBox=await send.boundingBox();console.log(JSON.stringify({width,height,box,editor,sendBox}));for(const b of [box,editor,sendBox])assert(b.x>=-1&&b.y>=-1&&b.x+b.width<=width+1&&b.y+b.height<=height+1);
+           assert(await dialog.evaluate(d=>Array.from(d.querySelectorAll('*')).some(e=>e.scrollHeight>e.clientHeight+30&&['auto','scroll'].includes(getComputedStyle(e).overflowY))));await page.screenshot({path:'chat-'+width+'.png'});await dialog.getByRole('button',{name:'Close',exact:true}).click();await page.getByText('Open fixture selection').click();await page.getByText('Selected course instructions',{exact:false}).waitFor();assert(await dialog.getByRole('button',{name:/reply settings/i}).count()===0);await page.close();}
+           }finally{await browser.close();server.close()}
+          })().catch(err=>{console.error(err);process.exit(1)});
+          CHAT_TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node /tmp/check-chat.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-responsive-screenshots
+          path: chat-*.png

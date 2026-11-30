@@ -11,22 +11,18 @@ export function announcementClaimSources(sections: AnnouncementSection[], instru
   return [...new Set([...quotes, ...(instructor?.trim() ? [instructor.trim()] : [])])].map((text, id) => ({ id, text }));
 }
 const proofSchema = { type:"object", additionalProperties:false, required:["source","quote"], properties:{ source:{ type:"integer" }, quote:{ type:"string" } } };
-const claimEntrySchema = { type:"object", additionalProperties:false,
-  required:["kind","proof"], properties:{kind:{type:"string",enum:categories},proof:{type:"array",maxItems:8,items:proofSchema}} };
-export function claimAuditSchema(units: ReturnType<typeof announcementClaimUnits>) {
-  const keys = units.map(unit => "c" + unit.id);
-  return { type:"object", additionalProperties:false, required:keys, properties:Object.fromEntries(keys.map(key=>[key,claimEntrySchema])) };
-}
-export function readClaimAudit(raw: unknown, units: ReturnType<typeof announcementClaimUnits>) {
-  if (!raw || typeof raw!=="object" || Array.isArray(raw)) throw new Error("Return the required named claim review entries.");
-  const obj = raw as Record<string,unknown>;
-  if (Object.keys(obj).length!==units.length) throw new Error("Return every named claim review entry.");
-  return units.map(({id}) => {
-    const value = obj["c"+id];
-    if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Missing claim review entry c"+id+".");
-    return {...value,id};
-  });
-}
+// The provider compiles array limits into states. verifyAnnouncementClaims enforces draft-specific bounds.
+export const claimAuditSchema = {
+  type: "array",
+  items: {
+    type: "object", additionalProperties: false, required: ["id", "kind", "proof"],
+    properties: {
+      id: { type: "integer" },
+      kind: { type: "string", enum: categories },
+      proof: { type: "array", items: proofSchema },
+    },
+  },
+};
 export const announcementClaimAuditRules = "Audit EACH numbered claimUnit, including title and headings, exactly once. Pure greetings and conceptual teaching explanations may be kind teaching with no proof. For directions to take action, named resources, support/contact channels, meeting logistics, graded obligations, and factual claims about course plans, motives, availability or status, return the appropriate kind and a proof for EVERY distinct assertion: a claimSource id plus its shortest exact supporting quote. The excerpt must entail that specific action, object, status or arrangement. Topic similarity and the exemplar do not establish support. For source-backed printed values, the supplied chart observation quotes are evidence. If ANY part lacks support, use kind unsupported, grounded false, and an issue telling the writer precisely what to remove. Do not replace a missing specific claim with a vague reference to other materials, staff help or changes to a timeline. Do not create busywork to pad a short announcement.";
 
 // Independent corroboration of logistical details is required even if the reviewer calls the sentence conceptual.
@@ -43,6 +39,10 @@ const evidenceTerms = [/\bguide\b/i, /\b(?:resources|materials)\b/i, /\boffice h
 const requiredAction = /\b(?:submit|turn in|register|attend|contact|upload|be graded|receive credit|must complete|deadline|due by)\b/i;
 const destination = /\b(?:in|on|through|via|under|from|visit|check|open|consult|search|access|review|see)\s+(?:(?:the|your|our|this|a|current|online|shared|course|class|weekly|learning)\s+){0,4}(module|portal|hub|website|platform|dashboard|folder|calendar|handbook|syllabus|guide|resources?)\b/i;
 const futureEvent = /\b(?:upcoming|next|future|following)\s+(?:class(?:es)?|sessions?|meetings?|lectures?|lessons?|workshops?)\b/i;
+export function hasScheduledEvent(text: string) {
+  return /\b(?:session|meeting|workshop|class|lecture)\b/i.test(text)
+    && /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|rescheduled|scheduled for)\b/i.test(text);
+}
 const actionEvidence = [
   [/\b(?:submit|turn in|upload)\b/i, /\b(?:submit\w*|submission|turn in|upload\w*|hand in)\b/i],
   [/\bregister\b/i, /\b(?:register\w*|registration|sign[ -]?up|enrol\w*)\b/i],
@@ -69,9 +69,30 @@ export function verifyAnnouncementClaims(raw: unknown, units: ReturnType<typeof 
     const evidence = quotes.join("\n");
     const details = logisticalDetails.map((pattern,i)=>pattern.test(unit.text) ? evidenceTerms[i] : null).filter(p=>p!==null);
     const location = unit.text.match(destination)?.[1]?.toLowerCase().replace(/s$/,"");
-    const unsupportedLogistics = (location && !evidence.toLowerCase().includes(location)) || (futureEvent.test(unit.text) && !futureEvent.test(evidence));
+    const unsupportedLogistics = (location && !evidence.toLowerCase().includes(location)) || (futureEvent.test(unit.text) && !futureEvent.test(evidence) && !hasScheduledEvent(evidence));
     const unsupportedAction = actionEvidence.some(([action, support])=>action.test(unit.text) && !support.test(evidence));
     if (item.kind==="unsupported" || ((item.kind!=="teaching" || requiredAction.test(unit.text) || details.length>0) && !quotes.length) || unsupportedAction || unsupportedLogistics || details.some(pattern=>!pattern.test(evidence))) errors.push(unit.text);
   }
   if (errors.length) throw new Error("Remove or correct each claim lacking direct recording or instructor support: " + errors.join(" | "));
+}
+
+export function withoutUnsupportedSentences(title: string, message: string, audit: unknown, sources: ReturnType<typeof announcementClaimSources>) {
+  const units = announcementClaimUnits(title, message);
+  if (!Array.isArray(audit) || audit.length !== units.length) return;
+  const byId = new Map(audit.map(row => [row?.id, row]));
+  if (byId.size !== units.length || units.some(unit => !byId.has(unit.id))) return;
+  const discard = new Set<number>();
+  for (const unit of units) {
+    const row = byId.get(unit.id);
+    if (typeof row?.kind !== "string" || !Array.isArray(row.proof)) return;
+    // Only discard optional directives. Keep headings, content explanations, and mixed fact/action sentences for correction.
+    if (unit.id === 0 || !/^(?:refer to|review|consult|check|see|look for|visit|compare|use)\b/i.test(unit.text)
+      || /\d|https?:|\b(?:required|minimum|deadline|submit|assignment|survey|attendance|rubric|credit)\b/i.test(unit.text)) continue;
+    try { verifyAnnouncementClaims([{ ...row, id: 0 }], [{ ...unit, id: 0 }], sources); }
+    catch { discard.add(unit.id); }
+  }
+  if (!discard.size) return;
+  let id = [...segments.segment(title)].filter(p => p.segment.trim()).length;
+  return message.split("\n").map(line => [...segments.segment(line)].map(part =>
+    part.segment.trim() && discard.has(id++) ? "" : part.segment).join("").trimEnd()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }

@@ -10,7 +10,7 @@ import { ANNOUNCEMENT_RUBRIC_CONTEXT_RULES, ANNOUNCEMENT_FACT_RULES, ANNOUNCEMEN
 import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacingError, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, sectionedAnnouncementBudget, renderSectionedAnnouncement, fitSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview, type WrittenAnnouncement } from "@/lib/lecture-recording-announcement-editor";
 import { formatAnnouncementEmojis } from "@/lib/announcement-emoji-format";
 import { chartReadingRules, verifiedChartSections } from "@/lib/announcement-chart-observations";
-import { announcementClaimSources, announcementClaimUnits, claimAuditSchema, readClaimAudit, verifyAnnouncementClaims } from "@/lib/announcement-claim-audit";
+import { announcementClaimSources, announcementClaimUnits, claimAuditSchema, verifyAnnouncementClaims, withoutUnsupportedSentences } from "@/lib/announcement-claim-audit";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -253,11 +253,11 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     const draftingBudget = budgetFor(Math.max(1, Math.round(style.targetWords * 0.9)));
     const compressionBudget = budgetFor(Math.max(1, Math.min(draftingBudget.targetTotalWords, Math.floor(style.maxWords * 0.75))));
     const checkOwner = async () => { if ((await requireOwner()).id !== owner.id) throw new Error("The account changed during drafting. Try again."); };
-    const runStage = async (stage: "writer" | "compressor" | "reviewer", candidateData: unknown, reviewUnits: ReturnType<typeof announcementClaimUnits> = []) => {
+    const runStage = async (stage: "writer" | "compressor" | "reviewer", candidateData: unknown) => {
       const reviewing = stage === "reviewer";
       const compressing = stage === "compressor";
       const systemInstruction = reviewing ? ANNOUNCEMENT_REVIEW_RULES : compressing ? COMPRESS_ANNOUNCEMENT_RULES : ANNOUNCEMENT_EDITOR_RULES;
-      const reviewerSchema = reviewing ? { ...REVIEW_SCHEMA, properties:{...REVIEW_SCHEMA.properties,claimAudit:claimAuditSchema(reviewUnits)} } : undefined;
+      const reviewerSchema = reviewing ? { ...REVIEW_SCHEMA, properties:{...REVIEW_SCHEMA.properties,claimAudit:claimAuditSchema} } : undefined;
       const response = await callLlm({ systemInstruction, contents: [{ role: "user", parts: [
         { text: JSON.stringify(reviewing ? { recordingEvidence: evidence, originalSourceQuotes: sections.map(({ id, title, kind, evidence: quotes }) => ({ id, title, kind, quotes })) } : { recordingEvidence: writerBrief }) },
         { text: JSON.stringify({ ...(input.instructions && { instructorRevisionRequest: input.instructions }), styleDataOnly: { profile: style, example: input.exemplar ?? "" } }) },
@@ -271,6 +271,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     let compressionInput: unknown;
     let compressionUsed = false;
     let writerAttempts = 0;
+    let reviewRepairUsed = false;
     let failure = "The announcement could not be verified.";
     for (let attempt = 0; attempt < 3; attempt++) {
       const compress = compressionInput !== undefined && !compressionUsed;
@@ -290,11 +291,27 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
           written = fitSectionedAnnouncement(candidate, slots, sections, style);
           if (!written) throw error;
         }
-        const claimUnits = announcementClaimUnits(written.title, written.message);
-        const review = announcementStageJson(await runStage("reviewer", { written, claimUnits, claimSources }, claimUnits), "independent announcement reviewer");
-        const { claimAudit, ...verdict } = review;
-        acceptAnnouncementReview(verdict);
-        verifyAnnouncementClaims(readClaimAudit(claimAudit, claimUnits), claimUnits, claimSources);
+        let reviewCorrection: string | undefined;
+        for (;;) {
+          const claimUnits = announcementClaimUnits(written.title, written.message);
+          const review = announcementStageJson(await runStage("reviewer", { written, claimUnits, claimSources, reviewCorrection }), "independent announcement reviewer");
+          const { claimAudit, ...verdict } = review;
+          try {
+            acceptAnnouncementReview(verdict);
+            verifyAnnouncementClaims(claimAudit, claimUnits, claimSources);
+            break;
+          } catch (error) {
+            if (reviewRepairUsed || !(error instanceof Error)) throw error;
+            const trimmed = withoutUnsupportedSentences(written.title, written.message, claimAudit, claimSources);
+            if (trimmed) {
+              written = parseWrittenAnnouncement({ ...written, message: trimmed }, sections, style);
+              reviewCorrection = "Review this entire revised announcement independently. Verify every necessary source detail remains and every heading has meaningful content.";
+            } else if (/cite an exact excerpt|every numbered title/.test(error.message)) {
+              reviewCorrection = error.message + " Recheck the unchanged text. Copy proof verbatim from the indexed claimSources, including punctuation. Descriptive topic headings and greetings may be teaching with empty proof. Verify every numbered unit.";
+            } else throw error;
+            reviewRepairUsed = true;
+          }
+        }
         await checkOwner();
         return { title: written.title, message: written.message, issues: [] };
       } catch (error) {

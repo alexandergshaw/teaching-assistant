@@ -1,1 +1,1 @@
-{"crons":[{"path":"/api/cron/run-repo-grades","schedule":"* * * * *"},{"path":"/api/cron/run-schedules","schedule":"*/10 * * * *"}],"buildCommand":"node scripts/qa-probe.mjs && npm run build"}
+{"crons":[{"path":"/api/cron/run-repo-grades","schedule":"* * * * *"},{"path":"/api/cron/run-schedules","schedule":"*/10 * * * *"}],"buildCommand":"npx vitest run src/app/actions/announcement-gemini-probe.test.ts && npm run build"}

@@ -221,7 +221,7 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
                   </TableRow></TableHead>
                   <TableBody sx={{ "@media(max-width:899px)": { display: "block" } }}>
                   {visible.map((file) => <TableRow role="row" key={file.id} sx={rowStyle}>
-                    <TableCell role="cell" sx={{ ...cell, width: { md: "32%" }, pl: { xs: 3, sm: 7 } }}><Typography variant="body2" fontWeight={600}>{file.fileName}</Typography><Typography variant="caption">{file.label}</Typography></TableCell>
+                    <TableCell role="cell" sx={{ ...cell, width: { md: "32%" }, pl: { xs: 3, sm: 7 } }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{file.fileName}</Typography><Typography variant="caption">{file.label}</Typography></TableCell>
                     <TableCell role="cell" sx={cell}>{historyDate(file.createdAt)}</TableCell>
                     <TableCell role="cell" sx={cell}>Version {file.version} · {latest.some(candidate => candidate.id === file.id) ? "Latest" : "Earlier"}</TableCell>
                     <TableCell role="cell" sx={{ ...cell, width: { md: "32%" } }}><Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, max-content)", gap: 0.5 }}><Button size="small" aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!projectReady || !!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>

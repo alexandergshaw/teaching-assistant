@@ -15,6 +15,7 @@ jobs:
           ref: codex/recording-history-edge-gates
           persist-credentials: false
       - run: |
+          git apply qa/grader-queue-fixture.patch
           export PATH="$(pg_config --bindir):$PATH"
           cluster="$RUNNER_TEMP/grader-db"
           initdb -D "$cluster" -A trust -U queue_v2_test_admin

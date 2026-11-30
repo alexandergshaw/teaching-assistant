@@ -1,0 +1,29 @@
+name: Repo Grader isolated PostgreSQL edge cases
+on:
+  push:
+    branches: [codex/recording-history-edge-gates]
+    paths: [.github/workflows/grader-edge-database.yml]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: queue_v2_test_admin
+          POSTGRES_DB: repo_grades_queue_v2_test_edges
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:55439:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c8d2eb9c7ecde8f2ee831fd4f6e2f91928d6b36a
+          persist-credentials: false
+      - run: |
+          psql -X -w -h 127.0.0.1 -p 55439 -U queue_v2_test_admin -d repo_grades_queue_v2_test_edges -v ON_ERROR_STOP=1 -c "comment on database repo_grades_queue_v2_test_edges is 'repo-grades-queue-v2 disposable harness'"
+          node src/tools/repo-grades-admission-v2-postgres.mjs --disposable 127.0.0.1 55439 repo_grades_queue_v2_test_edges queue_v2_test_admin

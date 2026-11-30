@@ -826,14 +826,18 @@ describe("narration provider bookends", () => {
       opening: "Let's look at the submission requirements.", closing: "The final heading identifies Career Assignment 4." };
     model.mockResolvedValueOnce(reply(ungrounded)).mockResolvedValueOnce(reply(negative))
       .mockResolvedValueOnce(reply(ungrounded)).mockResolvedValueOnce(reply(negative))
-      .mockResolvedValueOnce(reply(reread)).mockResolvedValueOnce(reply(approve ? { issues: [], bodyGrounded: true } : { ...negative, bodyGrounded: true }));
+      .mockResolvedValueOnce(reply({ ...reread, opening: "These pages show the semester assignments." }))
+      .mockResolvedValueOnce(reply({ readable: true, earlyDetail: reread.earlyDetail, opening: reread.opening })).mockResolvedValueOnce(reply(approve ? { issues: [], bodyGrounded: true } : { ...negative, bodyGrounded: true }));
     const result = await run(25);
-    expect(model).toHaveBeenCalledTimes(6);
+    expect(model).toHaveBeenCalledTimes(7);
     const freshReader = model.mock.calls[4][0].contents[0].parts;
     const attached = freshReader.flatMap(part => "inlineData" in part ? [part.inlineData.data] : []);
     expect(attached).toEqual(images(25).map(image => image.base64));
     expect(JSON.stringify(freshReader)).not.toMatch(/decision agent logic|networking strategies|claimed logic/i);
-    const finalReview = JSON.stringify(model.mock.calls[5][0].contents);
+    const opener = model.mock.calls[5][0].contents[0].parts;
+    expect(opener.flatMap(part => "inlineData" in part ? [part.inlineData.data] : [])).toEqual([images(25)[0].base64]);
+    const finalReview = JSON.stringify(model.mock.calls[6][0].contents);
+    expect(finalReview).not.toContain("These pages show the semester assignments.");
     for (const text of [body.phrases[0].text, reread.opening, reread.closing]) expect(finalReview).toContain(text);
     expect(new Set(model.mock.calls.map(call => call[2]?.deadlineMs)).size).toBe(1);
     if (approve) {

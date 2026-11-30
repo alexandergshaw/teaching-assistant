@@ -25,7 +25,7 @@ describe("account project media", () => {
     expect(upload).toHaveBeenCalledTimes(2);
   });
   it("round trips nested files, exports and settings with bounded chunks and warm references", async () => {
-    const { media, upload, client } = fixture();
+    const { media, upload, download, client } = fixture();
     const file = new File([new Uint8Array(LECTURE_MEDIA_CHUNK_BYTES + 19)], "lecture.webm", { type: "video/webm", lastModified: 12345 });
     const audio = new Blob(["voice"], { type: "audio/wav" });
     const input = { parts: [{ source: file, cues: [{ audio: { blob: audio } }], output: audio, slideDeck: { blob: audio } }], shareSystemAudio: true, announcementScope: "selected" };
@@ -36,6 +36,8 @@ describe("account project media", () => {
     expect(upload).toHaveBeenCalledTimes(3);
     const fresh = new LectureProjectMedia(client, "account-a");
     const decoded = await fresh.decode(encoded) as typeof input;
+    expect(download).toHaveBeenCalledTimes(3);
+    expect(decoded.parts[0].output).toBe(decoded.parts[0].slideDeck.blob);
     expect(decoded.parts[0].source).toBeInstanceOf(File);
     expect(decoded.parts[0].source.name).toBe(file.name);
     expect(decoded.parts[0].source.lastModified).toBe(12345);

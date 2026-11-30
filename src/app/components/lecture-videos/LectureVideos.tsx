@@ -33,7 +33,7 @@ import { announcementParts, copiedLectureAnnouncement, watchLink } from "./lectu
 import { draftPartCues, synthesizeCue } from "./lectureWorkflow";
 import { useLectureProject } from "./useLectureProject";
 import { useLectureInstitutionDecks } from "./useLectureInstitutionDecks";
-import { LoadingSpinner } from "@/app/components/ui/AppLoading";
+import { LoadingSpinner, LoadingStatus } from "@/app/components/ui/AppLoading";
 
 type Panel = "context" | "voice" | "announcement";
 type Confirmation = { title: string; message: string; action: () => void };
@@ -396,17 +396,19 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     {notice && <Alert severity="success" onClose={() => setNotice("")}>{notice}</Alert>}
   </>;
 
-  if (loading) return <Typography role="status">Opening your saved project…</Typography>;
-  if (loadError) return <Alert severity="error">{loadError}</Alert>;
+  const projectReady = !loading && !loadError;
 
   return (
     <Stack ref={workspace} spacing={3} sx={{ p: { xs: 1, md: 2 }, minWidth: 0 }}>
       <Box>
         <Typography component="h2" variant="h5">Narration/Caption Generation</Typography>
-        <Typography variant="body2" color="text.secondary" role="status" sx={{ mt: 0.5 }}>
+        {loading && <LoadingStatus>Opening your saved project…</LoadingStatus>}
+        {loadError && <Alert severity="error">{loadError}</Alert>}
+        {projectReady && <Typography variant="body2" color="text.secondary" role="status" sx={{ mt: 0.5 }}>
           {saveStatus === "saving" ? "Saving project to your account…" : saveStatus === "saved" ? "Project saved to your account" : "Project changes are unsaved"}
-        </Typography>
+        </Typography>}
       </Box>
+      {projectReady && <>
       {saveStatus === "failed" && (
         <Alert severity="error" action={<Button color="inherit" onClick={retrySave}>Retry save</Button>}>
           Could not save the project to your account. Keep the page open until it saves.
@@ -485,12 +487,14 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       {history.archiveFailures > 0 && <Alert severity="warning" action={<Button onClick={history.retryArchive}>Retry saving files</Button>}>
         Some generated files could not be saved to Recording history.
       </Alert>}
-      {active && <RecordingHistoryTable store={history.store} revision={history.revision} onGenerate={history.generate} onRename={(id, title) => updatePart(id, part => ({ ...part, title }))}
+      </>}
+      {active && <RecordingHistoryTable projectReady={projectReady} store={history.store} revision={history.revision} onGenerate={history.generate} onRename={(id, title) => updatePart(id, part => ({ ...part, title }))}
         onPreview={async id => {
           const part = await history.store.loadPart(id);
           update(previous => ({ ...previous, selectedId: id, parts: previous.parts.some(p => p.id === id) ? previous.parts : [...previous.parts, part] }));
           sourcePlayer.current?.scrollIntoView({ block: "center" });
         }} />}
+      {projectReady && <>
       <LectureOutputChoices active={active} project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
         inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
         setNarrationDelivery={(value) => field("narrationDelivery", value)}
@@ -622,6 +626,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
           </Stack>
         </ModalShell>
       )}
+      </>}
     </Stack>
   );
 }

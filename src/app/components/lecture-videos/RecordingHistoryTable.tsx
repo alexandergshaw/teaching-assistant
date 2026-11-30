@@ -13,6 +13,7 @@ import { requestLectureFileDownload } from "./lecture-output-downloads";
 export interface RecordingHistoryTableProps {
   store: RecordingHistoryStore;
   revision: number;
+  projectReady?: boolean;
   onGenerate: (id: string, kind: RecordingHistoryKind, prompt: string, previous?: RecordingHistoryFile, progress?: (status: string) => void, signal?: AbortSignal) => Promise<"archived" | "archive-pending">;
   onRename?: (id: string, title: string) => void;
   onPreview: (id: string) => Promise<void>;
@@ -24,7 +25,7 @@ const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax
 const cell = { verticalAlign: "top", overflowWrap: "anywhere", "@media(max-width:600px)": { display: "block", border: 0, py: 1 } } as const;
 const rowStyle = { "@media(max-width:600px)": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", "& > td:first-of-type, & > td:last-of-type": { gridColumn: "1 / -1" }, borderBottom: "1px solid", borderColor: "divider", py: 1 } } as const;
 
-export default function RecordingHistoryTable({ store, revision, onGenerate, onPreview, onRename }: RecordingHistoryTableProps) {
+export default function RecordingHistoryTable({ store, revision, projectReady = true, onGenerate, onPreview, onRename }: RecordingHistoryTableProps) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -175,10 +176,10 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
                 </Box></TableCell>
                 <TableCell role="cell" sx={cell}>{historyDate(row.createdAt)}</TableCell><TableCell role="cell" sx={cell}>{historyDuration(row.duration)}</TableCell>
                 <TableCell role="cell" sx={cell}><Box sx={actions}>
-                  {HISTORY_OUTPUTS.map((output) => { return <Tooltip key={output.kind} title={`Generate ${output.description} for ${row.title}`}><Button size="small" startIcon={<RecordingHistoryIcon kind={output.kind} />} disabled={!!work[row.id]} aria-label={`Generate ${output.description} for ${row.title}`} onClick={() => void generate(row, [output.kind])} sx={{ minHeight: 44 }}>{output.label}</Button></Tooltip>; })}
-                  <Button onClick={(event) => showEditor({ row, mode: "generate" }, event.currentTarget)} disabled={!!work[row.id]}>Generate multiple</Button>
-                  <Button onClick={() => void simpleAction(row.id, () => onPreview(row.id))} aria-label={`Preview ${row.title}`}>Preview</Button>
-                  <Button onClick={(event) => showEditor({ row, mode: "rename" }, event.currentTarget)}>Rename</Button>
+                  {HISTORY_OUTPUTS.map((output) => { return <Tooltip key={output.kind} title={`Generate ${output.description} for ${row.title}`}><Button size="small" startIcon={<RecordingHistoryIcon kind={output.kind} />} disabled={!projectReady || !!work[row.id]} aria-label={`Generate ${output.description} for ${row.title}`} onClick={() => void generate(row, [output.kind])} sx={{ minHeight: 44 }}>{output.label}</Button></Tooltip>; })}
+                  <Button onClick={(event) => showEditor({ row, mode: "generate" }, event.currentTarget)} disabled={!projectReady || !!work[row.id]}>Generate multiple</Button>
+                  <Button disabled={!projectReady} onClick={() => void simpleAction(row.id, () => onPreview(row.id))} aria-label={`Preview ${row.title}`}>Preview</Button>
+                  <Button disabled={!projectReady} onClick={(event) => showEditor({ row, mode: "rename" }, event.currentTarget)}>Rename</Button>
                 </Box></TableCell>
               </TableRow>
               {(work[row.id] || rowErrors[row.id] || actionErrors[row.id]) && <TableRow><TableCell colSpan={4}>
@@ -200,7 +201,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
                     <TableCell role="cell" sx={{ ...cell, width: { sm: "34%" }, pl: { xs: 3, sm: 7 } }}><Typography>{file.fileName}</Typography><Typography variant="caption">{file.label} · {file.kind} · {file.variant}</Typography></TableCell>
                     <TableCell role="cell" sx={cell}>{historyDate(file.createdAt)}</TableCell>
                     <TableCell role="cell" sx={cell}>Version {file.version} · Ready</TableCell>
-                    <TableCell role="cell" sx={{ ...cell, width: { sm: "34%" } }}><Box sx={actions}><Button aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>
+                    <TableCell role="cell" sx={{ ...cell, width: { sm: "34%" } }}><Box sx={actions}><Button aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!projectReady || !!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>
                   </TableRow>)}
                 </TableBody></Table>}
                 {olderCount > 0 && <Button aria-expanded={earlier.has(row.id)} onClick={() => setEarlier((value) => { const next = new Set(value); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })}>{earlier.has(row.id) ? "Hide earlier versions" : `Earlier versions (${olderCount})`}</Button>}

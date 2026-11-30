@@ -76,9 +76,13 @@ export class LectureProjectMedia {
   }
 
   async decode(value: Json): Promise<unknown> {
+    return this.decodeValue(value, new Map());
+  }
+
+  private async decodeValue(value: Json, decoded: Map<string, Blob>): Promise<unknown> {
     if (Array.isArray(value)) {
       const items: unknown[] = [];
-      for (const item of value) items.push(await this.decode(item));
+      for (const item of value) items.push(await this.decodeValue(item, decoded));
       return items;
     }
     if (value && typeof value === "object") {
@@ -93,22 +97,30 @@ export class LectureProjectMedia {
           })) {
           throw new Error("Invalid project media reference.");
         }
+        const key = JSON.stringify([reference.paths, reference.size, reference.type, reference.name, reference.lastModified]);
+        const existing = decoded.get(key);
+        if (existing) return existing;
+        const storage = this.client.storage.from(LECTURE_MEDIA_BUCKET);
         const chunks: Blob[] = [];
-        for (const path of reference.paths) {
-          const { data, error } = await this.client.storage.from(LECTURE_MEDIA_BUCKET).download(path);
-          if (error || !data) throw new Error(`Could not open project media: ${error?.message ?? "Missing file"}`);
-          chunks.push(data);
+        for (let offset = 0; offset < reference.paths.length; offset += 4) {
+          const batch = reference.paths.slice(offset, offset + 4);
+          chunks.push(...await Promise.all(batch.map(async path => {
+            const { data, error } = await storage.download(path);
+            if (error || !data) throw new Error(`Could not open project media: ${error?.message ?? "Missing file"}`);
+            return data;
+          })));
         }
         const blob = reference.name !== undefined
           ? new File(chunks, reference.name, { type: reference.type, lastModified: reference.lastModified })
           : new Blob(chunks, { type: reference.type });
         if (blob.size !== reference.size) throw new Error("Project media is incomplete. Reload to try again.");
+        decoded.set(key, blob);
         this.references.set(blob, reference);
         return blob;
       }
       const result: Record<string, unknown> = Object.create(null);
       for (const [key, item] of Object.entries(value)) {
-        if (item !== undefined) result[key] = await this.decode(item);
+        if (item !== undefined) result[key] = await this.decodeValue(item, decoded);
       }
       return result;
     }

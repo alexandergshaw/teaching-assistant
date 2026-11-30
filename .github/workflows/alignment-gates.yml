@@ -1,0 +1,81 @@
+name: Application reading alignment verification
+on:
+  push:
+    branches: [codex/app-alignment-final-linux-nov30]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [lint, types, regression, build, focused]
+    env:
+      TZ: America/Chicago
+      VITEST_MAX_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c320a3495da0f6cc9f7d7a8bcbbf9bfb9fd2e1b
+          fetch-depth: 0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 8c320a3495da0f6cc9f7d7a8bcbbf9bfb9fd2e1b
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.gate == 'lint'
+        run: npm run lint
+      - if: matrix.gate == 'types'
+        run: npx --no-install tsc --noEmit
+      - if: matrix.gate == 'regression'
+        run: npm test
+      - if: matrix.gate == 'build'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-build-only
+        run: npm run build
+      - if: matrix.gate == 'focused'
+        run: npm run test:paths src/app/mui-adoption.structure.test.ts src/app/components/files/FileList.test.ts src/tools/agnostic-loop/supervisor.test.ts src/app/components/ui/AppLoading.test.ts src/app/components/ui/listGridLayout.structure.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/lib/grade/rubric-origin.test.ts src/app/actions/eleven-voice-library.test.ts src/app/actions/media-voice.guard.test.ts src/app/actions/media-voice.budget.test.ts src/app/components/lecture-videos src/lib/caption-burn.test.ts src/app/components/ui/modalAdoption.wiring.test.ts src/app/url-state.rec-view.test.ts src/lib/recording-launch.test.ts src/app/components/recording/recording-split.structure.test.ts src/file-size-ceiling.structure.test.ts src/app/components/home/navigation-initial-state.test.ts src/app/components/tabs/tab-link.wiring.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/components/message-replies/message-replies.structure.test.ts src/app/components/module-deck-capture/module-deck-capture.structure.test.ts src/app/components/snapshot-grading/snapshot-grading.structure.test.ts src/lib/rec-view-migration.test.ts src/app/url-state.vc-views.test.ts src/app/components/repo-grades/repoGradesCoursePicker.test.ts src/app/components/repo-grades/repoGradesDashboard.wiring.test.ts src/lib/courses-tab-helpers.test.ts src/lib/grades-due.test.ts src/lib/assignment-due-rule.test.ts src/lib/courses-hydration.test.ts src/app/url-state.files-view.test.ts src/app/components/tabs/topLevelTabs.wiring.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/app/components/repo-grades/useRepoGradeTargetRequests.test.ts src/app/components/repo-grades/repoGradesAssignmentSources.test.ts src/app/components/repo-grades/repoGradesRubricSource.test.ts src/lib/workflows/registry/lms-target-guard.test.ts src/lib/grade/module14-optional-artifact.test.ts src/lib/github.digest.test.ts src/lib/repo-grades-dashboard/runner.pinned.test.ts src/app/actions/repo-grades-dashboard.test.ts src/app/actions/media.budget.test.ts src/lib/pptx.theme.test.ts src/lib/pptx.typography.test.ts src/lib/decks/pptx-validate.test.ts src/app/actions/institution-branded-decks.test.ts src/app/components/institution-directory src/lib/supabase/client.test.ts src/app/actions/action-guard-coverage.test.ts src/app/actions/wholesale-auth-mock-population.structure.test.ts src/lib/presentations/repository-template-renderer.test.ts src/app/components/powerpoint-templates/wiring.test.ts src/app/components/discussions src/app/components/grading-chat src/lib/no-emojis.test.ts src/lib/repo-grades-dashboard/review-draft.test.ts src/lib/repo-grades-dashboard/ledger.test.ts src/lib/repo-grades-dashboard/admission.test.ts src/app/components/repo-grades src/app/components/repo-grades-dashboard src/app/actions/repo-grade-target-request.test.ts src/app/api/recording-branded-deck/route.test.ts src/lib/decks/recording-brand-template.test.ts src/lib/decks/office-template-fill.test.ts src/lib/zip-caps.test.ts src/lib/zip-caps.office.test.ts src/app/api/recording-exemplar-deck/route.test.ts src/app/actions/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement-facts.test.ts src/lib/lecture-recording-announcement-editor.test.ts src/lib/narrate-video.announcement-encoding.test.ts src/app/api/lecture-output/route.test.ts src/app/actions/lecture-visual-captions.test.ts src/lib/lecture-output-transport.test.ts src/tools/strip-comments-agreement.structure.test.ts src/app/components/lecture-videos/lecture-project-cloud.test.ts src/app/components/lecture-videos/lecture-project-media.test.ts src/app/components/recording/recording-account-wiring.test.ts src/lib/recording-storage-session.test.ts src/lib/voice-id.account-storage.test.ts src/app/url-state.rec-view.test.ts src/supabase-migrations.rls-coverage.structure.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/url-state.files-view.test.ts src/app/components/componentStorageKeys.structure.test.ts src/lib/canvas-client-boundary.runtime-graph.test.ts src/app/components/home/useAppNavigation.test.ts src/app/grid-layout.structure.test.ts src/lib/in-session-banner-overflow.wiring.test.ts src/app/components/CartridgeDropPanel.reorder.test.ts src/app/components/courses/page-module-css-classes.test.ts src/app/components/courses/page-module-css-orphan-classes.test.ts src/lib/recording-narration-overview.test.ts
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c320a3495da0f6cc9f7d7a8bcbbf9bfb9fd2e1b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0 esbuild@0.25.12
+      - run: |
+          cat > fixture.tsx <<'FIXTURE'
+          import {createRoot} from 'react-dom/client';
+          import {useState} from 'react';
+          import MenuItem from '@mui/material/MenuItem';
+          import ListItemButton from '@mui/material/ListItemButton';
+          import AppThemeProvider from './src/app/components/AppThemeProvider';
+          import {LoadingStatus} from './src/app/components/ui/AppLoading';
+          import RubricPreviewModal from './src/app/components/RubricPreviewModal';
+          import './src/app/globals.css';
+          function App(){const [rubric,setRubric]=useState(false);return <AppThemeProvider><main style={{maxWidth:540,margin:'0 auto',padding:16}}><h1>Review course materials</h1><MenuItem><span>Review the course settings and instructional materials</span></MenuItem><ListItemButton><span>Review the attached course instructions and their available resources</span></ListItemButton><LoadingStatus layout="block">Loading course materials and instructions for all sections</LoadingStatus><button onClick={()=>setRubric(true)}>Review rubric</button>{rubric&&<RubricPreviewModal name="Review rubric" rubric={'Evidence (5%): Shows evidence.\nExplanation (95%): Supports an educational explanation.'} onClose={()=>setRubric(false)}/>}</main></AppThemeProvider>}
+          createRoot(document.getElementById('root')).render(<App/>);
+          FIXTURE
+          cat > verify.cjs <<'TEST'
+          const esbuild=require('/tmp/history-browser/node_modules/esbuild'),{chromium}=require('/tmp/history-browser/node_modules/playwright-core'),assert=require('node:assert/strict'),path=require('node:path');
+          (async()=>{await esbuild.build({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});try{
+          for(const dir of ['ltr','rtl'])for(const width of [1280,360]){const p=await b.newPage({viewport:{width,height:800}});p.setDefaultTimeout(6000);const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error')console.log(m.text())});await p.route('**/*',r=>{const ext=new URL(r.request().url()).pathname.split('.').pop();return ['js','css'].includes(ext)?r.fulfill({path:path.resolve('fixture.'+ext),contentType:ext==='js'?'text/javascript':'text/css'}):r.fulfill({body:'<html dir="'+dir+'"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"><main id="root"></main><script>window.process={env:{NODE_ENV:"production"}}</script><script src="/fixture.js"></script></html>',contentType:'text/html'})});await p.goto('http://localhost:49270/');console.log('Visible fixture:',(await p.locator('body').innerText()).slice(0,400));const menu=p.getByRole('menuitem'),list=p.getByRole('button',{name:/Review the attached/});for(const item of [menu,list]){const data=await item.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),child=e.firstElementChild.getBoundingClientRect();return {align:s.textAlign,justify:s.justifyContent,dist:s.direction==='rtl'?r.right-child.right:child.left-r.left,pad:parseFloat(s.paddingInlineStart)}});assert.equal(data.align,'start');assert.equal(data.justify,'start');assert(Math.abs(data.dist-data.pad)<2,JSON.stringify(data))}
+          const loading=p.getByRole('status');assert.equal(await loading.evaluate(e=>getComputedStyle(e).justifyContent),'start');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.screenshot({path:'alignment-'+dir+'-'+width+'.png'});await p.getByRole('button',{name:'Review rubric'}).click();const table=p.getByRole('table');await table.waitFor();const vals=await table.locator('tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(c=>getComputedStyle(c).textAlign)));assert.equal(vals[0][0],'start');assert(vals.every(row=>row[1]==='end'));await p.screenshot({path:'rubric-'+dir+'-'+width+'.png'});assert.deepEqual(errors,[]);console.log('Passed menu/list/loading reading edge and rubric numeric alignment',dir,width,JSON.stringify(vals));await p.close();}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alignment-screenshots
+          path: "*.png"

@@ -5,6 +5,12 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    env:
+      ENGINE: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,6 +20,7 @@ jobs:
       - run: mkdir -p node_modules/.gradebook-qa && cp .qa/* node_modules/.gradebook-qa/
       - run: node node_modules/vitest/node_modules/vite/bin/vite.js build --config node_modules/.gradebook-qa/vite.config.mjs --outDir dist --base ./
       - run: npm install --prefix /tmp/gradebook-qa playwright-core
+      - run: /tmp/gradebook-qa/node_modules/.bin/playwright-core install --with-deps "$ENGINE"
       - run: |
           python -m http.server 4167 --bind 127.0.0.1 --directory node_modules/.gradebook-qa/dist >/tmp/browser-server.log 2>&1 &
           cp .qa/check.cjs /tmp/gradebook-qa/check.cjs
@@ -21,5 +28,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gradebook-rendered
+          name: gradebook-${{ matrix.engine }}
           path: gradebook-shots/

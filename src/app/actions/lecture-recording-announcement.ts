@@ -271,7 +271,6 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     let compressionInput: unknown;
     let compressionUsed = false;
     let writerAttempts = 0;
-    let reviewRepairUsed = false;
     let failure = "The announcement could not be verified.";
     for (let attempt = 0; attempt < 3; attempt++) {
       const compress = compressionInput !== undefined && !compressionUsed;
@@ -292,6 +291,8 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
           if (!written) throw error;
         }
         let reviewCorrection: string | undefined;
+        let removalUsed = false;
+        let citationRepairUsed = false;
         for (;;) {
           const claimUnits = announcementClaimUnits(written.title, written.message);
           const review = announcementStageJson(await runStage("reviewer", { written, claimUnits, claimSources, reviewCorrection }), "independent announcement reviewer");
@@ -301,15 +302,16 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
             verifyAnnouncementClaims(claimAudit, claimUnits, claimSources);
             break;
           } catch (error) {
-            if (reviewRepairUsed || !(error instanceof Error)) throw error;
+            if (!(error instanceof Error)) throw error;
             const trimmed = withoutUnsupportedSentences(written.title, written.message, claimAudit, claimSources);
-            if (trimmed) {
+            if (trimmed && !removalUsed) {
+              removalUsed = true;
               written = parseWrittenAnnouncement({ ...written, message: trimmed }, sections, style);
               reviewCorrection = "Review this entire revised announcement independently. Verify every necessary source detail remains and every heading has meaningful content.";
-            } else if (/cite an exact excerpt|every numbered title/.test(error.message)) {
+            } else if (!citationRepairUsed && /cite an exact excerpt|every numbered title/.test(error.message)) {
+              citationRepairUsed = true;
               reviewCorrection = error.message + " Recheck the unchanged text. Copy proof verbatim from the indexed claimSources, including punctuation. Descriptive topic headings and greetings may be teaching with empty proof. Verify every numbered unit.";
             } else throw error;
-            reviewRepairUsed = true;
           }
         }
         await checkOwner();

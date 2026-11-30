@@ -86,7 +86,7 @@ export function withoutUnsupportedSentences(title: string, message: string, audi
     const row = byId.get(unit.id);
     if (typeof row?.kind !== "string" || !Array.isArray(row.proof)) return;
     // Only discard optional directives. Keep headings, content explanations, and mixed fact/action sentences for correction.
-    const optionalDirective = row.kind === "unsupported" || row.kind === "activity" || row.kind === "contact" || /^(?:please|refer to|review|consult|check|see|look for|visit|compare|use|ensure|reach out)\b/i.test(unit.text);
+    const optionalDirective = row.kind === "unsupported" || row.kind === "activity" || row.kind === "contact" || /^(?:please|refer to|review|consult|check|see|look for|visit|compare|use|ensure)\b|\breach out\b/i.test(unit.text);
     if (unit.id === 0 || /^\s*#/.test(unit.text) || !optionalDirective
       || /\d|https?:|\b(?:required|minimum|deadline|submit|assignment|survey|attendance|rubric|credit)\b/i.test(unit.text)) continue;
     try { verifyAnnouncementClaims([{ ...row, id: 0 }], [{ ...unit, id: 0 }], sources); }

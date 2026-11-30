@@ -18,6 +18,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("./server", () => ({
   createClient: vi.fn(),
+  createServiceClient: vi.fn(),
 }));
 
 vi.mock("./app-users", async (importOriginal) => {
@@ -25,7 +26,7 @@ vi.mock("./app-users", async (importOriginal) => {
   return { ...actual, getAppUser: vi.fn(), ensureAppUser: vi.fn(), ensureAppUserRowExists: vi.fn() };
 });
 
-import { createClient } from "./server";
+import { createClient, createServiceClient } from "./server";
 import { getAppUser, ensureAppUser, ensureAppUserRowExists, type AppUserRow } from "./app-users";
 import { requireUser, requireAppOwner, requireOwner } from "./auth";
 import { runAsOwner, type OwnerIdentity } from "./owner-context";
@@ -53,6 +54,7 @@ function fakeAppUserRow(overrides: Partial<AppUserRow> = {}): AppUserRow {
 type FakeAuthUser = {
   id: string;
   email: string | null;
+  user_metadata?: Record<string, unknown>;
   /**
    * BUG 1 FIX coverage: resolveAccess's OWNER_EMAILS break-glass now also
    * requires `emailVerified`, which this module derives as
@@ -102,6 +104,7 @@ const ORIGINAL_OWNER_EMAILS = process.env.OWNER_EMAILS;
 
 beforeEach(() => {
   vi.mocked(createClient).mockReset();
+  vi.mocked(createServiceClient).mockReset();
   vi.mocked(getAppUser).mockReset();
   vi.mocked(ensureAppUser).mockReset();
   vi.mocked(ensureAppUserRowExists).mockReset();
@@ -259,7 +262,7 @@ describe("requireUser", () => {
     expect(ensureAppUser).not.toHaveBeenCalled();
   });
 
-  it("reconciles the caller's own app_users row via ensureAppUser once authorized", async () => {
+  it("reconciles a stale email even if Auth has no usable display name", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeFakeAuthClient({ user: { id: "u1", email: "m@example.com" } }) as never
     );
@@ -295,12 +298,51 @@ describe("requireUser", () => {
     expect(getAppUser).toHaveBeenCalledTimes(1);
   });
 
-  it("still calls ensureAppUser when the row is correct except for an empty display_name - the predicate's conservative case", async () => {
+  it.each([undefined, {}, { full_name: "  ", name: "\u202e\u200b" }, { full_name: 42, email: "boss@example.com", role: "owner" }])(
+    "skips unnecessary reconciliation for a nameless active account with metadata %j",
+    async (user_metadata) => {
+      vi.mocked(createClient).mockResolvedValue(
+        makeFakeAuthClient({ user: { id: "u1", email: "m@example.com", user_metadata } }) as never
+      );
+      vi.mocked(getAppUser).mockResolvedValue(fakeAppUserRow({ email: "m@example.com", status: "active", role: "instructor" }));
+
+      await expect(requireUser()).resolves.toEqual({ id: "u1", email: "m@example.com", role: "instructor", status: "active" });
+      expect(getAppUser).toHaveBeenCalledExactlyOnceWith("u1");
+      expect(ensureAppUser).not.toHaveBeenCalled();
+      expect(ensureAppUserRowExists).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([null, "Member Name"])("uses the real reconciliation path for Auth display name %j", async (name) => {
+    const appUsers = await vi.importActual<typeof import("./app-users")>("./app-users");
+    vi.mocked(getAppUser).mockImplementation(appUsers.getAppUser);
+    vi.mocked(ensureAppUser).mockImplementation(appUsers.ensureAppUser);
+    const user = { id: "profile-fetch", email: "m@example.com", user_metadata: { full_name: "\u202e", name } };
+    vi.mocked(createClient).mockResolvedValue(makeFakeAuthClient({ user }) as never);
+    const row = { id: user.id, email: user.email, role: "instructor", status: "active", display_name: null };
+    const read = vi.fn().mockResolvedValue({ data: row, error: null });
+    const adminGetUser = vi.fn().mockResolvedValue({ data: { user }, error: null });
+    const update = vi.fn(() => ({ eq: () => ({ select: () => ({
+      single: async () => ({ data: { ...row, display_name: name }, error: null }),
+    }) }) }));
+    vi.mocked(createServiceClient).mockReturnValue({
+      auth: { admin: { getUserById: adminGetUser } },
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: read }) }), update }),
+    } as never);
+
+    await expect(requireUser()).resolves.toEqual({ id: user.id, email: user.email, role: "instructor", status: "active" });
+    expect(read).toHaveBeenCalledTimes(name ? 2 : 1);
+    expect(adminGetUser).toHaveBeenCalledTimes(name ? 1 : 0);
+    expect(update).toHaveBeenCalledTimes(name ? 1 : 0);
+    if (name) expect(update).toHaveBeenCalledWith(expect.objectContaining({ display_name: name }));
+  });
+
+  it("reconciles a missing display name when the current Auth user supplies a usable name", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeFakeAuthClient({ user: { id: "u1", email: "m@example.com" } }) as never
+      makeFakeAuthClient({ user: { id: "u1", email: "m@example.com", user_metadata: { full_name: "\u202e", name: "Member Name" } } }) as never
     );
     vi.mocked(getAppUser).mockResolvedValue(
-      fakeAppUserRow({ status: "active", role: "instructor", displayName: "" })
+      fakeAppUserRow({ email: "m@example.com", status: "active", role: "instructor", displayName: "" })
     );
 
     await requireUser();
@@ -317,7 +359,7 @@ describe("requireUser", () => {
       }) as never
     );
     vi.mocked(getAppUser).mockResolvedValue(
-      fakeAppUserRow({ status: "pending", role: "instructor", displayName: "Boss" })
+      fakeAppUserRow({ email: "boss@example.com", status: "pending", role: "instructor", displayName: null })
     );
 
     await requireUser();

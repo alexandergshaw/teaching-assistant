@@ -218,8 +218,8 @@ function identityFrom(impersonated: OwnerIdentity): AuthorizedUser {
  *
  * GATED BY appUserNeedsReconciliation() (./app-users.ts) FIRST - a pure,
  * in-memory check over `row` (the account row resolveSessionAccess already
- * fetched) and `email` (the verified email resolveSessionAccess already
- * has), with no I/O of its own. THE REAL COST: ensureAppUser cannot tell
+ * fetched), the verified Auth email, and Auth metadata for the display name,
+ * with no I/O of its own. THE REAL COST: ensureAppUser cannot tell
  * whether anything needs to change without first issuing TWO network round
  * trips of its own - `supabase.auth.admin.getUserById` (an admin API call,
  * to re-verify the email) and then `fetchAppUserRow` (an uncached row read)
@@ -230,9 +230,8 @@ function identityFrom(impersonated: OwnerIdentity): AuthorizedUser {
  * calling ensureAppUser at all is skipped outright on the already-correct,
  * overwhelmingly common case: that case now costs ZERO extra round trips,
  * down from two. A request where reconciliation genuinely might be needed
- * (a missing row, an OWNER_EMAILS promote/demote, or a possibly-empty
- * display_name - see appUserNeedsReconciliation's own doc comment for why
- * that last one is a conservative, not exact, check) still calls
+ * (a missing row, OWNER_EMAILS promotion or demotion, an email correction,
+ * or a usable name to fill an empty display_name) still calls
  * ensureAppUser and pays its normal two-round-trip cost, exactly as before -
  * this is an optimization for the common case, not a change to what
  * eventually gets reconciled.
@@ -251,16 +250,16 @@ function identityFrom(impersonated: OwnerIdentity): AuthorizedUser {
  * independent of the stored row by design. The write is simply retried on
  * this account's next request.
  */
-async function reconcileAppUserRow(userId: string, row: AppUserRow | null, email: string): Promise<void> {
-  if (!appUserNeedsReconciliation(row, email)) {
+async function reconcileAppUserRow(user: { id: string; email?: string; user_metadata?: unknown }, row: AppUserRow | null): Promise<void> {
+  if (!appUserNeedsReconciliation(row, user.email ?? "", user)) {
     return;
   }
 
   try {
-    await ensureAppUser({ id: userId });
+    await ensureAppUser({ id: user.id });
   } catch (err) {
     console.error(
-      `requireUser(): ensureAppUser reconciliation failed for ${userId}; continuing with the already-authorized decision.`,
+      `requireUser(): ensureAppUser reconciliation failed for ${user.id}; continuing with the already-authorized decision.`,
       err
     );
   }
@@ -310,7 +309,7 @@ async function reconcileAppUserRow(userId: string, row: AppUserRow | null, email
  * is not the one making this request). This is also why the reconciliation
  * call sits AFTER the impersonation branch's early return, not before it.
  * That reconciliation is itself gated by appUserNeedsReconciliation() using
- * the row and email this function already resolved - see
+ * the row and Auth user this function already resolved - see
  * reconcileAppUserRow's own doc comment for the round-trip cost this avoids.
  *
  * BUG 3 FIX: a DENIED decision with NO app_users row at all (`row === null`,
@@ -355,7 +354,7 @@ export async function requireUser(): Promise<AuthorizedUser> {
     throw new Error(NOT_AUTHORIZED_MESSAGE);
   }
   await assertAal2StepUp(supabase);
-  await reconcileAppUserRow(user.id, row, user.email ?? "");
+  await reconcileAppUserRow(user, row);
 
   return {
     id: user.id,

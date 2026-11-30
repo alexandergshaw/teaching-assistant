@@ -571,12 +571,12 @@ function emailUpdateNeeded(row: Pick<AppUserRow, "email">, verifiedEmail: string
 
 /**
  * Pure decision: could ensureAppUser's reconciliation possibly need to write
- * anything for this stored row / verified-email pair? This is the single
+ * anything for this stored row and Auth user? This is the single
  * place the reconciliation RULE lives - both this function and ensureAppUser
  * consult the four named checks above rather than either one re-deriving
  * its own copy of "does this need to change".
  *
- * This exists so a caller that ALREADY holds the verified email and the
+ * This exists so a caller that already holds the Auth user and the
  * account row - which requireUser() (src/lib/supabase/auth.ts) does, from
  * its own authorization check - can decide whether calling ensureAppUser is
  * even worth doing, without paying ensureAppUser's own cost of finding that
@@ -591,21 +591,12 @@ function emailUpdateNeeded(row: Pick<AppUserRow, "email">, verifiedEmail: string
  * turns that steady-state cost into ZERO extra round trips: ensureAppUser is
  * called only for a request where this returns true.
  *
- * A `false` return is a firm guarantee: no promote, no demote, no
- * display_name fill, and no email correction (BUG 7) could possibly apply,
- * so skipping ensureAppUser entirely is safe. `true` is NOT a guarantee that
- * ensureAppUser will actually write
- * anything - see displayNameFillNeeded above: this function cannot see
- * whether the verified auth user's metadata actually has a name to offer
- * (only ensureAppUser, which re-reads that metadata itself, knows that), so
- * it conservatively answers "might need reconciliation" whenever the stored
- * display_name is empty even if there turns out to be nothing to fill it
- * with. That is a false positive, never a false negative: at worst it costs
- * one redundant call to ensureAppUser (the same two round trips this used to
- * cost on every request), never a missed reconciliation - and it stops
- * recurring entirely once any request has filled the name in.
+ * The session's Auth metadata is used only to check for a usable display
+ * name. The same sanitizer is used by the privileged writer. An empty row
+ * field without a usable name needs no write. Owner, email, and missing-row
+ * checks remain independent of user-editable metadata.
  */
-export function appUserNeedsReconciliation(row: AppUserRow | null, email: string): boolean {
+export function appUserNeedsReconciliation(row: AppUserRow | null, email: string, authUser?: { user_metadata?: unknown }): boolean {
   if (!row) return true;
 
   const isOwner = isOwnerEmail(email);
@@ -614,8 +605,8 @@ export function appUserNeedsReconciliation(row: AppUserRow | null, email: string
   return (
     ownerPromotionNeeded(row, isOwner) ||
     ownerDemotionNeeded(row, isOwner, ownerEmailsConfigured) ||
-    displayNameFillNeeded(row) ||
-    emailUpdateNeeded(row, email)
+    emailUpdateNeeded(row, email) ||
+    (displayNameFillNeeded(row) && nameFromAuthMetadata(authUser) !== null)
   );
 }
 

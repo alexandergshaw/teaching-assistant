@@ -736,7 +736,7 @@ describe("app-users: appUserNeedsReconciliation (differential against ensureAppU
       expected: false,
     },
     {
-      name: "an empty display_name (conservative true)",
+      name: "an empty display_name with a usable Auth name",
       email: "no-name@example.com",
       row: { role: "instructor", status: "active", display_name: "" },
       metadata: { full_name: "Found Name" },
@@ -758,7 +758,7 @@ describe("app-users: appUserNeedsReconciliation (differential against ensureAppU
       const predicateRow = c.row
         ? mapAppUserRow(makeRow({ email: c.email, ...c.row }) as unknown as FakeDbRow)
         : null;
-      expect(appUserNeedsReconciliation(predicateRow, c.email)).toBe(c.expected);
+      expect(appUserNeedsReconciliation(predicateRow, c.email, { user_metadata: c.metadata })).toBe(c.expected);
 
       const id = "differential-id";
       const fake = makeFakeServiceClient({

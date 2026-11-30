@@ -33,6 +33,13 @@ describe('automatic supervisor',()=>{
   const relevantPackets = result.status.jobs.filter(({ task }) =>
     ['design', 'test-design', 'verification', 'whole-change-review'].includes(task.kind)
     || (task.kind.startsWith('implementation-wave:') && task.purpose === 'review'));
+  for (const job of result.status.jobs.filter(({ task }) =>
+    ['plan', 'test-design', 'verification', 'whole-change-review'].includes(task.kind))) {
+    const { task } = JSON.parse(await readFile(job.packetPath, 'utf8'));
+    expect(task.instructions).toContain('web-positioning.md#plan-and-test-alignment');
+    expect(task.instructions).toContain('element pairs');
+    expect(task.instructions).toContain(task.kind === 'plan' ? 'alignment after wrapping' : 'measured offsets');
+  }
   for (const job of relevantPackets) {
     const { task } = JSON.parse(await readFile(job.packetPath, 'utf8'));
     for (const caseGroup of [

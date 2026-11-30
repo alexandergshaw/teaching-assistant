@@ -32,6 +32,11 @@
   padding: var(--space-6);
 }
 
+/* A tab shell and its child view share one gutter and heading line. */
+.card > .card {
+  padding: 0;
+}
+
 .header {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-2);
@@ -1930,6 +1935,8 @@ a.instFieldValue:hover {
 /* ── Files library grid table ──────────────────────────────────────────────── */
 
 .libTable {
+  /* The header and every file use the same tracks, regardless of the actions available. */
+  --lib-grid-columns: 36px 5.5rem 3.5rem minmax(0, 1fr) 3.75rem 4.5rem 8.5rem clamp(15rem, 24vw, 20rem);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -1937,7 +1944,8 @@ a.instFieldValue:hover {
 
 .libHead,
 .libRow {
-  display: grid; grid-template-columns: 36px 92px 72px minmax(180px, 1fr) 70px 84px 150px auto;
+  display: grid;
+  grid-template-columns: var(--lib-grid-columns);
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--space-3);
@@ -1951,6 +1959,10 @@ a.instFieldValue:hover {
   text-transform: uppercase;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--card-border);
+}
+
+.libHead > :is(:nth-child(3), :nth-child(n+5):nth-child(-n+7)) {
+  text-align: right;
 }
 
 .libRow {
@@ -1970,13 +1982,23 @@ a.instFieldValue:hover {
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .libActions {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  align-items: start;
   gap: var(--space-1);
-  justify-content: end;
+}
+
+.libActions > button {
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: var(--space-1);
+  line-height: var(--line-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .libExpand {
@@ -2000,7 +2022,7 @@ a.instFieldValue:hover {
   }
 
   .libRow {
-    grid-template-columns: 36px 1fr auto;
+    grid-template-columns: 36px minmax(0, 1fr) clamp(13rem, 33vw, 18rem);
   }
 
   .libRow .libNum,
@@ -2016,7 +2038,6 @@ a.instFieldValue:hover {
 
   .libRow .libActions {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
     justify-content: start;
   }
 }
@@ -3707,10 +3728,45 @@ a.instFieldValue:hover {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.lessonInnerTabs .lessonInnerTab .tabLabelWrap:has(.navBadge) {
+  grid-template-columns: minmax(0, max-content) max-content;
+  gap: var(--space-1);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .lessonInnerTabs .lessonInnerTab.lessonInnerTabActive {
   background: var(--field-background);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
+}
+
+/* The body picker has a full field track; the header and Knowledge pickers
+   use different containers and keep their own layouts. */
+.field > .lessonInnerTabs[role="radiogroup"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+  max-width: 36rem;
+  gap: var(--space-2);
+}
+
+.field > .lessonInnerTabs[role="radiogroup"] > [role="radio"] {
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
+  background: var(--field-background);
+  color: var(--text-secondary);
+  line-height: var(--line-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.field > .lessonInnerTabs[role="radiogroup"] > [aria-checked="true"] {
+  border-color: var(--accent-ink);
+  background: var(--accent-surface);
+  color: var(--text-primary);
 }
 
 .assignmentContent {
@@ -4908,16 +4964,50 @@ a.instFieldValue:hover {
 
 @media (max-width: 600px) {
   .page {
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-4) var(--space-3) var(--space-6);
   }
 
   .card {
-    padding: var(--space-6);
+    gap: var(--space-4);
+    padding: var(--space-4);
     border-radius: var(--radius-lg);
   }
 
   .header {
     padding-bottom: var(--space-3);
+  }
+
+  .header h1 {
+    font-size: var(--font-size-xl);
+  }
+
+  .header p {
+    font-size: var(--font-size-md);
+  }
+
+  .scheduleModeToggle {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+    gap: var(--space-1);
+    margin-bottom: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .scheduleModeToggle .scheduleModeBtn {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    line-height: var(--line-tight);
+  }
+
+  .scheduleModeToggle .scheduleModeBtn[aria-pressed="true"] {
+    border-color: var(--accent-ink);
+  }
+
+  .adaptPanel {
+    gap: var(--space-3);
+    padding: var(--space-3);
   }
 
   .field textarea {
@@ -6497,6 +6587,21 @@ a.instFieldValue:hover {
 
 .manualSubnav {
   padding: var(--space-5) var(--space-6) 0;
+}
+
+.card > .manualSubnav {
+  padding: 0;
+}
+
+@media (max-width: 600px) {
+  .manualSubnav {
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  nav > .lessonInnerTabs > .lessonInnerTab {
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
 }
 
 @media (max-width: 600px) {

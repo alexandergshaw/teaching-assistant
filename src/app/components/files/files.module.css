@@ -1,56 +1,224 @@
-/* Aesthetics pass (2026-09-01, docs/aesthetics-pass-acceptance-criteria.md),
-   Group G (Files). New file: page.module.css (owned by Group S, not edited
-   here) has no class for the workflow-group header row inside the grouped
-   file list, or for the "no files match the current filters" message's
-   AC8-specific centred/padded treatment - everything else this tab needs
-   (.libTable, .libRow, .bulkBar, .ccDrop, .emptyState, .fieldHint, etc.)
-   already exists there and is reused as-is, unchanged, from the TSX files.
-   Every value below is a token from src/app/globals.css - nothing here is a
-   font-size/radius/spacing/colour literal. */
-
-/* Workflow-group header inside the grouped Files view (FileList.tsx). Used to
-   be an inline `style={{ padding: "12px", backgroundColor:
-   "var(--bg-secondary)", borderBottom: "1px solid var(--border-color)", ...
-   }}` - --bg-secondary and --border-color are not tokens defined anywhere in
-   globals.css or page.module.css, so that background/border silently
-   resolved to nothing (the CSS custom-property fallback, i.e. no paint at
-   all) rather than the visible separator the markup clearly intended. Real
-   tokens substituted here: --surface-muted (the same "subtle separator
-   background" used for hover/selected rows elsewhere) and --border-soft (the
-   house hairline). */
-.groupHeader {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); grid-template-columns: minmax(0, 1fr) auto;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
+.toolbar,
+.dropZone {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
   padding: var(--space-3);
-  background: var(--surface-muted);
+}
+
+.toolbar {
+  container: file-toolbar / inline-size;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  background: var(--field-background);
+}
+
+.toolbarActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbarActions > :global(.MuiButton-root) {
+  min-inline-size: 0;
+  min-block-size: 36px;
+  padding-inline: var(--space-2);
+}
+
+.toolbarFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-2);
+  align-items: stretch;
+}
+
+.toolbarFilters :global(.MuiFormControl-root),
+.toolbarFilters :global(.MuiInputBase-root) {
+  min-inline-size: 0;
+}
+
+.toolbarFilters :global(.MuiInputBase-root) {
+  block-size: 100%;
+  align-items: start;
+}
+
+.toolbarFilters :global(.MuiInputBase-root .MuiSelect-select) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container file-toolbar (min-width: 14rem) {
+  .toolbarFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fileSearch {
+    grid-column: 1 / -1;
+  }
+}
+
+@container file-toolbar (min-width: 42rem) {
+  .toolbarFilters {
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  }
+
+  .fileSearch {
+    grid-column: auto;
+  }
+}
+
+@container file-toolbar (min-width: 16rem) and (max-width: 24rem) {
+  .toolbarActions {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: stretch;
+  }
+}
+
+@container file-toolbar (min-width: 24rem) {
+  .toolbarActions {
+    grid-template-columns: repeat(3, max-content);
+  }
+}
+
+.uploadSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.dropZone {
+  display: grid;
+  gap: var(--space-1);
+  border-style: dashed;
+  border-color: var(--field-border);
+  background: var(--surface-subtle);
+}
+
+.dropZone[data-dragging="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropZone > span {
+  pointer-events: none;
+}
+
+.dropTitle,
+.fileCount {
+  color: var(--text-primary);
+  font-size: var(--font-size-md);
+  font-weight: 650;
+}
+
+.dropHint,
+.uploadStatus {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.fileCount,
+.uploadList {
+  padding-inline: calc(var(--space-3) + 1px);
+}
+
+.uploadList {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+}
+
+.uploadRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+}
+
+.uploadStatus {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.uploadRow[data-status="error"] .uploadStatus {
+  color: var(--danger);
+}
+
+.fileList {
+  container: file-list / inline-size;
+  min-inline-size: 0;
+}
+
+.loadError {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.groupHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  background: var(--accent-surface);
   border-bottom: 1px solid var(--border-soft);
 }
 
-.groupHeaderName {
-  font-weight: 500;
+.groupHeaderName,
+.otherFilesHeader {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
   color: var(--text-primary);
 }
 
-/* Meta line under a group name (file count + relative time). Per the AC's own
-   guidance, a meta line is --font-size-xs / --text-secondary, never the same
-   size as the name above it - was an inline `fontSize: "0.9em"` (a value
-   outside the closed type scale) on top of styles.fieldHint's 0.85rem. */
 .groupHeaderMeta {
-  margin-top: var(--space-1);
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
-/* "Other files" divider in the grouped view - same token fix as .groupHeader
-   above (was the same undefined --bg-secondary / --border-color pair). */
+.groupAction {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+}
+
+@container file-list (max-width: 30rem) {
+  .groupHeaderName {
+    grid-column: 1 / -1;
+  }
+
+  .groupAction {
+    grid-row: 2;
+  }
+}
+
+@container file-list (max-width: 16rem) {
+  .groupHeaderMeta {
+    grid-auto-flow: row;
+  }
+}
+
 .otherFilesHeader {
   padding: var(--space-3);
   background: var(--surface-muted);
   border-bottom: 1px solid var(--border-soft);
-  font-weight: 500;
-  color: var(--text-primary);
 }
 
 /* AC8: "no files matching the filters" gets centred muted text at

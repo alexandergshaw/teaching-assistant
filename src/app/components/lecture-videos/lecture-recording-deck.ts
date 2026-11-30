@@ -1,3 +1,4 @@
+import { figurePlaceholder } from "@/lib/decks/recording-data-figure";
 import { requestLectureOutput } from "@/lib/lecture-output-transport";
 import type { generateSlidesAction } from "@/app/actions/media";
 import { extractVideoFrames } from "@/lib/narrate-video";
@@ -79,13 +80,31 @@ export async function buildLectureRecordingDeck(
   if ("error" in draft) throw new Error(draft.error);
 
   progress("Preparing the PowerPoint file…");
+  const slides = [...draft.slides];
+  const figure = draft.dataFigure;
+  const useFigure = figure && brand?.fit.kind !== "fixed";
+  if (useFigure) {
+    slides.splice(Math.min(2, slides.length), 0, { title: figure.title, bullets: [figurePlaceholder] });
+  } else if (figure) warnings.push("The fixed template has no additional slide slot for the original chart.");
+  const embed = async (bytes: ArrayBuffer) => {
+    if (!figure || !useFigure) return bytes;
+    const frame = frames[figure.frame - 1];
+    if (!frame) throw new Error("The source chart frame was unavailable.");
+    const image = new Image();
+    image.src = "data:image/jpeg;base64," + frame.base64;
+    await image.decode();
+    signal.throwIfAborted();
+    const { embedRecordingDataFigure } = await import("@/lib/decks/recording-data-figure-export");
+    return embedRecordingDataFigure(bytes, frame.base64, figure.description, image.naturalWidth / image.naturalHeight);
+  };
   if (brand && template) {
-    const blob = await brand.fill(draft.slides, draft.presentationTitle);
+    const filled = await brand.fill(slides, draft.presentationTitle);
+    const blob = useFigure ? new Blob([await embed(await filled.arrayBuffer())], { type: PPTX }) : filled;
     signal.throwIfAborted();
     return { blob, title: draft.presentationTitle, warnings, branding: template instanceof File
       ? { acronym: "Uploaded exemplar", fileId: "local", fileName: template.name } : template };
   }
-  const bytes = await runtime.pptx(draft);
+  const bytes = await embed(await runtime.pptx({ ...draft, slides }));
   signal.throwIfAborted();
   if (!bytes.byteLength) throw new Error("The PowerPoint file could not be created.");
   return { blob: new Blob([bytes], { type: PPTX }), title: draft.presentationTitle, warnings };

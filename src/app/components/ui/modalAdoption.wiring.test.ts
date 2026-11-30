@@ -361,7 +361,8 @@ describe("inventory sanity - the scan is not vacuous", () => {
     // and the ElevenLabs voice manager.
     // RecordingControlsDialog also uses the shared shell for recording and output settings.
     // RecordingHistoryDialog adds one shared-shell site for rename and output-version editors.
-    expect(DIALOG_SITES.length).toBe(70);
+    // RecordingHistoryViewer adds the saved-file preview and editor.
+    expect(DIALOG_SITES.length).toBe(71);
   });
 
   it("splits into the adopting sites and all three non-adopting allowlists' combined length", () => {
@@ -433,7 +434,7 @@ describe("inventory sanity - the scan is not vacuous", () => {
     // described above plus live-messaging/MessagingModal.tsx, which likewise
     // adopts ModalShell from birth.
     // The history editor joins the shared dismissal, trap and focus-restoration stack.
-    expect(ADOPTING_PATHS.size).toBe(45);
+    expect(ADOPTING_PATHS.size).toBe(46);
     expect(DIALOG_SITES.length - ADOPTING_PATHS.size).toBe(
       PERMANENT_EXCLUSIONS.length + DEFERRED_CLASS_MISMATCH.length + PENDING_ADOPTION.length,
     );

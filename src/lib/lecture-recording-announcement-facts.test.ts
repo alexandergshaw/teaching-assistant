@@ -7,6 +7,12 @@ function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input: Param
 }
 const input = { duration: 30, speech: "", notes: "", frames: [{ timeSec: 5.25, base64: "image" }, { timeSec: 19.75, base64: "image" }] };
 describe("independent announcement source facts", () => {
+  it.each(["18_scatter", "Tarjeta de vocabulario", "Scatter plot"])("excludes an ordinary page title classified as a rubric: %s", quote => {
+    for (const rubricContext of [undefined, "+ Rubric", "Student View"]) {
+      const result = parseAnnouncementSourceFacts({ facts: [{ kind: "rubric", quote, rubricContext, frameId: 1 }] }, input, [1]);
+      expect(result.sections).toHaveLength(0);
+    }
+  });
   it("retains the brief visible modality from each screen readout even when the selected facts omit it", () => {
     const clip = { duration: 25, speech: "", notes: "", frames: [19.1, 19.8, 22.6].map((timeSec) => ({ timeSec, base64: "image" })) };
     const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";
@@ -62,7 +68,7 @@ describe("independent announcement source facts", () => {
   });
   it("retains a title-only rubric label and full qualified declarative sentence", () => {
     const quote = "Responses are anonymous, but do not include identifying details.";
-    const parsed = parseAnnouncementSourceFacts({ facts: [{ kind: "rubric", quote: "Executive communication", frameId: 1 }, { kind: "privacy", quote, frameId: 2 }], issues: [] }, input, [1, 2]);
+    const parsed = parseAnnouncementSourceFacts({ facts: [{ kind: "rubric", quote: "Executive communication", rubricContext: "Grading criteria: 10 points possible", frameId: 1 }, { kind: "privacy", quote, frameId: 2 }], issues: [] }, input, [1, 2]);
     expect(parsed.issues).toEqual([]);
     const merged = mergeAnnouncementWindows([parsed]);
     expect(assembleLectureAnnouncement(merged.sections, false).message).toContain(quote);
@@ -75,7 +81,7 @@ describe("independent announcement source facts", () => {
       { kind: "privacy", quote: "Anonymous responses", frameId: 1, instructions: ["Submit tomorrow."] },
       { kind: "participation", quote: "Open javascript:alert(1)", frameId: 1 },
       { kind: "invented", quote: "Submit tomorrow.", frameId: 1 },
-      { kind: "rubric", quote: "Clear explanation", frameId: 1 },
+      { kind: "rubric", quote: "Clear explanation", rubricContext: "Grading criteria: 10 points possible", frameId: 1 },
     ], issues: [] }, input, [1]);
     expect(parsed.sections).toHaveLength(1);
     expect(parsed.sections[0].instructions).toEqual(["Clear explanation"]);

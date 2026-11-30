@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Alert, Box, Button, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Typography } from "@mui/material";
 import RecordingHistoryRowActions from "./RecordingHistoryRowActions";
+import RecordingHistoryViewer, { downloadOriginalRecording, historyViewLabel, type HistoryViewerTarget } from "./RecordingHistoryViewer";
 import RecordingHistoryIcon from "./RecordingHistoryIcon";
 import { LoadingStatus } from "../ui/AppLoading";
 import type { RecordingHistoryFile, RecordingHistoryKind, RecordingHistoryRow, RecordingHistoryStore } from "./recording-history-store";
@@ -52,6 +53,12 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
   const [editor, setEditor] = useState<HistoryEditor>();
   const openButton = useRef<HTMLElement | null>(null);
   const returnDisclosure = useRef<HTMLElement | null>(null);
+  const [viewer, setViewer] = useState<HistoryViewerTarget>();
+  const showViewer = (target: HistoryViewerTarget, trigger: HTMLElement) => {
+    openButton.current = trigger;
+    returnDisclosure.current = document.getElementById(`${id}-disclosure-${target.row.id}`);
+    setViewer(target);
+  };
   const controllers = useRef(new Map<string, AbortController>());
   const childRequests = useRef(new Map<string, number>());
   const mounted = useRef(true);
@@ -180,8 +187,8 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
     <TableContainer aria-busy={loading} sx={{ mt: 1, maxWidth: "100%", overflowX: "auto" }}>
       <Table size="small" role="table" aria-label="Recording history" sx={{ tableLayout: "fixed", "@media(max-width:899px)": { display: "block" } }}>
         <TableHead sx={{ bgcolor: "action.hover", "& th": { fontWeight: 600 }, "@media(max-width:899px)": { display: "block", "& th:nth-of-type(n+3)": { display: "none" } } }}><TableRow role="row" sx={{ ...rowStyle, "@media(max-width:899px)": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } }}>
-          <TableCell role="columnheader" scope="col" aria-sort={sort === "name" ? ascending ? "ascending" : "descending" : undefined} sx={{ ...cell, width: { md: "32%" } }}><TableSortLabel component="button" type="button" active={sort === "name"} direction={sort === "name" && ascending ? "asc" : "desc"} onClick={() => sortBy("name")}>Name</TableSortLabel></TableCell>
-          <TableCell role="columnheader" scope="col" aria-sort={sort === "date" ? ascending ? "ascending" : "descending" : undefined} sx={cell}><TableSortLabel component="button" type="button" active={sort === "date"} direction={sort === "date" && ascending ? "asc" : "desc"} onClick={() => sortBy("date")}>Date</TableSortLabel></TableCell>
+          <TableCell role="columnheader" scope="col" aria-sort={sort === "name" ? ascending ? "ascending" : "descending" : undefined} sx={{ ...cell, width: { md: "32%" }, paddingInlineStart: { md: "calc(12px + 44px)" } }}><TableSortLabel component="button" type="button" active={sort === "name"} direction={sort === "name" && ascending ? "asc" : "desc"} onClick={() => sortBy("name")}><Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Sort by </Box>Name</TableSortLabel></TableCell>
+          <TableCell role="columnheader" scope="col" aria-sort={sort === "date" ? ascending ? "ascending" : "descending" : undefined} sx={cell}><TableSortLabel component="button" type="button" active={sort === "date"} direction={sort === "date" && ascending ? "asc" : "desc"} onClick={() => sortBy("date")}><Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Sort by </Box>Date</TableSortLabel></TableCell>
           <TableCell role="columnheader" scope="col" sx={cell}>Duration / version</TableCell><TableCell role="columnheader" scope="col" sx={{ ...cell, width: { md: "42%" } }}>Generate</TableCell>
         </TableRow></TableHead>
         <TableBody sx={{ "@media(max-width:899px)": { display: "block" } }}>
@@ -203,9 +210,14 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
               <TableRow role="row" hover sx={rowStyle}>
                 <TableCell role="cell" sx={cell}><Box sx={{ display: "grid", gridTemplateColumns: "44px minmax(0, 1fr)", alignItems: "start" }}>
                   <IconButton id={`${id}-disclosure-${row.id}`} aria-label={`${expanded.has(row.id) ? "Hide" : "Show"} files for ${context}`} aria-expanded={expanded.has(row.id)} aria-controls={`${id}-${row.id}`} onClick={() => toggle(row.id)} sx={{ minWidth: 44, minHeight: 44 }}>{expanded.has(row.id) ? <RecordingHistoryIcon kind="collapse" /> : <RecordingHistoryIcon kind="expand" />}</IconButton>
-                  <Box><Typography sx={{ fontWeight: 600 }}>{row.title}</Typography>{row.originalName !== row.title && <Typography variant="caption" color="text.secondary">{row.originalName}</Typography>}{identical && <Typography variant="caption" sx={{ display: "block" }}>ID {sourceId}</Typography>}</Box>
+                  <Box><Typography sx={{ fontWeight: 600 }}>{row.title}</Typography>{row.originalName !== row.title && <Typography variant="caption" color="text.secondary">{row.originalName}</Typography>}{identical && <Typography variant="caption" sx={{ display: "block" }}>ID {sourceId}</Typography>}
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, max-content)", justifyContent: "start" }}>
+                      <Button size="small" aria-label={`Play original ${context}`} onClick={event => showViewer({ row }, event.currentTarget)}>Play</Button>
+                      <Button size="small" aria-label={`Download original ${context}`} onClick={() => void simpleAction(row.id, () => downloadOriginalRecording(store, row))}>Download</Button>
+                    </Box>
+                  </Box>
                 </Box></TableCell>
-                <TableCell role="cell" sx={{ ...cell, color: "text.secondary", fontVariantNumeric: "tabular-nums", typography: "body2" }}><Box component="time" dateTime={row.createdAt} title={`${basis} ${timestamp}`}>{duplicates.length > 1 ? `${basis} ${timestamp}` : historyDate(row.createdAt)}</Box></TableCell><TableCell role="cell" sx={{ ...cell, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}><Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Duration </Box>{historyDuration(row.duration)}</TableCell>
+                <TableCell role="cell" sx={{ ...cell, color: "text.secondary", fontVariantNumeric: "tabular-nums", typography: "body2" }}><Box component="time" dateTime={row.createdAt} title={`${basis} ${timestamp}`}>{duplicates.length === 1 && <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>{basis} </Box>}{duplicates.length > 1 ? `${basis} ${timestamp}` : historyDate(row.createdAt)}</Box></TableCell><TableCell role="cell" sx={{ ...cell, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}><Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>Duration </Box>{historyDuration(row.duration)}</TableCell>
                 <TableCell role="cell" sx={cell}><RecordingHistoryRowActions
                   context={context} ready={projectReady} busy={!!work[row.id]}
                   onGenerate={kinds => void generate(row, kinds)}
@@ -232,7 +244,19 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
                     <TableCell role="cell" sx={{ ...cell, width: { md: "32%" }, pl: { xs: 3, sm: 7 } }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{file.fileName}</Typography><Typography variant="caption">{file.label}</Typography></TableCell>
                     <TableCell role="cell" sx={cell}>{historyDate(file.createdAt)}</TableCell>
                     <TableCell role="cell" sx={cell}>Version {file.version} · {latest.some(candidate => candidate.id === file.id) ? "Latest" : "Earlier"}</TableCell>
-                    <TableCell role="cell" sx={{ ...cell, width: { md: "32%" } }}><Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, max-content)", gap: 0.5 }}><Button size="small" aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!projectReady || !!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>
+                    <TableCell role="cell" sx={{ ...cell, width: { md: "32%" } }}><Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 5.5rem),max-content))", justifyContent: "start", gap: 0.5 }}>
+                      <Button size="small" aria-label={`${historyViewLabel(file)} ${file.fileName}, version ${file.version}`} onClick={event => showViewer({ row, file }, event.currentTarget)}>{historyViewLabel(file)}</Button>
+                      {file.variant === "announcement" && <>
+                        <Button size="small" aria-label={`Edit ${file.fileName}, version ${file.version}`} onClick={event => showViewer({ row, file, editing: true }, event.currentTarget)}>Edit</Button>
+                        <Button size="small" aria-label={`Copy ${file.fileName}, version ${file.version}`} onClick={() => void simpleAction(row.id, async () => {
+                          if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+                            const content = store.openFile(file.id).then(async blob => new Blob([await blob.text()], { type: "text/plain" }));
+                            await navigator.clipboard.write([new ClipboardItem({ "text/plain": content })]);
+                          } else await navigator.clipboard.writeText(await (await store.openFile(file.id)).text());
+                          setNotice("Announcement Markdown copied.");
+                        })}>Copy</Button>
+                      </>}
+                      <Button size="small" aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!projectReady || !!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>
                   </TableRow>)}
                 </TableBody></Table>}
                 {olderCount > 0 && <Button size="small" aria-expanded={earlier.has(row.id)} onClick={() => setEarlier((value) => { const next = new Set(value); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })}>{earlier.has(row.id) ? "Hide earlier versions" : `Earlier versions (${olderCount})`}</Button>}
@@ -243,6 +267,7 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
       </Table>
     </TableContainer>
     <TablePagination component="div" count={total} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[pageSize]} onPageChange={(_, next) => setPage(next)} sx={{ ".MuiTablePagination-toolbar": { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", p: 0 }, ".MuiTablePagination-spacer": { display: "none" }, ".MuiTablePagination-displayedRows": { whiteSpace: "normal" } }} />
+    {viewer && <RecordingHistoryViewer target={viewer} store={store} trigger={openButton} fallback={returnDisclosure} onClose={() => setViewer(undefined)} onSaved={() => { void loadChildren(viewer.row.id); setNotice("Edited announcement saved as a new version."); }} />}
     {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} restoreFocusRef={openButton} fallbackFocusRefs={[returnDisclosure]} onClose={closeEditor} onSubmit={async (value) => {
       if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); onRename?.(editor.row.id, value.title.trim()); setRefresh((current) => current + 1); }
       else void generate(editor.row, value.kinds, value.prompt, editor.file);

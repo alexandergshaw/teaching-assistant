@@ -338,7 +338,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           )}
           <Box className={styles.ghTreeList}>
             {treeState === "loading" && (
-              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "start", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                 <LoadingSpinner size={24} />
                 <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Box>
               </Box>
@@ -383,7 +383,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                             pl: `${indent}px`,
                           }}
                         >
-                          <Box component="span" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%", textAlign: "left" }}>
+                          <Box component="span" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%", textAlign: "start" }}>
                             {name}
                           </Box>
                         </Button>
@@ -436,7 +436,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                             border: "none",
                             background: "transparent",
                             cursor: "pointer",
-                            textAlign: "left",
+                            textAlign: "start",
                           }}
                         >
                           {name}/
@@ -467,7 +467,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                 {selectedPath}
               </Typography>
               {fileState === "loading" ? (
-                <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+                <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "start", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                   <LoadingSpinner size={24} />
                   <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file…</Box>
                 </Box>

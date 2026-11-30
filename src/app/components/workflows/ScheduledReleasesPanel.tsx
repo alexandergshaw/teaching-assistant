@@ -161,12 +161,12 @@ export function ScheduledReleasesPanel() {
           <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
             <MuiTableHead>
               <MuiTableRow>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Target</MuiTableCell>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Course</MuiTableCell>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Release time</MuiTableCell>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">If cancelled</MuiTableCell>
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Target</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Course</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Release time</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">If cancelled</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
               </MuiTableRow>
             </MuiTableHead>
             <MuiTableBody>

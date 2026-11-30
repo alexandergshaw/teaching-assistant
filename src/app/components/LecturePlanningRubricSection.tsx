@@ -116,15 +116,15 @@ export default function LecturePlanningRubricSection({
                 <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.generatedRubricTable}>
                   <MuiTableHead>
                     <MuiTableRow>
-                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Criterion</MuiTableCell>
-                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Weight</MuiTableCell>
-                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Performance Levels</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Criterion</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Weight</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Performance Levels</MuiTableCell>
                     </MuiTableRow>
                   </MuiTableHead>
                   <MuiTableBody>
                     {rows.map((row) => (
                       <MuiTableRow key={row.area}>
-                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{row.area}</MuiTableCell>
+                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row">{row.area}</MuiTableCell>
                         <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.weight.endsWith("%") ? row.weight : `${row.weight}%`}</MuiTableCell>
                         <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                           {row.subcategories.length > 0 ? (

@@ -82,7 +82,7 @@ export default function LecturePlanCardList({
                 background: "transparent",
                 cursor: "pointer",
                 font: "inherit",
-                textAlign: "left",
+                textAlign: "start",
                 padding: 0,
                 display: "grid", alignContent: "start",
                 gridAutoFlow: "row",

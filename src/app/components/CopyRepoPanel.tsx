@@ -457,7 +457,7 @@ export default function CopyRepoPanel({
             flex: "none",
             marginLeft: "var(--space-2)",
             minWidth: 60,
-            textAlign: "right",
+            textAlign: "end",
           }}>
             {formatFileSize(node.size)}
           </Box>

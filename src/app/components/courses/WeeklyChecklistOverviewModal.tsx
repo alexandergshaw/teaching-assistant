@@ -411,7 +411,7 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
               <MuiTableHead>
                 <MuiTableRow>
                   {WEEKLY_CHECKLIST_SORT_FIELDS.map((field) => (
-                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                       key={field}
                       scope="col"
                       aria-sort={ariaSortFor(field)}

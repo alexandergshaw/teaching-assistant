@@ -154,7 +154,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         </Box>
 
         {spec.sections.length === 0 && (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-4) 0", marginBottom: "var(--space-2)" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "start", padding: "var(--space-4) 0", marginBottom: "var(--space-2)" }}>
             No sections yet - a test with no sections generates no questions.
           </Box>
         )}

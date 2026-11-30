@@ -221,7 +221,7 @@ export default function WeekCalendar({
                     // distance. Reported as a judgment call.
                     fontSize: "var(--font-size-xs)",
                     color: MUTED,
-                    textAlign: "right",
+                    textAlign: "end",
                     paddingRight: "var(--space-2)",
                     whiteSpace: "nowrap",
                     height: 30,

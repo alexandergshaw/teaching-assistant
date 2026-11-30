@@ -108,7 +108,7 @@ export function BulkUploadModal({
             e.preventDefault();
             onSelect(e.dataTransfer.files);
           }}
-          style={{ border: "1px dashed var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", textAlign: "center" }}
+          style={{ border: "1px dashed var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", textAlign: "start" }}
         >
           <FormLabel className={styles.downloadButton} style={{ cursor: "pointer" }}>
             Choose files

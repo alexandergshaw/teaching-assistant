@@ -229,7 +229,7 @@ export function AutomationRunsSection({
                         loadingPosition="start"
                         disabled={artifactBusyId === artifact.id}
                         onClick={() => void handleDownloadArtifact(artifact.id)}
-                        style={{ textAlign: "left" }}
+                        style={{ textAlign: "start" }}
                       >
                         {artifactBusyId === artifact.id ? "Preparing…" : artifact.name}
                       </Button>

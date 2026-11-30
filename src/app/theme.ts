@@ -125,6 +125,8 @@ const theme = createTheme({
         },
       },
     },
+    MuiMenuItem: { styleOverrides: { root: { textAlign: "start", justifyContent: "start" } } },
+    MuiListItemButton: { styleOverrides: { root: { textAlign: "start", justifyContent: "start" } } },
     MuiOutlinedInput: {
       styleOverrides: { root: { borderRadius: 8, fontSize: "0.9rem" } },
     },

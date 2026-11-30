@@ -732,7 +732,7 @@ export default function CoursesTable({
                     its own click/mousedown/keydown, so its button never
                     reaches this th's onClick and never sorts (verified
                     against CellMenu.tsx's own stopBubble wiring). */}
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={tableStyles.sortableHeader} onClick={() => applySort("name")} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" className={tableStyles.sortableHeader} onClick={() => applySort("name")} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
                   <Box component="span" className={tableStyles.headerLabel}>
                     Name{sortIndicator("name")}
                   </Box>
@@ -741,7 +741,7 @@ export default function CoursesTable({
                   </Box>
                 </MuiTableCell>
                 {orderedVisibleColumns.map((id) => (
-                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" key={id} className={tableStyles.sortableHeader} onClick={() => applySort(id)} style={{ minWidth: COLUMN_MIN_WIDTHS[id] }}>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" key={id} className={tableStyles.sortableHeader} onClick={() => applySort(id)} style={{ minWidth: COLUMN_MIN_WIDTHS[id] }}>
                     <Box component="span" className={tableStyles.headerLabel}>
                       {CELL_COLUMN_LABELS[id]}{sortIndicator(id)}
                     </Box>
@@ -750,7 +750,7 @@ export default function CoursesTable({
                     </Box>
                   </MuiTableCell>
                 ))}
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" style={{ minWidth: COLUMN_MIN_WIDTHS.actions }}>Actions</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" style={{ minWidth: COLUMN_MIN_WIDTHS.actions }}>Actions</MuiTableCell>
               </MuiTableRow>
             </MuiTableHead>
             <MuiTableBody inert={!heavyReady}>

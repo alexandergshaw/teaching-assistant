@@ -298,7 +298,7 @@ export default function GradingTable({
           <MuiTableBox component="caption" className={rowStyles.tableCaption}>Graded from a screen recording - never bound to a student or posted to an LMS</MuiTableBox>
           <MuiTableHead>
             <MuiTableRow>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(true, sort === "name-asc")}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(true, sort === "name-asc")}>
                 <Button
                   type="button"
                   className={styles.linkButton}
@@ -308,12 +308,12 @@ export default function GradingTable({
                   <SortGlyph asc={sort === "name-asc"} active={sort === "name-asc" || sort === "name-desc"} />
                 </Button>
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Roster match</MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Score</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Roster match</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Score</MuiTableCell>
               {/* CC14: right-aligns to match .rowActions - RecordingControls.
                   module.css (group P) owns the shared class now. */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
                 Actions
               </MuiTableCell>
             </MuiTableRow>

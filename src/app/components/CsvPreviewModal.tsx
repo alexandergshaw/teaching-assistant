@@ -76,11 +76,11 @@ export default function CsvPreviewModal({
               <MuiTableHead>
                 <MuiTableRow style={{ borderBottom: "1px solid var(--border-soft)" }}>
                   {nonEmptyRows[0].map((cell, j) => (
-                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                       key={j}
                       style={{
                         padding: "var(--space-2)",
-                        textAlign: "left",
+                        textAlign: "start",
                         fontWeight: 600,
                         backgroundColor: "var(--surface-subtle)",
                       }}

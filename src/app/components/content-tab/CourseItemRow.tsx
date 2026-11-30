@@ -106,7 +106,7 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
         className={styles.ccCount}
         style={{
           width: 170,
-          textAlign: "left",
+          textAlign: "start",
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
@@ -117,10 +117,10 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
       >
         {moduleCell.text}
       </Box>
-      <Box component="span" className={styles.ccCount} style={{ width: 150, textAlign: "right" }}>
+      <Box component="span" className={styles.ccCount} style={{ width: 150, textAlign: "end" }}>
         {item.dueAt ? formatDueDate(item.dueAt) : "No due date"}
       </Box>
-      <Box component="span" className={styles.ccCount} style={{ width: 70, textAlign: "right" }}>
+      <Box component="span" className={styles.ccCount} style={{ width: 70, textAlign: "end" }}>
         {item.pointsPossible != null ? `${item.pointsPossible} pts` : "—"}
       </Box>
     </Box>

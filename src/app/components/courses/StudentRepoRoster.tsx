@@ -593,7 +593,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
                   Repository/Action stay plain headers - there is no
                   meaningful sort on a computed repo name or an action
                   button. */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "student")}
                 className={tableStyles.sortableHeader}
@@ -601,7 +601,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
               >
                 Student
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "username")}
                 className={tableStyles.sortableHeader}
@@ -609,8 +609,8 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
               >
                 GitHub username
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Repository</MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Repository</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "status")}
                 className={tableStyles.sortableHeader}
@@ -618,7 +618,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
               >
                 Status
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Action</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Action</MuiTableCell>
             </MuiTableRow>
           </MuiTableHead>
           <MuiTableBody>
@@ -638,7 +638,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
 
               return (
                 <MuiTableRow key={`${key}-${i}`}>
-                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{r.student}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row">{r.student}</MuiTableCell>
                   <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                     {handle ? (
                       <>

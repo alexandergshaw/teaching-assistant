@@ -63,7 +63,7 @@ export function LoadingStatus({
           display: layout === "block" ? "grid" : "inline-grid",
           gridTemplateColumns: "max-content minmax(0, max-content)",
           alignItems: "center",
-          justifyContent: layout === "block" ? "center" : undefined,
+          justifyContent: layout === "block" ? "start" : undefined,
           color: "text.secondary",
           gap: "var(--space-2)",
           ...(layout === "block" ? { py: "var(--space-4)" } : {}),

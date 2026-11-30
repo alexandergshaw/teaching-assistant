@@ -174,7 +174,7 @@ export function PullsTab({
         </Box>
 
         {pullsState === "loading" && (
-          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "start", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <LoadingSpinner size={24} />
             <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading pull requests…</Box>
           </Box>

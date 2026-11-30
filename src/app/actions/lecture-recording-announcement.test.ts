@@ -153,7 +153,7 @@ describe("recording evidence actions", () => {
   it("carries independent declarative source facts into student copy when overview and audit omit them", async () => {
     const checklist = ["Submit a link to your public GitHub repository.", "Upload README.md, app.py and requirements.txt.", "Include the survey completion screenshot.", "Write a 200-300 word reflection.", "1. What did you learn?", "Read the Phase 2 Guide."];
     const facts = [
-      { kind: "rubric", quote: "AI: Explainability and Executive Communication", frameId: 1 },
+      { kind: "rubric", quote: "AI: Explainability and Executive Communication", rubricContext: "Grading criteria: 10 points possible", frameId: 1 },
       { kind: "privacy", quote: "Your responses are fully anonymized", frameId: 2 },
       { kind: "participation", quote: "Extra Credit\nfind a virtual or in-person career fair to attend", frameId: 3 },
     ];

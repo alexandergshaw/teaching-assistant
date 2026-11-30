@@ -1,4 +1,5 @@
 import { emojiGraphemes, isSingleEmoji } from "./announcement-emoji";
+import { emojiDecoration, formatAnnouncementEmojis, isAnnouncementFarewell, type AnnouncementEmojiDecoration } from "./announcement-emoji-format";
 import { hasPositiveOptionalMarker } from "./lecture-recording-announcement-facts";
 import { isRequiredMinimumQuote, REQUIRED_MINIMUM_TITLE, statedMinimums } from "./lecture-recording-announcement-minimums";
 import { collectTakePermittedUrls, stripUnpermittedUrls } from "./walkthrough-announcement-link-guard";
@@ -134,12 +135,16 @@ function protectedEditorialSources(sources: AnnouncementEditorialSource[]): Anno
 export interface AnnouncementStyleProfile {
   targetWords: number; maxWords: number; maxParagraphWords: number; headingLevel: number; bodyHeadingCount: number; personalClosing: boolean; greeting: boolean;
   listMarker: string; emphasis: boolean; subjectHeading: boolean; subjectEmoji: boolean; subjectEmojiLeading: boolean; headingEmoji: boolean; headingEmojis: string[]; emojis: string[];
+  subjectDecoration: AnnouncementEmojiDecoration; headingDecorations: AnnouncementEmojiDecoration[]; proseEmojis: string[]; closingDecoration: AnnouncementEmojiDecoration;
 }
 export function announcementStyleProfile(exemplar: string): AnnouncementStyleProfile {
   const lines = exemplar.split(/\r?\n/).filter((line) => line.trim());
   const headings = lines.filter((line) => /^#{1,6}\s/.test(line));
   const bodyHeadings = headings[0] === lines[0] ? headings.slice(1) : headings;
   const bodyHeading = bodyHeadings[0];
+  const proseLines = lines.slice(1).filter(line => !/^#{1,6}\s/.test(line));
+  const lastLine = proseLines.at(-1)?.trim() ?? "";
+  const closingLine = /^(?:professor|prof\.|dr\.|instructor)\s+\S+/i.test(lastLine) ? proseLines.at(-2) ?? "" : lastLine;
   const words = exemplar.trim() ? exemplar.trim().split(/\s+/).length : 190;
   const paragraphs = exemplar.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter((paragraph) => paragraph && !/^#|^(?:hi|hello|hey)\s+(?:everyone|all|class)[,!]?\s*$/i.test(paragraph));
   const longestParagraph = Math.max(1, ...paragraphs.map((paragraph) => paragraph.split(/\s+/).length));
@@ -156,8 +161,12 @@ export function announcementStyleProfile(exemplar: string): AnnouncementStylePro
     subjectEmoji: emojiGraphemes(lines[0] ?? "").some(isSingleEmoji),
     subjectEmojiLeading: isSingleEmoji(emojiGraphemes((lines[0] ?? "").replace(/^#{1,6}\s+/, "").trimStart())[0] ?? ""),
     headingEmoji: emojiGraphemes(bodyHeading ?? "").some(isSingleEmoji),
-    headingEmojis: bodyHeadings.slice(0, 3).map((line) => emojiGraphemes(line).find(isSingleEmoji) ?? ""),
-    emojis: [...new Set(emojiGraphemes(exemplar).filter(isSingleEmoji))].slice(0, 12),
+    headingEmojis: bodyHeadings.map((line) => emojiGraphemes(line).find(isSingleEmoji) ?? ""),
+    subjectDecoration: emojiDecoration((lines[0] ?? "").replace(/^#{1,6}\s+/, "")),
+    headingDecorations: bodyHeadings.map(line => emojiDecoration(line.replace(/^#{1,6}\s+/, ""))),
+    closingDecoration: emojiDecoration(isAnnouncementFarewell(closingLine) ? closingLine : ""),
+    proseEmojis: [...new Set(emojiGraphemes(proseLines.filter(line => line !== closingLine || !isAnnouncementFarewell(line)).join("\n")).filter(isSingleEmoji))],
+    emojis: [...new Set(emojiGraphemes(exemplar).filter(isSingleEmoji))],
   };
 }
 
@@ -334,13 +343,15 @@ export class AnnouncementPacingError extends Error {}
 /** Select only complete authored alternatives and apply all ordinary checks to
  * the assembled text. The caller must still independently review the selection. */
 export function fitSectionedAnnouncement(raw: Record<string, unknown>, slots: AnnouncementSectionSlot[], sections: AnnouncementSection[], style: AnnouncementStyleProfile): WrittenAnnouncement | undefined {
+  const sourceText = JSON.stringify(sections);
   const fields: AnnouncementBodyField[] = ["opening", ...slots];
   let best: { written: WrittenAnnouncement; compactFields: number; words: number } | undefined;
   for (let mask = 1; mask < 2 ** fields.length; mask++) {
     const selected = fields.filter((_, index) => mask & (1 << index));
     if (best && selected.length > best.compactFields) continue;
     try {
-      const written = parseWrittenAnnouncement(renderSectionedAnnouncement(raw, slots, style, new Set(selected)), sections, style);
+      const formatted = formatAnnouncementEmojis(renderSectionedAnnouncement(raw, slots, style, new Set(selected)), style, sourceText);
+      const written = parseWrittenAnnouncement(formatted, sections, style);
       const words = announcementWordCount(written.title, written.message);
       if (!best || selected.length < best.compactFields || words > best.words) best = { written, compactFields: selected.length, words };
     } catch {
@@ -368,6 +379,14 @@ export function parseWrittenAnnouncement(raw: Record<string, unknown>, sections:
   const sourceText = evidence.sources.map((source) => `${source.title}\n${source.text}`).join("\n");
   const output = `${title}\n${message}`;
   const corrections: string[] = [];
+  const quotes = sections.flatMap(section => section.evidence.map(item => item.quote.trim()))
+    .filter(quote => !/^[+\s]*(?:assessment\s+)?rubric[\s:]*$/i.test(quote)).join("\n");
+  const report = /\bfinal\s+(?:written\s+)?report\b/i;
+  const meeting = /\b(?:next|upcoming)\s+(?:class|session|meeting|lecture)\b/i;
+  const assessment = /\brubric\b/i;
+  if (report.test(output) && !report.test(quotes)) corrections.push("Remove the final report unless the recording names that deliverable.");
+  if (meeting.test(output) && !meeting.test(quotes)) corrections.push("Remove the upcoming meeting unless the source establishes it.");
+  if (assessment.test(output) && !assessment.test(quotes) && !/\b(?:scoring|grading|evaluation) criteria\b|\b\d+ points? possible\b/i.test(quotes)) corrections.push("Remove the rubric instruction unless the source establishes an assessment.");
   if (evidence.requiredDetails.limitedCompletionVisibility.length && !hasCompletionOnlyAccess(message)) corrections.push("State the source-backed limit on who can see completion without exposing responses.");
   const usedMinimums = statedMinimums(message);
   for (const bound of evidence.requiredDetails.minimums) if (!usedMinimums.some((used) => used.count === bound.count && used.unit === bound.unit)) corrections.push(`Preserve the source-backed minimum: ${bound.phrase}.`);
@@ -401,7 +420,7 @@ export function parseWrittenAnnouncement(raw: Record<string, unknown>, sections:
   const topics = new Set(sections.filter((section) => section.kind === "assignment" || section.kind === "optional").map((section) => section.kind));
   if (style.bodyHeadingCount >= 2 && topics.size > 1 && headings.length < 2) throw new Error("Give required work and extra credit distinct sections matching the exemplar's multi-heading layout.");
   if (style.bodyHeadingCount >= 3 && topics.size > 1 && evidence.requiredLiteralPhrases.length && headings.length < 3) corrections.push("Use three short sections for the task, success criteria, and optional opportunities, matching the exemplar.");
-  if (headings.some((line) => emojiGraphemes(line).some(isSingleEmoji) !== style.headingEmoji)) throw new Error("The heading emojis do not match the example.");
+  if (headings.some((line, i) => emojiGraphemes(line).some(isSingleEmoji) !== Boolean(style.headingEmojis[i] ?? style.headingEmojis.at(-1)))) throw new Error("The heading emojis do not match the example.");
   if (!style.listMarker && /^\s*(?:[-*+]|\d+[.)])\s+/m.test(message)) throw new Error("The announcement added lists absent from the example.");
   if (!style.emphasis && /\*\*[^*]+\*\*/.test(message)) throw new Error("The announcement added emphasis absent from the example.");
   const hasGreeting = /^\s*(?:hi|hello|hey)\s+(?:everyone|all|class)[,!]?/i.test(message);

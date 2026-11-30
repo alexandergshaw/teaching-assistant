@@ -9,6 +9,13 @@ const plainExample = "Keep the update friendly, clear and concise. Explain the i
 const written = () => ({ title: "From promising choices to useful recommendations", message: `${intro}\n\nApply the business constraints, explain your recommendation, and submit README.md and requirements.txt with at least 5 images. For optional extra credit, attend a virtual or in-person career fair and write between 200 and 300 words.`, evidenceIds: ["s0_0", "s0_1", "s1_0"] });
 
 describe("Gemini-written announcement validation", () => {
+  it.each(["Use the assessment rubric.", "Submit a final report.", "We will meet in our next class."])("rejects an unsupported academic claim: %s", claim => {
+    const draft = written();
+    draft.message += "\n\n" + claim;
+    expect(() => parseWrittenAnnouncement(draft, sections, announcementStyleProfile(plainExample))).toThrow(/unless the/);
+    const supported = [...sections, row("source", "Course information", "context", [claim])];
+    expect(parseWrittenAnnouncement(draft, supported, announcementStyleProfile(plainExample)).message).toContain(claim);
+  });
   it("retains the observed seven-section source topology and contextual activity corrections for writing/review", () => {
     const photo = "Take a photo of yourself at the event.";
     const marker = "This extra credit opportunity gets you in the room where those opportunities are born.";

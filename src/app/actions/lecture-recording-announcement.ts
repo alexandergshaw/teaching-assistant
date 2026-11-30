@@ -6,8 +6,9 @@ import { callLlm, type LlmPart } from "@/lib/llm";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { detectImageMimeFromBase64 } from "@/app/components/snapshot-grading/snapshot-parse";
 import { reviewOpeningAnnouncementMinimums } from "@/lib/lecture-recording-minimum-review";
-import { ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_MINIMUM_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
+import { ANNOUNCEMENT_RUBRIC_CONTEXT_RULES, ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_MINIMUM_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
 import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacingError, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, sectionedAnnouncementBudget, renderSectionedAnnouncement, fitSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview, type WrittenAnnouncement } from "@/lib/lecture-recording-announcement-editor";
+import { formatAnnouncementEmojis } from "@/lib/announcement-emoji-format";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -121,7 +122,7 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     // its audit. Start it alongside those windows under the same owner/deadline.
     const factsPromise = Promise.allSettled(windows.map(async (frameIds) => {
       if (!frameIds.length) return { sections: [], issues: [] };
-      const response = await callLlm({ systemInstruction: `${ANNOUNCEMENT_FACT_RULES}\n${ANNOUNCEMENT_PARTICIPATION_RULES}\n${ANNOUNCEMENT_MINIMUM_RULES}`, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: `${ANNOUNCEMENT_FACT_RULES}\n${ANNOUNCEMENT_RUBRIC_CONTEXT_RULES}\n${ANNOUNCEMENT_PARTICIPATION_RULES}\n${ANNOUNCEMENT_MINIMUM_RULES}`, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
       if (!response.ok || !response.text.trim() || (response.finishReason && response.finishReason !== "STOP")) throw new Error("Focused source transcription did not complete.");
       return parseAnnouncementSourceFacts(objectJson(response.text), input, frameIds);
     }));
@@ -258,7 +259,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
       try {
         writerText = compress ? await runStage("compressor", compressionInput) : await runStage("writer", { outputFormat, draftingBudget, correction: repair });
         candidate = announcementStageJson(writerText, "announcement writer");
-        rendered = slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate;
+        rendered = formatAnnouncementEmojis(slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate, style, JSON.stringify(sections));
         try { written = parseWrittenAnnouncement(rendered, sections, style); }
         catch (error) {
           if (!(error instanceof AnnouncementPacingError) || !slots.length) throw error;

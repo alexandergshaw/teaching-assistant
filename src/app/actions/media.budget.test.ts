@@ -410,6 +410,20 @@ describe("slide generation from existing recordings", () => {
     expect(modelParts(1).slice(3)).toEqual(evidence);
   });
 
+  it("keeps a chart and rejects process framing when the independent source reader finds a plotted relationship", async () => {
+    const figure = { frame: 1, title: "Counts across distances", description: "Counts rise with distance across four sites." };
+    const teaching = { conceptual: true, evidence: [{ frame: 1, quote: "Observations from four sites" }], requiredFiles: [], optionalActivities: [] };
+    const slides = [{ title: "Worked example: observations from four sites", bullets: ["Higher counts are seen at greater distances."],
+      graphic: { kind: "process", steps: ["Find a point", "Trace the line", "Determine cause"].map(label => ({ label })) } },
+      { title: "Check your understanding", bullets: ["Can the association establish cause? The plot alone cannot."] }];
+    vi.mocked(callLlm).mockResolvedValueOnce(reply({ ...JSON.parse(inventoryReply().text), dataFigure: [figure] }))
+      .mockResolvedValueOnce(reply({ teaching, presentationTitle: "Reading a scatterplot", slides }));
+    const result = await generateSlidesAction("", "gemini", { frames: [{ timeSec: 2, base64: "ZmFrZQ==" }] });
+    if ("error" in result) throw new Error(result.error);
+    expect(result.dataFigure).toEqual(figure);
+    expect(result.slides.every(slide => !slide.graphic)).toBe(true);
+    expect(callLlm).toHaveBeenCalledTimes(2);
+  });
   it("retries all slide issues with the rejected outline and original evidence, then returns the corrected deck", async () => {
     const transcript = "Submit README.md and requirements.txt with revision history.";
     const teaching = { evidence: [{ quote: transcript, frame: 0 }], requiredFiles: ["README.md", "requirements.txt"], optionalActivities: [], conceptual: false };

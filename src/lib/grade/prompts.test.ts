@@ -335,7 +335,10 @@ ${LENGTH_DEDUCTION_DIRECTIVE}`);
   it("the engine resolves an unset applyLengthDeduction to false and passes it after namingDeduction at all four calls", () => {
     const engine = readFileSync(join(process.cwd(), "src/lib/grade/engine.ts"), "utf8");
     expect(engine).toContain("options.applyLengthDeduction ?? false");
-    const sites = engine.match(/feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options\.lengthDeductionThresholdWords, options\.suppressLengthDeduction\)/g) ?? [];
+    const common = "feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options.lengthDeductionThresholdWords, options.suppressLengthDeduction";
+    const sites = engine.split("\n").filter(line => line.includes(common));
     expect(sites).toHaveLength(4);
+    expect(sites.filter(line => line.includes(common + ", options.retainCriterionEvidence)"))).toHaveLength(2);
+    expect(sites.filter(line => line.includes(common + ")"))).toHaveLength(2);
   });
 });

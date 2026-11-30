@@ -54,6 +54,17 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
   const openButton = useRef<HTMLElement | null>(null);
   const returnDisclosure = useRef<HTMLElement | null>(null);
   const [viewer, setViewer] = useState<HistoryViewerTarget>();
+  const pendingFocus = useRef("");
+  useEffect(() => {
+    const savedFocusRow = pendingFocus.current;
+    if (!savedFocusRow || viewer || fileLoading[savedFocusRow]) return;
+    // The former latest child can disappear after the modal has already restored focus.
+    // A learner who moved to a different control while children loaded keeps that focus.
+    if (document.activeElement === document.body || document.activeElement === openButton.current) {
+      document.getElementById(`${id}-disclosure-${savedFocusRow}`)?.focus();
+    }
+    pendingFocus.current = "";
+  }, [viewer, fileLoading, id]);
   const showViewer = (target: HistoryViewerTarget, trigger: HTMLElement) => {
     openButton.current = trigger;
     returnDisclosure.current = document.getElementById(`${id}-disclosure-${target.row.id}`);
@@ -267,7 +278,7 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
       </Table>
     </TableContainer>
     <TablePagination component="div" count={total} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[pageSize]} onPageChange={(_, next) => setPage(next)} sx={{ ".MuiTablePagination-toolbar": { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", p: 0 }, ".MuiTablePagination-spacer": { display: "none" }, ".MuiTablePagination-displayedRows": { whiteSpace: "normal" } }} />
-    {viewer && <RecordingHistoryViewer target={viewer} store={store} trigger={openButton} fallback={returnDisclosure} onClose={() => setViewer(undefined)} onSaved={() => { void loadChildren(viewer.row.id); setNotice("Edited announcement saved as a new version."); }} />}
+    {viewer && <RecordingHistoryViewer target={viewer} store={store} trigger={openButton} fallback={returnDisclosure} onClose={() => setViewer(undefined)} onSaved={() => { pendingFocus.current = viewer.row.id; void loadChildren(viewer.row.id); setNotice("Edited announcement saved as a new version."); }} />}
     {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} restoreFocusRef={openButton} fallbackFocusRefs={[returnDisclosure]} onClose={closeEditor} onSubmit={async (value) => {
       if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); onRename?.(editor.row.id, value.title.trim()); setRefresh((current) => current + 1); }
       else void generate(editor.row, value.kinds, value.prompt, editor.file);

@@ -69,6 +69,7 @@ export async function buildLectureRecordingDeck(
     project.title.trim() && `Project title: ${project.title.trim().slice(0, 300)}`,
     project.goal?.trim() && `Audience and goal: ${project.goal.trim().slice(0, 2000)}`,
     part.focus.trim() && `Recording focus and notes: ${part.focus.trim().slice(0, 4000)}`,
+    project.revisionInstructions && `Instructor revision request (preserve recording facts): ${project.revisionInstructions.slice(0, 2000)}`,
     materials && `Supporting project material:\n${materials}`,
   ].filter(Boolean).join("\n\n");
 

@@ -61,7 +61,7 @@ export async function buildLectureAnnouncement(project: LectureProject, signal: 
   }
   if (evidence.reduce((count, item) => count + item.sections.length, 0) > 40) throw new Error("These recordings contain more than 40 announcement sections. Draft for the selected recording or choose fewer recordings.");
   progress("Drafting the announcement…");
-  const result = await runtime.draft({ sections: evidence.flatMap((item) => item.sections), exemplar: project.announcementExemplar?.text });
+  const result = await runtime.draft({ sections: evidence.flatMap((item) => item.sections), exemplar: project.announcementExemplar?.text, ...(project.revisionInstructions && { instructions: project.revisionInstructions }) });
   signal.throwIfAborted();
   if ("error" in result) throw new Error(result.error);
   if (!result.message.trim()) throw new Error("The draft was empty. Review the recording evidence and try again.");

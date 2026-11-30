@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { readRecordingAccountState, saveRecordingAccountState } from "@/lib/recording-account-state";
 import { emptyProject, loadLectureProject, type LectureProject } from "./lectureProject";
-import { LectureProjectMedia } from "./lecture-project-media";
+import { LectureProjectMedia, recordingProjectMedia } from "./lecture-project-media";
 
 function orderedJson(value: Json): string {
   return JSON.stringify(value, (_, item) => {
@@ -14,7 +14,7 @@ function orderedJson(value: Json): string {
 export class LectureProjectCloud {
   private media: LectureProjectMedia;
   constructor(private client: SupabaseClient<Database>, private account: string) {
-    this.media = new LectureProjectMedia(client, account);
+    this.media = recordingProjectMedia(client, account);
   }
 
   async load(): Promise<{ project: LectureProject; revision: number }> {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
-import { LectureProjectMedia, LECTURE_MEDIA_CHUNK_BYTES } from "./lecture-project-media";
+import { LectureProjectMedia, LECTURE_MEDIA_CHUNK_BYTES, recordingProjectMedia } from "./lecture-project-media";
 
 function fixture() {
   const objects = new Map<string, Blob>();
@@ -12,6 +12,18 @@ function fixture() {
 }
 
 describe("account project media", () => {
+  it("shares an in-flight source upload between the current project and its history within one account", async () => {
+    const { client, upload } = fixture();
+    const source = new File(["source"], "River.webm");
+    const [archive, editor] = await Promise.all([
+      recordingProjectMedia(client, "account-a").encode(source),
+      recordingProjectMedia(client, "account-a").encode(source),
+    ]);
+    expect(archive).toEqual(editor);
+    expect(upload).toHaveBeenCalledTimes(1);
+    await recordingProjectMedia(client, "account-b").encode(source);
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
   it("round trips nested files, exports and settings with bounded chunks and warm references", async () => {
     const { media, upload, client } = fixture();
     const file = new File([new Uint8Array(LECTURE_MEDIA_CHUNK_BYTES + 19)], "lecture.webm", { type: "video/webm", lastModified: 12345 });

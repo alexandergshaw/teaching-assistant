@@ -8,21 +8,30 @@ type MediaReference = {
   name?: string; lastModified?: number;
 };
 
+const sharedMedia = new WeakMap<SupabaseClient<Database>, Map<string, LectureProjectMedia>>();
+
+export function recordingProjectMedia(client: SupabaseClient<Database>, account: string) {
+  const accounts = sharedMedia.get(client) ?? new Map<string, LectureProjectMedia>();
+  sharedMedia.set(client, accounts);
+  const media = accounts.get(account) ?? new LectureProjectMedia(client, account);
+  accounts.set(account, media);
+  return media;
+}
+
 /** References are account scoped, immutable, and retained for the lifetime of each Blob. */
 export class LectureProjectMedia {
   private references = new WeakMap<Blob, MediaReference>();
+  private uploading = new WeakMap<Blob, Promise<MediaReference>>();
   constructor(private client: SupabaseClient<Database>, private account: string) {}
 
-  async encode(value: unknown): Promise<Json> {
-    if (value instanceof Blob) {
-      const cached = this.references.get(value);
-      if (cached) return cached;
-      const id = crypto.randomUUID();
-      const reference: MediaReference = {
-        __lectureMedia: 1, paths: [], size: value.size, type: value.type,
-        ...(value instanceof File ? { name: value.name, lastModified: value.lastModified } : {}),
-      };
-      const storage = this.client.storage.from(LECTURE_MEDIA_BUCKET);
+  private async uploadBlob(value: Blob): Promise<MediaReference> {
+    const id = crypto.randomUUID();
+    const reference: MediaReference = {
+      __lectureMedia: 1, paths: [], size: value.size, type: value.type,
+      ...(value instanceof File ? { name: value.name, lastModified: value.lastModified } : {}),
+    };
+    const storage = this.client.storage.from(LECTURE_MEDIA_BUCKET);
+    try {
       // Empty files still get an object, preserving their identity and MIME type.
       for (let offset = 0; offset < Math.max(1, value.size); offset += LECTURE_MEDIA_CHUNK_BYTES) {
         const path = `${this.account}/${id}/${reference.paths.length}`;
@@ -32,8 +41,23 @@ export class LectureProjectMedia {
         if (error) throw new Error(`Could not upload project media: ${error.message}`);
         reference.paths.push(path);
       }
-      this.references.set(value, reference);
-      return reference;
+    } catch (cause) {
+      if (reference.paths.length) await storage.remove(reference.paths).catch(() => undefined);
+      throw cause;
+    }
+    this.references.set(value, reference);
+    return reference;
+  }
+
+  async encode(value: unknown): Promise<Json> {
+    if (value instanceof Blob) {
+      const cached = this.references.get(value);
+      if (cached) return cached;
+      const pending = this.uploading.get(value);
+      if (pending) return pending;
+      const upload = this.uploadBlob(value).finally(() => this.uploading.delete(value));
+      this.uploading.set(value, upload);
+      return upload;
     }
     if (Array.isArray(value)) {
       const items: Json[] = [];

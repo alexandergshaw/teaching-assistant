@@ -28,6 +28,7 @@ export type LecturePart = {
   id: string;
   title: string;
   focus: string;
+  revisionInstructions?: string;
   source: File;
   duration: number;
   cues: LectureCue[];
@@ -60,6 +61,7 @@ export type LectureProject = {
   materials: string;
   materialFiles: LectureMaterial[];
   guidance: string;
+  revisionInstructions?: string;
   sample: string;
   narrationDelivery?: NarrationDelivery;
   voice?: { id: string; name: string };

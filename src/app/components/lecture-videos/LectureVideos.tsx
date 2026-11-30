@@ -10,6 +10,8 @@ import { isOwnerDecision } from "@/lib/access";
 import { checkWireBudget } from "@/lib/upload-budget";
 import { ModalShell } from "../ui/ModalShell";
 import LecturePartEditor, { type RunLectureTask } from "./LecturePartEditor";
+import RecordingHistoryTable from "./RecordingHistoryTable";
+import { useRecordingHistory } from "./useRecordingHistory";
 import LectureDownloads from "./LectureDownloads";
 import LectureScreenCapture from "./LectureScreenCapture";
 import LectureRecordingPlayer, { LectureScreenPreview } from "./LectureRecordingPlayer";
@@ -46,6 +48,7 @@ export default function LectureVideos({ active = true }: { active?: boolean }) {
 
 function LectureWorkspace({ account, active, canManageVoices }: { account: string; active: boolean; canManageVoices: boolean }) {
   const { project, loading, loadError, saveStatus, update, updatePart, getCurrentProject, retrySave } = useLectureProject(account);
+  const history = useRecordingHistory(account, active && !loading && !loadError, getCurrentProject);
   const [busy, setBusy] = useState("");
   const announcementScope = project.announcementScope ?? "all";
   const setAnnouncementScope = (scope: string) => update((previous) => ({ ...previous, announcementScope: scope }));
@@ -144,12 +147,16 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
           next = { ...previous, parts: [...previous.parts, ...accepted], selectedId: first.id };
           return next;
         });
+        for (const recording of accepted) {
+          try { await history.saveSource(recording); }
+          catch (cause) { history.setError(cause instanceof Error ? cause.message : "Could not save recording history."); }
+        }
         if (Object.values(next.autoGenerate ?? {}).some(Boolean)) {
           for (const recording of accepted) {
             signal.throwIfAborted();
             setAutomaticProgress({ recordingId: recording.id, outputs: {} });
             setBusy(`Generating checked outputs for ${recording.title}`);
-            const tasks = newRecordingOutputTasks(recording, next, account, signal, update, requestLectureFileDownload);
+            const tasks = newRecordingOutputTasks(recording, next, account, signal, update, file => downloadOutput(file, [recording.id]));
             await runAutomaticLectureOutputs(next.autoGenerate, tasks, signal, (kind, message) => {
               setAutomaticProgress((previous) => previous?.recordingId === recording.id
                 ? { ...previous, outputs: { ...previous.outputs, [kind]: message } } : previous);
@@ -370,7 +377,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
     });
   }
 
-  function downloadOutput(file: LectureDownload) {
+  function downloadOutput(file: LectureDownload, sourceIds?: readonly string[]) {
+    history.archiveDownload(file, getCurrentProject(), sourceIds);
     requestLectureFileDownload(file);
     setNotice(`${file.label} ready. Download requested; use the tile download link if needed.`);
   }
@@ -468,6 +476,16 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         <LectureDownloads parts={project.parts} announcement={lectureAnnouncementDownload(project)} disabled={disabled} />
       </Section>
 
+      {history.error && <Alert severity="warning" action={<Button onClick={history.retry}>Retry import</Button>}>{history.error}</Alert>}
+      {history.archiveFailures > 0 && <Alert severity="warning" action={<Button onClick={history.retryArchive}>Retry saving files</Button>}>
+        Some generated files could not be saved to Recording history.
+      </Alert>}
+      {active && <RecordingHistoryTable store={history.store} revision={history.revision} onGenerate={history.generate}
+        onPreview={async id => {
+          const part = await history.store.loadPart(id);
+          update(previous => ({ ...previous, selectedId: id, parts: previous.parts.some(p => p.id === id) ? previous.parts : [...previous.parts, part] }));
+          sourcePlayer.current?.scrollIntoView({ block: "center" });
+        }} />}
       <LectureOutputChoices active={active} project={project} disabled={disabled} actions={outputActions} openContext={openContext} announcementScope={announcementScope}
         inputs={outputInputs} automaticProgress={automaticProgress} setAutomaticOutput={setAutomaticOutput} setVideoOutputMode={setVideoOutputMode}
         setNarrationDelivery={(value) => field("narrationDelivery", value)}

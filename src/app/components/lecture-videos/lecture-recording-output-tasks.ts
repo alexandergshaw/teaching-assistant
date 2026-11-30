@@ -9,18 +9,18 @@ type UpdateProject = (change: (project: LectureProject) => LectureProject) => vo
 type Progress = (message: string) => void;
 
 export async function generateLectureAnnouncementOutput(project: LectureProject, signal: AbortSignal, progress: Progress,
-  update: UpdateProject, download: (file: LectureDownload) => void) {
+  update: UpdateProject, download: (file: LectureDownload, sourceIds?: readonly string[]) => void) {
   const result = await buildLectureAnnouncement(project, signal, progress);
   signal.throwIfAborted();
   const fields = { announcementTitle: result.title, announcementBody: result.message,
     announcementPartIds: result.partIds, announcementIssues: result.issues, announcementEvidence: result.evidence };
   update((previous) => ({ ...previous, ...fields }));
   const file = lectureAnnouncementDownload({ ...project, ...fields });
-  if (file) download(file);
+  if (file) download(file, result.partIds);
 }
 
 export function newRecordingOutputTasks(part: LecturePart, project: LectureProject, account: string, signal: AbortSignal,
-  update: UpdateProject, download: (file: LectureDownload) => void) {
+  update: UpdateProject, download: (file: LectureDownload, sourceIds?: readonly string[]) => void) {
   const index = project.parts.indexOf(part);
   function complete(result: LecturePart, fields: Partial<LecturePart>, kind: LectureDownload["kind"], narratedSource?: LecturePart) {
     signal.throwIfAborted();

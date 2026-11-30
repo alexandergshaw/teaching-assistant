@@ -190,7 +190,7 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
   }
 }
 
-export async function draftLectureRecordingAnnouncementAction(input: { sections: AnnouncementSection[]; exemplar?: string }): Promise<{ title: string; message: string; issues: AnnouncementIssue[] } | { error: string }> {
+export async function draftLectureRecordingAnnouncementAction(input: { sections: AnnouncementSection[]; exemplar?: string; instructions?: string }): Promise<{ title: string; message: string; issues: AnnouncementIssue[] } | { error: string }> {
   try {
     const owner = await requireOwner();
     if (!input || typeof input !== "object" || (input.exemplar !== undefined && (typeof input.exemplar !== "string" || input.exemplar.length > 20000))) throw new Error("Invalid announcement style example.");
@@ -202,6 +202,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
     const deadlineMs = Date.now() + 90000;
     const evidence = announcementWritingEvidence(sections);
     const writerBrief = announcementWriterBrief(evidence);
+    if (input.instructions !== undefined && (typeof input.instructions !== "string" || input.instructions.length > 2000)) throw new Error("Invalid revision instructions.");
     const style = announcementStyleProfile(input.exemplar ?? "");
     const slots = announcementSectionPlan(style, evidence);
     const namedOpening = { type: "string", description: "The conceptual opening, including the greeting when called for by the exemplar." };
@@ -234,7 +235,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
       const systemInstruction = reviewing ? ANNOUNCEMENT_REVIEW_RULES : compressing ? COMPRESS_ANNOUNCEMENT_RULES : ANNOUNCEMENT_EDITOR_RULES;
       const response = await callLlm({ systemInstruction, contents: [{ role: "user", parts: [
         { text: JSON.stringify(reviewing ? { recordingEvidence: evidence, originalSourceQuotes: sections.map(({ id, title, kind, evidence: quotes }) => ({ id, title, kind, quotes })) } : { recordingEvidence: writerBrief }) },
-        { text: JSON.stringify({ styleDataOnly: { profile: style, example: input.exemplar ?? "" } }) },
+        { text: JSON.stringify({ ...(input.instructions && { instructorRevisionRequest: input.instructions }), styleDataOnly: { profile: style, example: input.exemplar ?? "" } }) },
         { text: JSON.stringify({ candidateData }) },
       ] }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: reviewing ? REVIEW_SCHEMA : compressing ? compressorSchema : writerSchema, maxOutputTokens: reviewing ? 1800 : compressing ? 1400 : 3500, temperature: stage === "writer" ? 0.3 : 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: compressing ? 8000 : 30000, requireTerminalTextResponse: true });
       await checkOwner();

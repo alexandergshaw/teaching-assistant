@@ -27,7 +27,7 @@ export async function generateLectureCaptionDrafts(part: LecturePart, signal: Ab
   progress("No speech detected. Describing the visible screens…");
   const frames = await runtime.frames(part.source, signal, part.duration);
   signal.throwIfAborted();
-  const result = await runtime.visual({ frames, duration: part.duration });
+  const result = await runtime.visual({ frames, duration: part.duration, ...(part.revisionInstructions && { instructions: part.revisionInstructions }) });
   signal.throwIfAborted();
   if ("error" in result) throw new Error(result.error);
   return { drafts: result.drafts, basis: "screens" };

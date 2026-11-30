@@ -2,6 +2,7 @@
 //   npx supabase gen types typescript --project-id <id> --schema public > src/lib/supabase/types.ts
 
 import type { RepoGradeAttemptReceiptRow } from "./types.repo-grades-dashboard";
+import type { RecordingHistoryFileRow, RecordingHistoryKind, RecordingHistoryTables } from "./types.recording-history";
 import type {
   InstitutionDirectoryProfileRow,
   InstitutionDirectoryProfileInsert,
@@ -331,6 +332,9 @@ type Expand<T> = { [K in keyof T]: T[K] };
 export interface Database {
   public: {
     Tables: {
+      recording_history_sources: RecordingHistoryTables["recording_history_sources"];
+      recording_history_outputs: RecordingHistoryTables["recording_history_outputs"];
+      recording_history_imports: RecordingHistoryTables["recording_history_imports"];
       announcement_exemplars: {
         Row: Expand<AnnouncementExemplarsRow>;
         Insert: Expand<AnnouncementExemplarsInsert>;
@@ -749,6 +753,15 @@ export interface Database {
     };
     Views: Record<string, { Row: Record<string, unknown>; Relationships: [] }>;
     Functions: Record<string, { Args: Record<string, unknown>; Returns: unknown }> & {
+      search_recording_history: {
+        Args: { p_query: string };
+        Returns: RecordingHistoryTables["recording_history_sources"]["Row"][];
+      };
+      save_recording_history_output: {
+        Args: { p_recording: string; p_request: string; p_kind: RecordingHistoryKind; p_variant: string;
+          p_label: string; p_name: string; p_prompt: string; p_previous: string | null; p_settings: Json; p_media: Json };
+        Returns: RecordingHistoryFileRow[];
+      };
       remove_institution_directory_profile_with_decks: {
         Args: { p_user_id: string; p_acronym: string };
         Returns: InstitutionDirectoryDeckRow[];

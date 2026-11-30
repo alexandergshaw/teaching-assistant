@@ -1,0 +1,220 @@
+"use client";
+
+import { Fragment, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { Alert, Box, Button, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Tooltip, Typography } from "@mui/material";
+import RecordingHistoryIcon from "./RecordingHistoryIcon";
+import { LoadingStatus } from "../ui/AppLoading";
+import type { RecordingHistoryFile, RecordingHistoryKind, RecordingHistoryRow, RecordingHistoryStore } from "./recording-history-store";
+import RecordingHistoryDialog, { type HistoryEditor } from "./RecordingHistoryDialog";
+import { HISTORY_OUTPUTS, historyDate, historyDuration, historyVersions } from "./recording-history-presentation";
+import { readHistoryMetadata } from "./recording-history-requests";
+import { requestLectureFileDownload } from "./lecture-output-downloads";
+
+export interface RecordingHistoryTableProps {
+  store: RecordingHistoryStore;
+  revision: number;
+  onGenerate: (id: string, kind: RecordingHistoryKind, prompt: string, previous?: RecordingHistoryFile, progress?: (status: string) => void, signal?: AbortSignal) => Promise<void>;
+  onPreview: (id: string) => Promise<void>;
+}
+
+type Work = { text: string; label: string; controller: AbortController };
+
+const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 7rem), max-content))", gap: 1 } as const;
+const cell = { verticalAlign: "top", overflowWrap: "anywhere", "@media(max-width:600px)": { display: "block", border: 0, py: 1 } } as const;
+const rowStyle = { "@media(max-width:600px)": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", "& > td:first-of-type, & > td:last-of-type": { gridColumn: "1 / -1" }, borderBottom: "1px solid", borderColor: "divider", py: 1 } } as const;
+
+export default function RecordingHistoryTable({ store, revision, onGenerate, onPreview }: RecordingHistoryTableProps) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"name" | "date">("date");
+  const [ascending, setAscending] = useState(false);
+  const [page, setPage] = useState(0);
+  const [rows, setRows] = useState<RecordingHistoryRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [files, setFiles] = useState<Record<string, RecordingHistoryFile[]>>({});
+  const [fileLoading, setFileLoading] = useState<Record<string, boolean>>({});
+  const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
+  const [earlier, setEarlier] = useState<Set<string>>(new Set());
+  const [work, setWork] = useState<Record<string, Work>>({});
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  const [editor, setEditor] = useState<HistoryEditor>();
+  const openButton = useRef<HTMLElement | null>(null);
+  const returnDisclosure = useRef<HTMLElement | null>(null);
+  const controllers = useRef(new Map<string, AbortController>());
+  const childRequests = useRef(new Map<string, number>());
+  const mounted = useRef(true);
+  const pageSize = 20;
+
+  useEffect(() => {
+    mounted.current = true;
+    const active = controllers.current;
+    const requests = childRequests.current;
+    return () => { mounted.current = false; active.forEach((controller) => controller.abort()); requests.clear(); };
+  }, []);
+  useEffect(() => {
+    if (query === search) return;
+    const timer = setTimeout(() => { setSearch(query); setPage(0); }, 250);
+    return () => clearTimeout(timer);
+  }, [query, search]);
+  useEffect(() => {
+    let current = true;
+    void Promise.resolve().then(() => {
+      if (!current) return;
+      setLoading(true); setError("");
+      return readHistoryMetadata(store.list({ query: search, sort, ascending, page, pageSize }));
+    }).then((result) => {
+      if (!current || !result) return;
+      if (page > 0 && page * pageSize >= result.total) { setPage(Math.max(0, Math.ceil(result.total / pageSize) - 1)); return; }
+      setRows(result.rows); setTotal(result.total);
+      setNotice(`${result.total} recording${result.total === 1 ? "" : "s"} found.`);
+    }).catch(() => { if (current) setError("Recording history could not be loaded. Your saved recordings are unchanged."); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [store, search, sort, ascending, page, revision, refresh]);
+
+  const loadChildren = async (recordingId: string) => {
+    const request = (childRequests.current.get(recordingId) ?? 0) + 1;
+    childRequests.current.set(recordingId, request);
+    setFileLoading((value) => ({ ...value, [recordingId]: true }));
+    setFileErrors((value) => ({ ...value, [recordingId]: "" }));
+    try {
+      const children = await readHistoryMetadata(store.children(recordingId));
+      if (mounted.current && childRequests.current.get(recordingId) === request) setFiles((value) => ({ ...value, [recordingId]: children }));
+    } catch {
+      if (mounted.current && childRequests.current.get(recordingId) === request) setFileErrors((value) => ({ ...value, [recordingId]: "Saved files could not be loaded. Try again." }));
+    } finally {
+      if (mounted.current && childRequests.current.get(recordingId) === request) setFileLoading((value) => ({ ...value, [recordingId]: false }));
+    }
+  };
+  const reloadExpanded = useEffectEvent(() => {
+    for (const recordingId of expanded) void loadChildren(recordingId);
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => reloadExpanded(), 0);
+    return () => clearTimeout(timer);
+  }, [store, revision]);
+
+  const toggle = (recordingId: string) => {
+    const opening = !expanded.has(recordingId);
+    setExpanded((value) => { const next = new Set(value); if (opening) next.add(recordingId); else next.delete(recordingId); return next; });
+    if (opening) void loadChildren(recordingId);
+  };
+  const showEditor = (value: HistoryEditor, button: HTMLElement) => {
+    openButton.current = button;
+    returnDisclosure.current = document.getElementById(`${id}-disclosure-${value.row.id}`);
+    setEditor(value);
+  };
+  const closeEditor = () => {
+    setEditor(undefined);
+    requestAnimationFrame(() => {
+      if (openButton.current?.isConnected && !openButton.current.matches(":disabled, [aria-disabled=true]")) openButton.current?.focus();
+      else returnDisclosure.current?.focus();
+    });
+  };
+  const simpleAction = async (recordingId: string, action: () => Promise<void>) => {
+    setRowErrors((value) => ({ ...value, [recordingId]: "" }));
+    try { await action(); }
+    catch { if (mounted.current) setRowErrors((value) => ({ ...value, [recordingId]: "This action could not be completed. Try again; your saved files are unchanged." })); }
+  };
+  const generate = async (row: RecordingHistoryRow, kinds: RecordingHistoryKind[], prompt = "", previous?: RecordingHistoryFile) => {
+    if (controllers.current.has(row.id) || !kinds.length) return;
+    const controller = new AbortController();
+    controllers.current.set(row.id, controller);
+    setExpanded((value) => new Set(value).add(row.id));
+    setRowErrors((value) => ({ ...value, [row.id]: "" }));
+    const label = previous ? `Regenerating ${previous.fileName}` : `Generating ${kinds.map((kind) => HISTORY_OUTPUTS.find((output) => output.kind === kind)?.label).join(", ")} for ${row.title}`;
+    setWork((value) => ({ ...value, [row.id]: { text: "Starting…", label, controller } }));
+    const settled = await Promise.allSettled(kinds.map(async (kind) => {
+      await onGenerate(row.id, kind, prompt, previous, (text) => {
+        if (mounted.current && !controller.signal.aborted) setWork((value) => ({ ...value, [row.id]: { text, label, controller } }));
+      }, controller.signal);
+      if (mounted.current) await loadChildren(row.id);
+    }));
+    controllers.current.delete(row.id);
+    if (!mounted.current) return;
+    setWork((value) => { const next = { ...value }; delete next[row.id]; return next; });
+    const failed = settled.filter((result) => result.status === "rejected").length;
+    if (failed) setRowErrors((value) => ({ ...value, [row.id]: controller.signal.aborted ? "Generation cancelled. Completed files remain available." : `${failed} output${failed === 1 ? "" : "s"} could not be generated. Completed files remain available; retry the affected output.` }));
+    setNotice(failed ? `Generation for ${row.title} finished with ${failed} unavailable output${failed === 1 ? "" : "s"}.` : `Files for ${row.title} are ready.`);
+  };
+  const download = (file: RecordingHistoryFile) => simpleAction(file.recordingId, async () => {
+    const blob = await store.openFile(file.id);
+    requestLectureFileDownload({ ...file, blob });
+  });
+  const sortBy = (next: "name" | "date") => { setAscending(next === sort ? !ascending : next === "name"); setSort(next); setPage(0); };
+
+  return <Box component="section" aria-labelledby={`${id}-title`} sx={{ minWidth: 0, mt: 3 }}>
+    <Typography component="h2" variant="h6" id={`${id}-title`}>Recording history</Typography>
+    <Typography color="text.secondary" sx={{ mb: 2 }}>Find saved recordings and generate new files. Earlier versions remain available.</Typography>
+    <TextField label="Search recordings by name" value={query} onChange={(event) => setQuery(event.target.value)} fullWidth size="small" type="search" />
+    <Typography role="status" aria-atomic="true" variant="body2" sx={{ my: 1 }}>{notice}</Typography>
+    {error && <Alert severity="error" action={<Button color="inherit" onClick={() => setRefresh((value) => value + 1)}>Retry</Button>}>{error}</Alert>}
+    {loading && <LoadingStatus>Loading recording history…</LoadingStatus>}
+    <TableContainer aria-busy={loading} sx={{ mt: 1, maxWidth: "100%", overflowX: "auto" }}>
+      <Table size="small" role="table" aria-label="Recording history" sx={{ tableLayout: "fixed", "& th, & td": { color: "text.primary" }, "@media(max-width:600px)": { display: "block" } }}>
+        <TableHead sx={{ "@media(max-width:600px)": { display: "block", "& th:nth-of-type(n+3)": { display: "none" } } }}><TableRow role="row" sx={{ ...rowStyle, "@media(max-width:600px)": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } }}>
+          <TableCell role="columnheader" scope="col" aria-sort={sort === "name" ? ascending ? "ascending" : "descending" : undefined} sx={{ ...cell, width: { sm: "34%" } }}><TableSortLabel component="button" type="button" active={sort === "name"} direction={sort === "name" && ascending ? "asc" : "desc"} onClick={() => sortBy("name")}>Name</TableSortLabel></TableCell>
+          <TableCell role="columnheader" scope="col" aria-sort={sort === "date" ? ascending ? "ascending" : "descending" : undefined} sx={cell}><TableSortLabel component="button" type="button" active={sort === "date"} direction={sort === "date" && ascending ? "asc" : "desc"} onClick={() => sortBy("date")}>Date</TableSortLabel></TableCell>
+          <TableCell role="columnheader" scope="col" sx={cell}>Duration / version</TableCell><TableCell role="columnheader" scope="col" sx={{ ...cell, width: { sm: "34%" } }}>Actions</TableCell>
+        </TableRow></TableHead>
+        <TableBody sx={{ "@media(max-width:600px)": { display: "block" } }}>
+          {!rows.length && !loading && !error && <TableRow role="row" sx={rowStyle}><TableCell role="cell" colSpan={4}>{search ? "No recordings match this name." : "Record or upload a video to start your history."}</TableCell></TableRow>}
+          {rows.map((row) => {
+            const children = files[row.id] ?? [];
+            const visible = historyVersions(children, earlier.has(row.id));
+            const olderCount = children.length - historyVersions(children, false).length;
+            return <Fragment key={row.id}>
+              <TableRow role="row" sx={rowStyle}>
+                <TableCell role="cell" sx={cell}><Box sx={{ display: "grid", gridTemplateColumns: "44px minmax(0, 1fr)", alignItems: "start" }}>
+                  <IconButton id={`${id}-disclosure-${row.id}`} aria-label={`${expanded.has(row.id) ? "Hide" : "Show"} files for ${row.title}`} aria-expanded={expanded.has(row.id)} aria-controls={`${id}-${row.id}`} onClick={() => toggle(row.id)} sx={{ minWidth: 44, minHeight: 44 }}>{expanded.has(row.id) ? <RecordingHistoryIcon kind="collapse" /> : <RecordingHistoryIcon kind="expand" />}</IconButton>
+                  <Box><Typography sx={{ fontWeight: 600 }}>{row.title}</Typography><Typography variant="caption" color="text.secondary">Original: {row.originalName}</Typography></Box>
+                </Box></TableCell>
+                <TableCell role="cell" sx={cell}>{historyDate(row.createdAt)}</TableCell><TableCell role="cell" sx={cell}>{historyDuration(row.duration)}</TableCell>
+                <TableCell role="cell" sx={cell}><Box sx={actions}>
+                  {HISTORY_OUTPUTS.map((output) => { return <Tooltip key={output.kind} title={`Generate ${output.description} for ${row.title}`}><Button size="small" startIcon={<RecordingHistoryIcon kind={output.kind} />} disabled={!!work[row.id]} aria-label={`Generate ${output.description} for ${row.title}`} onClick={() => void generate(row, [output.kind])} sx={{ minHeight: 44 }}>{output.label}</Button></Tooltip>; })}
+                  <Button onClick={(event) => showEditor({ row, mode: "generate" }, event.currentTarget)} disabled={!!work[row.id]}>Generate multiple</Button>
+                  <Button onClick={() => void simpleAction(row.id, () => onPreview(row.id))} aria-label={`Preview ${row.title}`}>Preview</Button>
+                  <Button onClick={(event) => showEditor({ row, mode: "rename" }, event.currentTarget)}>Rename</Button>
+                </Box></TableCell>
+              </TableRow>
+              {(work[row.id] || rowErrors[row.id]) && <TableRow><TableCell colSpan={4}>
+                {work[row.id] && <Box sx={actions}><Box><LoadingStatus>{work[row.id].label}</LoadingStatus><Typography aria-hidden="true" variant="body2">{work[row.id].text}</Typography></Box><Button onClick={() => work[row.id].controller.abort()}>Cancel generation</Button></Box>}
+                {rowErrors[row.id] && <Alert severity="error">{rowErrors[row.id]}</Alert>}
+              </TableCell></TableRow>}
+              {expanded.has(row.id) && <TableRow role="row" sx={rowStyle}><TableCell role="cell" colSpan={4} sx={{ p: 0 }}><Box id={`${id}-${row.id}`} role="group" aria-label={`Generated files for ${row.title}`} sx={{ borderLeft: "3px solid", borderColor: "divider" }}>
+                {fileLoading[row.id] && <LoadingStatus>Loading saved files…</LoadingStatus>}
+                {fileErrors[row.id] && <Alert severity="error" action={<Button onClick={() => void loadChildren(row.id)}>Retry files</Button>}>{fileErrors[row.id]}</Alert>}
+                {!fileLoading[row.id] && !fileErrors[row.id] && !children.length && <Typography sx={{ p: 2 }}>No generated files yet. Choose an output above.</Typography>}
+                {visible.length > 0 && <Table size="small" role="table" aria-label={`Files for ${row.title}`} sx={{ tableLayout: "fixed", "@media(max-width:600px)": { display: "block" } }}>
+                  <Box component="colgroup" sx={{ "@media(max-width:600px)": { display: "none" } }}>{["34%", "16%", "16%", "34%"].map((width, index) => <Box component="col" key={index} sx={{ width }} />)}</Box>
+                  <TableHead sx={{ position: "absolute", width: "1px", height: "1px", p: 0, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}><TableRow role="row">
+                    {["Output file", "Creation date", "Version and status", "File actions"].map((heading) => <TableCell key={heading} role="columnheader" scope="col">{heading}</TableCell>)}
+                  </TableRow></TableHead>
+                  <TableBody sx={{ "@media(max-width:600px)": { display: "block" } }}>
+                  {visible.map((file) => <TableRow role="row" key={file.id} sx={rowStyle}>
+                    <TableCell role="cell" sx={{ ...cell, width: { sm: "34%" }, pl: { xs: 3, sm: 7 } }}><Typography>{file.fileName}</Typography><Typography variant="caption">{file.label} · {file.kind} · {file.variant}</Typography></TableCell>
+                    <TableCell role="cell" sx={cell}>{historyDate(file.createdAt)}</TableCell>
+                    <TableCell role="cell" sx={cell}>Version {file.version} · Ready</TableCell>
+                    <TableCell role="cell" sx={{ ...cell, width: { sm: "34%" } }}><Box sx={actions}><Button aria-label={`Download ${file.fileName}, version ${file.version}`} onClick={() => void download(file)}>Download</Button><Button disabled={!!work[row.id]} aria-label={`Regenerate ${file.fileName}, version ${file.version}`} onClick={(event) => showEditor({ row, file, mode: "regenerate" }, event.currentTarget)}>Regenerate</Button></Box></TableCell>
+                  </TableRow>)}
+                </TableBody></Table>}
+                {olderCount > 0 && <Button aria-expanded={earlier.has(row.id)} onClick={() => setEarlier((value) => { const next = new Set(value); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })}>{earlier.has(row.id) ? "Hide earlier versions" : `Earlier versions (${olderCount})`}</Button>}
+              </Box></TableCell></TableRow>}
+            </Fragment>;
+          })}
+        </TableBody>
+      </Table>
+    </TableContainer>
+    <TablePagination component="div" count={total} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[pageSize]} onPageChange={(_, next) => setPage(next)} sx={{ ".MuiTablePagination-toolbar": { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", p: 0 }, ".MuiTablePagination-spacer": { display: "none" }, ".MuiTablePagination-displayedRows": { whiteSpace: "normal" } }} />
+    {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} onClose={closeEditor} onSubmit={async (value) => {
+      if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); setRefresh((current) => current + 1); }
+      else void generate(editor.row, value.kinds, value.prompt, editor.file);
+    }} />}
+  </Box>;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { newRecordingOutputTasks } from "./lecture-recording-output-tasks";
+import { generateLectureAnnouncementOutput, newRecordingOutputTasks } from "./lecture-recording-output-tasks";
 import { emptyProject, keepCurrentLectureExports, type LecturePart } from "./lectureProject";
+import { buildLectureAnnouncement, copiedLectureAnnouncement } from "./lecture-announcement";
 import { generateCaptionedLectureVideo, generateNarratedLectureVideo } from "./lecture-output-generation";
 
 vi.mock("./lecture-output-generation", async (importOriginal) => ({
@@ -46,4 +47,19 @@ describe("new recording output tasks", () => {
     expect(project.parts[1]).toBe(override);
     expect(download.mock.calls.map(([file]) => file.kind)).toEqual(["narrated", "captioned-narrated"]);
   });
+});
+
+it("hands the generated editor file and its ordered exact source IDs to the archive callback", async () => {
+  const second = { ...part, id: "second-recording" };
+  const project = { ...emptyProject(), parts: [part, second] };
+  const ids = [second.id, part.id];
+  vi.mocked(buildLectureAnnouncement).mockResolvedValueOnce({
+    title: "Review the assignment", message: "Use both recordings.", evidence: [], issues: [], partIds: ids,
+  });
+  vi.mocked(copiedLectureAnnouncement).mockReturnValueOnce("Review the assignment\n\nUse both recordings.");
+  const download = vi.fn();
+  await generateLectureAnnouncementOutput(project, new AbortController().signal, vi.fn(), vi.fn(), download);
+
+  expect(download).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "announcement" }), ids);
+  expect(await download.mock.calls[0][0].blob.text()).toBe("Review the assignment\n\nUse both recordings.\n");
 });

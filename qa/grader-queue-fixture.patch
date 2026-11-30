@@ -1,5 +1,5 @@
 diff --git a/src/tools/repo-grades-admission-v2-postgres.mjs b/src/tools/repo-grades-admission-v2-postgres.mjs
-index 8e5fee14..83d43bec 100644
+index 8e5fee14..c559a5c9 100644
 --- a/src/tools/repo-grades-admission-v2-postgres.mjs
 +++ b/src/tools/repo-grades-admission-v2-postgres.mjs
 @@ -40,6 +40,7 @@ const preparationRetryMigrationFile = "20261106053623_repo_grade_preparation_exp
@@ -35,6 +35,15 @@ index 8e5fee14..83d43bec 100644
      await runRubricPreparationCases({ owner, worker, contender, witness, waitForBlock });
      console.log("PASS: rubric preparation migration rollback, privileges and PostgreSQL transaction cases completed.");
      await runStartupRetryCases({ owner, worker });
+@@ -294,7 +306,7 @@ async function main() {
+ 
+ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+   main().catch((error) => {
+-    console.error(`FAIL: ${error.message}`);
++    console.error(`FAIL: ${error.stack || error.message}`);
+     process.exitCode = 1;
+   });
+ }
 diff --git a/src/tools/repo-grades-admission-v2-postgres.test.mjs b/src/tools/repo-grades-admission-v2-postgres.test.mjs
 index e7dd95fd..a2f84f20 100644
 --- a/src/tools/repo-grades-admission-v2-postgres.test.mjs
@@ -70,3 +79,16 @@ index f02336e4..24b7f10f 100644
  
  export async function runAutomaticRepoGradeClassQueueCases({ owner, worker }) {
    await owner.query(`
+diff --git a/src/tools/repo-grades-rubric-preparation-postgres.mjs b/src/tools/repo-grades-rubric-preparation-postgres.mjs
+index 1d5fefa5..7e254444 100644
+--- a/src/tools/repo-grades-rubric-preparation-postgres.mjs
++++ b/src/tools/repo-grades-rubric-preparation-postgres.mjs
+@@ -142,7 +142,7 @@ export async function runRubricPreparationCases({ owner, worker, contender, witn
+     assert.equal(await worker.query(bootstrap(renamed, `'${fingerprint}'`, user, renamedVersion)), "f");
+     await owner.query(`update public.course_hub set name = 'Intro to Programming' where id = '${course}';`);
+     assert.equal(await worker.query(bootstrap(basis, `'${fingerprint}'`)), "t");
+-    const readDefault = `select public.repo_grade_read_profile('${user}', '${course}', 'bootstrap', null)`;
++    const readDefault = `select public.repo_grade_read_profile('${user}', '${course}', 'bootstrap', null);`;
+     assert.equal((await get(worker, readDefault)).startupDefault, true);
+     await owner.query(`update public.course_hub set rubric_name = 'A course rubric' where id = '${course}';`);
+     assert.equal(await worker.query(bootstrap(basis, `'${fingerprint}'`)), "t");

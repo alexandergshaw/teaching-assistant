@@ -40,6 +40,26 @@ beforeEach(() => {
   auth.account.mockResolvedValue({ id: "owner", email: "instructor@example.com", displayName: null, role: "instructor", status: "active" });
 });
 describe("recording evidence actions", () => {
+  it("carries independent image observations through a corrective authoring turn before review", async () => {
+    const reading = { frameId: 1, xAxis: "Distance (km)", yAxis: "Count", points: [[1,2],[2,4],[3,6],[4,8]] };
+    const good = "The count rises with distance. For example, the observed point (2, 4) links two kilometers to four observations.";
+    let writers = 0;
+    vi.mocked(callLlm).mockImplementation(async request => {
+      if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request,{ facts:[],issues:[],chartReadings:[reading] });
+      if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result({ title:"Reading a relationship",message: writers++ ? good : "Consider environmental health in your journals and reach out via email.", evidenceIds:["s0_0"] });
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
+        expect((request.contents[0].parts[2] as {text:string}).text).toContain(good);
+        return result(acceptedReview);
+      }
+      return result({ sections:[],issues:[],chartReadings:[reading],coverage:[{frameId:1,covered:true}] });
+    });
+    const evidence = await readLectureAnnouncementEvidenceAction({ duration:8,notes:"",speech:"",frames:[{timeSec:4,base64:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}] });
+    if ("error" in evidence) throw new Error(evidence.error);
+    expect(evidence.sections[0].title).toContain("Source chart observations");
+    const output = await draftLectureRecordingAnnouncementAction({ sections:evidence.sections,exemplar:"Clear explanations connect ideas with real observations. ".repeat(10) });
+    expect(output).toMatchObject({ message:good });
+    expect(writers).toBe(2);
+  });
   it("recovers the short-lived scenario minimum from a reviewed opening crop and rejects a false choice with mixed activity kinds", async () => {
     const constraints = "Business Constraint Implementation: Define and code at least THREE real-world business constraints that filter your Pareto frontier based on realistic limitations";
     const scenarios = "Scenario-Based Testing: Demonstrate how your agent responds to different\nbusiness conditions by testing at least THREE distinct scenarios";

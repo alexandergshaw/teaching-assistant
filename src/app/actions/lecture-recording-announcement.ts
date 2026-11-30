@@ -9,6 +9,7 @@ import { reviewOpeningAnnouncementMinimums } from "@/lib/lecture-recording-minim
 import { ANNOUNCEMENT_RUBRIC_CONTEXT_RULES, ANNOUNCEMENT_FACT_RULES, ANNOUNCEMENT_MINIMUM_RULES, ANNOUNCEMENT_PARTICIPATION_RULES, parseAnnouncementSourceFacts } from "@/lib/lecture-recording-announcement-facts";
 import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacingError, announcementWordCount, announcementWriterBrief, announcementWritingEvidence, announcementStyleProfile, announcementSectionDescriptions, announcementSectionPlan, sectionedAnnouncementBudget, renderSectionedAnnouncement, fitSectionedAnnouncement, parseWrittenAnnouncement, acceptAnnouncementReview, type WrittenAnnouncement } from "@/lib/lecture-recording-announcement-editor";
 import { formatAnnouncementEmojis } from "@/lib/announcement-emoji-format";
+import { chartReadingRules, verifiedChartSections } from "@/lib/announcement-chart-observations";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -122,15 +123,16 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
     // its audit. Start it alongside those windows under the same owner/deadline.
     const factsPromise = Promise.allSettled(windows.map(async (frameIds) => {
       if (!frameIds.length) return { sections: [], issues: [] };
-      const response = await callLlm({ systemInstruction: `${ANNOUNCEMENT_FACT_RULES}\n${ANNOUNCEMENT_RUBRIC_CONTEXT_RULES}\n${ANNOUNCEMENT_PARTICIPATION_RULES}\n${ANNOUNCEMENT_MINIMUM_RULES}`, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: `${ANNOUNCEMENT_FACT_RULES}\n${chartReadingRules}\n${ANNOUNCEMENT_RUBRIC_CONTEXT_RULES}\n${ANNOUNCEMENT_PARTICIPATION_RULES}\n${ANNOUNCEMENT_MINIMUM_RULES}`, contents: [{ role: "user", parts: [{ text: JSON.stringify({ capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 6000, temperature: 0 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 60000, requireTerminalTextResponse: true });
       if (!response.ok || !response.text.trim() || (response.finishReason && response.finishReason !== "STOP")) throw new Error("Focused source transcription did not complete.");
-      return parseAnnouncementSourceFacts(objectJson(response.text), input, frameIds);
+      const raw = objectJson(response.text);
+      return { ...parseAnnouncementSourceFacts(raw, input, frameIds), chartReadings: raw.chartReadings };
     }));
     const results = await Promise.allSettled(windows.map(async (frameIds, windowIndex) => {
     const allowedTimes = new Set(frameIds.map((id) => input.frames[id - 1].timeSec));
     const parts: LlmPart[] = [{ text: JSON.stringify({ speech: input.speech, notes: input.notes, duration: input.duration, window: windowIndex + 1, windowCount: windows.length, capturedFrames: frameIds.map((frameId) => ({ frameId, timeSec: input.frames[frameId - 1].timeSec })) }) }, ...frameIds.flatMap((id) => frameParts.get(id) ?? [])];
     const run = async (instruction: string) => {
-      const response = await callLlm({ systemInstruction: `${RULES}\nThis is a focused time window. Cite only frame IDs in this window's manifest: ${frameIds.join(", ")}. Do not infer content from earlier/later unseen windows. Preserve the actual item name, even if partial; flag missing title context. Read every visible rubric/criterion, business/technical requirement, privacy instruction and participation alternative within these frames.`, contents: [{ role: "user", parts: [{ text: instruction }, ...parts] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: windows.length > 1 ? 10000 : 16000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 160000, requireTerminalTextResponse: true });
+      const response = await callLlm({ systemInstruction: `${RULES}\n${chartReadingRules}\nThis is a focused time window. Cite only frame IDs in this window's manifest: ${frameIds.join(", ")}. Do not infer content from earlier/later unseen windows. Preserve the actual item name, even if partial; flag missing title context. Read every visible rubric/criterion, business/technical requirement, privacy instruction and participation alternative within these frames.`, contents: [{ role: "user", parts: [{ text: instruction }, ...parts] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: windows.length > 1 ? 10000 : 16000, temperature: 0.1 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 160000, requireTerminalTextResponse: true });
       if (!response.ok || !response.text.trim()) throw new Error("Gemini could not complete recording evidence review. Try again; no unverified draft was substituted.");
       if (response.finishReason && response.finishReason !== "STOP") throw new Error("Recording evidence review was incomplete. Try a shorter recording.");
       return objectJson(response.text);
@@ -174,10 +176,29 @@ export async function readLectureAnnouncementEvidenceAction(input: LectureAnnoun
       } catch { return []; }
     });
     const merged = mergeAnnouncementWindows([{ sections: retained, issues: [] }, { sections: final.sections, issues: [] }]);
-    return { sections: merged.sections, issues: [...issues, ...merged.issues] };
+    return { sections: merged.sections, issues: [...issues, ...merged.issues], chartReadings: audited.chartReadings };
     }));
     const [factResults, reviewedMinimums] = await Promise.all([factsPromise, openingReview]);
+    const charts = results.flatMap((result, index) => {
+      const facts = factResults[index];
+      return result.status === "fulfilled" && facts?.status === "fulfilled" && "chartReadings" in facts.value
+        ? verifiedChartSections(result.value.chartReadings, facts.value.chartReadings, windows[index], input) : [];
+    });
+    const reportedChart = [...results, ...factResults].some(r=>r.status==="fulfilled" && "chartReadings" in r.value && Array.isArray(r.value.chartReadings) && r.value.chartReadings.length>0);
+    const chartLesson = results.some(r => r.status === "fulfilled" && r.value.sections.some(s =>
+      /\bscatter[ -]?plot\b/i.test(s.title) || (/\b(?:chart|plot|observations)\b/i.test(s.title) && s.evidence.some(e => /\b(?:horizontal|vertical|[xy])[ -]axis|plotted (?:observations|points)\b/i.test(e.quote)))));
+    if (reportedChart && !charts.length) {
+      const readings = [...results, ...factResults].flatMap(r => r.status === "fulfilled" && "chartReadings" in r.value && Array.isArray(r.value.chartReadings) ? r.value.chartReadings : []);
+      const ids = [...new Set<number>(readings.map(v=>v?.frameId).filter(id=>frameParts.has(id)))].slice(-4);
+      if (ids.length) {
+        const reread = await callLlm({ systemInstruction: chartReadingRules, contents: [{ role: "user", parts: ids.flatMap(id => frameParts.get(id) ?? []) }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 1800 } }, "gemini", { deadlineMs, beforeDispatch: checkOwner, strictTextResponseMaxBytes: 12000, requireTerminalTextResponse: true });
+        if (reread.ok && reread.text) charts.push(...verifiedChartSections(readings, objectJson(reread.text).chartReadings, ids, input));
+      }
+    }
+    if ((reportedChart || chartLesson) && !charts.length) throw new Error("Two independent readings could not verify the chart axes and coordinates. Add a clearer chart frame or supply verified notes.");
     const final = mergeAnnouncementWindows([
+      { sections: charts, issues: [] },
       reviewedMinimums,
       ...results.map((result, index) => result.status === "fulfilled" ? result.value : { sections: [], issues: windows[index].length ? windows[index].map((frameId) => ({ timeSec: input.frames[frameId - 1].timeSec, message: `[window] Focused evidence window ${index + 1} did not complete. Review this screen or retry the recording.` })) : [{ message: "[window] Evidence review did not complete. Try again." }] }),
       ...factResults.map((result, index) => result.status === "fulfilled" ? result.value : { sections: [], issues: windows[index].map((frameId) => ({ timeSec: input.frames[frameId - 1].timeSec, message: "[source-facts] Direct rubric, privacy, participation and required-minimum transcription did not complete; review this screen or retry." })) }),

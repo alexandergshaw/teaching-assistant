@@ -1,0 +1,26 @@
+name: Narration stress and regression tests
+on:
+  push:
+    branches: [codex/narration-qa-nov30]
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1523797e1bf4364faf01ac2bb73ab2f712d1aeb8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Voice, tags, preview, narration draft, bookends, chunking and source frames
+        run: npx --no-install vitest run --reporter=verbose src/lib/lecture-narration-delivery.test.ts src/lib/recording-narration-overview.test.ts src/lib/narration-frame-selection.test.ts src/lib/narration-chunks.test.ts src/app/actions/media-voice.guard.test.ts src/app/actions/media-voice.budget.test.ts src/app/components/lecture-videos/lectureWorkflow.test.ts src/app/components/lecture-videos/lecture-workflow-delivery.test.ts
+      - name: Timing, source mix, export, cancellation, retry and saved-output integrity
+        run: >-
+          npx --no-install vitest run --reporter=verbose
+          src/app/components/lecture-videos/lecture-output-actions.test.ts src/app/components/lecture-videos/lecture-output-generation.test.ts src/app/components/lecture-videos/lecture-captions.test.ts
+          -t 'renders and downloads the independent narration|drafts narration directly|replacing existing narration|advances an existing script|requires a new voice|voice audio after|reactivates saved generated audio|blank cue rows|fits six freshly|extends fresh slots|uses one shorter Gemini|single timing retry|edited cue timing|cancellation during the shorter|accepts a shorter cue|later event anchor|returns an atomic narration|first and last script|source-audio mix|failed audio resume|synthesis fails|cancelled render|muted source for narrated|target changed before commit'

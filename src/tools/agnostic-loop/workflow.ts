@@ -48,6 +48,11 @@ function taskInstructions(kind: string, purpose: TaskSpec['purpose']): string {
   const base = `Perform ${purpose} for ${kind}. Return the exact structured outcome. Preserve accepted inputs, role independence, source ownership and the substantive review budget.`;
   if (purpose === 'transcription') return base;
 
+  const alignmentCard = 'docs/loop/web-positioning.md#plan-and-test-alignment';
+  if (kind === 'plan') {
+    return `${base} For layout changes, apply ${alignmentCard}. Identify research-backed shared edges, text baselines, data columns and intentional insets. Name the element pairs and expected alignment after wrapping.`;
+  }
+
   let brief: string;
   if (kind === 'design' || kind === 'test-design') {
     brief = purpose === 'review'
@@ -64,7 +69,9 @@ function taskInstructions(kind: string, purpose: TaskSpec['purpose']): string {
   }
   const relevantCases = kind === 'final-report' ? '' :
     ' For rendered workflows, map user-task research to the affected view inventory, including conditional states. Verify screenshot identity and loaded content, responsive layout, theme contrast, keyboard focus and selection. Cover relevant loading states, independent jobs, progress semantics, reduced motion and measured timing boundaries. For authentication or shared request dependencies, check access decisions and count repeated no-op reads. Use synthetic cases where live work is unsafe and record gaps and post-fix retests.';
-  return `${base} For every code change, follow docs/loop/change-stress-testing.md. ${brief}${relevantCases} Keep live services and spending within existing authorization and report any unverified cases.`;
+  const alignment = ['test-design', 'verification', 'whole-change-review'].includes(kind)
+    ? ` For layout changes, use ${alignmentCard} to check planned element pairs in the rendered workflow. Cover text baselines and shared column edges at wide and narrow widths with wrapped content. Record measured offsets or annotated screenshots.` : '';
+  return `${base} For every code change, follow docs/loop/change-stress-testing.md. ${brief}${relevantCases}${alignment} Keep live services and spending within existing authorization and report any unverified cases.`;
 }
 
 export function taskFor(state:LoopState, context:ActionContext, kind:string, purpose:TaskSpec['purpose']='author', wave:string|null=null): TaskSpec {

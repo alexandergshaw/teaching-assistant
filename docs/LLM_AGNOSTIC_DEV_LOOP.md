@@ -195,6 +195,8 @@ rather than silently reconcile them. Record why each specialist ran or was omitt
 
 ### 3. Plan and design tests before governed implementation
 
+For layout changes, the planner and test designer MUST identify the edges, text baselines and data columns that need to align for the user's task, including how those relationships change after wrapping. Record the relevant research and the element pairs the verifier will inspect. [Alignment planning and cases](loop/web-positioning.md#plan-and-test-alignment)
+
 For a web change that affects layout, positioning, or sizing, the plan MUST
 identify affected views and shared consumers, layout constraints, scroll
 regions, and browser checks for box sizing, overflow, reflow, focus, and
@@ -244,6 +246,8 @@ Unexpected edits, stale inputs or missing callers prevent wave acceptance.
 Worker reports supplement the diff and command evidence; they cannot replace them.
 
 ### 5. Independently verify and challenge instruments
+
+For affected layouts, the verifier MUST compare the planned alignment pairs in the rendered workflow at wide and narrow widths, including wrapped content. Record measured offsets or annotated visual evidence and explain intentional insets. [Alignment verification](loop/web-positioning.md#plan-and-test-alignment)
 
 The verifier reads the actual diff, executes gates, and maps every criterion to
 evidence or an explicitly authorized residual. Revisit omitted specialist triggers

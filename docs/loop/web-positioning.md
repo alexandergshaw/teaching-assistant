@@ -22,6 +22,14 @@ independently, when project policy permits it. The choice of layout primitive
 is separate from how a sticky control, dialog, or overlay attaches to its
 reference. [CSS Grid](https://www.w3.org/TR/css-grid/), [CSS Flexbox](https://www.w3.org/TR/css-flexbox/), [CSS Positioned Layout](https://www.w3.org/TR/css-position-3/).
 
+## Plan and test alignment
+
+During planning, identify the items a user reads together or compares. Mark their intended shared edges on a representative screen. A heading, filter bar and results region can share a leading edge. A disclosure or child record can use a deliberate inset. Assign each inset to one container, then check nested consumers so their padding does not accumulate. Use existing spacing tokens for the vertical gaps within and between groups. [IBM Carbon grid and key lines](https://carbondesignsystem.com/elements/2x-grid/overview/) · [GOV.UK responsive layout](https://design-system.service.gov.uk/styles/layout/)
+
+For each row, specify what should line up horizontally. Use a text baseline for adjacent labels of different sizes, a common control edge for adjacent fields, and a top edge for multiline content that people compare. Let labels, hints and errors wrap and increase the row height. For data, align headers and values to the same column tracks and align comparable numbers at the trailing edge. Independent nested grids can resolve content-sized tracks differently. Use a native table, shared track sizes, or a subgrid where the children need the parent's tracks. [CSS baseline alignment](https://www.w3.org/TR/css-align-3/#baseline-alignment) · [MDN subgrid](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid) · [GOV.UK tables](https://design-system.service.gov.uk/components/table/)
+
+During test design, name the element pairs, intended edge or baseline, responsive transition and expected observation. During verification, open the populated workflow and compare the rendered bounds of intended peers. Use a screenshot guide or text-baseline probe for typography because equal box tops can conceal different baselines. Repeat with long content, validation feedback, and a narrow viewport equivalent to 320 CSS pixels. After wrapping, compare peers on the same new row and verify that focus and reading order still follow the task. Record the viewport, observed offsets, intentional exceptions and any inaccessible controls. [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+
 ## Apply the CSS box model
 
 - Use the app's `border-box` convention for sized app-owned elements. Check

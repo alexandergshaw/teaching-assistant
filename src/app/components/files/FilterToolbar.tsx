@@ -2,8 +2,9 @@
 
 import { Box, Button, TextField, MenuItem } from "@mui/material";
 import type { RefObject } from "react";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { FILES_FILTER_KIND_OPTIONS, type FilesFilterKind } from "./filter-sort";
+import styles from "./files.module.css";
 
 interface FilterToolbarProps {
   search: string;
@@ -75,71 +76,62 @@ export function FilterToolbar({
   // hidden input driven by a ref, the same idiom ModulesHeaderBar.tsx uses
   // for "Import cartridge".
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const fieldId = useId();
   return (
     <Box
       ref={(el: HTMLDivElement | null) => {
         if (containerRef) containerRef.current = el;
       }}
       tabIndex={-1}
-      style={{ containerType: "inline-size", marginBottom: "var(--space-4)" }}
+      className={styles.toolbar}
     >
-      <Box sx={{ display: "grid", gap: "var(--space-2)", alignItems: "start", gridTemplateColumns: "minmax(0, 1fr)", "@container (min-width: 1204px)": { gridTemplateColumns: "auto minmax(0, 1fr)" } }}>
-      <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "max-content", justifyContent: "start" }}>
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={() => uploadInputRef.current?.click()}
-      >
-        Upload files
-      </Button>
-      <input
-        ref={uploadInputRef}
-        type="file"
-        multiple
-        style={{ display: "none" }}
-        onChange={(e) => {
-          onUploadChange(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={(e) => {
-          onCopyTrigger(e.currentTarget);
-          onCopyClick();
-        }}
-        disabled={!canCopy}
-        title="Copy a page or file from another Canvas course into this course"
-      >
-        Copy from another course
-      </Button>
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={onRefresh}
-        disabled={isRefreshing}
-      >
-        Refresh
-      </Button>
+      <Box className={styles.toolbarActions}>
+        <Button variant="contained" size="small" onClick={() => uploadInputRef.current?.click()}>
+          Upload files
+        </Button>
+        <input
+          ref={uploadInputRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            onUploadChange(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={(e) => {
+            onCopyTrigger(e.currentTarget);
+            onCopyClick();
+          }}
+          disabled={!canCopy}
+          title="Copy a page or file from another Canvas course into this course"
+        >
+          Copy from course
+        </Button>
+        <Button variant="text" size="small" onClick={onRefresh} disabled={isRefreshing}>
+          Refresh
+        </Button>
       </Box>
-      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))" }}>
+      <Box className={styles.toolbarFilters}>
         <TextField
+          id={`${fieldId}-search`}
+          className={styles.fileSearch}
           size="small"
           type="search"
-          placeholder="Search files by name…"
+          label="Search files by name"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          aria-label="Search files by name"
-          sx={{ maxWidth: 300, minWidth: 0 }}
         />
         <TextField
+          id={`${fieldId}-sort`}
           select
           size="small"
+          label="Sort by"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as "newest" | "oldest" | "name" | "largest")}
-          aria-label="Sort files by"
-          sx={{ minWidth: 140 }}
         >
           <MenuItem value="newest">Newest</MenuItem>
           <MenuItem value="oldest">Oldest</MenuItem>
@@ -147,12 +139,12 @@ export function FilterToolbar({
           <MenuItem value="largest">Largest</MenuItem>
         </TextField>
         <TextField
+          id={`${fieldId}-kind`}
           select
           size="small"
+          label="File kind"
           value={filterKind}
           onChange={(e) => onFilterKindChange(e.target.value as FilesFilterKind)}
-          aria-label="Filter by file kind"
-          sx={{ minWidth: 140 }}
         >
           {FILES_FILTER_KIND_OPTIONS.map((opt) => (
             <MenuItem key={opt.value} value={opt.value}>
@@ -161,28 +153,27 @@ export function FilterToolbar({
           ))}
         </TextField>
         <TextField
+          id={`${fieldId}-source`}
           select
           size="small"
+          label="Source"
           value={filterWorkflow}
           onChange={(e) => onFilterWorkflowChange(e.target.value as "all" | "workflow")}
-          aria-label="Filter by source"
-          sx={{ minWidth: 140 }}
         >
-          <MenuItem value="all">All files</MenuItem>
-          <MenuItem value="workflow">From workflows</MenuItem>
+          <MenuItem value="all">All sources</MenuItem>
+          <MenuItem value="workflow">Workflows</MenuItem>
         </TextField>
         <TextField
+          id={`${fieldId}-group`}
           select
           size="small"
+          label="Grouping"
           value={groupBy}
           onChange={(e) => onGroupByChange(e.target.value as "flat" | "grouped")}
-          aria-label="Group files"
-          sx={{ minWidth: 140 }}
         >
           <MenuItem value="flat">Flat view</MenuItem>
-          <MenuItem value="grouped">Group by workflow</MenuItem>
+          <MenuItem value="grouped">By workflow</MenuItem>
         </TextField>
-      </Box>
       </Box>
     </Box>
   );

@@ -23,7 +23,7 @@ jobs:
       - run: test "$(git rev-parse HEAD)" = 1523797e1bf4364faf01ac2bb73ab2f712d1aeb8
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
       - run: npm ci
       - if: matrix.gate == 'lint'

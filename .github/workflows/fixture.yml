@@ -1,0 +1,37 @@
+name: Create an independent cooling chart test recording
+on:
+  push:
+    branches: [codex/chart-replay-fixture-nov30]
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg python3-pil
+      - run: |
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          for k in range(4):
+              im = Image.new("RGB", (800,450), "#fff")
+              d = ImageDraw.Draw(im)
+              font = lambda n: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", n)
+              d.text((32,12),"Cooling measurements", font=font(31),fill="#121212")
+              d.text((20,65),"Temperature (C)",font=font(18),fill="#121212")
+              d.text((338,393),"Time (minutes)",font=font(22),fill="#121212")
+              d.line((150,100,150,352,708,352),fill="#202735",width=3)
+              for i,v in enumerate([20,30,40,50]):
+                  y=325-60*i
+                  d.text((105,y-13),str(v),font=font(19),fill="#121212")
+                  d.line((150,y,708,y),fill="#d2dae0",width=1)
+              for i,x in enumerate([0,5,10,15]):
+                  px,py=185+160*i,145+60*i
+                  d.text((px-7,358),str(x),font=font(18),fill="#121212")
+                  if i<=k:d.ellipse((px-8,py-8,px+8,py+8),fill="#007868")
+              im.save('frame%d.png'%k)
+          PY
+          ffmpeg -hide_banner -loglevel error -framerate 1/2 -i frame%d.png -vf fps=12 -t 8 -pix_fmt yuv420p -c:v libx264 -crf 22 cooling-chart.mp4
+          sha256sum cooling-chart.mp4
+          echo MEDIA_START
+          base64 -w 96 cooling-chart.mp4
+          echo MEDIA_END

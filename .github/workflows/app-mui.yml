@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show 3b33d64d48e04bd101e0fd91a7d94c280efae95e:qa/app-mui-72b95e228e1e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show a0597f5dc3e7e989c800cd24ef4a5c39d9884e97:qa/app-mui-8a9a8d1b34c8.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "72b95e228e1e14f30c2896872ca7dc8fc16c3f54"
+          test "$(git write-tree)" = "8a9a8d1b34c843a73bd85b2fd7d1a432cbed1158"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show 3b33d64d48e04bd101e0fd91a7d94c280efae95e:qa/app-mui-72b95e228e1e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show a0597f5dc3e7e989c800cd24ef4a5c39d9884e97:qa/app-mui-8a9a8d1b34c8.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "72b95e228e1e14f30c2896872ca7dc8fc16c3f54"
+          test "$(git write-tree)" = "8a9a8d1b34c843a73bd85b2fd7d1a432cbed1158"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Standardize loading and test accessible workflows across views"
-          test "$(git rev-parse 'HEAD^{tree}')" = "72b95e228e1e14f30c2896872ca7dc8fc16c3f54"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Test visual and loading regressions in the agnostic development loop"
+          test "$(git rev-parse 'HEAD^{tree}')" = "8a9a8d1b34c843a73bd85b2fd7d1a432cbed1158"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-72b95e228e
+          git push origin HEAD:refs/heads/codex/mui-verified-8a9a8d1b34

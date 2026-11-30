@@ -12,6 +12,29 @@ function fixture() {
 }
 
 describe("account project media", () => {
+  it("retries a transient upload using the same immutable chunk and verifies an already-stored response", async () => {
+    const { media, upload, download, objects } = fixture();
+    const file = new Blob(["deck-bytes"]);
+    upload.mockImplementationOnce(async (path, data) => {
+      objects.set(path, data);
+      throw new TypeError("Failed to fetch");
+    });
+    upload.mockResolvedValueOnce({ error: { message: "The resource already exists" } } as never);
+    const reference = await media.encode(file);
+    expect(upload.mock.calls.map(([path]) => path)).toEqual([upload.mock.calls[0][0], upload.mock.calls[0][0]]);
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(await media.encode(file)).toEqual(reference);
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+  it("rejects a same-size conflict with different bytes and does not retry permissions errors", async () => {
+    const { media, upload, objects } = fixture();
+    upload.mockImplementationOnce(async (path) => { objects.set(path, new Blob(["X"])); throw new TypeError("Failed to fetch"); });
+    upload.mockResolvedValueOnce({ error: { message: "Object already exists" } } as never);
+    await expect(media.encode(new Blob(["Y"]))).rejects.toThrow(/already exists/);
+    upload.mockResolvedValueOnce({ error: { message: "Permission denied", statusCode: 403 } } as never);
+    await expect(media.encode(new Blob(["Z"]))).rejects.toThrow(/Permission denied/);
+    expect(upload).toHaveBeenCalledTimes(3);
+  });
   it("shares an in-flight source upload between the current project and its history within one account", async () => {
     const { client, upload } = fixture();
     const source = new File(["source"], "River.webm");

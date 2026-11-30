@@ -10,6 +10,39 @@ type MediaReference = {
 
 const sharedMedia = new WeakMap<SupabaseClient<Database>, Map<string, LectureProjectMedia>>();
 
+function retryableUpload(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const status = Number("statusCode" in error ? error.statusCode : "status" in error ? error.status : 0);
+  const message = "message" in error ? String(error.message) : "";
+  return status === 408 || status === 429 || (status >= 500 && status <= 599)
+    || /failed to fetch|fetch failed|network(?:error| request failed)|load failed|timed? ?out/i.test(message);
+}
+
+async function uploadRecordingChunk(storage: ReturnType<SupabaseClient<Database>["storage"]["from"]>, path: string, chunk: Blob) {
+  const send = async () => {
+    const { error } = await storage.upload(path, chunk, { contentType: "application/octet-stream", upsert: false });
+    if (error) throw error;
+  };
+  try {
+    await send();
+  } catch (first) {
+    if (!retryableUpload(first)) throw first;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    try {
+      await send();
+    } catch (second) {
+      // A lost response may leave a complete object at this immutable key.
+      const message = second && typeof second === "object" && "message" in second ? String(second.message) : "";
+      if (!/already exists|duplicate/i.test(message)) throw second;
+      const existing = await storage.download(path);
+      if (existing.error || existing.data?.size !== chunk.size) throw second;
+      const [stored, expected] = await Promise.all([existing.data.arrayBuffer(), chunk.arrayBuffer()]);
+      const bytes = new Uint8Array(expected);
+      if (!new Uint8Array(stored).every((byte, i) => byte === bytes[i])) throw second;
+    }
+  }
+}
+
 export function recordingProjectMedia(client: SupabaseClient<Database>, account: string) {
   const accounts = sharedMedia.get(client) ?? new Map<string, LectureProjectMedia>();
   sharedMedia.set(client, accounts);
@@ -35,10 +68,12 @@ export class LectureProjectMedia {
       // Empty files still get an object, preserving their identity and MIME type.
       for (let offset = 0; offset < Math.max(1, value.size); offset += LECTURE_MEDIA_CHUNK_BYTES) {
         const path = `${this.account}/${id}/${reference.paths.length}`;
-        const { error } = await storage.upload(path, value.slice(offset, offset + LECTURE_MEDIA_CHUNK_BYTES), {
-          contentType: "application/octet-stream", upsert: false,
-        });
-        if (error) throw new Error(`Could not upload project media: ${error.message}`);
+        try {
+          await uploadRecordingChunk(storage, path, value.slice(offset, offset + LECTURE_MEDIA_CHUNK_BYTES));
+        } catch (error) {
+          const reason = error && typeof error === "object" && "message" in error ? String(error.message) : "Unknown upload failure";
+          throw new Error(`Could not upload project media: ${reason}`);
+        }
         reference.paths.push(path);
       }
     } catch (cause) {

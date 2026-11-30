@@ -7,9 +7,11 @@ describe("recording announcement emoji presentation", () => {
   it("applies the exemplar's exact title, heading and farewell decorations without changing authored words", () => {
     const style = announcementStyleProfile(`## ${title} Previous topic\n\n### ${heading} Reading\n\nHave a good Thanksgiving, everyone! ${closing}`);
     const draft = { title: `${wrong} Plot patterns`, message: `Points tell a story.\n\n### ${wrong} Reading a chart\n\nHave a good week! ${wrong}`, evidenceIds: ["s0_0"] };
-    const result = formatAnnouncementEmojis(draft, style, "");
-    expect(result).toEqual({ ...draft, title: `${title} Plot patterns`, message: `Points tell a story.\n\n### ${heading} Reading a chart\n\nHave a good week! ${closing}` });
-    expect(formatAnnouncementEmojis(result, style, "")).toEqual(result);
+    const result = formatAnnouncementEmojis(draft, style, "Scatter plot");
+    expect(result).toEqual({ ...draft, title: `${title} Plot patterns`, message: `Points tell a story.\n\n### ${heading} Reading a chart\n\nHave a good week! ${String.fromCodePoint(0x1f4ca)}` });
+    expect(formatAnnouncementEmojis(result, style, "Scatter plot")).toEqual(result);
+    expect(String(formatAnnouncementEmojis(draft, style, "Thanksgiving event").message)).toContain(closing);
+    expect(String(formatAnnouncementEmojis(draft, style, "Workshop schedule").message)).toContain(String.fromCodePoint(0x1f4c5));
   });
   it("keeps literal symbols in code and source evidence even when the exemplar is plain", () => {
     const draft = { title: `${wrong} Chart`, message: `Press \`${wrong}\` to select.\n\nSee the ${title} symbol.\n\nThanks! ${wrong}` };

@@ -52,8 +52,8 @@ const boundedFetch: typeof fetch = (input, init) => {
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
   const deckUpload = method.toUpperCase() === "PUT"
     && new URL(requestUrl).pathname.startsWith(`/storage/v1/object/upload/sign/${INSTITUTION_BRANDED_DECKS_BUCKET}/staging/`);
-  // The up-to-25 MB transfer has a separate bound from ordinary application requests.
-  const timeout = AbortSignal.timeout(deckUpload ? INSTITUTION_DECK_UPLOAD_TIMEOUT_MS : BROWSER_FETCH_TIMEOUT_MS);
+  const recordingUpload = method.toUpperCase() === "POST" && new URL(requestUrl).pathname.startsWith("/storage/v1/object/recording-workspace/");
+  const timeout = AbortSignal.timeout(deckUpload ? INSTITUTION_DECK_UPLOAD_TIMEOUT_MS : recordingUpload ? 90_000 : BROWSER_FETCH_TIMEOUT_MS);
   const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
   return fetch(input, { ...init, signal: signal ? AbortSignal.any([timeout, signal]) : timeout });
 };

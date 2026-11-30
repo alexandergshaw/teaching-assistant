@@ -34,6 +34,17 @@ interface EmojiFormat {
   closingDecoration: AnnouncementEmojiDecoration;
 }
 
+export function farewellDecoration(decoration: AnnouncementEmojiDecoration, source: string): AnnouncementEmojiDecoration {
+  const seasonal = new Map([[0x1f983, /thanksgiving|turkey/i], [0x1f384, /christmas/i], [0x1f383, /halloween|pumpkin/i], [0x1f490, /bouquet|flowers/i]]);
+  const topical = /\bscatter\s*plot|scatter\b|data points?\b/i.test(source) ? 0x1f4ca
+    : /\bworkshop|schedule|appointment\b/i.test(source) ? 0x1f4c5 : 0x1f44b;
+  const replace = (text: string) => emojiGraphemes(text).map(char => {
+    const context = seasonal.get(char.codePointAt(0) ?? 0);
+    return context && !context.test(source) ? String.fromCodePoint(topical) : char;
+  }).join("");
+  return { leading: replace(decoration.leading), trailing: replace(decoration.trailing) };
+}
+
 export function isAnnouncementFarewell(line: string): boolean {
   return /^(?:thanks\b|thank you\b|have (?:a|an)\b|see you\b|take care\b|happy \w+|good luck\b|enjoy\b|best\b|cheers\b|warmly\b|regards\b)/i.test(line.trim());
 }
@@ -73,7 +84,7 @@ export function formatAnnouncementEmojis(draft: Record<string, unknown>, style: 
       if (decoration) return header[1] + formattedLabel(header[2], decoration);
     }
     if (index === closingIndex && isAnnouncementFarewell(line) && (style.closingDecoration.leading || style.closingDecoration.trailing)) {
-      return formattedLabel(line, style.closingDecoration);
+      return formattedLabel(line, farewellDecoration(style.closingDecoration, sourceText));
     }
     const cleaned = cleanProse(line);
     return cleaned === line ? line : cleaned.trimEnd();

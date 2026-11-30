@@ -21,6 +21,8 @@ it("extends only the signed institution deck upload timeout", async () => {
   await boundedFetch(`${storage}/object/upload/sign/institution-directory-decks/files/safe-key`, { method: "PUT" });
   await boundedFetch(`${storage}/object/upload/sign/another-bucket/staging/safe-key`, { method: "PUT" });
   await boundedFetch(`${storage}/object/upload/sign/institution-directory-decks/staging/safe-key`, { method: "GET" });
-  expect(timeout.mock.calls).toEqual([[300_000], [18_000], [18_000], [18_000]]);
-  expect(fetch).toHaveBeenCalledTimes(4);
+  await boundedFetch(`${storage}/object/recording-workspace/account/asset/0`, { method: "POST" });
+  await boundedFetch(`${storage}/object/recording-workspace/account/asset/0`, { method: "GET" });
+  expect(timeout.mock.calls).toEqual([[300_000], [18_000], [18_000], [18_000], [90_000], [18_000]]);
+  expect(fetch).toHaveBeenCalledTimes(6);
 });

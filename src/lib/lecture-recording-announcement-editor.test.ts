@@ -9,6 +9,22 @@ const plainExample = "Keep the update friendly, clear and concise. Explain the i
 const written = () => ({ title: "From promising choices to useful recommendations", message: `${intro}\n\nApply the business constraints, explain your recommendation, and submit README.md and requirements.txt with at least 5 images. For optional extra credit, attend a virtual or in-person career fair and write between 200 and 300 words.`, evidenceIds: ["s0_0", "s0_1", "s1_0"] });
 
 describe("Gemini-written announcement validation", () => {
+  it("requires the visible scatter trend and keeps the caution to one paragraph", () => {
+    const chart = [row("chart", "Scatter plot", "context", ["Scatter plot: distance (km), count. (1 km, 2), (2 km, 4), (3 km, 6), (4 km, 8). Association does not establish causation."])];
+    const draft = { title: "Reading a scatter plot", message: "Plotting distance against count lets you look for patterns in the observations.", evidenceIds: ["s0_0"] };
+    const style = announcementStyleProfile(plainExample);
+    expect(() => parseWrittenAnnouncement(draft, chart, style)).toThrow(/direction/);
+    draft.message = "The count rises with distance, from 2 at 1 km to 8 at 4 km.\n\nAssociation does not establish causation.";
+    expect(parseWrittenAnnouncement(draft, chart, style)).toEqual(draft);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + "\n\nCorrelation does not prove causation." }, chart, style)).toThrow(/caution once/);
+  });
+  it("keeps the workshop correction grounded without inventing a destination", () => {
+    const schedule = [row("schedule", "Workshop update", "context", ["The Monday listing is obsolete. The workshop is Tuesday at 2:30 p.m. Central."])];
+    const draft = { title: "Workshop timing", message: "The Tuesday workshop at 2:30 p.m. Central replaces the old Monday listing.", evidenceIds: ["s0_0"] };
+    const style = announcementStyleProfile(plainExample);
+    expect(parseWrittenAnnouncement(draft, schedule, style)).toEqual(draft);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + " Visit the central hub." }, schedule, style)).toThrow(/hub/);
+  });
   it.each(["Use the assessment rubric.", "Submit a final report.", "We will meet in our next class."])("rejects an unsupported academic claim: %s", claim => {
     const draft = written();
     draft.message += "\n\n" + claim;

@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState, type RefObject } from "react";
 import { Button, Typography } from "@mui/material";
 import styles from "../page.module.css";
@@ -94,17 +95,17 @@ export default function FilePreviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
+        <Box className={styles.previewHeader}>
+          <Box>
             {selectedPreview.student && (
-              <p className={styles.previewMeta}>Student: {selectedPreview.student}</p>
+              <Typography component="p" variant="inherit" className={styles.previewMeta}>Student: {selectedPreview.student}</Typography>
             )}
-            <h3>{selectedPreview.name}</h3>
+            <Typography component="h3" variant="h6">{selectedPreview.name}</Typography>
             {selectedPreview.extension && (
-              <p className={styles.previewMeta}>Type: {selectedPreview.extension}</p>
+              <Typography component="p" variant="inherit" className={styles.previewMeta}>Type: {selectedPreview.extension}</Typography>
             )}
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
             {isRunnable && (
               <Button
                 variant="outlined"
@@ -115,11 +116,11 @@ export default function FilePreviewModal({
                 {running ? "Running…" : "Run"}
               </Button>
             )}
-            <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+            <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
               Close
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Box>
+        </Box>
         {previewBlobUrl && selectedPreview.mimeType === "application/pdf" ? (
           <iframe
             src={previewBlobUrl}
@@ -127,7 +128,7 @@ export default function FilePreviewModal({
             title={`Preview of ${selectedPreview.name}`}
           />
         ) : previewBlobUrl && selectedPreview.mimeType?.startsWith("image/") ? (
-          <div className={styles.previewImageWrap}>
+          <Box className={styles.previewImageWrap}>
             {/* Plain img: the source is a client-side blob/object URL, which
                 next/image cannot fetch or optimize. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -136,41 +137,41 @@ export default function FilePreviewModal({
               alt={`Preview of ${selectedPreview.name}`}
               className={styles.previewImage}
             />
-          </div>
+          </Box>
         ) : (
           <>
             {selectedPreview.truncated && (
-              <p className={styles.previewNotice}>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>
                 Showing a partial preview because the extracted file content is large.
-              </p>
+              </Typography>
             )}
             {selectedPreview.submissionTruncated && (
-              <p className={styles.previewNotice}>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>
                 The assembled submission was cut down again before the model graded it, so the grader may have
                 read less than this preview shows - even where this file&apos;s own content below is not cut off.
-              </p>
+              </Typography>
             )}
-            <pre className={styles.previewContent}>{selectedPreview.content}</pre>
+            <Box component="pre" className={styles.previewContent}>{selectedPreview.content}</Box>
             {/* F3 requirement 2: the same fact restated right where the text
                 actually stops - a reader's eye is at the end of the content,
                 which is exactly where the false "this is everything" reading
                 forms if nothing is said here. */}
             {selectedPreview.truncated && (
-              <p className={styles.previewNotice}>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>
                 — cut off here. The rest of this file was not included when this run was graded.
-              </p>
+              </Typography>
             )}
           </>
         )}
         {(runResult || runError) && (
-          <div style={{ marginTop: "var(--space-3)", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-3)" }}>
-            <p className={styles.previewMeta}>
+          <Box style={{ marginTop: "var(--space-3)", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-3)" }}>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>
               Code execution{runResult && !runResult.error ? ` (${runResult.language})` : ""}
-            </p>
+            </Typography>
             {runError ? (
-              <p className={styles.previewNotice}>{runError}</p>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>{runError}</Typography>
             ) : runResult?.error ? (
-              <p className={styles.previewNotice}>The code runner could not execute this file: {runResult.error}</p>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>The code runner could not execute this file: {runResult.error}</Typography>
             ) : runResult ? (
               <>
                 <Typography component="p" className={styles.previewMeta}>
@@ -178,21 +179,21 @@ export default function FilePreviewModal({
                 </Typography>
                 {runResult.compileOutput && runResult.compileOutput.trim() && (
                   <>
-                    <p className={styles.previewMeta}>Compiler output</p>
-                    <pre className={styles.previewContent}>{runResult.compileOutput}</pre>
+                    <Typography component="p" variant="inherit" className={styles.previewMeta}>Compiler output</Typography>
+                    <Box component="pre" className={styles.previewContent}>{runResult.compileOutput}</Box>
                   </>
                 )}
-                <p className={styles.previewMeta}>Output (stdout)</p>
-                <pre className={styles.previewContent}>{runResult.stdout || "(none)"}</pre>
+                <Typography component="p" variant="inherit" className={styles.previewMeta}>Output (stdout)</Typography>
+                <Box component="pre" className={styles.previewContent}>{runResult.stdout || "(none)"}</Box>
                 {runResult.stderr && runResult.stderr.trim() && (
                   <>
-                    <p className={styles.previewMeta}>Errors (stderr)</p>
-                    <pre className={styles.previewContent}>{runResult.stderr}</pre>
+                    <Typography component="p" variant="inherit" className={styles.previewMeta}>Errors (stderr)</Typography>
+                    <Box component="pre" className={styles.previewContent}>{runResult.stderr}</Box>
                   </>
                 )}
               </>
             ) : null}
-          </div>
+          </Box>
         )}
     </ModalShell>
   );

@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import fs from "fs";
 import path from "path";
 
 // docs/message-replies-acceptance-criteria.md M14 (section 7): the per-row
@@ -11,7 +11,7 @@ import path from "path";
 // node-env vitest can never render.
 
 const SOURCE_PATH = path.join(process.cwd(), "src/app/components/message-replies/MessageThreadRowActions.tsx");
-const source = fs.readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text

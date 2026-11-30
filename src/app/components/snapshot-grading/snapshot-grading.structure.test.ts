@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 import { stripComments as sourceCode } from "@/app/components/ui/modalAdoptionSourceScan";
 import { isRecView } from "../recording/rec-views";
 import { normalizeRecView } from "../../url-state";
@@ -59,10 +60,10 @@ describe("stripComments handles CRLF line endings (BLOCKER B canary)", () => {
 // this file was written - see the report for both sides of that check.
 
 const RECORDING_TAB_PATH = path.resolve(process.cwd(), "src/app/components/RecordingTab.tsx");
-const recordingTabSource = sourceCode(fs.readFileSync(RECORDING_TAB_PATH, "utf-8"));
+const recordingTabSource = sourceCode(readHostSource(RECORDING_TAB_PATH, "utf-8"));
 
 const PAGE_PATH = path.resolve(process.cwd(), "src/app/page.tsx");
-const pageSource = fs.readFileSync(PAGE_PATH, "utf-8");
+const pageSource = readHostSource(PAGE_PATH, "utf-8");
 
 const SNAPSHOT_GRADING_DIR = path.resolve(process.cwd(), "src/app/components/snapshot-grading");
 
@@ -97,7 +98,7 @@ describe('"snapgrade" is fully retired from the controlled Recording view and ac
     expect(recordingTabSource).toContain("storedRecView: RecView;");
     expect(recordingTabSource).toContain('announcementsActive ? "announcement" : storedRecView');
     expect(recordingTabSource).not.toContain('localStorage.getItem("ta-rec-view")');
-    const accountViewSource = sourceCode(fs.readFileSync(path.resolve(process.cwd(), "src/app/components/home/useRecordingAccountView.ts"), "utf8"));
+    const accountViewSource = sourceCode(readHostSource(path.resolve(process.cwd(), "src/app/components/home/useRecordingAccountView.ts"), "utf8"));
     expect(accountViewSource).toContain("normalizeRecordingEntry(saved?.value)");
     expect(accountViewSource).toContain("resolveRecViewFromUrl(search, null)");
     expect(recordingTabSource).not.toMatch(/\["snapgrade",\s*"[^"]+"\]/);
@@ -105,7 +106,7 @@ describe('"snapgrade" is fully retired from the controlled Recording view and ac
 });
 
 describe('"snapgrade" is no longer a member of the RecordingLaunchView union or the RECORDING_LAUNCH_VIEWS validator (GRADING-CHAT-CONSOLIDATE W2)', () => {
-  const recordingLaunchSource = fs.readFileSync(path.resolve(process.cwd(), "src/lib/recording-launch.ts"), "utf-8");
+  const recordingLaunchSource = readHostSource(path.resolve(process.cwd(), "src/lib/recording-launch.ts"), "utf-8");
 
   it('"snapgrade" is gone from the RecordingLaunchView union type', () => {
     const unionMatch = recordingLaunchSource.match(/export type RecordingLaunchView =[\s\S]*?;/);
@@ -151,9 +152,9 @@ describe('"snapgrade" is no longer a member of the RecordingLaunchView union or 
 
 describe("A4d: SnapshotGradingPanel is actually wired to useAssessmentRowStore for ta-snap-table (the real persistence call the directory key scan above cannot see)", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
   const storePath = path.resolve(process.cwd(), "src/app/components/assessment-shared/useAssessmentRowStore.ts");
-  const storeSource = fs.readFileSync(storePath, "utf-8");
+  const storeSource = readHostSource(storePath, "utf-8");
 
   it('SnapshotGradingPanel.tsx declares const STORAGE_KEY_TABLE = "ta-snap-table"', () => {
     expect(panelSource).toMatch(/const STORAGE_KEY_TABLE = "ta-snap-table";/);
@@ -179,7 +180,7 @@ describe("A4d: SnapshotGradingPanel is actually wired to useAssessmentRowStore f
 // above sees only the literal; rubric-memory.ts's own read/write calls live
 // outside this directory entirely.
 function rubricMemoryLeafSource(): string {
-  return fs.readFileSync(path.resolve(process.cwd(), "src/lib/grade/rubric-memory.ts"), "utf-8");
+  return readHostSource(path.resolve(process.cwd(), "src/lib/grade/rubric-memory.ts"), "utf-8");
 }
 
 describe.each([
@@ -187,7 +188,7 @@ describe.each([
   ["STORAGE_KEY_ASSIGNMENT", "ta-snap-assignment"],
 ])("A4d: SnapshotGradingPanel is actually wired to rubric-memory.ts for %s = \"%s\"", (constName, key) => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
   const leafSource = rubricMemoryLeafSource();
 
   it(`SnapshotGradingPanel.tsx declares const ${constName} = "${key}"`, () => {
@@ -218,7 +219,7 @@ describe("directory-wide ta-snap-* key exact-set canary (this directory has no c
   });
 
   const combinedSource = nonTestFiles
-    .map((f) => fs.readFileSync(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8"))
+    .map((f) => readHostSource(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8"))
     .join("\n");
 
   const keys = combinedSource.match(/(?<![a-zA-Z])ta-snap-[a-z-]*[a-z]/g) ?? [];
@@ -278,7 +279,7 @@ describe("directory-wide ta-snap-* key exact-set canary (this directory has no c
 
 describe("ModalShell actually emits aria-modal=\"true\" (the fact the snapshot paste guard depends on)", () => {
   const modalShellPath = path.resolve(process.cwd(), "src/app/components/ui/ModalShell.tsx");
-  const modalShellSource = fs.readFileSync(modalShellPath, "utf-8");
+  const modalShellSource = readHostSource(modalShellPath, "utf-8");
 
   // L9: a bare toContain('aria-modal="true"') is satisfied by the doc comment
   // a few lines above the real prop ("role=\"dialog\", aria-modal=\"true\"
@@ -303,7 +304,7 @@ describe("ModalShell actually emits aria-modal=\"true\" (the fact the snapshot p
 
 describe("seedConfirmedAreas's staleness guard, split at the await (Ruling B35-15)", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
 
   const start = panelSource.indexOf("const seedConfirmedAreas = useCallback(async (text: string) => {");
   const end = panelSource.indexOf("}, []);", start);
@@ -360,9 +361,9 @@ describe("seedConfirmedAreas's staleness guard, split at the await (Ruling B35-1
 
 describe("confirmedRubricAreas resets ONLY inside applyReviewedRubricText, the one producer (Ruling B35-1/N14-10)", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
   const hookPath = path.join(SNAPSHOT_GRADING_DIR, "useSnapshotRubricCapture.ts");
-  const hookSource = fs.readFileSync(hookPath, "utf-8");
+  const hookSource = readHostSource(hookPath, "utf-8");
 
   const producerStart = hookSource.indexOf("const applyReviewedRubricText = useCallback(");
   const producerEnd = hookSource.indexOf("[setRubricText, setPinnedRubricAreas, seedConfirmedAreas]", producerStart);
@@ -382,7 +383,7 @@ describe("confirmedRubricAreas resets ONLY inside applyReviewedRubricText, the o
 
   it("setRubricText( has exactly ONE call site across this directory's combined non-test source, and it is inside applyReviewedRubricText - a third producer cannot pass this", () => {
     const files = fs.readdirSync(SNAPSHOT_GRADING_DIR).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"));
-    const combined = files.map((f) => fs.readFileSync(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n");
+    const combined = files.map((f) => readHostSource(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n");
     const stripped = stripComments(combined);
     const callSites = stripped.match(/setRubricText\(/g) ?? [];
     // Exactly two textual occurrences are expected: the useState declaration
@@ -440,9 +441,9 @@ describe("confirmedRubricAreas resets ONLY inside applyReviewedRubricText, the o
 
 describe("N14 wave 1: SnapshotGradingPanel is actually wired to useSnapshotKeyboardShortcuts (the reachability canary for the whole keyboard layer)", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
   const hookPath = path.join(SNAPSHOT_GRADING_DIR, "useSnapshotKeyboardShortcuts.ts");
-  const hookSource = fs.readFileSync(hookPath, "utf-8");
+  const hookSource = readHostSource(hookPath, "utf-8");
 
   it("SnapshotGradingPanel.tsx imports useSnapshotKeyboardShortcuts from ./useSnapshotKeyboardShortcuts", () => {
     expect(panelSource).toMatch(
@@ -480,7 +481,7 @@ describe("N14 wave 1: SnapshotGradingPanel is actually wired to useSnapshotKeybo
 
 describe("N14 wave 1/2: SnapshotCaptureBar's keyboard hint is rewritten, not appended to (Ruling N14-16)", () => {
   const barPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotCaptureBar.tsx");
-  const barSource = fs.readFileSync(barPath, "utf-8");
+  const barSource = readHostSource(barPath, "utf-8");
 
   it("does not apply the old 'no Ctrl, Alt, or Cmd/Win key held' qualifier to the whole bound-key list", () => {
     expect(barSource).not.toMatch(/Keyboard \(no Ctrl, Alt, or Cmd\/Win key held\)/);
@@ -522,7 +523,7 @@ describe("N14 wave 1/2: SnapshotCaptureBar's keyboard hint is rewritten, not app
 
 describe("SnapshotRubricCaptureReview.tsx: Confirm is first in DOM order AND cannot lose first-tabbable to a disabled/positive-tabIndex element (Ruling N14-17)", () => {
   const reviewPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotRubricCaptureReview.tsx");
-  const reviewSource = fs.readFileSync(reviewPath, "utf-8");
+  const reviewSource = readHostSource(reviewPath, "utf-8");
 
   it("Confirm's own button text appears textually BEFORE any other button-shaped element in this file's JSX", () => {
     const confirmIndex = reviewSource.indexOf("Confirm - use this transcript as the rubric");
@@ -575,7 +576,7 @@ describe("N15c AC 9: frozen call-site counts across this directory, decl vs. cal
     .readdirSync(SNAPSHOT_GRADING_DIR)
     .filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"));
   const combined = stripComments(
-    nonTestFiles.map((f) => fs.readFileSync(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n")
+    nonTestFiles.map((f) => readHostSource(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n")
   );
 
   function counts(identifier: string): { total: number; decl: number; calls: number } {
@@ -632,7 +633,7 @@ describe("N15c AC 9: frozen call-site counts across this directory, decl vs. cal
 
 describe("N15c AC 11 (Wiring A): every triggerAutoGradeIfDue( call site reads the full expected shape, outside any for( loop", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
   const stripped = stripComments(panelSource);
 
   const EXPECTED_CALL = "triggerAutoGradeIfDue(added, shotsIncludingArrivals(shots, added));";
@@ -718,9 +719,9 @@ describe("N15c AC 17: the disclosure copy accounts for auto-grade (rewritten, no
   // SnapshotInstructionsSection.tsx (RULING 33's grouped extraction) - read
   // from there, not the panel, or this pin goes dark instead of red.
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotInstructionsSection.tsx");
-  const strippedPanelSource = stripComments(fs.readFileSync(panelPath, "utf-8"));
+  const strippedPanelSource = stripComments(readHostSource(panelPath, "utf-8"));
   const barPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotCaptureBar.tsx");
-  const strippedBarSource = stripComments(fs.readFileSync(barPath, "utf-8"));
+  const strippedBarSource = stripComments(readHostSource(barPath, "utf-8"));
 
   // The panel's own networking-disclosure <p>, anchored on its own opening
   // sentence and closed at its own </p> - never the whole file.
@@ -771,7 +772,7 @@ describe("SHOULD-FIX 6: the auto-grade Checkbox is actually bound to autoGradeAr
   // leaf receives the state and its setter renamed to onAutoGradeArmedChange,
   // so the onChange pin below is updated to match, not merely relocated.
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotInstructionsSection.tsx");
-  const panelSource = stripComments(fs.readFileSync(panelPath, "utf-8"));
+  const panelSource = stripComments(readHostSource(panelPath, "utf-8"));
 
   it("renders a <Checkbox checked={autoGradeArmed} bound to the hook's own armed state", () => {
     expect(panelSource).toMatch(/<Checkbox\s+checked=\{autoGradeArmed\}/);
@@ -792,7 +793,7 @@ describe("SHOULD-FIX 6: the auto-grade Checkbox is actually bound to autoGradeAr
 
 describe("SHOULD-FIX 4: handleNextStudentConfirm actually calls clearPendingAutoGrade (the auto-grade queue's boundary reset)", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = stripComments(fs.readFileSync(panelPath, "utf-8"));
+  const panelSource = stripComments(readHostSource(panelPath, "utf-8"));
 
   it("finds handleNextStudentConfirm's own body", () => {
     const start = panelSource.indexOf("const handleNextStudentConfirm = useCallback(() => {");
@@ -810,7 +811,7 @@ describe("SHOULD-FIX 4: handleNextStudentConfirm actually calls clearPendingAuto
 
   it("useSnapshotAutoGrade returns clearPendingAutoGrade, and its own body clears pendingAddedShotsRef.current to an empty array", () => {
     const hookPath = path.join(SNAPSHOT_GRADING_DIR, "useSnapshotAutoGrade.ts");
-    const hookSource = stripComments(fs.readFileSync(hookPath, "utf-8"));
+    const hookSource = stripComments(readHostSource(hookPath, "utf-8"));
     const start = hookSource.indexOf("const clearPendingAutoGrade = useCallback(() => {");
     expect(start).toBeGreaterThan(-1);
     const end = hookSource.indexOf("}, []);", start);
@@ -827,7 +828,7 @@ describe("SHOULD-FIX 4: handleNextStudentConfirm actually calls clearPendingAuto
 // studentGenerationRef instead - see useSnapshotGrade.wiring.test.ts's own
 // BLOCKER C block for the hook half.
 describe("BLOCKER C: handleNextStudentConfirm bumps studentGenerationRef, and the panel wires it into useSnapshotGrade", () => {
-  const panelSource = stripComments(fs.readFileSync(path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx"), "utf-8"));
+  const panelSource = stripComments(readHostSource(path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx"), "utf-8"));
   const confirmStart = panelSource.indexOf("const handleNextStudentConfirm = useCallback(() => {");
   const confirmEnd = panelSource.indexOf("}, [clearPerStudentShots, announce, clearPendingAutoGrade]);", confirmStart);
   const confirmBody = panelSource.slice(confirmStart, confirmEnd);
@@ -854,7 +855,7 @@ describe("BLOCKER C: handleNextStudentConfirm bumps studentGenerationRef, and th
 
 describe("snapshot-grade.ts no longer imports or calls extractRubricCriteria (Ruling B35-20)", () => {
   const actionPath = path.resolve(process.cwd(), "src/app/actions/snapshot-grade.ts");
-  const actionSource = fs.readFileSync(actionPath, "utf-8");
+  const actionSource = readHostSource(actionPath, "utf-8");
 
   it("the doc comments still mention extractRubricCriteria by name (proving the file was not simply gutted, and that the check below is meaningful)", () => {
     expect(actionSource).toMatch(/extractRubricCriteria/);
@@ -891,7 +892,7 @@ describe("snapshot-grade.ts no longer imports or calls extractRubricCriteria (Ru
 
 describe("RES-N15-4: SnapshotGradingPanel ships a click-to-browse file input wired to the SAME intake functions as drop", () => {
   const files = fs.readdirSync(SNAPSHOT_GRADING_DIR).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"));
-  const combinedSource = files.map((f) => fs.readFileSync(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n");
+  const combinedSource = files.map((f) => readHostSource(path.join(SNAPSHOT_GRADING_DIR, f), "utf-8")).join("\n");
   const stripped = stripComments(combinedSource);
 
   it('declares an <input type="file"> - the instrument RES-N15-4 measured as absent (exit 1)', () => {
@@ -942,7 +943,7 @@ describe("RES-N15-4: SnapshotGradingPanel ships a click-to-browse file input wir
 
 describe("A24: SnapshotGradingPanel actually mounts ClassTrendsPanel via the snapshot cohort entry - an import alone proves nothing", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
 
   it("imports ClassTrendsPanel, hasTrendableResults, and the snapshot cohort leaf's two exports", () => {
     expect(panelSource).toMatch(/import ClassTrendsPanel from "\.\.\/drafted-grades\/ClassTrendsPanel";/);
@@ -958,7 +959,7 @@ describe("A24: SnapshotGradingPanel actually mounts ClassTrendsPanel via the sna
 
 describe("A24: the cohort-spread disclosure paragraph, anchored-slice, names no assignment", () => {
   const panelPath = path.join(SNAPSHOT_GRADING_DIR, "SnapshotGradingPanel.tsx");
-  const panelSource = fs.readFileSync(panelPath, "utf-8");
+  const panelSource = readHostSource(panelPath, "utf-8");
 
   const start = panelSource.indexOf(
     "This table includes screenshot-graded assessments from more than one assignment"

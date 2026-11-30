@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import { Link } from "@mui/material";
 import styles from "../../page.module.css";
 import { describeUnresolvedNameLabel } from "./unresolvedNameLabel";
 
@@ -17,11 +19,11 @@ export interface StudentNameCellProps {
 export function StudentNameCell({ student, ungradedRowLabel, speedGraderHref, unresolved }: StudentNameCellProps) {
   return (
     <>
-      <div style={{ fontWeight: 600 }}>{student}</div>
-      {unresolved && <div className={styles.ungradedRowLabel}>{describeUnresolvedNameLabel()}</div>}
-      {ungradedRowLabel && <div className={styles.ungradedRowLabel}>{ungradedRowLabel}</div>}
+      <Box style={{ fontWeight: 600 }}>{student}</Box>
+      {unresolved && <Box className={styles.ungradedRowLabel}>{describeUnresolvedNameLabel()}</Box>}
+      {ungradedRowLabel && <Box className={styles.ungradedRowLabel}>{ungradedRowLabel}</Box>}
       {speedGraderHref && (
-        <a
+        <Link
           href={speedGraderHref}
           target="_blank"
           rel="noopener noreferrer"
@@ -29,7 +31,7 @@ export function StudentNameCell({ student, ungradedRowLabel, speedGraderHref, un
           style={{ display: "inline-grid", marginTop: "var(--space-1)" }}
         >
           Open in SpeedGrader
-        </a>
+        </Link>
       )}
     </>
   );

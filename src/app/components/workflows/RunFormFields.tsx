@@ -45,6 +45,7 @@
 // a <legend>, so a screen reader announces "Setup" (or "Details" etc.)
 // before its controls without any bespoke ARIA - the specific accessibility
 // win labelled sections give over the old tab strip's plain buttons.
+import Box from "@mui/material/Box";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { RuntimeFieldInput } from "./RuntimeFieldInput";
 import { DisclosureToggle } from "./DisclosureToggle";
@@ -183,13 +184,13 @@ export function RunFormFields({
       {afterPrimary}
 
       {deferredSections.length > 0 && (
-        <div className={styles.secondaryPanel}>
+        <Box className={styles.secondaryPanel}>
           <DisclosureToggle open={secondaryOpen} onClick={() => persistSecondaryOpen(!secondaryOpen)}>
             More settings ({deferredFieldCount})
           </DisclosureToggle>
 
           {secondaryOpen && (
-            <div className={styles.secondaryGroups}>
+            <Box className={styles.secondaryGroups}>
               {deferredSections.map((section) => (
                 <FieldSectionBlock
                   key={section.id}
@@ -209,9 +210,9 @@ export function RunFormFields({
                   grid={section.id === "templates" || section.id === "posting"}
                 />
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
     </>
   );
@@ -240,9 +241,9 @@ function FieldSectionBlock({
   grid?: boolean;
 }) {
   return (
-    <fieldset className={styles.section} data-section={id}>
-      <legend className={styles.sectionLegend}>{label}</legend>
-      <div className={grid ? styles.sectionFieldsGrid : styles.sectionFields}>
+    <Box component="fieldset" className={styles.section} data-section={id}>
+      <Box component="legend" className={styles.sectionLegend}>{label}</Box>
+      <Box className={grid ? styles.sectionFieldsGrid : styles.sectionFields}>
         {fields.map((field) => (
           <RuntimeFieldInput
             key={field.fieldKey}
@@ -253,8 +254,8 @@ function FieldSectionBlock({
             uploads={uploads}
           />
         ))}
-      </div>
-    </fieldset>
+      </Box>
+    </Box>
   );
 }
 

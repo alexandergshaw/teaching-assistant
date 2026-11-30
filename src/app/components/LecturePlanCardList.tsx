@@ -1,5 +1,9 @@
 "use client";
 
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import type { AssignmentPlan } from "../actions";
 import {
@@ -44,7 +48,7 @@ export default function LecturePlanCardList({
   onRegenerateClick,
 }: Props) {
   return (
-    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
+    <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
       {plans.map((plan, i) => {
         const badges: string[] = [];
         if (!plan.slidesFailed) {
@@ -58,7 +62,7 @@ export default function LecturePlanCardList({
         const confirmArmed = isRegenerateConfirmArmed(regenerateArmed, i, plan);
 
         return (
-          <li
+          <ListItem disablePadding sx={{ display: "list-item" }}
             key={plan.assignmentName}
             style={{
               background: "var(--field-background)",
@@ -70,7 +74,7 @@ export default function LecturePlanCardList({
               gap: "var(--space-1)",
             }}
           >
-            <button
+            <Button
               type="button"
               onClick={() => onSelect(i)}
               style={{
@@ -86,15 +90,15 @@ export default function LecturePlanCardList({
                 width: "100%",
               }}
             >
-              <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+              <Box component="span" style={{ fontWeight: 600, color: "var(--text-primary)" }}>
                 {plan.presentationTitle}
-              </span>
-              <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", fontWeight: 500 }}>
+              </Box>
+              <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", fontWeight: 500 }}>
                 {plan.assignmentName}
-              </span>
-              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-1)", alignContent: "start", marginTop: "var(--space-1)" }}>
+              </Box>
+              <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-1)", alignContent: "start", marginTop: "var(--space-1)" }}>
                 {plan.slidesFailed && (
-                  <span
+                  <Box component="span"
                     style={{
                       fontSize: "var(--font-size-xs)",
                       fontWeight: 500,
@@ -106,10 +110,10 @@ export default function LecturePlanCardList({
                     }}
                   >
                     Slides failed
-                  </span>
+                  </Box>
                 )}
                 {badges.map((badge) => (
-                  <span
+                  <Box component="span"
                     key={badge}
                     style={{
                       fontSize: "var(--font-size-xs)",
@@ -122,10 +126,10 @@ export default function LecturePlanCardList({
                     }}
                   >
                     {badge}
-                  </span>
+                  </Box>
                 ))}
-              </div>
-            </button>
+              </Box>
+            </Button>
             <Button
               variant="outlined"
               size="small"
@@ -141,13 +145,13 @@ export default function LecturePlanCardList({
               {regenerateButtonLabel({ regenerating: regeneratingIndex === i, confirmArmed })}
             </Button>
             {confirmArmed && (
-              <p role="alert" style={{ margin: 0, fontSize: "var(--font-size-xs)", color: "var(--danger)" }}>
+              <Typography component="p" variant="inherit" role="alert" style={{ margin: 0, fontSize: "var(--font-size-xs)", color: "var(--danger)" }}>
                 This module has unsaved edits. Click Regenerate again to discard them.
-              </p>
+              </Typography>
             )}
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }

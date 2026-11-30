@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, IconButton, TextField } from "@mui/material";
 import type { ModuleIntroData } from "../../actions";
 import styles from "../../page.module.css";
@@ -37,13 +39,13 @@ export default function LessonPlanPreviewIntroTab({
   const { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon } = icons;
 
   return (
-    <div className={styles.assignmentContent}>
+    <Box className={styles.assignmentContent}>
       {introPreview ? (
         <>
-          <div className={styles.assignmentSection}>
-            <div className={styles.fieldLabelRow}>
-              <p className={styles.assignmentSectionLabel}>Where This Fits</p>
-              <div className={styles.syllabusSectionActions}>
+          <Box className={styles.assignmentSection}>
+            <Box className={styles.fieldLabelRow}>
+              <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Where This Fits</Typography>
+              <Box className={styles.syllabusSectionActions}>
                 <IconButton
                   size="small"
                   title={copiedKey === "intro-overview" ? "Copied" : "Copy"}
@@ -93,10 +95,10 @@ export default function LessonPlanPreviewIntroTab({
                 >
                   <PencilIcon />
                 </IconButton>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {editingLessonField === "intro-overview" ? (
-              <div className={styles.fieldEditWrap}>
+              <Box className={styles.fieldEditWrap}>
                 <TextField
                   fullWidth
                   multiline
@@ -106,7 +108,7 @@ export default function LessonPlanPreviewIntroTab({
                   onChange={(event) => onFieldDraftChange(event.target.value)}
                   autoFocus
                 />
-                <div className={styles.fieldEditActions}>
+                <Box className={styles.fieldEditActions}>
                   <Button
                     variant="contained"
                     size="small"
@@ -121,16 +123,16 @@ export default function LessonPlanPreviewIntroTab({
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <p className={styles.introText}>{introPreview.overview}</p>
+              <Typography component="p" variant="inherit" className={styles.introText}>{introPreview.overview}</Typography>
             )}
-          </div>
-          <div className={styles.assignmentSection}>
-            <div className={styles.fieldLabelRow}>
-              <p className={styles.assignmentSectionLabel}>Key Terms</p>
-              <div className={styles.syllabusSectionActions}>
+          </Box>
+          <Box className={styles.assignmentSection}>
+            <Box className={styles.fieldLabelRow}>
+              <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Key Terms</Typography>
+              <Box className={styles.syllabusSectionActions}>
                 <IconButton
                   size="small"
                   title={copiedKey === "intro-keyTerms" ? "Copied" : "Copy"}
@@ -180,10 +182,10 @@ export default function LessonPlanPreviewIntroTab({
                 >
                   <PencilIcon />
                 </IconButton>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {editingLessonField === "intro-keyTerms" ? (
-              <div className={styles.fieldEditWrap}>
+              <Box className={styles.fieldEditWrap}>
                 <TextField
                   fullWidth
                   multiline
@@ -193,7 +195,7 @@ export default function LessonPlanPreviewIntroTab({
                   onChange={(event) => onFieldDraftChange(event.target.value)}
                   autoFocus
                 />
-                <div className={styles.fieldEditActions}>
+                <Box className={styles.fieldEditActions}>
                   <Button
                     variant="contained"
                     size="small"
@@ -208,18 +210,18 @@ export default function LessonPlanPreviewIntroTab({
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <p className={styles.introText}>{introPreview.keyTerms}</p>
+              <Typography component="p" variant="inherit" className={styles.introText}>{introPreview.keyTerms}</Typography>
             )}
-          </div>
+          </Box>
         </>
       ) : (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           Introduction generation failed — try regenerating.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

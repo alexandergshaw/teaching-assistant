@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readHostSource } from "@/test/material-host-source";
 import { describe, expect, it } from "vitest";
 import { parseUrlState, buildUrlSearch, type UrlNavState } from "@/app/url-state";
 import { buildInstitutionDirectoryDiagnostic } from "@/lib/institution-directory-diagnostics";
 import { recordSessionDiagnosticEntry, readSessionDiagnosticLogState, resetSessionDiagnosticLogForTests, buildSessionDiagnosticLog, formatSessionDiagnosticLogJson, formatSessionDiagnosticLogCsv } from "@/lib/session-diagnostic-log";
 
-const panel = readFileSync(new URL("./InstitutionDirectoryTab.tsx", import.meta.url), "utf8");
+const panel = readHostSource(new URL("./InstitutionDirectoryTab.tsx", import.meta.url), "utf8");
 
 describe("institution directory delivery seams", () => {
   it("round-trips the bookmarked Institutions destination", () => {
@@ -40,7 +40,7 @@ describe("institution directory delivery seams", () => {
   });
 
   it("wires the fixed PowerPoint column to files from the matching institution", () => {
-    const cell = readFileSync(new URL("./InstitutionBrandedDeckCell.tsx", import.meta.url), "utf8");
+    const cell = readHostSource(new URL("./InstitutionBrandedDeckCell.tsx", import.meta.url), "utf8");
     expect(panel.indexOf("{INSTITUTION_BRANDED_DECKS_LABEL}")).toBeLessThan(panel.indexOf("{state.columns.map"));
     expect(panel).toContain("file.acronym === record.profile.acronym");
     expect(panel).toContain("deckRevision.current !== revision");

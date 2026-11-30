@@ -49,6 +49,10 @@
 // timidity to an instructor whose discussion plainly has no such split, when
 // the actual limitation is ours and unconditional. Shared with module-
 // template.ts's own refusal path so the two cannot drift.
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
 import { useState } from "react";
 import type { RefObject } from "react";
 import { Button, Checkbox, TextField } from "@mui/material";
@@ -123,8 +127,8 @@ function ReviewRow({
   const suppressBlockedMessage = row.uniformBlockedReasonCode === "source-module-unnumbered";
 
   return (
-    <li className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
-      <div className={styles.bulkField}>
+    <ListItem disablePadding sx={{ display: "list-item" }} className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
+      <Box className={styles.bulkField}>
         <Checkbox
           size="small"
           checked={!excluded}
@@ -132,19 +136,19 @@ function ReviewRow({
           aria-label={`Include "${row.sourceTitle}" in this carry-forward`}
         />
         <strong>{row.sourceTitle}</strong>
-        <span className={styles.bulkHint}>({row.itemType})</span>
-        {!excluded && blocked ? <span className={styles.bulkGroupTag}>Blocked</span> : null}
-        {unsupported ? <span className={styles.bulkGroupTagDanger}>Not created</span> : null}
-      </div>
+        <Box component="span" className={styles.bulkHint}>({row.itemType})</Box>
+        {!excluded && blocked ? <Box component="span" className={styles.bulkGroupTag}>Blocked</Box> : null}
+        {unsupported ? <Box component="span" className={styles.bulkGroupTagDanger}>Not created</Box> : null}
+      </Box>
 
       {excluded ? (
-        <div className={styles.carryReviewDetail}>
-          <span className={styles.bulkHint}>Excluded from this carry-forward. Check the box above to include it again.</span>
-        </div>
+        <Box className={styles.carryReviewDetail}>
+          <Box component="span" className={styles.bulkHint}>Excluded from this carry-forward. Check the box above to include it again.</Box>
+        </Box>
       ) : blocked ? (
-        <div className={styles.carryReviewDetail}>
-          {!suppressBlockedMessage && <span className={styles.bulkHint}>{row.uniformBlockedMessage}</span>}
-          <div className={styles.bulkField}>
+        <Box className={styles.carryReviewDetail}>
+          {!suppressBlockedMessage && <Box component="span" className={styles.bulkHint}>{row.uniformBlockedMessage}</Box>}
+          <Box className={styles.bulkField}>
             <TextField
               size="small"
               sx={{ minWidth: 0 }}
@@ -156,33 +160,33 @@ function ReviewRow({
             <Button variant="outlined" size="small" onClick={() => onAuthoredPatternChange(row.itemId, draft)} disabled={!draftContainsPatternToken(draft)}>
               Unblock
             </Button>
-          </div>
-          <span className={styles.bulkHint}>Must contain {"{n}"} - the target module&apos;s own number is substituted in.</span>
-        </div>
+          </Box>
+          <Box component="span" className={styles.bulkHint}>Must contain {"{n}"} - the target module&apos;s own number is substituted in.</Box>
+        </Box>
       ) : (
-        <div className={styles.carryReviewDetail}>
-          <span className={styles.bulkHint}>
-            Pattern: <code>{row.patternTemplate}</code>
+        <Box className={styles.carryReviewDetail}>
+          <Box component="span" className={styles.bulkHint}>
+            Pattern: <Box component="code">{row.patternTemplate}</Box>
             {row.exampleResolvedTitle ? <> - e.g. &quot;{row.exampleResolvedTitle}&quot;</> : null}
-          </span>
-          <span className={styles.bulkHint}>
+          </Box>
+          <Box component="span" className={styles.bulkHint}>
             {row.createCount} to create, {row.skipCount} already present
             {row.unsupportedCount > 0 ? `, ${row.unsupportedCount} unsupported (will not be created)` : ""}
             {row.blockedCount > 0 ? `, ${row.blockedCount} blocked in a target with no recognizable number` : ""} (of {row.targetCount} target
             {row.targetCount === 1 ? "" : "s"}).
-          </span>
+          </Box>
           {unsupported && (
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               &quot;{row.itemType}&quot; items have no write path wired for this feature yet, so this item will be reported as unsupported rather
               than created.
-            </span>
+            </Box>
           )}
           {row.notCarried.length > 0 && (
-            <span className={styles.bulkHint}>Not carried for this item type: {row.notCarried.map((f) => f.field).join(", ")}.</span>
+            <Box component="span" className={styles.bulkHint}>Not carried for this item type: {row.notCarried.map((f) => f.field).join(", ")}.</Box>
           )}
-        </div>
+        </Box>
       )}
-    </li>
+    </ListItem>
   );
 }
 
@@ -210,66 +214,66 @@ export function CarryModulePatternReviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>Carry pattern forward: {template.moduleName}</h3>
-          <p className={styles.previewMeta}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">Carry pattern forward: {template.moduleName}</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             {targetCount} target module{targetCount === 1 ? "" : "s"} - {plan.totals.create} to create, {plan.totals.skip} already present,{" "}
             {plan.totals.blocked} blocked{plan.totals.unsupported > 0 ? `, ${plan.totals.unsupported} unsupported` : ""}.
-          </p>
-        </div>
+          </Typography>
+        </Box>
         <Button size="small" onClick={onClose} className={styles.previewCloseButton}>
           Close
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.previewContent}>
+      <Box className={styles.previewContent}>
         {plan.sourceWeek === null && (
-          <p className={styles.bulkHint}>
+          <Typography component="p" variant="inherit" className={styles.bulkHint}>
             &quot;{template.moduleName}&quot; carries no recognizable module or week number in its own name, so most items below will need an
             authored {"{n}"} pattern to carry forward.
-          </p>
+          </Typography>
         )}
 
         {plan.excludedSourceTargetId != null && (
-          <p className={styles.bulkHint}>The template module was also selected as a target and has been excluded from the target list automatically.</p>
+          <Typography component="p" variant="inherit" className={styles.bulkHint}>The template module was also selected as a target and has been excluded from the target list automatically.</Typography>
         )}
 
         {plan.sourceReadFailures.length > 0 && (
-          <p className={styles.bulkHint}>
+          <Typography component="p" variant="inherit" className={styles.bulkHint}>
             {plan.sourceReadFailures.length} item{plan.sourceReadFailures.length === 1 ? "" : "s"} in the template could not be read and are not
             included: {plan.sourceReadFailures.map((f) => f.title).join(", ")}.
-          </p>
+          </Typography>
         )}
 
         {plan.targets
           .filter((t) => t.targetWeek === null)
           .map((t) => (
-            <p key={t.targetModuleId} className={styles.bulkHint}>
+            <Typography component="p" variant="inherit" key={t.targetModuleId} className={styles.bulkHint}>
               Target module &quot;{t.targetModuleName}&quot; carries no recognizable number, so every item is blocked for it.
-            </p>
+            </Typography>
           ))}
 
         {checkpointRefusedItems.length > 0 && (
-          <div className={styles.carrySection}>
-            <span className={styles.bulkLabel}>Refused (not included)</span>
-            <ul className={styles.carryReviewList}>
+          <Box className={styles.carrySection}>
+            <Box component="span" className={styles.bulkLabel}>Refused (not included)</Box>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.carryReviewList}>
               {checkpointRefusedItems.map((item) => (
-                <li key={item.id} className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
-                  <div className={styles.bulkField}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={item.id} className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
+                  <Box className={styles.bulkField}>
                     <strong>{item.title}</strong>
-                    <span className={`${styles.bulkGroupTag} ${styles.bulkGroupTagDanger}`}>Refused</span>
-                  </div>
-                  <div className={styles.carryReviewDetail}>
-                    <span className={styles.bulkHint}>{DISCUSSION_CHECKPOINTS_UNREADABLE_REASON}</span>
-                  </div>
-                </li>
+                    <Box component="span" className={`${styles.bulkGroupTag} ${styles.bulkGroupTagDanger}`}>Refused</Box>
+                  </Box>
+                  <Box className={styles.carryReviewDetail}>
+                    <Box component="span" className={styles.bulkHint}>{DISCUSSION_CHECKPOINTS_UNREADABLE_REASON}</Box>
+                  </Box>
+                </ListItem>
               ))}
-            </ul>
-          </div>
+            </List>
+          </Box>
         )}
 
-        <ul className={styles.carryReviewList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.carryReviewList}>
           {reviewRows.map((row) => (
             <ReviewRow
               key={row.itemId}
@@ -280,17 +284,17 @@ export function CarryModulePatternReviewModal({
               onAuthoredPatternChange={onAuthoredPatternChange}
             />
           ))}
-        </ul>
-      </div>
+        </List>
+      </Box>
 
-      <div className={styles.previewFooter}>
+      <Box className={styles.previewFooter}>
         <Button variant="outlined" size="small" onClick={onClose} disabled={applyBusy}>
           Cancel
         </Button>
         <Button variant="contained" size="small" onClick={onApply} disabled={applyBusy}>
           {applyBusy ? "Applying…" : "Apply"}
         </Button>
-      </div>
+      </Box>
     </ModalShell>
   );
 }

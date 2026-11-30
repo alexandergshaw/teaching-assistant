@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { createScriptCopyController } from "./script-copy";
 
 // Manual > Recording > "Announcement from a walkthrough" - the assembly
@@ -82,6 +85,7 @@ import {
   type TemplateCandidate,
   type TemplateOptionSource,
 } from "./announcement-draft-slots";
+import { AppCheckbox, AppInput } from "@/app/components/ui/AppFormField";
 
 
 interface Notice {
@@ -469,7 +473,7 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
   }, [selectedCourse, moduleLabel, notesText, provider, capturing, extracting, pendingFrames, upload.busy, upload.result?.status, hasMaterial]);
 
   return (
-    <div className={`${styles.card} ${styles.form}`}>
+    <Box className={`${styles.card} ${styles.form}`}>
       {promptReview.dialog}
       <TabHeader
         eyebrow="Announcements"
@@ -478,25 +482,25 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
       />
 
       {(startError || recordingError || droppedFrames > 0 || frameEncodeNotice || notices.length > 0) && (
-        <div role="status" aria-live="polite" className={styles.field}>
-          {startError && <p className={`${controls.notice} ${controls.noticeDanger}`}>{startError}</p>}
-          {recordingError && <p className={`${controls.notice} ${controls.noticeDanger}`}>{recordingError}</p>}
+        <Box role="status" aria-live="polite" className={styles.field}>
+          {startError && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{startError}</Typography>}
+          {recordingError && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{recordingError}</Typography>}
           {droppedFrames > 0 && (
-            <p className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>
               {droppedFrames} frame{droppedFrames === 1 ? "" : "s"} scrolled past faster than they could be read and
               were dropped. Scroll back over that section to catch it.
-            </p>
+            </Typography>
           )}
-          {frameEncodeNotice && <p className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</p>}
+          {frameEncodeNotice && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</Typography>}
           {notices.map((n) => (
-            <p key={n.id} className={n.kind === "danger" ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
+            <Typography component="p" variant="inherit" key={n.id} className={n.kind === "danger" ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
               {n.text}{" "}
-              <button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
+              <Button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
                 Dismiss
-              </button>
-            </p>
+              </Button>
+            </Typography>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* AC1/AC3: course, module and notes, then the draft format and options,
@@ -525,12 +529,12 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
         capturing={capturing}
       />
 
-      {recordingUrl && !capturing && <div className={styles.ghActions}>
+      {recordingUrl && !capturing && <Box className={styles.ghActions}>
         <Button component="a" href={recordingUrl} download={`walkthrough.${videoExtensionFromMimeType(recordingMimeType ?? "video/webm")}`} variant="outlined" size="small">Download screen recording</Button>
-        <span>{recordingAudio === "recording" ? "Microphone connected at the start; check the downloaded video for audio." : "No microphone audio was recorded."} Download before starting another recording or leaving this page.</span>
-      </div>}
+        <Box component="span">{recordingAudio === "recording" ? "Microphone connected at the start; check the downloaded video for audio." : "No microphone audio was recorded."} Download before starting another recording or leaving this page.</Box>
+      </Box>}
 
-      {pairPreferences.notice && <p role="status">{pairPreferences.notice}</p>}
+      {pairPreferences.notice && <Typography component="p" variant="inherit" role="status">{pairPreferences.notice}</Typography>}
       <AnnouncementLibrary key={library.scopeKey} controller={library.controller} state={library.state} enabled={library.enabled}
         canAddDraft={slots.length < MAX_ANNOUNCEMENT_BATCH_SIZE} addDraft={choice => addSlot(choice, "beginning-of-week")}
         onUseTemplate={(choice, role) => pairPreferences.choose(role === "weekly" ? "wta-slot-1" : "wta-slot-2", choice)}
@@ -541,39 +545,39 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
         midweekTemplateId={slots[1]?.choice.kind === "saved" ? slots[1].choice.exemplarId : undefined}
         onRemoved={() => { /* Keep selections visible; unavailable IDs block generation. */ }} />
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Upload a walkthrough video</legend>
-        <p className={styles.fieldHint}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Upload a walkthrough video</Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           MP4 or WebM, up to {VIDEO_MAX_BYTES / (1024 * 1024)} MiB and {VIDEO_MAX_SECONDS / 60} minutes.
           Read narration and visible pages by default; preparing narration may take the video&apos;s playback time.
           The video stays local. Up to {VIDEO_MAX_FRAMES} sampled page images and bounded audio chunks go to your selected AI provider.
           Sampling can miss pages between frames. Nothing is posted to Canvas.
-        </p>
-        <label><input type="checkbox" checked={framesOnly} disabled={upload.busy}
-          onChange={event => setFramesOnly(event.target.checked)} /> Read visible pages only (skip narration)</label>
-        <label>Choose MP4 or WebM<input type="file" accept="video/mp4,video/webm" disabled={!library.enabled || capturing || extracting || pendingFrames > 0 || hasMaterial || upload.result?.blocks.some(batch => batch.length) || anyDrafting || researching || scriptGenerating || inputKind === "live"}
-          onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { upload.cancel(); setSelectedVideo({ file, scope: library.scopeKey }); } }} /></label>
+        </Typography>
+        <FormLabel><AppCheckbox type="checkbox" checked={framesOnly} disabled={upload.busy}
+          onChange={event => setFramesOnly(event.target.checked)} /> Read visible pages only (skip narration)</FormLabel>
+        <FormLabel>Choose MP4 or WebM<AppInput type="file" accept="video/mp4,video/webm" disabled={!library.enabled || capturing || extracting || pendingFrames > 0 || hasMaterial || upload.result?.blocks.some(batch => batch.length) || anyDrafting || researching || scriptGenerating || inputKind === "live"}
+          onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) { upload.cancel(); setSelectedVideo({ file, scope: library.scopeKey }); } }} /></FormLabel>
         <Button size="small" variant="outlined" disabled={!selectedVideo || selectedVideo.scope !== library.scopeKey || !library.enabled || upload.busy || capturing || extracting || pendingFrames > 0 || hasMaterial || !!upload.result?.blocks.some(batch => batch.length) || anyDrafting || researching || scriptGenerating || inputKind === "live"}
           onClick={() => { if (selectedVideo?.scope === library.scopeKey) void handleUpload(selectedVideo.file); }}>Read uploaded video</Button>
-        {upload.busy && <div role="status" aria-live="polite">
+        {upload.busy && <Box role="status" aria-live="polite">
           {upload.progress?.stage.replace(/-/g, " ") ?? "Checking video"}: {upload.progress?.completed ?? 0} / {upload.progress?.total ?? 1}.
           <Button size="small" onClick={() => { upload.cancel(); pushNotice("info", "Video reading cancelled. Late provider results will be discarded. Choose another video or New walkthrough."); }}>Cancel video reading</Button>
-        </div>}
-        {upload.result && <div role="status" aria-live="polite">
-          <p>{upload.result.status === "ready" ? "Video reading finished. Review the sampled coverage before drafting." : upload.result.status === "needs-visible-only" ? "Narration could not be completed. Your successful visible pages are available below." : upload.result.status === "cancelled" ? "Video reading was cancelled; no material was kept." : upload.result.code === "unsupported-media" ? "Choose a supported MP4 or WebM video." : upload.result.code === "file-size" ? "The video is empty or exceeds the displayed file size limit." : upload.result.code === "duration-limit" ? "The video exceeds the displayed duration limit." : ["metadata-timeout", "unknown-duration"].includes(upload.result.code) ? "The video length could not be read safely. Try another MP4 or WebM export." : upload.result.code === "no-readable-content" ? "No readable page content or narration was found. Try a clearer video." : "The browser could not read this video. Try another MP4 or WebM export."}
+        </Box>}
+        {upload.result && <Box role="status" aria-live="polite">
+          <Typography component="p" variant="inherit">{upload.result.status === "ready" ? "Video reading finished. Review the sampled coverage before drafting." : upload.result.status === "needs-visible-only" ? "Narration could not be completed. Your successful visible pages are available below." : upload.result.status === "cancelled" ? "Video reading was cancelled; no material was kept." : upload.result.code === "unsupported-media" ? "Choose a supported MP4 or WebM video." : upload.result.code === "file-size" ? "The video is empty or exceeds the displayed file size limit." : upload.result.code === "duration-limit" ? "The video exceeds the displayed duration limit." : ["metadata-timeout", "unknown-duration"].includes(upload.result.code) ? "The video length could not be read safely. Try another MP4 or WebM export." : upload.result.code === "no-readable-content" ? "No readable page content or narration was found. Try a clearer video." : "The browser could not read this video. Try another MP4 or WebM export."}
             {" "}{upload.result.sampled} / {upload.result.planned} sampled frames, about {upload.result.interval.toFixed(1)} seconds apart;
             {" "}{upload.result.gaps} sampling gaps, {upload.result.illegible} unreadable blocks, {upload.result.failedBatches} failed batches, {upload.result.emptyBatches} confirmed empty batches.
             {" "}{upload.result.blocks.reduce((sum, batch) => sum + batch.length, 0)} content blocks extracted. Narration: {upload.result.audio}.
-            This is sampled visual coverage, not a complete account of the video.</p>
+            This is sampled visual coverage, not a complete account of the video.</Typography>
           {!!upload.result.narrationLowLevelChunks && <Alert severity="warning">Some audio was very quiet. It was sent for transcription, but speech may be missed or words may be inaccurate. Review any transcript below and correct the provider prompt before generating.</Alert>}
           {upload.result.audio === "complete" && upload.result.narration && <Accordion disableGutters>
             <AccordionSummary>Review extracted narration</AccordionSummary>
             <AccordionDetails><TextField label="Extracted narration (read only)" value={upload.result.narration} multiline minRows={3} fullWidth slotProps={{ input: { readOnly: true } }} /></AccordionDetails>
           </Accordion>}
-          {upload.result.audio === "silence" && <p>No speech text was returned by the complete narration pass; this does not establish that the video has no audio track.</p>}
+          {upload.result.audio === "silence" && <Typography component="p" variant="inherit">No speech text was returned by the complete narration pass; this does not establish that the video has no audio track.</Typography>}
           {upload.result.status === "needs-visible-only" && <>
-            <p>{audioFailureMessage(upload.result.code)} ({upload.result.code})</p>
-            <p>Narration could not be completed. No partial transcript was kept. Choose visible pages only to draft from the successful visual results, or start a new walkthrough to try again.</p>
+            <Typography component="p" variant="inherit">{audioFailureMessage(upload.result.code)} ({upload.result.code})</Typography>
+            <Typography component="p" variant="inherit">Narration could not be completed. No partial transcript was kept. Choose visible pages only to draft from the successful visual results, or start a new walkthrough to try again.</Typography>
             <Button disabled={!upload.result.blocks.some(batch => batch.length)} onClick={() => {
               const value = upload.result;
               if (!value || value.status !== "needs-visible-only" || !uploadSnapshot.current) return;
@@ -581,17 +585,17 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
               upload.visibleOnly();
             }}>Use visible pages only</Button>
           </>}
-        </div>}
-      </fieldset>
+        </Box>}
+      </Box>
 
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         A capture in progress does not survive a reload or a closed tab: anything not yet read off the screen, and any
         vision call already in flight, is lost.
-      </p>
+      </Typography>
 
-      <p className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</p>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</Typography>
 
-      <div className={controls.statusRow}>
+      <Box className={controls.statusRow}>
         <video
           ref={previewRef}
           className={capturing ? controls.previewVideo : `${controls.previewVideo} ${controls.previewVideoHidden}`}
@@ -601,26 +605,26 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
           playsInline
         />
         {capturing && (
-          <div className={controls.statusText}>
-            <span>{fmt(elapsedSec)}</span>
-            <span>
+          <Box className={controls.statusText}>
+            <Box component="span">{fmt(elapsedSec)}</Box>
+            <Box component="span">
               {legibleBlockCount === 0
                 ? "Capturing - nothing read yet."
                 : `${legibleBlockCount} block${legibleBlockCount === 1 ? "" : "s"} read so far.`}
-            </span>
-            {extracting && <span>Reading the screen…</span>}
-            {pendingFrames > 0 && <span>Catching up - scroll a little slower.</span>}
-          </div>
+            </Box>
+            {extracting && <Box component="span">Reading the screen…</Box>}
+            {pendingFrames > 0 && <Box component="span">Catching up - scroll a little slower.</Box>}
+          </Box>
         )}
-      </div>
-      {recordingFinalizing && <p role="status">Preparing your recording for download.</p>}
-      {capturing && recordingAudio === "requesting" && <p role="status">Allow microphone access to begin recording, or deny it to continue without narration.</p>}
-      {capturing && recordingAudio === "unavailable" && <p role="status">Microphone unavailable; recording will continue without narration.</p>}
+      </Box>
+      {recordingFinalizing && <Typography component="p" variant="inherit" role="status">Preparing your recording for download.</Typography>}
+      {capturing && recordingAudio === "requesting" && <Typography component="p" variant="inherit" role="status">Allow microphone access to begin recording, or deny it to continue without narration.</Typography>}
+      {capturing && recordingAudio === "unavailable" && <Typography component="p" variant="inherit" role="status">Microphone unavailable; recording will continue without narration.</Typography>}
       {stalled && (
-        <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
           Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second window
           while you scroll.
-        </p>
+        </Typography>
       )}
 
       {/* G3 Ruling 24/34: Generate awaits research before any slot enters
@@ -628,27 +632,27 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
           reuses the in-flight research call) - this is the only feedback the
           instructor gets during that wait. */}
       {researching && (
-        <p role="status" aria-live="polite" className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
           Researching resources for this module…
-        </p>
+        </Typography>
       )}
-      {!capturing && (extracting || pendingFrames > 0) && <p role="status">Finishing reading captured pages before drafting or starting a new walkthrough.</p>}
+      {!capturing && (extracting || pendingFrames > 0) && <Typography component="p" variant="inherit" role="status">Finishing reading captured pages before drafting or starting a new walkthrough.</Typography>}
       {autoDrafted && (
-        <p role="status" aria-live="polite" className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
           Drafting automatically from this capture. Nothing is posted until you confirm.
-        </p>
+        </Typography>
       )}
-      {!hasMaterial && <p className={styles.fieldHint}>Capture and stop a walkthrough, or read an uploaded video first - no finalized material is ready yet.</p>}
+      {!hasMaterial && <Typography component="p" variant="inherit" className={styles.fieldHint}>Capture and stop a walkthrough, or read an uploaded video first - no finalized material is ready yet.</Typography>}
       {hasMaterial && readyToDraftCount === 0 && !anyDrafting && (
-        <p className={controls.notice}>
+        <Typography component="p" variant="inherit" className={controls.notice}>
           Generate both is off because every draft slot already has a draft. To redo a draft, press Regenerate in the button row under it (Post to Canvas, Regenerate, Copy) - you will be asked to confirm before it is replaced. To write another, use Add another draft slot.
-        </p>
+        </Typography>
       )}
 
       {/* AC7/G2: one row per draft slot - always visible from mount, never
           gated on a generated result the way the single-draft version was. */}
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Announcement drafts</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Announcement drafts</Box>
         {slots.map((slot, index) => (
           <AnnouncementDraftSlot
             key={slot.id}
@@ -679,7 +683,7 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
             onRemove={removeSlot}
           />
         ))}
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           <Button
             size="small"
             variant="outlined"
@@ -688,18 +692,18 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
           >
             Add another draft slot
           </Button>
-        </div>
-      </fieldset>
+        </Box>
+      </Box>
 
       {/* AC5: the video script - never posted, just read aloud while
           re-recording. */}
       {(scriptError || scriptText) && (
-        <fieldset className={annChat.latestCard}>
-          <legend className={annChat.latestCardLabel}>Video script draft</legend>
+        <Box component="fieldset" className={annChat.latestCard}>
+          <Box component="legend" className={annChat.latestCardLabel}>Video script draft</Box>
           {scriptError && (
-            <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
               {scriptError}
-            </div>
+            </Box>
           )}
           {scriptText && (
             <>
@@ -712,7 +716,7 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
                 minRows={8}
                 fullWidth
               />
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button size="small" variant="outlined" onClick={() => {
                   setScriptCopyStatus(null);
                   void scriptCopy.current.copy(scriptText, value => navigator.clipboard.writeText(value), setScriptCopyStatus);
@@ -720,7 +724,7 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
                   Copy
                 </Button>
                 {scriptCopyStatus &&
-                  <span role="status">{scriptCopyStatus === "copied" ? "Copied." : "Could not copy. Select the script text to copy it manually."}</span>}
+                  <Box component="span" role="status">{scriptCopyStatus === "copied" ? "Copied." : "Could not copy. Select the script text to copy it manually."}</Box>}
                 <Button
                   size="small"
                   variant="outlined"
@@ -733,16 +737,16 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
                 >
                   Download .txt
                 </Button>
-              </div>
+              </Box>
             </>
           )}
-        </fieldset>
+        </Box>
       )}
 
       {/* W3: Start, the probe and both Generate buttons are siblings in ONE
           sticky run bar (P5: two always-visible Generate buttons, never a
           mode toggle). The bar holds no Post or other irreversible control. */}
-      <div className={`${styles.ghActions} ${runBar.runBarDock}`}>
+      <Box className={`${styles.ghActions} ${runBar.runBarDock}`}>
         <Button size="small" variant="outlined" disabled={recordingFinalizing || capturing || extracting || pendingFrames > 0} onClick={() => {
           if (recordingFinalizing || capturing || extracting || pendingFrames > 0 || batchInFlightRef.current) return;
           if ((hasMaterial || upload.busy || upload.result || slots.some(slot => slot.draft.phase !== "empty")) && !window.confirm("Start a new walkthrough? This cancels video reading and clears captured material and drafts; saved examples stay available.")) return;
@@ -786,10 +790,10 @@ export default function WalkthroughAnnouncementPanel({ active }: { active: boole
           onConfirm={() => { setScriptRegenerateFor(null); void handleGenerateScript(); }}
           onCancel={() => setScriptRegenerateFor(null)}
         />
-        {scriptRegenerateArmed && <span id="script-regeneration-consequence">Regenerating replaces the current script.</span>}
-      </div>
+        {scriptRegenerateArmed && <Box component="span" id="script-regeneration-consequence">Regenerating replaces the current script.</Box>}
+      </Box>
 
       {probeOpen && <LegibilityProbeModal onClose={() => setProbeOpen(false)} restoreFocusRef={probeButtonRef} />}
-    </div>
+    </Box>
   );
 }

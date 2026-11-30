@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, IconButton, TextField } from "@mui/material";
 import type { GenerateLessonPlanResult } from "../../actions";
 import styles from "../../page.module.css";
@@ -33,10 +35,10 @@ export default function LessonPlanPreviewHeader({
   const { PencilIcon } = icons;
 
   return (
-    <div className={styles.previewHeader}>
-      <div style={{ flex: 1, minWidth: 0 }}>
+    <Box className={styles.previewHeader}>
+      <Box style={{ flex: 1, minWidth: 0 }}>
         {editingLessonField === "lesson-title" ? (
-          <div className={styles.fieldEditWrap}>
+          <Box className={styles.fieldEditWrap}>
             <TextField
               fullWidth
               size="small"
@@ -48,7 +50,7 @@ export default function LessonPlanPreviewHeader({
                 fontWeight: 700,
               }}
             />
-            <div className={styles.fieldEditActions}>
+            <Box className={styles.fieldEditActions}>
               <Button
                 variant="contained"
                 size="small"
@@ -63,11 +65,11 @@ export default function LessonPlanPreviewHeader({
               >
                 Cancel
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <div className={styles.fieldLabelRow}>
-            <h3 style={{ margin: 0 }}>{lessonPlanPreview.presentationTitle}</h3>
+          <Box className={styles.fieldLabelRow}>
+            <Typography component="h3" variant="h6" style={{ margin: 0 }}>{lessonPlanPreview.presentationTitle}</Typography>
             <IconButton
               size="small"
               title="Edit title"
@@ -81,9 +83,9 @@ export default function LessonPlanPreviewHeader({
             >
               <PencilIcon />
             </IconButton>
-          </div>
+          </Box>
         )}
-        <p className={styles.previewMeta}>
+        <Typography component="p" variant="inherit" className={styles.previewMeta}>
           {previewTab === "intro"
             ? "Module Introduction"
             : previewTab === "slides"
@@ -93,15 +95,15 @@ export default function LessonPlanPreviewHeader({
                 : previewTab === "examples"
                   ? "In-Class Examples"
                   : "Grading Rubric"}
-        </p>
-      </div>
-      <button
+        </Typography>
+      </Box>
+      <Button
         type="button"
         className={styles.previewCloseButton}
         onClick={onClose}
       >
         Close
-      </button>
-    </div>
+      </Button>
+    </Box>
   );
 }

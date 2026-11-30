@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -742,9 +743,9 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
         subtitle="Recordings, audio, bundles, and any other files you save are kept here. Play or download them, or add them to an LMS module."
       />
 
-      <div
+      <Box
         className={styles.manualSubnav}
-        ref={(el) => {
+        ref={(el: HTMLDivElement | null) => {
           subnavFallbackRef.current = el;
         }}
         tabIndex={-1}
@@ -761,35 +762,35 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
               }} />
           ))}
         </Tabs>
-      </div>
+      </Box>
 
       {/* S1 (docs/ux-audit-files-content.md): sole reporting channel for
           every rename/delete/strip-audio/add-to-module/bulk-delete outcome
           on this tab - role/aria-live make it audible to a screen reader,
           which it previously was not. */}
       {note && (
-        <div
+        <Box
           role={note.kind === "error" ? "alert" : "status"}
           aria-live="polite"
           className={note.kind === "error" ? styles.error : styles.fieldHint}
         >
           {note.text}
-        </div>
+        </Box>
       )}
 
-      <div role="tabpanel" id="files-panel-library" aria-labelledby="files-tab-library" hidden={filesView !== "library"}
+      <Box role="tabpanel" id="files-panel-library" aria-labelledby="files-tab-library" hidden={filesView !== "library"}
         style={filesView === "library" ? { display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-6)" } : undefined}>
         {filesView === "library" && (
         <>
           {status === "loading" && (
-            <div className={styles.loadingState} role="status" aria-live="polite">
-              <div className={styles.spinner} />
-              <div className={styles.loadingTitle}>Loading files…</div>
-            </div>
+            <Box className={styles.loadingState} role="status" aria-live="polite">
+              <Box className={styles.spinner} />
+              <Box className={styles.loadingTitle}>Loading files…</Box>
+            </Box>
           )}
 
           {status === "error" && (
-            <div className={styles.error}>{error || "Failed to load files"}</div>
+            <Box className={styles.error}>{error || "Failed to load files"}</Box>
           )}
 
           {status === "ready" && files !== null && (
@@ -877,11 +878,11 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
           )}
         </>
         )}
-      </div>
+      </Box>
 
-      <div role="tabpanel" id="files-panel-submissions" aria-labelledby="files-tab-submissions" hidden={filesView !== "submissions"}>
+      <Box role="tabpanel" id="files-panel-submissions" aria-labelledby="files-tab-submissions" hidden={filesView !== "submissions"}>
         {filesView === "submissions" && <CartridgeDropPanel />}
-      </div>
+      </Box>
 
       {filePreview.file && (
         <FilePreviewModal

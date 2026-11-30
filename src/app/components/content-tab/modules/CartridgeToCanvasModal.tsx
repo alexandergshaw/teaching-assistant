@@ -27,11 +27,15 @@
 // so grouping the whole return value into one `cartridge` prop cannot drift
 // the same way - there is nothing to bind field-by-field that the hook
 // itself doesn't already guarantee.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import { useRef, type RefObject } from "react";
 import styles from "../../../page.module.css";
 import { ModalShell } from "../../ui/ModalShell";
 import type { CartridgeUploadSource, UseCartridgeToCanvasReturn } from "./useCartridgeToCanvas";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 // AC14's plain-language phase labels - the exact wording the AC specifies in
 // parentheses next to each phase name.
@@ -71,25 +75,25 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(560px, 94vw)", maxWidth: "none" }}
     >
-      <div className={styles.previewHeader}>
-        <h3>Upload a cartridge to Canvas</h3>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+      <Box className={styles.previewHeader}>
+        <Typography component="h3" variant="h6">Upload a cartridge to Canvas</Typography>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "72vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+      <Box style={{ display: "grid", gap: "var(--space-3)", maxHeight: "72vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           Starts a Canvas content migration in {courseName || "the live course"} and imports the cartridge into it -
           this is separate from importing a cartridge into this app (see the &quot;Import cartridge&quot; button).
-        </p>
+        </Typography>
 
         {/* AC4/AC20: rendered unconditionally - null on the live source, so
             there is nothing to show there. */}
-        {cartridge.exportNote && <p className={styles.fieldHint} style={{ margin: 0 }}>{cartridge.exportNote}</p>}
+        {cartridge.exportNote && <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>{cartridge.exportNote}</Typography>}
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-upload-source">Cartridge source</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-upload-source">Cartridge source</FormLabel>
           <TextField
             id="cartridge-upload-source"
             select
@@ -106,16 +110,17 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
           </TextField>
           {/* AC16: say why the export option is unavailable rather than hiding it. */}
           {!cartridge.exportSourceAvailable && cartridge.exportSourceUnavailableReason && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>{cartridge.exportSourceUnavailableReason}</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>{cartridge.exportSourceUnavailableReason}</Typography>
           )}
-        </div>
+        </Box>
 
         {cartridge.source === "device" && (
-          <div className={styles.field}>
-            <label>Cartridge file (.imscc or .zip)</label>
-            <input
+          <Box className={styles.field}>
+            <FormLabel>Cartridge file (.imscc or .zip)</FormLabel>
+            <AppInput
               ref={deviceFileInputRef}
               type="file"
+              aria-label="Cartridge file (.imscc or .zip)"
               accept=".imscc,.zip,application/zip"
               disabled={busy}
               onChange={(e) => {
@@ -124,14 +129,14 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
               }}
             />
             {cartridge.deviceFile && (
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {cartridge.deviceFile.name} ({(cartridge.deviceFile.size / (1024 * 1024)).toFixed(1)} MB)
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
         )}
 
-        {cartridge.preflightError && <p className={styles.error}>{cartridge.preflightError}</p>}
+        {cartridge.preflightError && <Typography component="p" variant="inherit" className={styles.error}>{cartridge.preflightError}</Typography>}
 
         <FormControlLabel
           control={
@@ -150,17 +155,17 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
             />
           }
           label={
-            <span className={styles.fieldHint} style={{ margin: 0 }}>
+            <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
               Overwrite existing quizzes with matching identifiers - replaces quiz content already in the live course.
-            </span>
+            </Box>
           }
           style={{ alignItems: "flex-start", margin: 0 }}
         />
 
         {cartridge.phase === "selecting" ? (
-          <div className={styles.field}>
-            <label>Content types to import</label>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box className={styles.field}>
+            <FormLabel>Content types to import</FormLabel>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               {cartridge.copyTypes.map((t) => (
                 <FormControlLabel
                   key={t.key}
@@ -169,7 +174,7 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
                   style={{ margin: 0, width: "140px" }}
                 />
               ))}
-            </div>
+            </Box>
             <Button
               variant="contained"
               size="small"
@@ -179,19 +184,19 @@ export function CartridgeToCanvasModal({ cartridge, courseName, onClose, restore
             >
               Submit selection
             </Button>
-          </div>
+          </Box>
         ) : (
-          <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="contained" size="small" onClick={cartridge.start} disabled={!cartridge.canStart || busy}>
               {busy ? "Working…" : "Upload to Canvas"}
             </Button>
-            {statusText && <span className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</span>}
-          </div>
+            {statusText && <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</Box>}
+          </Box>
         )}
 
-        {cartridge.error && <p className={styles.error}>{cartridge.error}</p>}
-        {cartridge.phase === "done" && <p style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)", margin: 0 }}>Uploaded successfully.</p>}
-      </div>
+        {cartridge.error && <Typography component="p" variant="inherit" className={styles.error}>{cartridge.error}</Typography>}
+        {cartridge.phase === "done" && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)", margin: 0 }}>Uploaded successfully.</Typography>}
+      </Box>
     </ModalShell>
   );
 }

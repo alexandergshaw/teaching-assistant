@@ -13,6 +13,7 @@
 // Both buttons are outlined, so buttonVariant.test.ts's primary count for this
 // directory is unchanged.
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { Button, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -26,7 +27,7 @@ export default function GradingManualAdd({ onAdd }: { onAdd: (studentName: strin
 
   if (!open) {
     return (
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           size="small"
           variant="outlined"
@@ -38,11 +39,11 @@ export default function GradingManualAdd({ onAdd }: { onAdd: (studentName: strin
           Add a missed post
         </Button>
         {added && (
-          <span role="status" aria-live="polite" className={styles.fieldHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.fieldHint}>
             {added}
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 
@@ -53,7 +54,7 @@ export default function GradingManualAdd({ onAdd }: { onAdd: (studentName: strin
   };
 
   return (
-    <form
+    <Box component="form"
       className={styles.field}
       onSubmit={(e) => {
         e.preventDefault();
@@ -80,14 +81,14 @@ export default function GradingManualAdd({ onAdd }: { onAdd: (studentName: strin
         minRows={3}
         fullWidth
       />
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button size="small" variant="outlined" type="submit" disabled={name.trim() === "" && text.trim() === ""}>
           Add post
         </Button>
         <Button size="small" variant="text" onClick={close}>
           Cancel
         </Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   );
 }

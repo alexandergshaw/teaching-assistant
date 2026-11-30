@@ -3,6 +3,8 @@
 // Course, walkthrough notes, and draft options collapse once a run is underway.
 // Reusable examples are edited in the panel's always-visible announcement library.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
@@ -86,26 +88,26 @@ export default function AnnouncementCourseFieldset({
         gated on exactly !capturing, so it shows before every reachable Start,
         including the second run (capturing false, material still held). */}
     {!capturing && (
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Frames from your screen are sent to a third-party AI provider to be read while you capture. Share a single
         window rather than your whole screen, and close any gradebook, inbox, or student submission first.
-      </p>
+      </Typography>
     )}
     {collapsed ? (
-    <div className={annChat.setupSummary}>
-      <span>
+    <Box className={annChat.setupSummary}>
+      <Box component="span">
         Course: {courseName}
         {moduleLabel.trim() ? ` - Module: ${moduleLabel.trim()}` : ""}
-      </span>
+      </Box>
       <Button size="small" variant="text" onClick={onExpand}>
         Change setup
       </Button>
-    </div>
+    </Box>
     ) : (
     <>
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Course and walkthrough</legend>
-      <div className={styles.adaptRow}>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Course and walkthrough</Box>
+      <Box className={styles.adaptRow}>
         <TextField
           select
           size="small"
@@ -127,13 +129,13 @@ export default function AnnouncementCourseFieldset({
           value={moduleLabel}
           onChange={(e) => onModuleLabelChange(e.target.value)}
         />
-      </div>
+      </Box>
       {coursesError && (
-        <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {coursesError}
-        </div>
+        </Box>
       )}
-      <p className={styles.fieldHint}>Only courses linked to Canvas can be posted to.</p>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>Only courses linked to Canvas can be posted to.</Typography>
 
       <TextField
         size="small"
@@ -144,11 +146,11 @@ export default function AnnouncementCourseFieldset({
         minRows={2}
         fullWidth
       />
-    </fieldset>
+    </Box>
 
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Draft options</legend>
-      <div className={styles.adaptRow}>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Draft options</Box>
+      <Box className={styles.adaptRow}>
         <FormControlLabel
           control={<Checkbox size="small" checked={emojiOn} onChange={(e) => onEmojiOnChange(e.target.checked)} />}
           label="Use emojis in the draft"
@@ -161,9 +163,9 @@ export default function AnnouncementCourseFieldset({
           control={<Checkbox size="small" checked={autoDraftOn} onChange={(e) => onAutoDraftOnChange(e.target.checked)} />}
           label="Draft automatically when capture stops"
         />
-      </div>
+      </Box>
 
-    </fieldset>
+    </Box>
     </>
     )}
     </>

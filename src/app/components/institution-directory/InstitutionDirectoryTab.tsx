@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "@mui/material/Link";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material";
 import {
@@ -75,7 +78,7 @@ function labelForError(code: string): string {
 
 function Destination({ href, label, target }: { href: string; label: string; target: InstitutionDirectoryTarget }) {
   const result = validateInstitutionDestination(href);
-  return result.ok ? <a href={result.value} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", target)}>{label}</a> : <span>Not set</span>;
+  return result.ok ? <Link href={result.value} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", target)}>{label}</Link> : <Box component="span">Not set</Box>;
 }
 
 function CustomValue({
@@ -88,7 +91,7 @@ function CustomValue({
 }) {
   const value = record.values[column.id] ?? "";
   const link = column.type === "https" && value ? validateInstitutionDestination(value) : null;
-  return <div style={{ display: "grid", gap: 4 }}><TextField
+  return <Box style={{ display: "grid", gap: 4 }}><TextField
     key={`${column.id}:${value}`}
     size="small"
     type={column.type === "date" ? "date" : column.type === "https" ? "url" : "text"}
@@ -98,7 +101,7 @@ function CustomValue({
     slotProps={{ htmlInput: column.type === "date" ? { maxLength: 10 } : { maxLength: column.type === "text" ? 1000 : 2048 } }}
     onBlur={(event) => { if (event.currentTarget.value !== value) onSave(record, column.id, event.currentTarget.value); }}
     onKeyDown={(event) => { if (event.key === "Enter") (event.currentTarget as HTMLInputElement).blur(); }}
-  />{link?.ok && <a href={link.value} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "custom-column-link")}>Open link</a>}</div>;
+  />{link?.ok && <Link href={link.value} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "custom-column-link")}>Open link</Link>}</Box>;
 }
 
 // This listener survives tab navigation so sign-out also erases an unmounted directory.
@@ -281,17 +284,17 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
   }
 
   return (
-    <section ref={sectionRef} aria-labelledby="institution-directory-title" style={{ padding: "var(--space-4)" }}>
-      <header style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", gap: "var(--space-3)", alignContent: "start", alignItems: "center" }}>
-        <div><h1 id="institution-directory-title">Institutions</h1><p className="field-hint">Keep institution contacts and links together. Passwords belong in Bitwarden; this directory never stores them.</p></div>
+    <Box component="section" ref={sectionRef} aria-labelledby="institution-directory-title" style={{ padding: "var(--space-4)" }}>
+      <Box component="header" style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", gap: "var(--space-3)", alignContent: "start", alignItems: "center" }}>
+        <Box><Typography component="h1" variant="h4" id="institution-directory-title">Institutions</Typography><Typography component="p" variant="inherit" className="field-hint">Keep institution contacts and links together. Passwords belong in Bitwarden; this directory never stores them.</Typography></Box>
         <Button variant="contained" disabled={busy || !authenticated} onClick={() => openEditor(null)}>Add institution</Button>
-      </header>
-      {error && <p role="alert">{error}</p>}
-      {account === "signed-out" && <p role="alert">Sign in to view and edit your institutions.</p>}
-      {!account && !authFailed && <p role="status">Checking your session…</p>}
-      {!account && authFailed && <div><p role="alert">Checking your session took too long.</p><Button onClick={retryAuth}>Try again</Button></div>}
-      {authenticated && (snapshot.loading || (!snapshot.data && !snapshot.error)) && <p role="status">{snapshot.data ? "Refreshing institutions; your last saved rows are shown." : "Loading institutions…"}</p>}
-      {snapshot.error && <p role="alert">{snapshot.error}</p>}
+      </Box>
+      {error && <Typography component="p" variant="inherit" role="alert">{error}</Typography>}
+      {account === "signed-out" && <Typography component="p" variant="inherit" role="alert">Sign in to view and edit your institutions.</Typography>}
+      {!account && !authFailed && <Typography component="p" variant="inherit" role="status">Checking your session…</Typography>}
+      {!account && authFailed && <Box><Typography component="p" variant="inherit" role="alert">Checking your session took too long.</Typography><Button onClick={retryAuth}>Try again</Button></Box>}
+      {authenticated && (snapshot.loading || (!snapshot.data && !snapshot.error)) && <Typography component="p" variant="inherit" role="status">{snapshot.data ? "Refreshing institutions; your last saved rows are shown." : "Loading institutions…"}</Typography>}
+      {snapshot.error && <Typography component="p" variant="inherit" role="alert">{snapshot.error}</Typography>}
       {authenticated && <Button disabled={snapshot.loading} onClick={() => { reloadDeckFiles(); void load(); }}>{snapshot.error ? "Try again" : "Refresh"}</Button>}
       {editor !== undefined && <ProfileEditor key={`${editor?.profile.acronym ?? "new"}:${editorVersion}`} record={editor ?? undefined} onDirtyChange={draftNavigation.setDirty} onSave={(profile) => void saveProfile(profile)} onCancel={() => draftNavigation.requestLeave(() => setEditor(undefined))} busy={busy} error={error} />}
       <Dialog data-institution-draft-dialog open={draftNavigation.confirming} onClose={draftNavigation.stay} aria-labelledby="institution-unsaved-title">
@@ -303,7 +306,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
           <Button disabled={busy} onClick={() => { (document.getElementById("institution-profile-editor") as HTMLFormElement | null)?.requestSubmit(); }}>Save and continue</Button>
         </DialogActions>
       </Dialog>
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBlock: "var(--space-3)" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBlock: "var(--space-3)" }}>
         <Button variant="outlined" onClick={() => { setColumnForm(true); setError(null); }} disabled={busy || !authenticated}>Add column</Button>
         {columnForm && <>
           <TextField size="small" label="Column name" value={columnLabel} onChange={(e) => setColumnLabel(e.target.value)} disabled={busy} />
@@ -313,29 +316,29 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
           <Button onClick={() => void saveColumn()} disabled={busy}>Save column</Button>
           <Button onClick={() => { setColumnForm(false); setColumnLabel(""); }} disabled={busy}>Cancel</Button>
         </>}
-      </div>
-      {snapshot.data && state.records.length === 0 && <p>No institutions yet. Add an institution to start your directory.</p>}
+      </Box>
+      {snapshot.data && state.records.length === 0 && <Typography component="p" variant="inherit">No institutions yet. Add an institution to start your directory.</Typography>}
         <TableContainer sx={{ maxHeight: "70vh" }}>
           <Table size="small" stickyHeader aria-label="Institution directory">
             <TableHead><TableRow>
               {["Institution", "Email", "Email client", "LMS", "Faculty portal", "Website", "Department"].map((label) => <TableCell key={label}>{label}</TableCell>)}
               <TableCell>
                 {INSTITUTION_BRANDED_DECKS_LABEL}
-                {authenticated && decksStatus === "loading" && <div role="status">Loading slide decks…</div>}
-                {authenticated && decksStatus === "failed" && <div><span role="alert">Could not load slide decks.</span> <Button size="small" onClick={reloadDeckFiles}>Retry</Button></div>}
+                {authenticated && decksStatus === "loading" && <Box role="status">Loading slide decks…</Box>}
+                {authenticated && decksStatus === "failed" && <Box><Box component="span" role="alert">Could not load slide decks.</Box> <Button size="small" onClick={reloadDeckFiles}>Retry</Button></Box>}
               </TableCell>
               {state.columns.map((column) => <TableCell key={column.id}>
-                {renameId === column.id ? <span style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><TextField size="small" label={`Rename ${column.label}`} value={renameLabel} onChange={(e) => setRenameLabel(e.target.value)} /><Button onClick={() => void saveColumn(column.id)} disabled={busy}>Save</Button><Button onClick={() => setRenameId(null)} disabled={busy}>Cancel</Button></span> : <>{column.label} <Button size="small" onClick={() => { setRenameId(column.id); setRenameLabel(column.label); }}>Rename</Button><Button size="small" color="error" onClick={() => void removeColumn(column.id, column.label)} disabled={busy}>Remove</Button></>}
+                {renameId === column.id ? <Box component="span" style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><TextField size="small" label={`Rename ${column.label}`} value={renameLabel} onChange={(e) => setRenameLabel(e.target.value)} /><Button onClick={() => void saveColumn(column.id)} disabled={busy}>Save</Button><Button onClick={() => setRenameId(null)} disabled={busy}>Cancel</Button></Box> : <>{column.label} <Button size="small" onClick={() => { setRenameId(column.id); setRenameLabel(column.label); }}>Rename</Button><Button size="small" color="error" onClick={() => void removeColumn(column.id, column.label)} disabled={busy}>Remove</Button></>}
               </TableCell>)}
               <TableCell>Actions</TableCell>
             </TableRow></TableHead>
             <TableBody>{state.records.map((record) => {
               const lms = resolveInstitutionLmsAction(record);
               return <TableRow key={record.profile.acronym}>
-                <TableCell><strong>{record.profile.acronym}</strong>{record.profile.fullName && <div>{record.profile.fullName}</div>}<div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></div></TableCell>
-                <TableCell>{record.commonValues.email || "Not set"}<div><Destination href={record.commonValues.outlookUrl} label="Open email" target="email" /></div></TableCell>
+                <TableCell><strong>{record.profile.acronym}</strong>{record.profile.fullName && <Box>{record.profile.fullName}</Box>}<Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></Box></TableCell>
+                <TableCell>{record.commonValues.email || "Not set"}<Box><Destination href={record.commonValues.outlookUrl} label="Open email" target="email" /></Box></TableCell>
                 <TableCell>{record.profile.emailClient === "other" ? record.profile.emailClientOtherName : record.profile.emailClient || "Not set"}</TableCell>
-                <TableCell>{record.commonValues.lmsType === "other" ? record.profile.lmsOtherName : record.commonValues.lmsType || "Not set"}<div>{lms.kind === "open" ? <a href={lms.href} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "lms")}>Open LMS</a> : lms.kind === "not-set" ? <span>LMS link not set</span> : <span>LMS link unavailable; edit this row to correct it.</span>}</div></TableCell>
+                <TableCell>{record.commonValues.lmsType === "other" ? record.profile.lmsOtherName : record.commonValues.lmsType || "Not set"}<Box>{lms.kind === "open" ? <Link href={lms.href} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "lms")}>Open LMS</Link> : lms.kind === "not-set" ? <Box component="span">LMS link not set</Box> : <Box component="span">LMS link unavailable; edit this row to correct it.</Box>}</Box></TableCell>
                 <TableCell><Destination href={record.profile.facultyPortalUrl} label="Open faculty portal" target="faculty-portal" /></TableCell>
                 <TableCell><Destination href={record.profile.websiteUrl} label="Open website" target="institution-website" /></TableCell>
                 <TableCell>{record.profile.department || "Not set"}</TableCell>
@@ -351,7 +354,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
             })}</TableBody>
           </Table>
         </TableContainer>
-      {state.records.length > 0 && <p className="field-hint">Email client: {state.records.map((record) => `${record.profile.acronym}: ${record.profile.emailClient || "not set"}`).join(" · ")}</p>}
-    </section>
+      {state.records.length > 0 && <Typography component="p" variant="inherit" className="field-hint">Email client: {state.records.map((record) => `${record.profile.acronym}: ${record.profile.emailClient || "not set"}`).join(" · ")}</Typography>}
+    </Box>
   );
 }

@@ -21,6 +21,10 @@
 // a real discoverability limit, accepted here rather than building a new
 // top-level surface or a bulkBarGroupCatalog.ts entry for it (B4 item 10) -
 // see docs/REGRESSION.md's entry for this chunk for the stated cost.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useState } from "react";
 import { triggerFileDownload } from "../../course-planning/utils";
 import {
@@ -109,50 +113,50 @@ export default function RubricRunLogPanel({ log, onClear }: RubricRunLogPanelPro
   }
 
   return (
-    <div className={styles.bulkRow}>
-      <span className={styles.bulkHint}>
+    <Box className={styles.bulkRow}>
+      <Box component="span" className={styles.bulkHint}>
         Rubric run log: {summary.total} entr{summary.total === 1 ? "y" : "ies"} - {summary.updated} associated,{" "}
         {summary.skipped} skipped, {summary.failed} failed, {summary.orphans} orphan rubric
         {summary.orphans === 1 ? "" : "s"}.
-      </span>
-      <span className={styles.bulkField}>
-        <button type="button" className={styles.linkButton} onClick={() => handleDownload("csv")}>
+      </Box>
+      <Box component="span" className={styles.bulkField}>
+        <Button type="button" className={styles.linkButton} onClick={() => handleDownload("csv")}>
           Download CSV
-        </button>
-        <button type="button" className={styles.linkButton} onClick={() => handleDownload("json")}>
+        </Button>
+        <Button type="button" className={styles.linkButton} onClick={() => handleDownload("json")}>
           Download JSON
-        </button>
-        <button type="button" className={styles.linkButton} onClick={handleClear}>
+        </Button>
+        <Button type="button" className={styles.linkButton} onClick={handleClear}>
           Clear log
-        </button>
-      </span>
+        </Button>
+      </Box>
       {recent.length > 0 && (
-        <ul style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
           {recent.map((entry, index) => (
             // The key pairs the timestamp with the item/rubric and the index
             // within this rendered slice: two entries CAN share a
             // millisecond (one run's targets are all recorded together), so
             // `at` alone is not unique.
-            <li
+            <ListItem disablePadding sx={{ display: "list-item" }}
               key={`${entry.at}-${entry.itemId}-${entry.rubricId}-${index}`}
               className={styles.bulkHint}
               style={{ minWidth: 0 }}
             >
               {formatEntryTime(entry.at)} - {describeEntryLine(entry)}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {log.length > recent.length && (
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Showing the {recent.length} most recent of {log.length} - download the log for the full record.
-        </span>
+        </Box>
       )}
       {announcement && (
-        <span role="status" aria-live="polite" className={styles.bulkHint}>
+        <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
           {announcement}
-        </span>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

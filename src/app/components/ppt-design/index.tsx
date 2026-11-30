@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@mui/material";
 import TabHeader from "../TabHeader";
@@ -673,7 +674,7 @@ export default function PowerPointDesignTab() {
   const isReadOnly = selected && isPresetDeckId(selected.id);
 
   return (
-    <div className={styles.tabContainer}>
+    <Box className={styles.tabContainer}>
       {fillReviewDialog}
       <TabHeader
         eyebrow="Design"
@@ -681,7 +682,7 @@ export default function PowerPointDesignTab() {
         subtitle="Build a reusable slide template - tag each slide with a role and let the assistant fill the specifics later."
       />
 
-      <div style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-8)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-8)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <TemplateSelector
           custom={custom}
           selectedId={selected.id}
@@ -702,9 +703,9 @@ export default function PowerPointDesignTab() {
         />
 
         {selected && (
-          <div style={{ minHeight: "100vh", minWidth: 0 }}>
+          <Box style={{ minHeight: "100vh", minWidth: 0 }}>
             {isReadOnly && (
-              <div style={{
+              <Box style={{
                 padding: "var(--space-4)",
                 marginBottom: "var(--space-6)",
                 backgroundColor: "var(--surface-muted)",
@@ -716,9 +717,9 @@ export default function PowerPointDesignTab() {
                 gridAutoFlow: "column",
                 gridAutoColumns: "minmax(0, max-content)",
               }}>
-                <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+                <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                   This is a built-in preset. Duplicate it to edit.
-                </span>
+                </Box>
                 <Button
                   variant="outlined"
                   size="small"
@@ -727,7 +728,7 @@ export default function PowerPointDesignTab() {
                 >
                   Duplicate
                 </Button>
-              </div>
+              </Box>
             )}
 
             <DeckSettingsPanel
@@ -824,9 +825,9 @@ export default function PowerPointDesignTab() {
                 setEditingSlideIdx(null);
               }}
             />
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

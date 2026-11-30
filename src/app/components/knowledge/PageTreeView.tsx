@@ -1,9 +1,13 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import type { InstitutionPageNode } from "@/lib/knowledge-base";
 import styles from "../../page.module.css";
 import kbStyles from "../KnowledgeTab.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 interface PageTreeViewProps {
   nodes: InstitutionPageNode[];
@@ -45,7 +49,7 @@ export default function PageTreeView({
   depth = 0,
 }: PageTreeViewProps) {
   if (nodes.length === 0 && depth === 0) {
-    return <p className={styles.kbTreeEmpty}>No pages yet. Add the first one above.</p>;
+    return <Typography component="p" variant="inherit" className={styles.kbTreeEmpty}>No pages yet. Add the first one above.</Typography>;
   }
 
   // K4: `role="tree"` used to sit here at depth 0 with no `role="treeitem"`
@@ -77,7 +81,7 @@ export default function PageTreeView({
   // inside the root's single scroll region instead of a second, redundant
   // scroller.
   return (
-    <div className={depth === 0 ? styles.kbTreeScroll : `${styles.kbTreeScroll} ${kbStyles.kbNestedTreeGroup}`}>
+    <Box className={depth === 0 ? styles.kbTreeScroll : `${styles.kbTreeScroll} ${kbStyles.kbNestedTreeGroup}`}>
       {nodes.map((node) => (
         <TreeNode
           key={node.id}
@@ -96,7 +100,7 @@ export default function PageTreeView({
           depth={depth}
         />
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -123,10 +127,10 @@ function TreeNode({
   const nodeLabel = node.title.trim() || "Untitled page";
 
   return (
-    <div>
-      <div className={styles.kbNodeRow} style={{ paddingLeft: `calc(var(--space-4) * ${depth})` }}>
+    <Box>
+      <Box className={styles.kbNodeRow} style={{ paddingLeft: `calc(var(--space-4) * ${depth})` }}>
         {hasChildren ? (
-          <button
+          <Button
             type="button"
             className={styles.kbNodeToggle}
             onClick={() => onToggleExpand(node.id)}
@@ -137,15 +141,15 @@ function TreeNode({
             {/* A single glyph that rotates on expand/collapse (see
                 .treeChevron's doc comment in KnowledgeTab.module.css) rather
                 than swapping between two different characters. */}
-            <span
+            <Box component="span"
               className={isOpen ? `${kbStyles.treeChevron} ${kbStyles.treeChevronOpen}` : kbStyles.treeChevron}
               aria-hidden="true"
             >
               ▸
-            </span>
-          </button>
+            </Box>
+          </Button>
         ) : (
-          <span className={styles.kbNodeToggleSpacer} aria-hidden="true" />
+          <Box component="span" className={styles.kbNodeToggleSpacer} aria-hidden="true" />
         )}
 
         {/* Bulk-selection checkbox (S1) - a control independent of the
@@ -165,7 +169,7 @@ function TreeNode({
         />
 
         {isRenaming ? (
-          <input
+          <AppInput
             className={styles.kbRenameInput}
             value={renameDraft}
             autoFocus
@@ -183,15 +187,15 @@ function TreeNode({
             aria-label="Rename page"
           />
         ) : (
-          <button
+          <Button
             type="button"
             className={`${styles.kbNodeButton}${isSelected ? ` ${styles.kbNodeButtonSelected}` : ""}`}
             onClick={() => onSelect(node.id)}
           >
-            <span className={styles.kbNodeLabel}>{node.title.trim() || "Untitled page"}</span>
-          </button>
+            <Box component="span" className={styles.kbNodeLabel}>{node.title.trim() || "Untitled page"}</Box>
+          </Button>
         )}
-      </div>
+      </Box>
 
       {hasChildren && isOpen && (
         <PageTreeView
@@ -210,6 +214,6 @@ function TreeNode({
           depth={depth + 1}
         />
       )}
-    </div>
+    </Box>
   );
 }

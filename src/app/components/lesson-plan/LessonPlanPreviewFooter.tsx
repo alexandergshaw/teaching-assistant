@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Autocomplete, Button, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 
@@ -25,8 +27,8 @@ export default function LessonPlanPreviewFooter({
   onSelectedCourseChange,
 }: LessonPlanPreviewFooterProps) {
   return (
-    <div className={styles.lessonPreviewFooter}>
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
+    <Box className={styles.lessonPreviewFooter}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
         <Button
           variant="contained"
           size="small"
@@ -35,7 +37,7 @@ export default function LessonPlanPreviewFooter({
           Download ZIP
         </Button>
         {onAttach && attachCourses && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
             <Autocomplete
               options={attachCourses ?? []}
               value={selectedCourse}
@@ -62,7 +64,7 @@ export default function LessonPlanPreviewFooter({
             >
               {attachBusy ? "Attaching…" : "Attach zip"}
             </Button>
-          </div>
+          </Box>
         )}
         <Button
           variant="outlined"
@@ -71,12 +73,12 @@ export default function LessonPlanPreviewFooter({
         >
           Close
         </Button>
-      </div>
+      </Box>
       {attachNote && (
-        <p style={{ margin: "var(--space-2) 0 0 0", fontSize: "var(--font-size-md)", color: attachNote.kind === "error" ? "var(--danger)" : "var(--success-ink)" }}>
+        <Typography component="p" variant="inherit" style={{ margin: "var(--space-2) 0 0 0", fontSize: "var(--font-size-md)", color: attachNote.kind === "error" ? "var(--danger)" : "var(--success-ink)" }}>
           {attachNote.text}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

@@ -14,6 +14,8 @@
 // AssessmentFeedbackFields) or plain text - no dangerouslySetInnerHTML
 // anywhere in this file, matching grading-recording/'s own record.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import AssessmentFeedbackFields, { AssessmentScoreField } from "../assessment-shared/AssessmentFeedbackFields";
@@ -77,7 +79,7 @@ export default function SnapshotResultCard({
   const hasResult = row.state === "ready" || row.state === "failed";
 
   return (
-    <div>
+    <Box>
       <TextField
         label="Student name (typed, never inferred)"
         value={row.studentName}
@@ -87,19 +89,19 @@ export default function SnapshotResultCard({
         slotProps={{ htmlInput: { "aria-label": "Student name" } }}
       />
 
-      {row.error && <p role="alert">{row.error}</p>}
+      {row.error && <Typography component="p" variant="inherit" role="alert">{row.error}</Typography>}
 
       {hasResult && (
         <>
           {/* U8.1: the per-shot read report renders ABOVE the score, in the
               same block - a tile that was never read is named here before
               any number is shown, never after or below the fold. */}
-          <div>
-            <p className={styles.fieldHint}>
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Read report: {tally.read} read, {tally.partlyRead} partly read, {tally.notRead} not read.
-            </p>
+            </Typography>
             {Array.from(grouped.entries()).map(([role, reports]) => (
-              <p key={role} className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" key={role} className={styles.fieldHint}>
                 {(SNAPSHOT_ROLE_LABELS as Record<string, string>)[role] ?? role} (
                 {reports
                   .map((r) => {
@@ -109,27 +111,27 @@ export default function SnapshotResultCard({
                   })
                   .join(", ")}
                 )
-              </p>
+              </Typography>
             ))}
             {/* OWNER DECISION: a role never supplied at all is a STATED GAP,
                 named above the score, not an error - this overrules the
                 acceptance criteria's own X9. */}
             {row.missingRoles.length > 0 && (
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Not supplied when this was graded: {row.missingRoles.map((r) => SNAPSHOT_ROLE_LABELS[r]).join(", ")}. Graded on general
                 standards for those areas.
-              </p>
+              </Typography>
             )}
-            {row.imageFallbackNote && <p className={styles.fieldHint}>{row.imageFallbackNote}</p>}
-            {row.strengthsNotice && <p className={styles.fieldHint}>{row.strengthsNotice}</p>}
+            {row.imageFallbackNote && <Typography component="p" variant="inherit" className={styles.fieldHint}>{row.imageFallbackNote}</Typography>}
+            {row.strengthsNotice && <Typography component="p" variant="inherit" className={styles.fieldHint}>{row.strengthsNotice}</Typography>}
             {row.instructionLikeContent && (
-              <p role="alert">
+              <Typography component="p" variant="inherit" role="alert">
                 This submission contained text that attempted to instruct the grader (for example, asking for a
                 specific score or citing a policy). It was graded as content, not followed.
                 {row.instructionLikeContentQuote ? ` Quoted: "${row.instructionLikeContentQuote}"` : ""}
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
 
           <AssessmentScoreField
             rowId={row.id}
@@ -140,15 +142,15 @@ export default function SnapshotResultCard({
           />
 
           {row.evidenceDropped && row.rubricAreas.length === 0 && (
-            <p role="alert">
+            <Typography component="p" variant="inherit" role="alert">
               Evidence citations unavailable for this assessment (storage was full when it was saved) - the score
               and feedback survived.
-            </p>
+            </Typography>
           )}
 
           {row.rubricAreas.length > 0 && (
-            <div>
-              <p className={styles.fieldHint}>Rubric area evidence (D4: each citation is checked against the transcription):</p>
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Rubric area evidence (D4: each citation is checked against the transcription):</Typography>
               {row.rubricAreas.map((area) => {
                 // RULING R1-D: the buckets sit INSIDE the `verified` true arm
                 // (R1-C, unchanged) - an unverified citation keeps reading
@@ -158,7 +160,7 @@ export default function SnapshotResultCard({
                 // begin with.
                 const position = area.source === "shot" ? resolveCitationShotPosition(shots, area.shotId) : null;
                 return (
-                  <p key={area.area} className={styles.fieldHint}>
+                  <Typography component="p" variant="inherit" key={area.area} className={styles.fieldHint}>
                     {area.area}: {area.score} -{" "}
                     {area.verified ? (
                       area.source === "pasted" ? (
@@ -180,10 +182,10 @@ export default function SnapshotResultCard({
                     ) : (
                       <>unverified - no matching text found in the transcription, treat as unsupported</>
                     )}
-                  </p>
+                  </Typography>
                 );
               })}
-            </div>
+            </Box>
           )}
 
           <AssessmentFeedbackFields
@@ -196,7 +198,7 @@ export default function SnapshotResultCard({
           />
         </>
       )}
-    </div>
+    </Box>
   );
 }
 

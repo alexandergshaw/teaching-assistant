@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import fs from "fs";
 import path from "path";
 
 // Guards AC B4 (run-form cleanup): before FieldShell.tsx existed, every
@@ -110,7 +110,7 @@ describe("run-form renderers: every <label> carries htmlFor (AC B4)", () => {
 
   for (const file of RENDERER_FILES) {
     it(`every <label> in ${path.basename(file)} carries htmlFor`, () => {
-      const source = fs.readFileSync(file, "utf-8");
+      const source = readHostSource(file, "utf-8");
       const offenders = findLabelsMissingHtmlFor(source);
       expect(
         offenders,
@@ -120,7 +120,7 @@ describe("run-form renderers: every <label> carries htmlFor (AC B4)", () => {
   }
 
   it("sanity: FieldShell.tsx specifically contains a <label> (not just some file in the set - see this test's own name history: it used to accept ANY of the renderer files, which stayed vacuously green while the labels moved OUT of the three original renderers and into FieldShell.tsx, silently guarding nothing). If the shell is ever refactored again and the labels move elsewhere, this must fail loudly rather than pass by coincidence.", () => {
-    const shellHasLabel = /<label[\s>]/.test(fs.readFileSync(FIELD_SHELL_FILE, "utf-8"));
+    const shellHasLabel = /<label[\s>]/.test(readHostSource(FIELD_SHELL_FILE, "utf-8"));
     expect(shellHasLabel).toBe(true);
   });
 });

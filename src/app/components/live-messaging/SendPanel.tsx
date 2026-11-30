@@ -6,11 +6,18 @@
 // itself. The only control that starts an outward send is the confirm button,
 // and it is rendered only in the "confirm" phase.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import FormLabel from "@mui/material/FormLabel";
 import type { EnrollmentRow } from "@/lib/live-messaging/enrollment-aggregator";
 import { OUTCOME_LABELS, PAUSED_COPY, describeDuplicate } from "@/lib/live-messaging/send-copy";
 import { confirmLabel, sendKey } from "@/lib/live-messaging/send-job";
 import type { useLiveSend } from "./useLiveSend";
 import styles from "./SuccessTracking.module.css";
+import { AppCheckbox } from "@/app/components/ui/AppFormField";
 
 type LiveSend = ReturnType<typeof useLiveSend>;
 
@@ -32,93 +39,93 @@ export default function SendPanel({ send, institution, students }: SendPanelProp
 
   if (state.phase === "preparing") {
     return (
-      <p className={styles.hintMuted} role="status">
+      <Typography component="p" variant="inherit" className={styles.hintMuted} role="status">
         Checking the messages...
-      </p>
+      </Typography>
     );
   }
 
   if (state.phase === "error") {
     return (
-      <div className={styles.errorBanner} role="alert">
+      <Box className={styles.errorBanner} role="alert">
         {state.error ?? "Something went wrong. Nothing was sent."}
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.button} onClick={send.reset}>
+        <Box className={styles.modalActions}>
+          <Button type="button" className={styles.button} onClick={send.reset}>
             Dismiss
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Box>
+      </Box>
     );
   }
 
   if (state.phase === "confirm" && state.prepared) {
     const { plan, excluded } = state.prepared;
     return (
-      <div className={styles.noticeBanner} role="group" aria-label="Confirm send">
-        <p className={styles.hint}>
+      <Box className={styles.noticeBanner} role="group" aria-label="Confirm send">
+        <Typography component="p" variant="inherit" className={styles.hint}>
           {`${plan.targets.length - excluded.length} messages are ready for ${state.prepared.institution}.`}
           {plan.unsendable > 0 ? ` ${plan.unsendable} skipped for a missing variable.` : ""}
           {plan.duplicateRows > 0 ? ` ${plan.duplicateRows} duplicate rows merged.` : ""}
-        </p>
+        </Typography>
         {excluded.length > 0 ? (
-          <ul className={styles.previewList} aria-label="Already on record">
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.previewList} aria-label="Already on record">
             {excluded.map((e) => (
-              <li key={e.key} className={styles.previewItem}>
-                <label className={styles.field}>
-                  <span className={styles.previewTo}>{label(e.key)}</span>
-                  <span className={styles.hintMuted}>{describeDuplicate(e.dupStatus)}</span>
-                  <span>
-                    <input
+              <ListItem disablePadding sx={{ display: "list-item" }} key={e.key} className={styles.previewItem}>
+                <FormLabel className={styles.field}>
+                  <Box component="span" className={styles.previewTo}>{label(e.key)}</Box>
+                  <Box component="span" className={styles.hintMuted}>{describeDuplicate(e.dupStatus)}</Box>
+                  <Box component="span">
+                    <AppCheckbox
                       type="checkbox"
                       checked={state.overrides.has(e.key)}
                       onChange={() => send.toggleOverride(e.key)}
                     />{" "}
                     Send anyway
-                  </span>
-                </label>
-              </li>
+                  </Box>
+                </FormLabel>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
         {!send.gateOpen ? (
-          <p className={styles.previewWarn} role="status">
+          <Typography component="p" variant="inherit" className={styles.previewWarn} role="status">
             The messages changed after they were checked. Press Send again.
-          </p>
+          </Typography>
         ) : null}
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.button} onClick={send.reset}>
+        <Box className={styles.modalActions}>
+          <Button type="button" className={styles.button} onClick={send.reset}>
             Go back
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
             disabled={!send.gateOpen}
             onClick={() => void send.confirmAndSend()}
           >
             {confirmLabel(send.confirmCount, state.prepared.institution)}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Box>
+      </Box>
     );
   }
 
   if (state.phase === "retry-confirm") {
     return (
-      <div className={styles.noticeBanner} role="group" aria-label="Confirm retry">
-        <p className={styles.hint}>Canvas refused these messages. Retrying sends them again.</p>
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.button} onClick={send.cancelRetry}>
+      <Box className={styles.noticeBanner} role="group" aria-label="Confirm retry">
+        <Typography component="p" variant="inherit" className={styles.hint}>Canvas refused these messages. Retrying sends them again.</Typography>
+        <Box className={styles.modalActions}>
+          <Button type="button" className={styles.button} onClick={send.cancelRetry}>
             Go back
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
             onClick={() => void send.confirmRetry()}
           >
             {`${confirmLabel(send.refusedCount, institution)} (retry)`}
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Box>
+      </Box>
     );
   }
 
@@ -126,42 +133,42 @@ export default function SendPanel({ send, institution, students }: SendPanelProp
   const finished = state.phase === "done";
   const processed = send.counts.accepted + send.counts.refused + send.counts.unknown;
   return (
-    <div className={styles.noticeBanner} role="group" aria-label="Send progress">
-      <p className={styles.hint} role="status" aria-live="polite">
+    <Box className={styles.noticeBanner} role="group" aria-label="Send progress">
+      <Typography component="p" variant="inherit" className={styles.hint} role="status" aria-live="polite">
         {finished
           ? `Finished. ${send.counts.accepted} accepted, ${send.counts.refused} refused, ${send.counts.unknown} unconfirmed, ${send.counts.notAttempted} not attempted.`
           : `Working: ${processed} of ${state.total} processed.`}
-      </p>
-      {state.halted && finished ? <p className={styles.previewWarn}>{PAUSED_COPY}</p> : null}
+      </Typography>
+      {state.halted && finished ? <Typography component="p" variant="inherit" className={styles.previewWarn}>{PAUSED_COPY}</Typography> : null}
       {!finished ? (
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.button} onClick={send.stop} disabled={state.phase === "starting"}>
+        <Box className={styles.modalActions}>
+          <Button type="button" className={styles.button} onClick={send.stop} disabled={state.phase === "starting"}>
             Stop
-          </button>
-        </div>
+          </Button>
+        </Box>
       ) : null}
       {Object.keys(state.results).length > 0 ? (
-        <ul className={styles.previewList} aria-label="Send results">
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.previewList} aria-label="Send results">
           {Object.values(state.results).map((r) => (
-            <li key={r.key} className={styles.previewItem}>
-              <span className={styles.previewTo}>{label(r.key)}</span>
-              <div className={styles.previewSubject}>{OUTCOME_LABELS[r.outcome]}</div>
-            </li>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={r.key} className={styles.previewItem}>
+              <Box component="span" className={styles.previewTo}>{label(r.key)}</Box>
+              <Box className={styles.previewSubject}>{OUTCOME_LABELS[r.outcome]}</Box>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       ) : null}
       {finished ? (
-        <div className={styles.modalActions}>
+        <Box className={styles.modalActions}>
           {send.refusedCount > 0 ? (
-            <button type="button" className={styles.button} onClick={send.askRetry}>
+            <Button type="button" className={styles.button} onClick={send.askRetry}>
               {`Retry ${send.refusedCount} refused`}
-            </button>
+            </Button>
           ) : null}
-          <button type="button" className={styles.button} onClick={send.reset}>
+          <Button type="button" className={styles.button} onClick={send.reset}>
             Done
-          </button>
-        </div>
+          </Button>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }

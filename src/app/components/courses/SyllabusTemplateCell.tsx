@@ -11,6 +11,8 @@
 // "error" in result narrowing) so a new .docx can be added without leaving
 // the Courses table. A successful upload only sets the pending draft
 // selection - Save still persists it, same as every other cell here.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRef, useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -22,6 +24,7 @@ import { readFileBase64, templateNameFromFileName } from "@/lib/courses-tab-help
 import { checkFileWireBudget } from "@/lib/upload-budget";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface SyllabusTemplateCellProps {
   course: Course;
@@ -133,35 +136,35 @@ export default function SyllabusTemplateCell({ course, templates, onSave, onTemp
 
   if (!editing) {
     return (
-      <td style={{ minWidth: 200 }}>
-        <div onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
-          <span className={course.syllabusTemplateId ? styles.courseResourceValue : styles.courseResourceEmpty}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 200 }}>
+        <Box onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
+          <Box component="span" className={course.syllabusTemplateId ? styles.courseResourceValue : styles.courseResourceEmpty}>
             {templateName}
-          </span>
-        </div>
-        {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-      </td>
+          </Box>
+        </Box>
+        {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+      </MuiTableCell>
     );
   }
 
   return (
-    <td data-cell-editing="true" style={{ minWidth: 220 }}>
-      <div className={styles.tileEditor}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 220 }}>
+      <Box className={styles.tileEditor}>
         <TextField select size="small" fullWidth value={draft} onChange={(e) => setDraft(e.target.value)}>
           <MenuItem value="">No template</MenuItem>
           {templates.map((t) => (
             <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
           ))}
         </TextField>
-        <p className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Or upload a new .docx to add it to the library and select it here:</p>
-        <button
+        <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Or upload a new .docx to add it to the library and select it here:</Typography>
+        <Button
           type="button"
           className={styles.linkButton}
           disabled={uploading}
           onClick={() => fileInputRef.current?.click()}
         >
           {uploading ? "Uploading…" : "Upload a template"}
-        </button>
+        </Button>
         <input
           ref={fileInputRef}
           type="file"
@@ -171,17 +174,17 @@ export default function SyllabusTemplateCell({ course, templates, onSave, onTemp
           className={tableStyles.hiddenInput}
         />
         {uploadError && (
-          <p className={`${styles.fieldHint} ${tableStyles.mt1Only} ${tableStyles.dangerLink}`}>{uploadError}</p>
+          <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only} ${tableStyles.dangerLink}`}>{uploadError}</Typography>
         )}
-        <div className={styles.tileEditorActions}>
+        <Box className={styles.tileEditorActions}>
           <Button variant="contained" size="small" disabled={saving || uploading} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
             Cancel
           </Button>
-        </div>
-      </div>
-    </td>
+        </Box>
+      </Box>
+    </MuiTableCell>
   );
 }

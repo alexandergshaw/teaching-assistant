@@ -46,6 +46,7 @@
 // groups" section) and pinned present there by bulkBarCss.test.ts's
 // SURVIVING_CLASSES list, so a rename on either side now fails a test
 // instead of silently rendering an unstyled group.
+import Box from "@mui/material/Box";
 import type { ReactNode, SyntheticEvent } from "react";
 import styles from "../../../page.module.css";
 import {
@@ -57,6 +58,7 @@ import {
   type BulkBarGroupRuntime,
 } from "./bulkBarGroups";
 import type { BulkBarGroupsApi } from "./useBulkBarGroups";
+import { Box as MuiDisclosureBox } from "@mui/material";
 
 export interface BulkBarGroupProps {
   group: BulkBarGroupDef;
@@ -146,24 +148,24 @@ export function BulkBarGroup({ group, facts, runtime, state, children, announceB
     tier === "destructive" ? styles.bulkGroupDanger : tier === "fan-out-write" ? styles.bulkGroupFanOut : undefined;
 
   const heading = (
-    <span id={headingId} className={styles.bulkGroupHeading}>
+    <Box component="span" id={headingId} className={styles.bulkGroupHeading}>
       {group.label}
       {group.consequenceTag !== null && (
-        <span className={styles.bulkGroupTag}> {group.consequenceTag}</span>
+        <Box component="span" className={styles.bulkGroupTag}> {group.consequenceTag}</Box>
       )}
       {runtime.busy && announceBusy && (
-        <span role="status" aria-live="polite">
+        <Box component="span" role="status" aria-live="polite">
           {" "}
           Working…
-        </span>
+        </Box>
       )}
       {/* Finding 4's suppressed case: still visible (context for which
           group's controls are currently disabled), just not a second live
           region duplicating the one bar-level announcement ModulesView.tsx
           renders for the shared opBusy signal - see the announceBusy prop's
           own doc comment above. */}
-      {runtime.busy && !announceBusy && <span> Working…</span>}
-    </span>
+      {runtime.busy && !announceBusy && <Box component="span"> Working…</Box>}
+    </Box>
   );
 
   // Step-10 finding 5 (fixer round): this used to branch on `collapsible`
@@ -192,7 +194,7 @@ export function BulkBarGroup({ group, facts, runtime, state, children, announceB
   // provides (finding 7 - see that rule's own comment for why the OLD
   // `.bulkGroupHeading` padding/cursor lived on the wrong element).
   return (
-    <details
+    <MuiDisclosureBox component="details"
       role="group"
       aria-labelledby={headingId}
       className={joinClassNames(
@@ -209,15 +211,15 @@ export function BulkBarGroup({ group, facts, runtime, state, children, announceB
         state.setOpen(group.id, event.currentTarget.open);
       }}
     >
-      <summary
+      <MuiDisclosureBox component="summary"
         tabIndex={collapsible ? undefined : -1}
         onClick={collapsible ? undefined : (event) => event.preventDefault()}
       >
         {heading}
-      </summary>
-      <div className={joinClassNames(collapsible ? styles.adaptDisclosureBody : undefined, styles.bulkGroupBody)}>
+      </MuiDisclosureBox>
+      <Box className={joinClassNames(collapsible ? styles.adaptDisclosureBody : undefined, styles.bulkGroupBody)}>
         {children}
-      </div>
-    </details>
+      </Box>
+    </MuiDisclosureBox>
   );
 }

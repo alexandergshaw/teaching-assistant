@@ -6,6 +6,7 @@
 // reads the RUN, not any surface's own rubric field. Pure presentation: all
 // the reading happens in rubricProvenance.ts (W2-3's removal test lives
 // there, not here).
+import Typography from "@mui/material/Typography";
 import { describeRunRubricProvenance } from "@/lib/grade/rubricProvenance";
 import type { GradingRun } from "@/lib/grade/types";
 import styles from "../../page.module.css";
@@ -17,5 +18,5 @@ export default function RubricProvenance({ run }: { run: GradingRun }) {
   // source-text instrument that reads this file (rubricProvenanceLeaf.test.ts)
   // finds it without rendering anything. See that test for the rejected
   // alternatives this must never say instead.
-  return <p className={styles.fieldHint}>Rubric used: {line}</p>;
+  return <Typography component="p" variant="inherit" className={styles.fieldHint}>Rubric used: {line}</Typography>;
 }

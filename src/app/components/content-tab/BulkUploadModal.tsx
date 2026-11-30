@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useState } from "react";
 import type { RefObject } from "react";
 import type { CanvasModule } from "@/lib/canvas-modules";
@@ -87,19 +90,19 @@ export function BulkUploadModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(760px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Bulk upload &amp; match to modules</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Bulk upload &amp; match to modules</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
           Pick files; each is matched to the closest module by name. Adjust any match (or skip), then
           upload. Files go to Canvas and are added to their module.
-        </p>
+        </Typography>
 
-        <div
+        <Box
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -107,7 +110,7 @@ export function BulkUploadModal({
           }}
           style={{ border: "1px dashed var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", textAlign: "center" }}
         >
-          <label className={styles.downloadButton} style={{ cursor: "pointer" }}>
+          <FormLabel className={styles.downloadButton} style={{ cursor: "pointer" }}>
             Choose files
             <input
               type="file"
@@ -118,18 +121,18 @@ export function BulkUploadModal({
                 e.target.value = "";
               }}
             />
-          </label>
-          <span className={styles.fieldHint} style={{ marginLeft: "var(--space-2)" }}>
+          </FormLabel>
+          <Box component="span" className={styles.fieldHint} style={{ marginLeft: "var(--space-2)" }}>
             or drop them here
-          </span>
-        </div>
+          </Box>
+        </Box>
 
         {files.length > 0 && (
-          <div className={styles.field}>
-            <label>
+          <Box className={styles.field}>
+            <FormLabel>
               {files.length} file{files.length === 1 ? "" : "s"} · {matchedCount} matched
-            </label>
-            <div
+            </FormLabel>
+            <Box
               style={{
                 border: "1px solid var(--field-border)",
                 borderRadius: "var(--radius-sm)",
@@ -139,7 +142,7 @@ export function BulkUploadModal({
               }}
             >
               {files.map((f, i) => (
-                <div
+                <Box
                   key={`${f.name}-${i}`}
                   style={{
                     display: "grid",
@@ -152,7 +155,7 @@ export function BulkUploadModal({
                     justifyContent: "start",
                   }}
                 >
-                  <span
+                  <Box component="span"
                     style={{
                       minWidth: 0,
                       fontWeight: 600,
@@ -162,7 +165,7 @@ export function BulkUploadModal({
                     }}
                   >
                     {f.name}
-                  </span>
+                  </Box>
                   <TextField
                     select
                     size="small"
@@ -182,7 +185,7 @@ export function BulkUploadModal({
                       </MenuItem>
                     ))}
                   </TextField>
-                  <span
+                  <Box component="span"
                     className={styles.fieldHint}
                     style={{ margin: 0, minWidth: 70, color: status[i] === "error" ? "var(--danger)" : undefined }}
                   >
@@ -193,14 +196,14 @@ export function BulkUploadModal({
                         : status[i] === "error"
                           ? "failed"
                           : ""}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
-        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"
@@ -209,9 +212,9 @@ export function BulkUploadModal({
           >
             {uploading ? "Uploading…" : `Upload ${matchedCount} file${matchedCount === 1 ? "" : "s"}`}
           </Button>
-        </div>
+        </Box>
 
-        {note && <p className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</p>}
+        {note && <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</Typography>}
     </ModalShell>
   );
 }

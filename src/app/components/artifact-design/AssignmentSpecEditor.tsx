@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { TextField, MenuItem, FormControlLabel, Checkbox } from "@mui/material";
 import {
   TECHNICAL_APTITUDES,
@@ -22,7 +23,7 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
   const groupingHint = GROUPINGS.find((g) => g.value === spec.grouping)?.hint ?? "";
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         label="Goal"
         size="small"
@@ -47,7 +48,7 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
         helperText="What they actually do."
       />
 
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Technical aptitude"
@@ -75,9 +76,9 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
           onChange={(e) => set("minutes", Math.max(0, Number(e.target.value) || 0))}
           helperText="Time to complete."
         />
-      </div>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Grouping"
@@ -109,7 +110,7 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
           }
           helperText={spec.grouping === "group" ? "Students per group." : "Group work only."}
         />
-      </div>
+      </Box>
 
       <ListFieldEditor
         label="Deliverables"
@@ -119,7 +120,7 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
         onChange={(items) => set("deliverables", items)}
       />
 
-      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -140,9 +141,9 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
             set("openerMinutes", e.target.value === "" ? null : Math.max(0, Number(e.target.value) || 0))
           }
         />
-      </div>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -163,7 +164,7 @@ export default function AssignmentSpecEditor({ spec, disabled, onChange }: Assig
             set("closerMinutes", e.target.value === "" ? null : Math.max(0, Number(e.target.value) || 0))
           }
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

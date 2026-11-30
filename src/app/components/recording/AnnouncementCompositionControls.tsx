@@ -25,6 +25,8 @@
 // component only edits the object it is handed and returns the WHOLE next
 // object through `onChange`.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { MenuItem, Slider, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -74,7 +76,7 @@ export default function AnnouncementCompositionControls({
   }
 
   return (
-    <div className={styles.adaptRow}>
+    <Box className={styles.adaptRow}>
       <TextField
         select
         label="This announcement should include"
@@ -113,10 +115,10 @@ export default function AnnouncementCompositionControls({
           now a single shared class matching the sibling surface's
           `.formalitySlider` idiom (DiscussionRepliesPanel.module.css:
           216-219). */}
-      <div className={controls.sliderBox}>
-        <p id={FORMALITY_LABEL_ID} className={styles.ghMeta}>
+      <Box className={controls.sliderBox}>
+        <Typography component="p" variant="inherit" id={FORMALITY_LABEL_ID} className={styles.ghMeta}>
           Formality
-        </p>
+        </Typography>
         <Slider
           value={formalityIndex}
           min={0}
@@ -137,7 +139,7 @@ export default function AnnouncementCompositionControls({
             onChange({ ...composition, formality: formalityStopFromIndex(index) });
           }}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

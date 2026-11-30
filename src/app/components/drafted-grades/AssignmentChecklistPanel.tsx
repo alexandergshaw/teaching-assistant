@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -94,9 +98,9 @@ export default function AssignmentChecklistPanel({
           {state.status === "loading" ? "Deriving checklist…" : "Derive checklist"}
         </Button>
         {state.status === "error" && (
-          <span className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)", gridColumn: "1 / -1" }}>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)", gridColumn: "1 / -1" }}>
             {state.error}
-          </span>
+          </Box>
         )}
       </>
     );
@@ -108,26 +112,26 @@ export default function AssignmentChecklistPanel({
         {expanded ? "Hide checklist" : `Checklist (${section.checklist.length})`}
       </Button>
       {expanded && (
-        <div className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
-          <div className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
+          <Box className={styles.fieldHint} style={{ margin: 0 }}>
             For full credit, a submission should:
-          </div>
-          <ul style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}>
+          </Box>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}>
             {section.checklist.map((item, idx) => (
-              <li key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>
                 {item}
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
           {section.sampleAnswer && (
             <>
-              <div className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0" }}>
+              <Box className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0" }}>
                 Sample full-credit answer
-              </div>
-              <p className={styles.draftFeedback}>{section.sampleAnswer}</p>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.draftFeedback}>{section.sampleAnswer}</Typography>
             </>
           )}
-        </div>
+        </Box>
       )}
     </>
   );

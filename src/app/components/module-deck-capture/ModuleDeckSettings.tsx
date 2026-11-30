@@ -12,6 +12,8 @@
 // persisted-key text of any kind (module-deck-capture.structure.test.ts pins
 // the directory's distinct-key count at 4, all four owned by the panel).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -62,10 +64,10 @@ export default function ModuleDeckSettings({
   contextPersistError,
 }: ModuleDeckSettingsProps) {
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Deck</legend>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Deck</Box>
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           select
           label="Course (where the deck is saved)"
@@ -89,17 +91,17 @@ export default function ModuleDeckSettings({
           value={moduleLabel}
           onChange={(e) => setModuleLabel(e.target.value)}
         />
-      </div>
+      </Box>
       {coursesLoading && (
-        <p role="status" aria-live="polite" className={controls.loadingLine}>
-          <span className={styles.spinner} aria-hidden="true" /> Loading your courses…
-        </p>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your courses…
+        </Typography>
       )}
       {coursesError && (
-        <p className={styles.fieldHint}>Could not load your courses - pick one once your connection recovers.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Could not load your courses - pick one once your connection recovers.</Typography>
       )}
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           select
           label="Deck template"
@@ -114,13 +116,13 @@ export default function ModuleDeckSettings({
             </MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
       {templatesError && (
-        <p className={styles.fieldHint}>Could not load your saved templates - the built-in presets above still work.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Could not load your saved templates - the built-in presets above still work.</Typography>
       )}
       {templateHint}
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           label="Context for this walkthrough (optional)"
           size="small"
@@ -132,8 +134,8 @@ export default function ModuleDeckSettings({
           helperText={`${contextText.length} / ${maxContextChars} characters - reaches the model reading your screen, and describes what you are covering (it does not filter what gets read).`}
           fullWidth
         />
-      </div>
-      {contextPersistError && <p className={styles.fieldHint}>{contextPersistError}</p>}
-    </fieldset>
+      </Box>
+      {contextPersistError && <Typography component="p" variant="inherit" className={styles.fieldHint}>{contextPersistError}</Typography>}
+    </Box>
   );
 }

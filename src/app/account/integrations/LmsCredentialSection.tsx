@@ -34,6 +34,12 @@
 // lms-credential-probe-outcome.ts) - this file adds no judgment of its own
 // beyond form plumbing and the four already-flagged strings.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Button from "@mui/material/Button";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useRef, useState } from "react";
 import styles from "../security/security.module.css";
 import { readInstitutions, writeInstitutions } from "@/lib/institutions";
@@ -45,6 +51,7 @@ import {
   type LmsCredentialProbeActionResult,
 } from "./lms-actions";
 import type { LmsCredentialRow } from "@/lib/lms-credential-view";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 const INSTITUTION_KEY = "ta-lms-credential-institution";
 const BASE_URL_KEY = "ta-lms-credential-base-url";
@@ -273,89 +280,89 @@ export default function LmsCredentialSection() {
   const canSubmit = institution.trim() !== "" && baseUrl.trim() !== "" && token.trim() !== "" && !busy;
 
   return (
-    <div className={styles.section} id="canvas" ref={sectionRef}>
-      <p className={styles.sectionTitle}>Canvas</p>
+    <Box className={styles.section} id="canvas" ref={sectionRef}>
+      <Typography component="p" variant="inherit" className={styles.sectionTitle}>Canvas</Typography>
 
-      {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
-      {notice && <p className={styles.notice}>{notice}</p>}
-      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {loadError && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{loadError}</Typography>}
+      {notice && <Typography component="p" variant="inherit" className={styles.notice}>{notice}</Typography>}
+      {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
 
       {rows === null ? (
-        <div className={styles.loadingRow} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <span>Loading...</span>
-        </div>
+        <Box className={styles.loadingRow} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box component="span">Loading...</Box>
+        </Box>
       ) : storedRows.length === 0 ? (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           You have not connected a Canvas account for any school yet. Add one below to let this app read and
           update that school&apos;s Canvas data on your behalf.
-        </p>
+        </Typography>
       ) : (
-        <ul className={styles.factorList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
           {storedRows.map((row) => (
-            <li key={row.institution} className={styles.factor}>
-              <div className={styles.factorMain}>
-                <span className={styles.factorName}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={row.institution} className={styles.factor}>
+              <Box className={styles.factorMain}>
+                <Box component="span" className={styles.factorName}>
                   {row.identityLabel}
-                  <span className={styles.schoolCode}>{row.institution}</span>
+                  <Box component="span" className={styles.schoolCode}>{row.institution}</Box>
                   {row.needsReentry ? (
-                    <span className={styles.pillPending}>Needs reconnecting</span>
+                    <Box component="span" className={styles.pillPending}>Needs reconnecting</Box>
                   ) : (
-                    <span className={styles.pill}>Connected</span>
+                    <Box component="span" className={styles.pill}>Connected</Box>
                   )}
-                </span>
-                <div className={styles.actions}>
-                  <button
+                </Box>
+                <Box className={styles.actions}>
+                  <Button
                     type="button"
                     className={styles.secondary}
                     onClick={() => runCheckConnection(row)}
                     disabled={checkingInstitution === row.institution || busy}
                   >
                     {checkingInstitution === row.institution ? "Checking..." : "Check connection"}
-                  </button>
-                  <button type="button" className={styles.secondary} onClick={() => startReplace(row)} disabled={busy}>
+                  </Button>
+                  <Button type="button" className={styles.secondary} onClick={() => startReplace(row)} disabled={busy}>
                     Replace
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
                     className={styles.remove}
                     onClick={() => runDelete(row)}
                     disabled={deletingInstitution === row.institution}
                   >
                     {deletingInstitution === row.institution ? "Deleting..." : "Delete"}
-                  </button>
-                </div>
-              </div>
-              <p className={styles.rowDetail}>
-                Host: {row.host} - Token: <span className={styles.secret}>{row.maskLabel}</span> - Added{" "}
+                  </Button>
+                </Box>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.rowDetail}>
+                Host: {row.host} - Token: <Box component="span" className={styles.secret}>{row.maskLabel}</Box> - Added{" "}
                 {formatAddedAt(row.addedAt)} - Last used: {formatLastUsed(row)}
-              </p>
+              </Typography>
               {row.needsReentry && (
-                <p className={styles.rowDetail}>
+                <Typography component="p" variant="inherit" className={styles.rowDetail}>
                   Canvas stopped accepting this connection. Replace it with a current token to restore access.
-                </p>
+                </Typography>
               )}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
 
       {storedRows.length > 0 && (
-        <p className={styles.help}>
+        <Typography component="p" variant="inherit" className={styles.help}>
           The token you are replacing keeps working until the new one is confirmed. If the new one fails to
           verify, nothing changes - your current connection is untouched.
           <br />
           Replacing or deleting a connection here does not revoke the token in Canvas itself. If you are
           rotating a token because it may have leaked, also delete or regenerate it from inside Canvas - this
           app has no way to do that for you.
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.spacedTop}>
-        <label className={styles.label} htmlFor="lms-credential-institution">
+      <Box className={styles.spacedTop}>
+        <FormLabel className={styles.label} htmlFor="lms-credential-institution">
           Institution code
-        </label>
-        <input
+        </FormLabel>
+        <AppInput
           id="lms-credential-institution"
           className={styles.input}
           value={institution}
@@ -364,10 +371,10 @@ export default function LmsCredentialSection() {
           placeholder="e.g. MCC"
         />
 
-        <label className={styles.label} htmlFor="lms-credential-base-url">
+        <FormLabel className={styles.label} htmlFor="lms-credential-base-url">
           Canvas base URL
-        </label>
-        <input
+        </FormLabel>
+        <AppInput
           id="lms-credential-base-url"
           className={styles.input}
           value={baseUrl}
@@ -375,10 +382,10 @@ export default function LmsCredentialSection() {
           placeholder="https://canvas.yourschool.edu"
         />
 
-        <label className={styles.label} htmlFor="lms-credential-token">
+        <FormLabel className={styles.label} htmlFor="lms-credential-token">
           Canvas access token
-        </label>
-        <input
+        </FormLabel>
+        <AppInput
           id="lms-credential-token"
           ref={tokenInputRef}
           className={styles.input}
@@ -387,35 +394,35 @@ export default function LmsCredentialSection() {
           value={token}
           onChange={(e) => setToken(e.target.value)}
         />
-        <p className={styles.help}>
+        <Typography component="p" variant="inherit" className={styles.help}>
           Need a Canvas access token? In Canvas, go to Account, then Settings, scroll to Approved Integrations,
           and choose New Access Token. Canvas shows you the token exactly once when you create it - copy it
           right away and paste it here.
-        </p>
-        <p className={styles.help}>
+        </Typography>
+        <Typography component="p" variant="inherit" className={styles.help}>
           Canvas access tokens can be set to expire when you create them. This app has no way to detect that a
           token has expired or is about to - if Canvas calls for this school suddenly start failing, check
           whether the token you registered has an expiration date that has passed, and register a new one if
           so.
-        </p>
+        </Typography>
 
-        <div className={styles.row}>
-          <button type="button" className={styles.primary} onClick={submitCredential} disabled={!canSubmit}>
+        <Box className={styles.row}>
+          <Button type="button" className={styles.primary} onClick={submitCredential} disabled={!canSubmit}>
             {busy ? (isReplacing ? "Replacing..." : "Connecting...") : isReplacing ? "Replace" : "Connect Canvas"}
-          </button>
+          </Button>
           {isReplacing && (
-            <button type="button" className={styles.secondary} onClick={resetForm} disabled={busy}>
+            <Button type="button" className={styles.secondary} onClick={resetForm} disabled={busy}>
               Cancel
-            </button>
+            </Button>
           )}
           {busy && (
-            <span className={styles.loadingRow} role="status" aria-live="polite">
-              <span className={styles.spinner} aria-hidden="true" />
-              <span>Checking your Canvas connection...</span>
-            </span>
+            <Box component="span" className={styles.loadingRow} role="status" aria-live="polite">
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <Box component="span">Checking your Canvas connection...</Box>
+            </Box>
           )}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

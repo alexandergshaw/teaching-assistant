@@ -3,8 +3,12 @@
 // College + status filter controls. Presentational: the hook owns the state
 // and persists it (ta-one-off-college-filter / ta-one-off-status-filter).
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
 import type { TaskFilter } from "./one-off-task-model";
 import styles from "./OneOffTasks.module.css";
+import { AppSelect } from "@/app/components/ui/AppFormField";
 
 type StatusFilter = "all" | "open" | "done";
 
@@ -36,12 +40,12 @@ export default function TaskFilterBar({
 }) {
   const status = filter.status ?? "all";
   return (
-    <div className={styles.filterBar}>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel} htmlFor="one-off-college-filter">
+    <Box className={styles.filterBar}>
+      <Box className={styles.fieldGroup}>
+        <FormLabel className={styles.fieldLabel} htmlFor="one-off-college-filter">
           College
-        </label>
-        <select
+        </FormLabel>
+        <AppSelect
           id="one-off-college-filter"
           className={styles.select}
           value={collegeSelectValue(filter)}
@@ -57,15 +61,15 @@ export default function TaskFilterBar({
             </option>
           ))}
           <option value={UNASSIGNED_VALUE}>Unassigned</option>
-        </select>
-      </div>
-      <div className={styles.fieldGroup}>
-        <span className={styles.fieldLabel} id="one-off-status-label">
+        </AppSelect>
+      </Box>
+      <Box className={styles.fieldGroup}>
+        <Box component="span" className={styles.fieldLabel} id="one-off-status-label">
           Status
-        </span>
-        <div className={styles.segments} role="radiogroup" aria-labelledby="one-off-status-label">
+        </Box>
+        <Box className={styles.segments} role="radiogroup" aria-labelledby="one-off-status-label">
           {STATUS_OPTIONS.map((opt) => (
-            <button
+            <Button
               key={opt.value}
               type="button"
               role="radio"
@@ -74,10 +78,10 @@ export default function TaskFilterBar({
               onClick={() => onStatusChange(opt.value)}
             >
               {opt.label}
-            </button>
+            </Button>
           ))}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

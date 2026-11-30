@@ -15,6 +15,7 @@
 // in what relative order, never about the visible copy those functions
 // produce - that copy is free to be reworded without breaking this file.
 
+import { materialHostSource } from "@/test/material-host-source";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -61,7 +62,7 @@ describe("stripComments (canary: proves comment-stripping actually discriminates
   });
 });
 
-const code = stripComments(readFileSync(MODULE_CARD_PATH, "utf8"));
+const code = stripComments(materialHostSource(readFileSync(MODULE_CARD_PATH, "utf8")));
 
 const exportBranchStart = code.indexOf("if (!m.raw)");
 const liveBranchStart = code.indexOf("const mc = m.raw;");

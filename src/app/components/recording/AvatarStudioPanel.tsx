@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -185,37 +187,37 @@ export default function AvatarStudioPanel({
   const [deleteArmedId, setDeleteArmedId] = useState<string | null>(null);
 
   return (
-    <div className={controls.stack}>
+    <Box className={controls.stack}>
       {configured === false && (
-        <div className={styles.adaptPanel}>
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
-            Avatar Studio is not configured. Set the <code>TAVUS_API_KEY</code> environment variable on the server to enable
+        <Box className={styles.adaptPanel}>
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+            Avatar Studio is not configured. Set the <Box component="code">TAVUS_API_KEY</Box> environment variable on the server to enable
             it.
-          </p>
-          <p className={styles.fieldHint}>
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Training a custom face also requires a paid Tavus plan - the free tier cannot train likenesses, so a
             401 or 403 here does not mean the integration is broken.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       )}
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <h2 className={styles.adaptPanelTitle}>Record a guided sample</h2>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Record a guided sample</Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             Read a short passage, then hold still and silent - about {fmt(totalTargetSeconds)} total. This take is
             recorded from your camera exactly as-is: background effects, mirroring, annotations, the webcam bubble
             and title cards are all turned off here so nothing alters your appearance in the training footage.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
         {captureError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {captureError}
-          </p>
+          </Typography>
         )}
 
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <TextField
             select
             label="Camera"
@@ -254,16 +256,16 @@ export default function AvatarStudioPanel({
               </MenuItem>
             ))}
           </TextField>
-        </div>
+        </Box>
         {devices.cameras.length === 0 && (
-          <div className={styles.ghActions}>
+          <Box className={styles.ghActions}>
             <Button variant="outlined" size="small" onClick={() => void requestAccess()}>
               Grant camera and microphone access
             </Button>
-          </div>
+          </Box>
         )}
 
-        <div style={{ position: "relative", borderRadius: "var(--radius-md)", overflow: "hidden", background: "var(--navy)" }}>
+        <Box style={{ position: "relative", borderRadius: "var(--radius-md)", overflow: "hidden", background: "var(--navy)" }}>
           <video
             ref={videoRef}
             autoPlay
@@ -278,26 +280,26 @@ export default function AvatarStudioPanel({
           {captureState === "reviewing" && reviewUrl && (
             <video controls src={reviewUrl} className={controls.playerVideo} />
           )}
-        </div>
+        </Box>
 
-        <p className={styles.fieldHint} style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ fontWeight: 600, color: "var(--text-primary)" }}>
           Status:{" "}
           {captureState === "idle" && "Camera off."}
           {captureState === "previewing" && "Preview running - not recording."}
           {captureState === "recording" && "Recording."}
           {captureState === "reviewing" && "Reviewing your take."}
-        </p>
+        </Typography>
 
         {(captureState === "recording") && (
-          <div role="group" aria-labelledby="avatar-stage-heading" className={styles.field}>
-            <div aria-live="polite">
-              <h3 id="avatar-stage-heading" style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>
+          <Box role="group" aria-labelledby="avatar-stage-heading" className={styles.field}>
+            <Box aria-live="polite">
+              <Typography component="h3" variant="h6" id="avatar-stage-heading" style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>
                 {`Stage ${stageIndex + 1} of ${AVATAR_SCRIPT_STAGES.length}: ${stage.label}`}
-              </h3>
-            </div>
-            <p style={{ margin: 0 }}>{stage.instruction}</p>
+              </Typography>
+            </Box>
+            <Typography component="p" variant="inherit" style={{ margin: 0 }}>{stage.instruction}</Typography>
             {stage.body && (
-              <div
+              <Box
                 tabIndex={0}
                 style={{
                   maxHeight: 160,
@@ -310,67 +312,67 @@ export default function AvatarStudioPanel({
                 }}
               >
                 {stage.body}
-              </div>
+              </Box>
             )}
             {/* fontWeight 700 is reserved for h1/h2 and the tracked-uppercase
                 label idiom; this elapsed-time readout is neither, so 600
                 (the next weight down) replaces it. */}
-            <p aria-describedby="avatar-stage-heading" className={styles.ghMetaMono} style={{ margin: 0, fontSize: "var(--font-size-xl)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+            <Typography component="p" variant="inherit" aria-describedby="avatar-stage-heading" className={styles.ghMetaMono} style={{ margin: 0, fontSize: "var(--font-size-xl)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
               {`Elapsed ${fmt(stageElapsed)} of target ${fmt(stage.targetSeconds)}`}
-            </p>
-          </div>
+            </Typography>
+          </Box>
         )}
 
         {/* Verdict text lives in an aria-live region, matching this panel's
             own existing precedent for the stage heading above. */}
-        <div aria-live="polite">
+        <Box aria-live="polite">
           {(captureState === "previewing" || captureState === "recording") && !frameRateAssessment && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Checking the camera&apos;s frame rate…
-            </p>
+            </Typography>
           )}
           {(captureState === "previewing" || captureState === "recording") &&
             frameRateAssessment?.status === "ok" && (
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Frame rate looks good - {frameRateAssessment.source === "measured" ? "measured" : "reported"} at
                 about {frameRateAssessment.rate}fps, above the {AVATAR_MIN_FRAME_RATE}fps minimum Tavus requires.
-              </p>
+              </Typography>
             )}
           {(captureState === "previewing" || captureState === "recording") &&
             frameRateAssessment?.status === "warn" && (
-              <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+              <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
                 {frameRateAssessment.reason}
-              </p>
+              </Typography>
             )}
           {(captureState === "previewing" || captureState === "recording") &&
             frameRateAssessment?.status === "unknown" && (
-              <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+              <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
                 {frameRateAssessment.reason}
-              </p>
+              </Typography>
             )}
           {(captureState === "previewing" || captureState === "recording") &&
             frameRateAssessment?.status === "block" && (
-              <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+              <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                 {frameRateAssessment.reason}
-              </p>
+              </Typography>
             )}
-        </div>
+        </Box>
 
         {(captureState === "previewing" || captureState === "recording") && resolutionWarning && (
-          <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
             {resolutionWarning}
-          </p>
+          </Typography>
         )}
 
         {mimeChoice?.isRiskyCodec && captureState !== "idle" && (
-          <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
             This browser could only offer a VP8/VP9 webm recording. Tavus documents an H.264 requirement, so
             training may reject this file after the multi-hour wait - a recent Chrome or Edge is more likely to
             offer H.264 directly.
-          </p>
+          </Typography>
         )}
 
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           {captureState === "idle" && (
             <Button
               variant={variantFor(avatarStage === "capture")}
@@ -396,7 +398,7 @@ export default function AvatarStudioPanel({
                 </Button>
               )}
               {!canRecordMore && (
-                <span className={styles.ghMeta}>Recording stops on its own once this stage reaches its target.</span>
+                <Box component="span" className={styles.ghMeta}>Recording stops on its own once this stage reaches its target.</Box>
               )}
               <Button variant="text" color="error" size="small" onClick={cancelRecording}>
                 Cancel take
@@ -405,9 +407,9 @@ export default function AvatarStudioPanel({
           )}
           {captureState === "reviewing" && (
             <>
-              <span className={styles.ghMeta}>
+              <Box component="span" className={styles.ghMeta}>
                 {fmt(reviewDurationSec)} recorded · {mb(reviewSizeBytes)}
-              </span>
+              </Box>
               <ConfirmArmButtons
                 armed={discardTakeArmed}
                 idleLabel="Discard and retake"
@@ -424,39 +426,39 @@ export default function AvatarStudioPanel({
               />
             </>
           )}
-        </div>
+        </Box>
         {captureState === "reviewing" && discardTakeArmed && (
-          <p id={discardTakeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+          <Typography component="p" variant="inherit" id={discardTakeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
             This discards the take; you will record it again.
-          </p>
+          </Typography>
         )}
 
         {captureState === "recording" && (
-          <p className={styles.ghMeta}>
+          <Typography component="p" variant="inherit" className={styles.ghMeta}>
             Total take so far: {fmt(takeElapsed)} · {mb(takeBytes)}
-          </p>
+          </Typography>
         )}
 
         {captureState === "reviewing" && !meetsMinDuration && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             This take is shorter than the required {fmt(totalTargetSeconds)} (speaking and stillness together) - it
             cannot be used for training. Discard it and record a full take.
-          </p>
+          </Typography>
         )}
         {captureState === "reviewing" && !withinSizeCap && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             This take is larger than the {Math.round(AVATAR_SAMPLE_MAX_BYTES / (1024 * 1024))} MB limit Tavus allows
             for training footage. Discard it and record a shorter take.
-          </p>
+          </Typography>
         )}
         {captureState === "reviewing" && frameRateAssessment?.status === "block" && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {frameRateAssessment.reason}
-          </p>
+          </Typography>
         )}
 
         {captureState === "reviewing" && !savedSample && (
-          <div className={styles.ghActions}>
+          <Box className={styles.ghActions}>
             <Button
               variant={variantFor(avatarStage === "save")}
               size="small"
@@ -472,38 +474,38 @@ export default function AvatarStudioPanel({
             >
               {saveState === "saving" ? "Saving…" : "Save to library"}
             </Button>
-          </div>
+          </Box>
         )}
         {saveState === "failed" && saveError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {saveError}
-          </p>
+          </Typography>
         )}
-        {savedSample && <p className={styles.fieldHint}>Saved to the Files tab as &quot;{savedSample.name}&quot;.</p>}
-      </div>
+        {savedSample && <Typography component="p" variant="inherit" className={styles.fieldHint}>Saved to the Files tab as &quot;{savedSample.name}&quot;.</Typography>}
+      </Box>
 
       {savedSample && (
-        <div className={styles.adaptPanel}>
-          <div className={styles.adaptPanelHeader}>
-            <h2 className={styles.adaptPanelTitle}>Train a likeness</h2>
-            <p className={styles.adaptPanelSubtitle}>
+        <Box className={styles.adaptPanel}>
+          <Box className={styles.adaptPanelHeader}>
+            <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Train a likeness</Typography>
+            <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
               Training takes 3 to 4 hours once started. You do not need to keep this tab open - come back later and
               the status below will reflect where things stand.
-            </p>
-          </div>
+            </Typography>
+          </Box>
 
           {mimeChoice?.isRiskyCodec && (
-            <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
               This sample was recorded as VP8/VP9 webm, which Tavus may reject after the multi-hour wait. Consider
               retaking it in a browser that offers H.264 before spending a training slot on it.
-            </p>
+            </Typography>
           )}
 
           {activeTraining ? (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               A likeness (&quot;{activeTraining.name}&quot;) is already training. Only one training run can be in
               flight at a time - wait for it to finish or fail before starting another.
-            </p>
+            </Typography>
           ) : (
             <>
               <TextField
@@ -517,7 +519,7 @@ export default function AvatarStudioPanel({
                 control={<Checkbox size="small" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} />}
                 label={AVATAR_CONSENT_ACKNOWLEDGEMENT}
               />
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button
                   variant={variantFor(avatarStage === "train")}
                   size="small"
@@ -528,45 +530,45 @@ export default function AvatarStudioPanel({
                 >
                   {trainBusy ? "Starting…" : "Start training"}
                 </Button>
-              </div>
+              </Box>
               {trainError && (
-                <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+                <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                   {trainError}
-                </p>
+                </Typography>
               )}
             </>
           )}
-        </div>
+        </Box>
       )}
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <h2 className={styles.adaptPanelTitle}>Your likenesses</h2>
-        </div>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Your likenesses</Typography>
+        </Box>
         {likenessesError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {likenessesError}
-          </p>
+          </Typography>
         )}
         {!likenessesLoaded && !likenessesError && (
-          <p role="status" aria-live="polite" className={controls.loadingLine}>
-            <span className={styles.spinner} aria-hidden="true" />
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
             Loading your likenesses…
-          </p>
+          </Typography>
         )}
         {likenessesLoaded && likenesses.length === 0 && !likenessesError && (
-          <p className={styles.fieldHint}>No likenesses yet - record and save a sample above to train one.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No likenesses yet - record and save a sample above to train one.</Typography>
         )}
         {likenesses.map((l) => {
           const deleteConsequenceId = `avatar-delete-consequence-${l.id}`;
           const deleteArmed = deleteArmedId === l.id;
           return (
-            <div key={l.id} className={styles.ghRow}>
-              <div className={styles.ghRowTop}>
-                <div className={styles.ghRowTitle}>
-                  <span className={styles.ghRowName}>{l.name}</span>
-                </div>
-                <div className={styles.ghActions}>
+            <Box key={l.id} className={styles.ghRow}>
+              <Box className={styles.ghRowTop}>
+                <Box className={styles.ghRowTitle}>
+                  <Box component="span" className={styles.ghRowName}>{l.name}</Box>
+                </Box>
+                <Box className={styles.ghActions}>
                   {l.status === "ready" && !l.isDefault && (
                     <Button size="small" variant="outlined" onClick={() => void setDefaultLikeness(l.id)}>
                       Make default
@@ -588,36 +590,36 @@ export default function AvatarStudioPanel({
                     idleAriaLabel={`Delete ${l.name}`}
                     confirmAriaLabel={`Confirm delete ${l.name}`}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
               {deleteArmed && (
-                <p id={deleteConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+                <Typography component="p" variant="inherit" id={deleteConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
                   {l.status === "ready" ? "Training took hours; this cannot be undone." : "This removes the likeness."}
-                </p>
+                </Typography>
               )}
-              <div className={styles.ghActions}>
-                <span className={styles.ghMeta}>{likenessStatusText(l)}</span>
-                {l.isDefault && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Default</span>}
-                {l.status === "ready" && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Ready</span>}
-                {l.status === "training" && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Training</span>}
-                {l.status === "pending" && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Pending</span>}
-                {l.status === "failed" && <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Failed</span>}
-                {l.status === "superseded" && <span className={styles.ghBadge}>Superseded</span>}
-              </div>
-            </div>
+              <Box className={styles.ghActions}>
+                <Box component="span" className={styles.ghMeta}>{likenessStatusText(l)}</Box>
+                {l.isDefault && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Default</Box>}
+                {l.status === "ready" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Ready</Box>}
+                {l.status === "training" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Training</Box>}
+                {l.status === "pending" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Pending</Box>}
+                {l.status === "failed" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Failed</Box>}
+                {l.status === "superseded" && <Box component="span" className={styles.ghBadge}>Superseded</Box>}
+              </Box>
+            </Box>
           );
         })}
-      </div>
+      </Box>
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <h2 className={styles.adaptPanelTitle}>Generate a video</h2>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Generate a video</Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             Describe what you want your avatar to say, review the script, then render it in your voice and likeness.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <TextField
             select
             label="Course"
@@ -648,11 +650,11 @@ export default function AvatarStudioPanel({
               </MenuItem>
             ))}
           </TextField>
-        </div>
+        </Box>
         {coursesError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {coursesError}
-          </p>
+          </Typography>
         )}
 
         <TextField
@@ -664,7 +666,7 @@ export default function AvatarStudioPanel({
           onChange={(e) => setPrompt(e.target.value)}
           size="small"
         />
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           <Button
             variant={variantFor(avatarStage === "script")}
             size="small"
@@ -675,11 +677,11 @@ export default function AvatarStudioPanel({
           >
             {scriptBusy ? "Writing…" : script ? "Regenerate script" : "Generate script"}
           </Button>
-        </div>
+        </Box>
         {scriptError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {scriptError}
-          </p>
+          </Typography>
         )}
 
         {script && (
@@ -693,11 +695,11 @@ export default function AvatarStudioPanel({
               onChange={(e) => setScript(e.target.value)}
               size="small"
             />
-            <span className={styles.ghMeta}>
+            <Box component="span" className={styles.ghMeta}>
               {script.length} / {TAVUS_SCRIPT_MAX_CHARS} characters - this app limits generated scripts to{" "}
               {TAVUS_SCRIPT_MAX_CHARS} characters (Tavus itself documents no script length limit).
-            </span>
-            <div className={styles.ghActions}>
+            </Box>
+            <Box className={styles.ghActions}>
               <Button
                 variant={variantFor(avatarStage === "render")}
                 size="small"
@@ -714,22 +716,22 @@ export default function AvatarStudioPanel({
               >
                 {videoBusy ? "Rendering…" : "Render video"}
               </Button>
-            </div>
+            </Box>
             {!defaultReadyLikeness && (
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 No likeness is ready yet - train one above and mark it as default before generating a video.
-              </p>
+              </Typography>
             )}
-            {videoBusy && videoStatus && <p className={styles.ghMeta}>Provider status: {videoStatus}</p>}
+            {videoBusy && videoStatus && <Typography component="p" variant="inherit" className={styles.ghMeta}>Provider status: {videoStatus}</Typography>}
             {videoError && (
-              <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+              <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                 {videoError}
-              </p>
+              </Typography>
             )}
-            {videoFileId && <p className={styles.fieldHint}>Saved to the Files tab - it is playable there like any other recording.</p>}
+            {videoFileId && <Typography component="p" variant="inherit" className={styles.fieldHint}>Saved to the Files tab - it is playable there like any other recording.</Typography>}
           </>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

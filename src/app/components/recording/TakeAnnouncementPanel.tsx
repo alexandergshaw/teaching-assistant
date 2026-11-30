@@ -18,6 +18,8 @@
 // pipeline progress) resets cleanly when a different take is opened,
 // instead of this component trying to detect and reset that itself.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Button, MenuItem, TextField } from "@mui/material";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -316,28 +318,28 @@ export default function TakeAnnouncementPanel({
 
   if (posted) {
     return (
-      <div className={annChat.panel}>
-        <h2 ref={headingRef} tabIndex={-1} className={annChat.title}>
+      <Box className={annChat.panel}>
+        <Typography component="h2" variant="h5" ref={headingRef} tabIndex={-1} className={annChat.title}>
           Announcement from {take.name}
-        </h2>
+        </Typography>
         {/* docs/DEV_LOOP.md: "a downloadable log ... displayed in a
             prominent location" - reachable here too, not just the in-progress
             view below, since a run that already posted is still worth being
             able to download (what path did the transcription take, did the
             image upload fail while the text posted). */}
         {downloadLogRow}
-        <p role="status" aria-live="polite" className={annChat.setupSummary}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={annChat.setupSummary}>
           Posted to {posted.course}. Students can see it now.
-        </p>
-        {lastMessage && <p role="alert">{lastMessage}</p>}
-        <p className={styles.previewMeta}>Subject: {posted.subject}</p>
-        <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Announcement posted</span>
-        <div>
+        </Typography>
+        {lastMessage && <Typography component="p" variant="inherit" role="alert">{lastMessage}</Typography>}
+        <Typography component="p" variant="inherit" className={styles.previewMeta}>Subject: {posted.subject}</Typography>
+        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Announcement posted</Box>
+        <Box>
           <Button size="small" variant="text" onClick={() => { if (confirmLeave()) onClose(); }}>
             Back to takes
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   }
 
@@ -345,16 +347,16 @@ export default function TakeAnnouncementPanel({
   const canCancelPipeline = stage.phase === "preparing" || stage.phase === "transcribing";
 
   return (
-    <div className={annChat.panel}>
-      <h2 ref={headingRef} tabIndex={-1} className={annChat.title}>
+    <Box className={annChat.panel}>
+      <Typography component="h2" variant="h5" ref={headingRef} tabIndex={-1} className={annChat.title}>
         Announcement from {take.name}
-      </h2>
+      </Typography>
 
-      <div>
+      <Box>
         <Button size="small" variant="text" onClick={() => { if (confirmLeave()) onClose(); }}>
           Back to takes
         </Button>
-      </div>
+      </Box>
 
       {/* docs/DEV_LOOP.md: "a downloadable log ... displayed in a prominent
           location". Placed immediately under the header/close controls,
@@ -371,15 +373,15 @@ export default function TakeAnnouncementPanel({
           also on-screen text (GeneratedPostSection's confirm consequence
           paragraph) rather than an invented visually-hidden utility class. */}
       {liveRegionText && (
-        <p role="status" aria-live="polite" className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
           {liveRegionText}
-        </p>
+        </Typography>
       )}
 
-      {lastMessage && <p className={styles.fieldHint}>{lastMessage}</p>}
+      {lastMessage && <Typography component="p" variant="inherit" className={styles.fieldHint}>{lastMessage}</Typography>}
 
       {progress && (
-        <div>
+        <Box>
           <LinearProgress
             variant={progress.value !== null ? "determinate" : "indeterminate"}
             value={progress.value !== null ? (progress.value / progress.max) * 100 : undefined}
@@ -389,40 +391,40 @@ export default function TakeAnnouncementPanel({
             aria-valuetext={progress.valueText}
             aria-labelledby={PROGRESS_LABEL_ID}
           />
-          <p id={PROGRESS_LABEL_ID} className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" id={PROGRESS_LABEL_ID} className={styles.fieldHint}>
             {stage.phase === "transcribing"
               ? progressLabel(stage.phase, stage.chunk, stage.of)
               : progressLabel(stage.phase)}
-          </p>
-        </div>
+          </Typography>
+        </Box>
       )}
 
       {canCancelPipeline && (
-        <div>
+        <Box>
           <Button size="small" variant="text" onClick={cancel}>
             Cancel
           </Button>
-        </div>
+        </Box>
       )}
 
       {needsRealTimeConfirm && (
-        <div role="status" className={`${controls.notice} ${controls.noticeWarning}`}>
-          <p>{realTimeConfirmMessage}</p>
-          <div className={styles.ghActions}>
+        <Box role="status" className={`${controls.notice} ${controls.noticeWarning}`}>
+          <Typography component="p" variant="inherit">{realTimeConfirmMessage}</Typography>
+          <Box className={styles.ghActions}>
             <Button size="small" variant="contained" onClick={confirmRealTimeExtraction}>
               Play it back
             </Button>
             <Button size="small" variant="text" onClick={cancelRealTimeConfirm}>
               Cancel
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {stage.phase === "failed" && (
-        <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
-          <p>{stage.message}</p>
-          <div className={styles.ghActions}>
+        <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+          <Typography component="p" variant="inherit">{stage.message}</Typography>
+          <Box className={styles.ghActions}>
             {stage.stage === "audio" && (
               <Button size="small" variant="contained" onClick={handleRetryAudio}>
                 Try again
@@ -449,17 +451,17 @@ export default function TakeAnnouncementPanel({
                 Back to review
               </Button>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {stage.phase === "noSpeech" && (
-        <div>
-          <p className={styles.fieldHint}>No speech was found in this recording.</p>
+        <Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No speech was found in this recording.</Typography>
           <Button size="small" variant="contained" onClick={handleRetryAudio}>
             Try again
           </Button>
-        </div>
+        </Box>
       )}
 
       {(stage.phase === "idle" || stage.phase === "review" || stage.phase === "posting") && (
@@ -473,10 +475,10 @@ export default function TakeAnnouncementPanel({
               Image. The Subject/Message review fields below are NOT settings
               and keep their existing shape (CC2's own table entry for this
               surface). */}
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Post to</legend>
-            <div className={annChat.setupField}>
-            <div className={styles.adaptRow}>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Post to</Box>
+            <Box className={annChat.setupField}>
+            <Box className={styles.adaptRow}>
               <TextField
                 select
                 size="small"
@@ -492,18 +494,18 @@ export default function TakeAnnouncementPanel({
                   </MenuItem>
                 ))}
               </TextField>
-            </div>
-            <p className={styles.fieldHint}>Only courses linked to Canvas can be posted to.</p>
-            </div>
-            {coursesLoading && <p role="status">Loading courses...</p>}
-            {coursesNeedSignIn && <p role="status">Sign in to load your courses.</p>}
+            </Box>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>Only courses linked to Canvas can be posted to.</Typography>
+            </Box>
+            {coursesLoading && <Typography component="p" variant="inherit" role="status">Loading courses...</Typography>}
+            {coursesNeedSignIn && <Typography component="p" variant="inherit" role="status">Sign in to load your courses.</Typography>}
             {coursesError && (
-              <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+              <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
                 {coursesError}
                 <Button size="small" onClick={retryCourses}>Retry loading courses</Button>
-              </div>
+              </Box>
             )}
-          </fieldset>
+          </Box>
 
           {/* docs/reply-composition-controls-acceptance-criteria.md C0-1
               (this group): the announcement composition controls, reused
@@ -513,12 +515,12 @@ export default function TakeAnnouncementPanel({
               useTakeAnnouncement.ts's own note on this surface having no
               per-row arming to join), so a visible, explicit "Regenerate"
               action is what makes the controls reachable rather than dead. */}
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Announcement style</legend>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Announcement style</Box>
             <Button size="small" variant="outlined" disabled={downloadBusy} onClick={handleDownloadRecording}>
               {downloadBusy ? "Preparing recording..." : "Download source recording"}
             </Button>
-            {downloadError && <p role="alert">{downloadError}</p>}
+            {downloadError && <Typography component="p" variant="inherit" role="alert">{downloadError}</Typography>}
             <TextField select size="small" label="Format example" value={selectedFormatId} fullWidth
               disabled={busy || posting || !library.enabled}
               onChange={(event) => {
@@ -532,7 +534,7 @@ export default function TakeAnnouncementPanel({
                 <MenuItem key={card.acknowledged.id} value={card.acknowledged.id}>{card.acknowledged.label || "Untitled announcement"}</MenuItem>,
               ] : [])}
             </TextField>
-            {formatError && <p role="alert">{formatError}</p>}
+            {formatError && <Typography component="p" variant="inherit" role="alert">{formatError}</Typography>}
             <AnnouncementCompositionControls composition={composition} onChange={setComposition} disabled={busy || posting} />
             <TextField
               label="Additional direction"
@@ -545,9 +547,9 @@ export default function TakeAnnouncementPanel({
               slotProps={{ htmlInput: { maxLength: 4000 } }}
               helperText="Optional context to use when drafting this announcement."
             />
-            {regenerationError && <p role="alert">{regenerationError} Your previous draft is unchanged.</p>}
+            {regenerationError && <Typography component="p" variant="inherit" role="alert">{regenerationError} Your previous draft is unchanged.</Typography>}
             {stage.phase === "idle" ? <Button size="small" variant="contained" disabled={needsRealTimeConfirm} onClick={handleStartDraft}>Draft announcement</Button> : <>
-            <div className={styles.ghActions}>
+            <Box className={styles.ghActions}>
               {/* Fixer pass finding 4: ConfirmArmButtons stays mounted for
                   both the untouched and the touched case - swapping it for
                   a plain Button when fieldsTouched flips (which
@@ -573,16 +575,16 @@ export default function TakeAnnouncementPanel({
                 consequenceId={REGEN_CONFIRM_CONSEQUENCE_ID}
               />
               {!regenArmed && (
-                <span className={styles.fieldHint}>Replaces the subject and message currently shown below.</span>
+                <Box component="span" className={styles.fieldHint}>Replaces the subject and message currently shown below.</Box>
               )}
-            </div>
+            </Box>
             {regenArmed && (
-              <p id={REGEN_CONFIRM_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
+              <Typography component="p" variant="inherit" id={REGEN_CONFIRM_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
                 This replaces your edited subject and message.
-              </p>
+              </Typography>
             )}
             </>}
-          </fieldset>
+          </Box>
           <Accordion disableGutters><AccordionSummary>Manage previous announcements</AccordionSummary><AccordionDetails>
             <AnnouncementLibrary key={library.scopeKey} controller={library.controller} state={library.state} enabled={library.enabled}
               canAddDraft={false} showAddDraft={false} addDraft={() => {}} onRemoved={(id) => { if (id === selectedFormatId) setSelectedFormat(null); }} />
@@ -623,29 +625,29 @@ export default function TakeAnnouncementPanel({
               silently did or didn't make it in. Download remains available
               regardless - useful on its own, and the fallback when the
               upload fails. */}
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Image</legend>
-            <p className={styles.fieldHint}>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Image</Box>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               A ready image posts with the announcement automatically (with
               alt text for screen readers) without changing the subject or formatted message. If the upload to Canvas
               fails, the announcement still posts as text only, and you will
               be told why below. You can also download the image and attach
               it yourself wherever you are posting.
-            </p>
+            </Typography>
             {imageState === "generating" && (
-              <p role="status" aria-live="polite" className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
                 Generating an image for this announcement…
-              </p>
+              </Typography>
             )}
             {imageState === "ready" && imageBase64 && imageMimeType && (
-              <div>
+              <Box>
                 {/* eslint-disable-next-line @next/next/no-img-element -- inline data-URL preview, not a remote image */}
                 <img
                   src={`data:${imageMimeType};base64,${imageBase64}`}
                   alt=""
                   style={{ display: "block", maxWidth: "320px", width: "100%", borderRadius: "var(--radius-xs)", marginBottom: "var(--space-2)" }}
                 />
-                <div className={styles.ghActions}>
+                <Box className={styles.ghActions}>
                   <Button size="small" variant="outlined" onClick={downloadImage}>
                     Download image
                   </Button>
@@ -655,64 +657,64 @@ export default function TakeAnnouncementPanel({
                   <Button size="small" variant="text" color="error" onClick={discardImage} disabled={busy || posting}>
                     Remove image
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
             {imageState === "failed" && (
-              <div className={controls.stack}>
-                <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+              <Box className={controls.stack}>
+                <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
                   {imageError}
-                </div>
-                <div className={styles.ghActions}>
+                </Box>
+                <Box className={styles.ghActions}>
                   <Button size="small" variant="outlined" onClick={regenerateImage} disabled={busy || posting}>
                     Try again
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
             {imageState === "idle" && (
-              <div className={controls.stack}>
-                <span className={styles.fieldHint}>No image yet.</span>
-                <div className={styles.ghActions}>
+              <Box className={controls.stack}>
+                <Box component="span" className={styles.fieldHint}>No image yet.</Box>
+                <Box className={styles.ghActions}>
                   <Button size="small" variant="outlined" onClick={regenerateImage} disabled={busy || posting}>
                     Generate image
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
-          </fieldset>
+          </Box>
 
           {fieldError && (
-            <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
               {fieldError}
-            </div>
+            </Box>
           )}
 
           {armed && (
             <>
-              <div className={`${controls.notice} ${controls.noticeWarning}`}>
-                <p id={POST_CONFIRM_CONSEQUENCE_ID} role="status" aria-live="polite">
+              <Box className={`${controls.notice} ${controls.noticeWarning}`}>
+                <Typography component="p" variant="inherit" id={POST_CONFIRM_CONSEQUENCE_ID} role="status" aria-live="polite">
                   Posting publishes this announcement to every student in {courses?.find((c) => c.id === courseId)?.name ?? "the course"} immediately - Canvas has no unpublished state for an announcement - and this app cannot recall or delete it afterward.
-                </p>
-              </div>
-              <div className={annChat.latestCard}>
-                <span className={annChat.latestCardLabel}>Subject that will be sent</span>
-                <code className={annChat.latestCardText}>{subject}</code>
-                <span className={annChat.latestCardLabel}>Body that will be sent</span>
-                <div tabIndex={0} role="group" aria-label="Announcement preview" className={annChat.latestCardText}
+                </Typography>
+              </Box>
+              <Box className={annChat.latestCard}>
+                <Box component="span" className={annChat.latestCardLabel}>Subject that will be sent</Box>
+                <Box component="code" className={annChat.latestCardText}>{subject}</Box>
+                <Box component="span" className={annChat.latestCardLabel}>Body that will be sent</Box>
+                <Box tabIndex={0} role="group" aria-label="Announcement preview" className={annChat.latestCardText}
                   dangerouslySetInnerHTML={{ __html: sanitizeRecordingAnnouncementHtml(body) }} />
-              </div>
+              </Box>
             </>
           )}
 
           {postError && (
-            <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
               {postError}
-            </div>
+            </Box>
           )}
 
-          <div className={annChat.dock}>
-          <div className={`${styles.ghActions} ${controls.runRow}`}>
+          <Box className={annChat.dock}>
+          <Box className={`${styles.ghActions} ${controls.runRow}`}>
             <ConfirmArmButtons
               armed={armed}
               idleLabel="Post to Canvas"
@@ -736,16 +738,16 @@ export default function TakeAnnouncementPanel({
               </Button>
             )}
             {draftError && (
-              <span role="alert" className={styles.previewMeta}>
+              <Box component="span" role="alert" className={styles.previewMeta}>
                 {draftError}
-              </span>
+              </Box>
             )}
-          </div>
-          {postUnavailableReason && <p className={styles.fieldHint}>{postUnavailableReason}</p>}
-          </div>
+          </Box>
+          {postUnavailableReason && <Typography component="p" variant="inherit" className={styles.fieldHint}>{postUnavailableReason}</Typography>}
+          </Box>
           </>}
         </>
       )}
-    </div>
+    </Box>
   );
 }

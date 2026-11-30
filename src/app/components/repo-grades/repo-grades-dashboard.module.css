@@ -58,7 +58,7 @@
   margin-top: var(--space-3);
 }
 
-.profileSettings summary {
+.profileSettings summary, .profileSettings :global(.MuiAccordionSummary-root) {
   cursor: pointer;
   font-weight: 600;
 }

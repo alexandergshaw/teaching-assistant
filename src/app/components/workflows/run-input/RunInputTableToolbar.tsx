@@ -7,6 +7,9 @@
 // the RuntimeFieldInput.tsx family split (RuntimeFieldInputEntityPickers.tsx
 // / RuntimeFieldInputTemplates.tsx). RunInputTableSection.tsx owns the state
 // this reads/writes and is the only caller.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { TextField } from "@mui/material";
 import type { GradeStats, GradeDistribution, VisibleTableRow } from "../run-input-table-stats";
 import { buildReviewTableCsv } from "../run-input-table-stats";
@@ -44,10 +47,10 @@ export function RunInputTableToolbar({
 }: RunInputTableToolbarProps) {
   return (
     <>
-      <h3 className={styles.workflowReviewHeading}>
+      <Typography component="h3" variant="h6" className={styles.workflowReviewHeading}>
         {tableHasGrade ? "Grade review" : "Review table"}
-      </h3>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      </Typography>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           size="small"
           placeholder="Search rows…"
@@ -56,20 +59,20 @@ export function RunInputTableToolbar({
           sx={{ width: 220 }}
         />
         {tableGradeStats && (
-          <span style={{ fontSize: "var(--font-size-sm)", color: "var(--hint-text)" }}>
+          <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--hint-text)" }}>
             {tableGradeStats.avg !== null
               ? `avg ${tableGradeStats.avg.toFixed(1)} - median ${tableGradeStats.median!.toFixed(1)} - min ${tableGradeStats.min} - max ${tableGradeStats.max}`
               : "no valid grades yet"}
             {tableGradeStats.missing > 0 && ` - ${tableGradeStats.missing} without a grade (comment-only)`}
             {tableGradeStats.invalid > 0 && (
-              <span style={{ color: "var(--danger)" }}>
+              <Box component="span" style={{ color: "var(--danger)" }}>
                 {` - ${tableGradeStats.invalid} invalid grade(s)`}
-              </span>
+              </Box>
             )}
-          </span>
+          </Box>
         )}
         {tableGradeDist && (
-          <div
+          <Box
             role="img"
             aria-label={`Grade distribution - ${tableGradeDist.ariaLabel}`}
             title={tableGradeDist.ariaLabel}
@@ -88,7 +91,7 @@ export function RunInputTableToolbar({
             {tableGradeDist.segments
               .filter((s) => s.count > 0)
               .map((s) => (
-                <div
+                <Box
                   key={s.band}
                   style={{
                     width: `${(s.count / tableGradeDist.total) * 100}%`,
@@ -96,15 +99,15 @@ export function RunInputTableToolbar({
                   }}
                 />
               ))}
-          </div>
+          </Box>
         )}
-        <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+        <Box component="span" style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           {tableHasGrade && tableGradeStats && tableGradeStats.invalid > 0 && selectable && (
-            <button type="button" className={styles.linkButton} onClick={onUncheckInvalid}>
+            <Button type="button" className={styles.linkButton} onClick={onUncheckInvalid}>
               Uncheck invalid
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             className={styles.linkButton}
             onClick={() => {
@@ -121,13 +124,13 @@ export function RunInputTableToolbar({
             }}
           >
             Download CSV
-          </button>
-        </span>
-      </div>
+          </Button>
+        </Box>
+      </Box>
       {search.trim() && (
-        <p className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
           Showing {tableDisplay.length} of {rows.length} row(s); selection actions and the CSV export cover only the visible rows.
-        </p>
+        </Typography>
       )}
     </>
   );

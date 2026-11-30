@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useRef, useState } from "react";
 import { uploadSyllabusAction } from "@/app/actions";
 import { useSupabase } from "@/context/SupabaseProvider";
@@ -91,14 +93,14 @@ export function SyllabusUploadControl({
   };
 
   return (
-    <div className={tableStyles.stackSm}>
-      <button
+    <Box className={tableStyles.stackSm}>
+      <Button type="submit"
         onClick={() => fileInputRef.current?.click()}
         disabled={busy}
         className={tableStyles.primaryButton}
       >
         {busy ? "Uploading…" : "Upload Syllabus"}
-      </button>
+      </Button>
       <input
         ref={fileInputRef}
         type="file"
@@ -108,10 +110,10 @@ export function SyllabusUploadControl({
         className={tableStyles.hiddenInput}
       />
       {error && (
-        <div className={tableStyles.errorTextPlain}>
+        <Box className={tableStyles.errorTextPlain}>
           {error}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

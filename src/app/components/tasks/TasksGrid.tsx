@@ -20,6 +20,8 @@
 // crosshair (item 113). Per-cell editing (status cycle, note popover) lives
 // in TaskCell.tsx; per-row layout lives in TaskGridRow.tsx; this file is the
 // engine that ties them together into one grid.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import type React from "react";
 import {
   forwardRef,
@@ -67,6 +69,7 @@ import { DragHandle, dragHeaderClassName, useColumnDrag } from "./useColumnDrag"
 import type { TaskInstructionMap } from "@/lib/task-institution-instructions";
 import styles from "./TasksGrid.module.css";
 import dragStyles from "./columnDrag.module.css";
+import { Table as MuiTable, Box as MuiTableBox, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody, TableFooter as MuiTableFooter } from "@mui/material";
 
 /** Sort fields the frozen Course header's aria-sort/indicator speak for
  * (AC-D item 221's "one header cell" rule): course name and the
@@ -570,21 +573,21 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
   const progressAccessibleName = progressHeaderAccessibleName(outstandingOnly, Boolean(progressAriaSort), sort.direction);
 
   return (
-    <div className={styles.scrollRegionWrap} data-scroll-left={scrollLeftEdge} data-scroll-right={scrollRightEdge}>
+    <Box className={styles.scrollRegionWrap} data-scroll-left={scrollLeftEdge} data-scroll-right={scrollRightEdge}>
       {/* AC15 item 88: the visible title lives OUTSIDE the sticky table
           (a <caption> would scroll away with it); this hidden element names
           the scroll region via aria-labelledby. A region's accessible name
           does not require a heading (S17) - using one here skipped from the
           tab's own <h1> straight to an <h3> with nothing in between. */}
-      <span id={regionLabelId} className={styles.srOnly}>
+      <Box component="span" id={regionLabelId} className={styles.srOnly}>
         {regionLabel}
-      </span>
+      </Box>
       {/* AC5 item 22: named by every task header button's aria-describedby - ONE shared hint, not one per column. */}
-      <span id={dragHintId} className={styles.srOnly}>
+      <Box component="span" id={dragHintId} className={styles.srOnly}>
         Press Shift plus Left or Right arrow on the column header to reorder without dragging.
-      </span>
+      </Box>
 
-      <div
+      <Box
         ref={scrollRef}
         className={styles.scrollRegion}
         tabIndex={0}
@@ -598,10 +601,10 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
             sibling scroll-shadow divs can read the same measured values -
             a custom property set on the table would not inherit sideways
             to its siblings. */}
-        <div className={styles.scrollShadowLeft} />
-        <div className={styles.scrollShadowRight} />
+        <Box className={styles.scrollShadowLeft} />
+        <Box className={styles.scrollShadowRight} />
 
-        <table
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }}
           className={styles.table}
           data-density={density}
           data-highlight={highlightOutstanding ? "true" : "false"}
@@ -610,9 +613,9 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
           aria-colcount={totalCols}
           onFocus={handleGridFocus}
         >
-          <caption className={styles.srOnly}>{regionLabel}</caption>
-          <thead>
-            <tr className={styles.headerRow1}>
+          <MuiTableBox component="caption" className={styles.srOnly}>{regionLabel}</MuiTableBox>
+          <MuiTableHead>
+            <MuiTableRow className={styles.headerRow1}>
               {/* S11: two single-column headers (each `scope="col"`) instead
                   of one `colSpan={2}` "Course" cell - the previous version
                   made the progress cell announce as "Course, 12/38" because
@@ -622,8 +625,8 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   slots the body's identity/progress cells already use at
                   every row, so ArrowUp from body row 0 lands here instead of
                   nowhere (B1's fix extended to the two frozen columns). */}
-              <th rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={courseAriaSort}>
-                <button
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={courseAriaSort}>
+                <Button
                   type="button"
                   className={styles.cornerHeaderButton}
                   ref={(el) => registerRef(-1, 0, el)}
@@ -638,13 +641,13 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   aria-label={courseAccessibleName}
                   title="Course - click to sort or filter by institution/term"
                 >
-                  <span>Course</span>
+                  <Box component="span">Course</Box>
                   {courseAriaSort && <SortDirectionGlyph direction={sort.direction} />}
                   {courseFilterActive && <FilterActiveGlyph />}
-                </button>
-              </th>
-              <th rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={progressAriaSort}>
-                <button
+                </Button>
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={progressAriaSort}>
+                <Button
                   type="button"
                   className={styles.cornerHeaderButton}
                   ref={(el) => registerRef(-1, 1, el)}
@@ -659,11 +662,11 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   aria-label={progressAccessibleName}
                   title="Progress - click to sort or show outstanding only"
                 >
-                  <span>Progress</span>
+                  <Box component="span">Progress</Box>
                   {progressAriaSort && <SortDirectionGlyph direction={sort.direction} />}
                   {outstandingOnly && <FilterActiveGlyph />}
-                </button>
-              </th>
+                </Button>
+              </MuiTableCell>
               {groups.map((group) => {
                 const groupTasks = tasks.filter((t) => t.group === group.id);
                 if (groupTasks.length === 0) return null;
@@ -691,14 +694,14 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                       )
                     : undefined;
                   return (
-                    <th
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                       key={group.id}
                       rowSpan={2}
                       scope="col"
                       className={`${styles.groupBandCell} ${styles.groupBoundary}`}
                       aria-sort={sortedTask ? ariaSortDirection : undefined}
                     >
-                      <button
+                      <Button
                         type="button"
                         className={styles.rollupButton}
                         ref={(el) => registerRef(-1, colIndex, el)}
@@ -712,10 +715,10 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                         aria-label={rollupAriaLabel}
                         title={`Expand ${group.label}`}
                       >
-                        <span aria-hidden="true">{"▸"}</span> {group.label}
+                        <Box component="span" aria-hidden="true">{"▸"}</Box> {group.label}
                         {sortedTask && <SortDirectionGlyph direction={sort.direction} />}
-                      </button>
-                    </th>
+                      </Button>
+                    </MuiTableCell>
                   );
                 }
                 // An expanded group's own collapse toggle spans every task
@@ -731,13 +734,13 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                 const bandTabbable = clampedFocusRow === -2 && clampedFocusCol === firstColIndex;
                 const activate = () => handleGroupToggle(group.id, -2); // item 255: collapses, from row -2
                 return (
-                  <th
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                     key={group.id}
                     colSpan={groupTasks.length}
                     scope="colgroup"
                     className={`${styles.groupBandCell} ${styles.groupBoundary}`}
                   >
-                    <button
+                    <Button
                       type="button"
                       className={styles.rollupButton}
                       ref={(el) => registerRef(-2, firstColIndex, el)}
@@ -750,13 +753,13 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                       aria-expanded={true}
                       title={`Collapse ${group.label}`}
                     >
-                      <span aria-hidden="true">{"▾"}</span> {group.label}
-                    </button>
-                  </th>
+                      <Box component="span" aria-hidden="true">{"▾"}</Box> {group.label}
+                    </Button>
+                  </MuiTableCell>
                 );
               })}
-            </tr>
-            <tr className={styles.headerRow2}>
+            </MuiTableRow>
+            <MuiTableRow className={styles.headerRow2}>
               {groups.flatMap((group) => {
                 if (collapsedGroups.has(group.id)) return [];
                 const groupTasks = tasks.filter((t) => t.group === group.id);
@@ -784,7 +787,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   if (isSorted) accessibleName = appendSentence(accessibleName, `Sorted ${sort.direction === "asc" ? "ascending" : "descending"}`);
 
                   return (
-                    <th
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                       key={task.id}
                       scope="col"
                       // AC7 items 30/31/33 (dragHeaderClassName, useColumnDrag.ts): dim/insertion-line/flash.
@@ -792,9 +795,9 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                       aria-sort={isSorted ? ariaSortDirection : undefined}
                     >
                       {/* AC24: DragHandle and the menu button are SIBLINGS, never nested. */}
-                      <div className={dragStyles.taskHeaderRow}>
+                      <Box className={dragStyles.taskHeaderRow}>
                         <DragHandle task={task} onDown={dragPointerDown} onMove={dragPointerMove} onUp={dragPointerUp} />
-                        <button
+                        <Button
                           type="button"
                           className={styles.taskHeaderInner}
                           style={{ border: 0, background: "transparent", cursor: "pointer", font: "inherit", width: "100%" }}
@@ -820,21 +823,21 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                           aria-describedby={dragHintId}
                           title={`${task.label} - ${outstanding} outstanding. Click to sort, filter or bulk-update. Shift plus Left or Right arrow reorders this column.`}
                         >
-                          <span className={styles.taskHeaderLabel}>{task.label}</span>
-                          <span className={styles.taskHeaderIndicators} aria-hidden="true">
+                          <Box component="span" className={styles.taskHeaderLabel}>{task.label}</Box>
+                          <Box component="span" className={styles.taskHeaderIndicators} aria-hidden="true">
                             {isSorted && <SortDirectionGlyph direction={sort.direction} />}
                             {isFiltered && <FilterActiveGlyph />}
-                          </span>
-                        </button>
-                      </div>
-                    </th>
+                          </Box>
+                        </Button>
+                      </Box>
+                    </MuiTableCell>
                   );
                 });
               })}
-            </tr>
-          </thead>
+            </MuiTableRow>
+          </MuiTableHead>
 
-          <tbody>
+          <MuiTableBody>
             {rows.map((row, rowIndex) => (
               <TaskGridRow
                 key={row.course.id}
@@ -869,38 +872,38 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
               />
             ))}
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={totalCols} className={styles.emptyState}>
+              <MuiTableRow>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={totalCols} className={styles.emptyState}>
                   No courses match the current filters.
-                </td>
-              </tr>
+                </MuiTableCell>
+              </MuiTableRow>
             )}
-          </tbody>
+          </MuiTableBody>
 
-          <tfoot>
-            <tr className={styles.footerRow}>
-              <th scope="row" className={styles.identityCell}>
+          <MuiTableFooter>
+            <MuiTableRow className={styles.footerRow}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" className={styles.identityCell}>
                 Outstanding
-              </th>
-              <td className={styles.progressCell} />
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={styles.progressCell} />
               {columns.map((col) => {
                 if (col.kind === "rollup") {
                   return (
-                    <td key={col.groupId} className={`${styles.rollupCell} ${styles.groupBoundary}`}>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" key={col.groupId} className={`${styles.rollupCell} ${styles.groupBoundary}`}>
                       {groupOutstandingSum(col.tasks)}
-                    </td>
+                    </MuiTableCell>
                   );
                 }
                 return (
-                  <td key={col.task.id} className={styles.statusCell}>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" key={col.task.id} className={styles.statusCell}>
                     {countColumnOutstanding(rows, col.task.id, col.task.cadence, nowMs)}
-                  </td>
+                  </MuiTableCell>
                 );
               })}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            </MuiTableRow>
+          </MuiTableFooter>
+        </MuiTable>
+      </Box>
 
       <TaskColumnMenu
         anchorEl={columnMenu?.anchor ?? null}
@@ -926,7 +929,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
         instructions={instructions}
         onSaveInstruction={onSaveInstruction}
       />
-    </div>
+    </Box>
   );
 });
 

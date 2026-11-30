@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button, IconButton, ListItemText, Menu, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -7,6 +9,7 @@ import controls from "./RecordingControls.module.css";
 import { fmt } from "./types";
 import type { Take } from "./types";
 import type { PostedAnnouncementInfo } from "./useTakeAnnouncement";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 interface TakesPanelProps {
   takes: Take[];
@@ -132,7 +135,7 @@ function TakeOverflowMenu({
           >
             <ListItemText
               primary="Confirm delete"
-              secondary={<span id={consequenceId}>{consequenceText}</span>}
+              secondary={<Box component="span" id={consequenceId}>{consequenceText}</Box>}
             />
           </MenuItem>
         )}
@@ -200,23 +203,23 @@ export default function TakesPanel({
   );
 
   return (
-    <div className={styles.ghPanel} ref={containerRef} tabIndex={-1}>
-      <h3 className={styles.adaptPanelTitle}>Takes</h3>
+    <Box className={styles.ghPanel} ref={containerRef} tabIndex={-1}>
+      <Typography component="h3" variant="h6" className={styles.adaptPanelTitle}>Takes</Typography>
       {takes.length === 0 ? (
-        <p className={styles.fieldHint}>No takes yet - record something.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No takes yet - record something.</Typography>
       ) : (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Takes are kept for this session only - download them or use them before you reload.
-        </p>
+        </Typography>
       )}
       {takes.map((take) => {
         const isAudio = take.mimeType.startsWith("audio/");
         const posted = postedByTakeId[take.id];
         const extractingThis = extractingAudioId?.startsWith(take.id) ?? false;
         return (
-          <div key={take.id} className={styles.ghRow}>
-            <div className={styles.ghRowTop}>
-              <div className={styles.ghRowTitle}>
+          <Box key={take.id} className={styles.ghRow}>
+            <Box className={styles.ghRowTop}>
+              <Box className={styles.ghRowTitle}>
                 <TextField
                   size="small"
                   type="text"
@@ -229,8 +232,8 @@ export default function TakesPanel({
                     if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                   }}
                 />
-              </div>
-              <div className={styles.ghActions}>
+              </Box>
+              <Box className={styles.ghActions}>
                 {/* CC6: a button is never REMOVED while busy - these two stay
                     mounted and become disabled with the reason attached
                     (title), rather than swapped out for a bare text line. */}
@@ -269,50 +272,50 @@ export default function TakesPanel({
                   handleDelete={handleDeleteWithFocus}
                   registerMoreRef={registerMoreRef}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             {/* CC3: a row holds fields OR buttons, never both - the busy
                 reason used to sit inline in the button row above; a
                 disabled button's title is unreachable by keyboard, so this
                 is a visible reason line of its own under the cluster,
                 outside .ghRowTop rather than squeezed into its title/actions
                 split. */}
-            {busyReason && <p className={styles.fieldHint}>{busyReason}</p>}
-            <div className={styles.ghActions}>
-              <span className={styles.ghMeta}>
+            {busyReason && <Typography component="p" variant="inherit" className={styles.fieldHint}>{busyReason}</Typography>}
+            <Box className={styles.ghActions}>
+              <Box component="span" className={styles.ghMeta}>
                 {fmt(take.durationSec)} · {(take.sizeBytes / 1048576).toFixed(1)} MB · {new Date(take.createdAt).toLocaleString()}
-              </span>
+              </Box>
               {take.sourceTakeName && (
-                <span className={styles.ghMeta}>from: {take.sourceTakeName}</span>
+                <Box component="span" className={styles.ghMeta}>from: {take.sourceTakeName}</Box>
               )}
               {extractingThis && (
-                <span className={styles.ghMeta}>Extracting audio… {extractingAudioId?.split("|")[1]}%</span>
+                <Box component="span" className={styles.ghMeta}>Extracting audio… {extractingAudioId?.split("|")[1]}%</Box>
               )}
-              {take.backup === "done" && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Backed up</span>}
-              {take.backup === "failed" && <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Backup failed</span>}
-              {take.backup === "pending" && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Backing up…</span>}
-              {take.dbSave === "done" && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>In library</span>}
-              {take.dbSave === "failed" && <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Library save failed</span>}
-              {take.dbSave === "pending" && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Saving to library…</span>}
-              {posted && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Announcement posted</span>}
-            </div>
+              {take.backup === "done" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Backed up</Box>}
+              {take.backup === "failed" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Backup failed</Box>}
+              {take.backup === "pending" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Backing up…</Box>}
+              {take.dbSave === "done" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>In library</Box>}
+              {take.dbSave === "failed" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Library save failed</Box>}
+              {take.dbSave === "pending" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Saving to library…</Box>}
+              {posted && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Announcement posted</Box>}
+            </Box>
             {/* REGRESSION FIX (group R): this was a bare <details> with an
                 inline-styled <summary>, the one disclosure on this surface
                 not using the shared idiom its two siblings (Recording
                 options, Lecture script) already use. */}
-            <details className={styles.adaptDisclosure}>
-              <summary>Play</summary>
-              <div className={styles.adaptDisclosureBody}>
+            <AppDisclosure className={styles.adaptDisclosure} summary={<>Play</>}>
+
+              <Box className={styles.adaptDisclosureBody}>
                 {isAudio ? (
                   <audio controls className={controls.playerAudio} src={take.url} />
                 ) : (
                   <video controls className={controls.playerVideo} src={take.url} />
                 )}
-              </div>
-            </details>
-          </div>
+              </Box>
+            </AppDisclosure>
+          </Box>
         );
       })}
-    </div>
+    </Box>
   );
 }

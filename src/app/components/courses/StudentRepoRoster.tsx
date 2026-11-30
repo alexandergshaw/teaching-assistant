@@ -10,6 +10,10 @@
 // Wave B (src/lib/student-repo-status.ts, src/app/actions/github-student-repos.ts)
 // were written concurrently with this file, against the acceptance
 // criteria's "Frozen signatures" block. Nothing here reimplements them.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
@@ -42,6 +46,7 @@ import {
 } from "@/lib/roster-provision-table";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { Table as MuiTable, Box as MuiTableBox, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 export interface StudentRepoRosterProps {
   course: Course;
@@ -191,15 +196,15 @@ function ActionCell({
   onRevoke,
 }: ActionCellProps) {
   if (state === "accepted") {
-    return outcome ? <p className={tableStyles.rosterOutcome}>{outcome}</p> : null;
+    return outcome ? <Typography component="p" variant="inherit" className={tableStyles.rosterOutcome}>{outcome}</Typography> : null;
   }
 
   if (state === "pending" || state === "expired") {
     const invitationId = resolved?.invitationId ?? null;
     return (
-      <div className={tableStyles.rosterActionCell}>
-        <div className={tableStyles.rosterActionButtons}>
-          <button
+      <Box className={tableStyles.rosterActionCell}>
+        <Box className={tableStyles.rosterActionButtons}>
+          <Button
             type="button"
             className={styles.linkButton}
             aria-label={`Resend invitation for ${studentLabel}`}
@@ -211,8 +216,8 @@ function ActionCell({
             }}
           >
             {busy ? "Working…" : "Resend"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className={`${styles.linkButton} ${tableStyles.dangerLink}`}
             aria-label={`Cancel invitation for ${studentLabel}`}
@@ -230,18 +235,18 @@ function ActionCell({
             }}
           >
             {busy ? "Working…" : "Cancel invitation"}
-          </button>
-        </div>
-        {orgMissing && <p className={tableStyles.rosterActionReason}>Set the course&apos;s Organization first.</p>}
-        {outcome && <p className={tableStyles.rosterOutcome}>{outcome}</p>}
-      </div>
+          </Button>
+        </Box>
+        {orgMissing && <Typography component="p" variant="inherit" className={tableStyles.rosterActionReason}>Set the course&apos;s Organization first.</Typography>}
+        {outcome && <Typography component="p" variant="inherit" className={tableStyles.rosterOutcome}>{outcome}</Typography>}
+      </Box>
     );
   }
 
   if (state === "not-invited") {
     return (
-      <div className={tableStyles.rosterActionCell}>
-        <button
+      <Box className={tableStyles.rosterActionCell}>
+        <Button
           type="button"
           className={styles.linkButton}
           aria-label={`Invite ${studentLabel}`}
@@ -253,10 +258,10 @@ function ActionCell({
           }}
         >
           {busy ? "Working…" : "Invite"}
-        </button>
-        {orgMissing && <p className={tableStyles.rosterActionReason}>Set the course&apos;s Organization first.</p>}
-        {outcome && <p className={tableStyles.rosterOutcome}>{outcome}</p>}
-      </div>
+        </Button>
+        {orgMissing && <Typography component="p" variant="inherit" className={tableStyles.rosterActionReason}>Set the course&apos;s Organization first.</Typography>}
+        {outcome && <Typography component="p" variant="inherit" className={tableStyles.rosterOutcome}>{outcome}</Typography>}
+      </Box>
     );
   }
 
@@ -270,8 +275,8 @@ function ActionCell({
       ? "Choose a template repository first."
       : null;
   return (
-    <div className={tableStyles.rosterActionCell}>
-      <button
+    <Box className={tableStyles.rosterActionCell}>
+      <Button
         type="button"
         className={styles.linkButton}
         aria-label={`${label} for ${studentLabel}`}
@@ -283,10 +288,10 @@ function ActionCell({
         }}
       >
         {busy ? "Working…" : label}
-      </button>
-      {configReason && <p className={tableStyles.rosterActionReason}>{configReason}</p>}
-      {outcome && <p className={tableStyles.rosterOutcome}>{outcome}</p>}
-    </div>
+      </Button>
+      {configReason && <Typography component="p" variant="inherit" className={tableStyles.rosterActionReason}>{configReason}</Typography>}
+      {outcome && <Typography component="p" variant="inherit" className={tableStyles.rosterOutcome}>{outcome}</Typography>}
+    </Box>
   );
 }
 
@@ -472,12 +477,12 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
   );
 
   if (rosterRows.length === 0) {
-    return <span className={styles.courseResourceEmpty}>Not set</span>;
+    return <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>;
   }
 
   return (
-    <div className={tableStyles.rosterProvisionPanel}>
-      <div className={tableStyles.rosterSettingsStrip}>
+    <Box className={tableStyles.rosterProvisionPanel}>
+      <Box className={tableStyles.rosterSettingsStrip}>
         <Autocomplete
           freeSolo
           options={ownedRepos ?? []}
@@ -526,23 +531,23 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
             </MenuItem>
           ))}
         </TextField>
-      </div>
-      <p className={styles.fieldHint}>
+      </Box>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Invitations expire after {INVITATION_EXPIRY_DAYS} days.
-      </p>
+      </Typography>
 
-      <div className={tableStyles.rosterSummaryRow}>
-        <span>{summary.text}</span>
-        <span>{formatCheckedAt(checkedAt, now)}</span>
-        {notChecked > 0 && <span>{notChecked} more student{notChecked === 1 ? "" : "s"} not checked this refresh.</span>}
-        {refreshError && <span className={tableStyles.dangerLink}>{refreshError}</span>}
-        <button type="button" className={styles.linkButton} disabled={checking} onClick={() => refresh()}>
+      <Box className={tableStyles.rosterSummaryRow}>
+        <Box component="span">{summary.text}</Box>
+        <Box component="span">{formatCheckedAt(checkedAt, now)}</Box>
+        {notChecked > 0 && <Box component="span">{notChecked} more student{notChecked === 1 ? "" : "s"} not checked this refresh.</Box>}
+        {refreshError && <Box component="span" className={tableStyles.dangerLink}>{refreshError}</Box>}
+        <Button type="button" className={styles.linkButton} disabled={checking} onClick={() => refresh()}>
           {checking ? "Refreshing…" : "Refresh"}
-        </button>
-        <button type="button" className={styles.linkButton} onClick={() => setAutoRefresh((v) => !v)}>
+        </Button>
+        <Button type="button" className={styles.linkButton} onClick={() => setAutoRefresh((v) => !v)}>
           {autoRefresh ? "Pause auto-refresh" : "Resume auto-refresh"}
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {/* R12: presentation-only filtering, modelled on
           WeeklyChecklistOverviewModal.tsx's own search + checkbox toolbar
@@ -550,7 +555,7 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
           summary.text above is a frozen contract and is NEVER touched by
           this - the "Showing N of M" line below is additive, shown only
           while a filter is active. */}
-      <div className={tableStyles.rowSm}>
+      <Box className={tableStyles.rowSm}>
         <TextField
           size="small"
           value={search}
@@ -567,56 +572,56 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
           control={<Checkbox size="small" checked={needsRepo} onChange={(e) => setNeedsRepo(e.target.checked)} />}
           label="No repo yet"
         />
-      </div>
+      </Box>
       {filterActive && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Showing {displayedRows.length} of {effectiveRosterRows.length} student{effectiveRosterRows.length === 1 ? "" : "s"}.
-        </p>
+        </Typography>
       )}
 
-      <div ref={liveRegionRef} role="status" aria-live="polite" className={tableStyles.focusAnnouncement} />
+      <Box ref={liveRegionRef} role="status" aria-live="polite" className={tableStyles.focusAnnouncement} />
 
-      <div className={tableStyles.rosterTableWrap}>
-        <table className={tableStyles.rosterTable} aria-busy={checking}>
-          <caption className={tableStyles.focusAnnouncement}>
+      <Box className={tableStyles.rosterTableWrap}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.rosterTable} aria-busy={checking}>
+          <MuiTableBox component="caption" className={tableStyles.focusAnnouncement}>
             Student repository and invitation status for {course.name}
-          </caption>
-          <thead>
-            <tr>
+          </MuiTableBox>
+          <MuiTableHead>
+            <MuiTableRow>
               {/* R12: aria-sort on Student/GitHub username/Status, copying
                   WeeklyChecklistOverviewModal.tsx's sortable-header idiom.
                   Repository/Action stay plain headers - there is no
                   meaningful sort on a computed repo name or an action
                   button. */}
-              <th
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "student")}
                 className={tableStyles.sortableHeader}
                 onClick={() => setSort((s) => toggleRosterProvisionSort(s, "student"))}
               >
                 Student
-              </th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "username")}
                 className={tableStyles.sortableHeader}
                 onClick={() => setSort((s) => toggleRosterProvisionSort(s, "username"))}
               >
                 GitHub username
-              </th>
-              <th scope="col">Repository</th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Repository</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 aria-sort={ariaSortForField(sort, "status")}
                 className={tableStyles.sortableHeader}
                 onClick={() => setSort((s) => toggleRosterProvisionSort(s, "status"))}
               >
                 Status
-              </th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Action</MuiTableCell>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {displayedRows.map(({ i }) => {
               const r = effectiveRosterRows[i];
               const key = rowKey(r.student, r.username, i);
@@ -632,44 +637,44 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
               const studentLabel = r.student.trim() || handle || "this student";
 
               return (
-                <tr key={`${key}-${i}`}>
-                  <th scope="row">{r.student}</th>
-                  <td>
+                <MuiTableRow key={`${key}-${i}`}>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{r.student}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                     {handle ? (
                       <>
-                        <span className={styles.ghMetaMono}>{handle}</span>
-                        {r.fromCanvas && <span className={styles.ghMeta}> (from Canvas)</span>}
+                        <Box component="span" className={styles.ghMetaMono}>{handle}</Box>
+                        {r.fromCanvas && <Box component="span" className={styles.ghMeta}> (from Canvas)</Box>}
                       </>
                     ) : (
-                      <span className={styles.courseResourceEmpty}>Not set</span>
+                      <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
                     )}
-                  </td>
-                  <td>
+                  </MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                     {linkable ? (
-                      <a
+                      <Link
                         className={styles.ghMetaMono}
                         href={resolved!.repoUrl}
                         target="_blank"
                         rel="noreferrer"
                       >
                         {repoName}
-                      </a>
+                      </Link>
                     ) : (
-                      <span className={styles.ghMetaMono}>{repoName}</span>
+                      <Box component="span" className={styles.ghMetaMono}>{repoName}</Box>
                     )}
-                  </td>
-                  <td>
+                  </MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                     {state === "unresolved" ? (
-                      <span className={styles.courseResourceEmpty}>Checking…</span>
+                      <Box component="span" className={styles.courseResourceEmpty}>Checking…</Box>
                     ) : (
-                      <span className={`${styles.ghBadge} ${badgeClassFor(state)}`}>{STATUS_LABELS[state]}</span>
+                      <Box component="span" className={`${styles.ghBadge} ${badgeClassFor(state)}`}>{STATUS_LABELS[state]}</Box>
                     )}
                     {resolved?.state === "pending" && resolved.expiresAt && (
-                      <p className={tableStyles.rosterActionReason}>{formatExpiresIn(resolved.expiresAt, now)}</p>
+                      <Typography component="p" variant="inherit" className={tableStyles.rosterActionReason}>{formatExpiresIn(resolved.expiresAt, now)}</Typography>
                     )}
-                    {resolved?.detail && <p className={tableStyles.rosterActionReason}>{resolved.detail}</p>}
-                  </td>
-                  <td>
+                    {resolved?.detail && <Typography component="p" variant="inherit" className={tableStyles.rosterActionReason}>{resolved.detail}</Typography>}
+                  </MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                     <ActionCell
                       studentLabel={studentLabel}
                       state={state}
@@ -688,13 +693,13 @@ export function StudentRepoRoster({ course, ownedRepos, focusUnhandledSignal }: 
                       onInviteOrResend={() => void inviteOrResendRow(r.student, r.username, i, repoName, permission)}
                       onRevoke={(invitationId) => void revokeRow(r.student, r.username, i, repoName, invitationId)}
                     />
-                  </td>
-                </tr>
+                  </MuiTableCell>
+                </MuiTableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </MuiTableBody>
+        </MuiTable>
+      </Box>
+    </Box>
   );
 }

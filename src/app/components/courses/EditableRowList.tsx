@@ -16,6 +16,8 @@
 //   - a focus target for the row that should receive it next (after Add
 //     student, or after a removal moves focus to the next/previous row, or
 //     to nothing when the caller wants focus to land elsewhere instead).
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -92,32 +94,32 @@ export function EditableRowList<T extends { id: string }>({
 
   return (
     <>
-      <div className={tableStyles.editorHeadRow} style={tracks}>
-        <span className={`${styles.ghMeta} ${rosterEditorStyles.rowNumberCol}`} aria-hidden="true">
+      <Box className={tableStyles.editorHeadRow} style={tracks}>
+        <Box component="span" className={`${styles.ghMeta} ${rosterEditorStyles.rowNumberCol}`} aria-hidden="true">
           #
-        </span>
+        </Box>
         {columns.map((col) => (
-          <span
+          <Box component="span"
             key={col.key}
             className={styles.ghMeta}
           >
             {col.label}
-          </span>
+          </Box>
         ))}
-        <span style={{ width: 76 }} />
-      </div>
-      <div className={tableStyles.editorRowsScroll}>
+        <Box component="span" style={{ width: 76 }} />
+      </Box>
+      <Box className={tableStyles.editorRowsScroll}>
         {order.map((rowIndex) => {
           const row = rows[rowIndex];
           if (!row) return null;
           const label = labelForRow(row) || `row ${rowIndex + 1}`;
           const armed = armedId === row.id;
           return (
-            <div key={row.id} className={tableStyles.stackXs}>
-              <div className={tableStyles.editorRow} style={tracks}>
-                <span className={rosterEditorStyles.rowNumberCol} aria-hidden="true">
+            <Box key={row.id} className={tableStyles.stackXs}>
+              <Box className={tableStyles.editorRow} style={tracks}>
+                <Box component="span" className={rosterEditorStyles.rowNumberCol} aria-hidden="true">
                   {rowIndex + 1}
-                </span>
+                </Box>
                 {columns.map((col, colIdx) => {
                   const value = String(row[col.key] ?? "");
                   const hint = col.hint?.(value) ?? null;
@@ -159,26 +161,26 @@ export function EditableRowList<T extends { id: string }>({
                     Remove
                   </Button>
                 )}
-              </div>
+              </Box>
               {armed && (
-                <p className={styles.fieldHint} role="status" aria-live="polite">
+                <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
                   {`This removes ${label}'s row. Click Remove again to confirm.`}
-                </p>
+                </Typography>
               )}
               {columns.map((col) => {
                 const hint = col.hint?.(String(row[col.key] ?? "")) ?? null;
                 return hint ? (
-                  <p key={col.key} className={styles.fieldHint}>
+                  <Typography component="p" variant="inherit" key={col.key} className={styles.fieldHint}>
                     {hint}
-                  </p>
+                  </Typography>
                 ) : null;
               })}
               {rowExtra?.(row, rowIndex)}
-            </div>
+            </Box>
           );
         })}
-        {order.length === 0 && <p className={styles.fieldHint}>{emptyMessage}</p>}
-      </div>
+        {order.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>{emptyMessage}</Typography>}
+      </Box>
     </>
   );
 }

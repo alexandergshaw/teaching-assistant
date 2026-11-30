@@ -62,7 +62,7 @@ describe("PowerPoint template UI wiring (source, not rendering)", () => {
     for (const control of controls) {
       expect(control).toContain('"ppt-template-status"');
     }
-    expect(source).toContain('<p id="ppt-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</p>');
+    expect(source).toContain('<Typography component="p" variant="inherit" id="ppt-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</Typography>');
   });
   it("refreshes on entry, distinguishes loading/empty/error, and pages source slides", () => {
     expect(source).toContain('if (active) queueMicrotask');

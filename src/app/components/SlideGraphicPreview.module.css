@@ -83,27 +83,29 @@
   border: 1px solid var(--field-border);
 }
 
-.table {
+.table, :is(table).table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   padding: var(--space-2);
   text-align: left;
   border-bottom: 1px solid var(--border-soft);
   color: var(--text-secondary);
 }
 
-.table th {
+.table th, :is(table).table th {
   background: var(--surface-muted);
   color: var(--text-primary);
   font-weight: 700;
   white-space: nowrap;
 }
 
-.table tr:last-child td {
+.table tr:last-child td, :is(table).table tr:last-child td {
   border-bottom: none;
 }

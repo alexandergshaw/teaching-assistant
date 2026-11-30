@@ -23,6 +23,11 @@
 // re-renders on every keystroke in its own reply textarea, and that must not
 // force this resource list to re-render too.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Link from "@mui/material/Link";
 import { Fragment, memo, useId } from "react";
 import { Button, IconButton } from "@mui/material";
 import styles from "../../page.module.css";
@@ -155,18 +160,18 @@ function DiscussionReplyResourcesImpl({
           ui/visuallyHidden.ts's own comment for the same reasoning applied
           elsewhere in this feature). */}
       {hasConcepts && (
-        <span className={styles.ghBadges} title={SEARCH_TERMS_HINT}>
-          <span className={styles.ghMeta}>Search terms:</span>
+        <Box component="span" className={styles.ghBadges} title={SEARCH_TERMS_HINT}>
+          <Box component="span" className={styles.ghMeta}>Search terms:</Box>
           {(concepts ?? []).map((term) => (
             <Fragment key={term}>
-              <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{term}</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{term}</Box>
               {/* Visually-hidden separator so a screen reader does not run
                   adjacent chip text together as one word. */}
-              <span style={visuallyHidden}>, </span>
+              <Box component="span" style={visuallyHidden}>, </Box>
             </Fragment>
           ))}
-          <span style={visuallyHidden}>{SEARCH_TERMS_HINT}</span>
-        </span>
+          <Box component="span" style={visuallyHidden}>{SEARCH_TERMS_HINT}</Box>
+        </Box>
       )}
 
       {/* Resource-controls feature: per-row targeted search, sharing this
@@ -174,7 +179,7 @@ function DiscussionReplyResourcesImpl({
           feedback. Disabled while already searching. CC3: the wrapping
           `.ghActions` div owns action alignment rather than an inline
           alignment rule on the button itself. */}
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           size="small"
           variant="text"
@@ -186,50 +191,50 @@ function DiscussionReplyResourcesImpl({
         >
           Search for resources
         </Button>
-      </div>
+      </Box>
 
       {/* docs/discussion-reply-resources-acceptance-criteria.md R10:
           resources render beneath the reply, never inside the textbox. */}
-      {searching && <p className={styles.fieldHint}>Finding resources…</p>}
+      {searching && <Typography component="p" variant="inherit" className={styles.fieldHint}>Finding resources…</Typography>}
       {/* CC11: the resource-search failure uses the row's own error-text
           idiom (panelStyles.replyErrorText), not styles.error - the same
           consolidation CC11 applies to the reply-draft failure beside it. */}
       {resourceState === "failed" && (
-        <p className={panelStyles.replyErrorText}>
+        <Typography component="p" variant="inherit" className={panelStyles.replyErrorText}>
           {resourceError}{" "}
-          <button type="button" className={styles.linkButton} onClick={onRetryResources}>
+          <Button type="button" className={styles.linkButton} onClick={onRetryResources}>
             Retry links
-          </button>
-        </p>
+          </Button>
+        </Typography>
       )}
       {/* RC6: at most one of these three fires, and never while `searching`
           (the hint above already covers that case). */}
       {!searching && showClearedByEdit && (
-        <p className={styles.fieldHint}>Search terms cleared - the next search uses your edited reply.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Search terms cleared - the next search uses your edited reply.</Typography>
       )}
       {!searching && showNoTermsDrawn && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {resourceQuerySource === "post"
             ? "Searched the post text - no terms were drawn from the reply."
             : "Searched the post and your reply - no terms were drawn from the reply."}
-        </p>
+        </Typography>
       )}
       {/* F3b fix (fixer pass): "a search for" not "an earlier search for" -
           with F3a's whitespace-collapse fix this line can fire for the
           CURRENT search's own concepts (a redraft with the resources
           ingredient off, or a mangled-term mismatch), not only a stale one,
           so "earlier" was no longer always true. */}
-      {!searching && showStaleQuery && <p className={styles.fieldHint}>{`Links below came from a search for: ${resourceQuery}`}</p>}
+      {!searching && showStaleQuery && <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Links below came from a search for: ${resourceQuery}`}</Typography>}
       {/* Y10: LAST in this hint block, after showStaleQuery (cause, then
           effect) - never inside .ghActions. No `!searching` guard: the
           `done` predicate baked into `showOutcome` already excludes it. */}
       {showOutcome && (
-        <p id={outcomeId} className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" id={outcomeId} className={styles.fieldHint}>
           {resourceSearchOutcome?.text}
-        </p>
+        </Typography>
       )}
       {!!resources?.length && (
-        <ul className={panelStyles.resourceList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={panelStyles.resourceList}>
           {resources.map((r) => (
             // D11 (AM25, "one styling authority per element"): the outer <li>
             // composes .resourceItem (a flex row) with .resourceItemStacked
@@ -239,17 +244,17 @@ function DiscussionReplyResourcesImpl({
             // recipe that line needs - no new class, CC3's own rule against
             // a second styling authority satisfied by reusing the one that
             // already says this, rather than restating it as an inline style.
-            <li key={r.url} className={`${panelStyles.resourceItem} ${panelStyles.resourceItemStacked}`}>
-              <div className={panelStyles.resourceItem}>
-                <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{RESOURCE_KIND_LABELS[r.kind]}</span>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={r.url} className={`${panelStyles.resourceItem} ${panelStyles.resourceItemStacked}`}>
+              <Box className={panelStyles.resourceItem}>
+                <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{RESOURCE_KIND_LABELS[r.kind]}</Box>
                 {/* CC3: `minWidth: 0` is the one inline style CC3 itself
                     exempts (a residual on a flex child, not a layout job) -
                     without it the ellipsis rule on `.resourceItem a`
                     (DiscussionRepliesPanel.module.css) has nothing to clip
                     against inside a flex row. */}
-                <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ minWidth: 0 }}>
+                <Link href={r.url} target="_blank" rel="noopener noreferrer" style={{ minWidth: 0 }}>
                   {r.title}
-                </a>
+                </Link>
                 {/* Resource-controls feature: one-click insert. A MOVE (see
                     onInsertResource's own doc comment) - this button and its
                     resource both disappear from this list the moment it is
@@ -275,7 +280,7 @@ function DiscussionReplyResourcesImpl({
                 >
                   <CloseIcon />
                 </IconButton>
-              </div>
+              </Box>
               {/* F4 fix: `note` is the one piece of evidence the gathering
                   pass produced for why this resource fits THIS post (R3/AC
                   R0-5) - it was gathered, persisted and unit-tested but never
@@ -285,10 +290,10 @@ function DiscussionReplyResourcesImpl({
                   clipboard - replyClipboardText deliberately excludes it
                   (R9b). `.fieldHint` already sets `margin: 0` (CC3: no
                   redundant inline restatement). */}
-              {r.note && <p className={styles.fieldHint}>{r.note}</p>}
-            </li>
+              {r.note && <Typography component="p" variant="inherit" className={styles.fieldHint}>{r.note}</Typography>}
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </>
   );

@@ -1,4 +1,7 @@
 "use client";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { RecordingAccountBoundary } from "@/context/RecordingAccountStorage";
 
 // Manual > Recording > "Discussion replies" (AC1-AC4). This is the ONLY
@@ -581,14 +584,14 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
   ).length;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Discussion Board Reply Generation</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Discussion Board Reply Generation</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Screen-record a discussion board while you scroll - the app reads the posts off the screen and drafts a
           reply to each one.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {/* D11 (AM11, "Notices ... Inline, at the top of the panel they
           concern"): this list used to render roughly 60% down the panel,
@@ -604,16 +607,16 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
         // gap between them - `.field` (page.module.css) is a flex column
         // with `gap`, which is all this wrapper needs (it carries no label,
         // so none of `.field`'s other declarations apply to it).
-        <div role="status" aria-live="polite" className={styles.field}>
+        <Box role="status" aria-live="polite" className={styles.field}>
           {notices.map((n) => (
-            <div key={n.id} className={`${controls.notice} ${controls.noticeDanger}`}>
-              <span>{n.text}</span>
-              <button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
+            <Box key={n.id} className={`${controls.notice} ${controls.noticeDanger}`}>
+              <Box component="span">{n.text}</Box>
+              <Button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
                 Dismiss
-              </button>
-            </div>
+              </Button>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* docs/DEV_LOOP.md: "a downloadable log ... displayed in a prominent
@@ -685,7 +688,7 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
             hook, which is this feature's only voice for that case - this line
             deliberately does not duplicate or contradict it). */}
         {knowledgeContextLabel && (
-          <p className={styles.fieldHint}>{`Drafting with Knowledge Base context: ${knowledgeContextLabel}.`}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting with Knowledge Base context: ${knowledgeContextLabel}.`}</Typography>
         )}
         {/* AC3: remove/undo a carried page without leaving this panel - see
             CarriedKnowledgePages.tsx's own header. Renders nothing on its own
@@ -712,7 +715,7 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           contained primary while a drain runs, and only reverts to the
           contained idle "Start capture" once drafting is fully done and
           nothing is left eligible. */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button
           variant={variantFor(capturing || (primaryAction === null && !drafting))}
           color="primary"
@@ -721,8 +724,8 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
         >
           {capturing ? "Stop capture" : "Start capture"}
         </Button>
-      </div>
-      <p className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</p>
+      </Box>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</Typography>
 
       {/* Fixer pass finding 3 (CC12): only the <video> stays aria-hidden - the
           status column (timer, "N posts found", "Reading the screen…",
@@ -737,7 +740,7 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           moving the visible text out of aria-hidden does not change how
           often assistive tech is interrupted, since role="status" here is
           still nothing without the separate region below driving it. */}
-      <div className={controls.statusRow}>
+      <Box className={controls.statusRow}>
         {/* BL2: rendered UNCONDITIONALLY, never `{capturing && <video ...>}`.
             useDiscussionCapture's start() assigns `previewRef.current.srcObject`
             synchronously, BEFORE it sets `capturing` true - so a conditionally-
@@ -761,38 +764,38 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           playsInline
         />
         {capturing && (
-          <div className={controls.statusText}>
-            <span>{fmt(elapsedSec)}</span>
+          <Box className={controls.statusText}>
+            <Box component="span">{fmt(elapsedSec)}</Box>
             {/* F11: AC7's "N posts found" reads `totalCount`. */}
-            <span>{totalCount === 0 ? "Capturing - 0 posts so far." : `${totalCount} post${totalCount === 1 ? "" : "s"} found`}</span>
-            {extracting && <span>Reading the screen…</span>}
-            {pendingFrames > 0 && <span>Catching up - scroll a little slower.</span>}
-          </div>
+            <Box component="span">{totalCount === 0 ? "Capturing - 0 posts so far." : `${totalCount} post${totalCount === 1 ? "" : "s"} found`}</Box>
+            {extracting && <Box component="span">Reading the screen…</Box>}
+            {pendingFrames > 0 && <Box component="span">Catching up - scroll a little slower.</Box>}
+          </Box>
         )}
-      </div>
+      </Box>
       {stalled && (
-        <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
           Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second window while you scroll.
-        </p>
+        </Typography>
       )}
       {!capturing && stoppedSummary && stoppedSummary.found > 0 && (
-        <p className={styles.fieldHint}>{stoppedSummarySentence(stoppedSummary)}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{stoppedSummarySentence(stoppedSummary)}</Typography>
       )}
       {/* AC7b/AC10/F4: the drop sentence sits beneath the persistent
           post-stop summary, not in the dismissible notices list - it is a
           session-level fact tied to the summary above it. AC63's exact
           string. */}
       {!capturing && stoppedSummary && droppedFrames > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Some of the screen scrolled past faster than it could be read. Scroll back over that section to catch it.
-        </p>
+        </Typography>
       )}
       {recordingUrl && (
-        <p className={styles.fieldHint}>
-          <a href={recordingUrl} download={`discussion-capture.${videoExtensionFromMimeType(recordingMimeType ?? "")}`}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
+          <Link href={recordingUrl} download={`discussion-capture.${videoExtensionFromMimeType(recordingMimeType ?? "")}`}>
             {`Download recording (${(recordingBytes / 1048576).toFixed(1)} MB)`}
-          </a>
-        </p>
+          </Link>
+        </Typography>
       )}
       {/* A20/AC7 (RULING Y1, W4, M-G): a structurally distinct element,
           separate from the unconditional link above, that renders only when
@@ -802,39 +805,39 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           nothing" distinguishable from "I never asked for it" - see
           docs/a20-scope.md Section 5.6. */}
       {lastSessionAutoDownload && recordingBytes > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           This should already be in your Downloads folder - if it isn&apos;t there, use the link above.
-        </p>
+        </Typography>
       )}
 
       {showNeverOpened && (
-        <p className={styles.fieldHint}>No replies yet - start a capture, then scroll through the discussion board in the other window.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No replies yet - start a capture, then scroll through the discussion board in the other window.</Typography>
       )}
       {showPersistedBanner && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`${totalCount} repl${totalCount === 1 ? "y" : "ies"} kept from an earlier session. They stay here until you delete the table.`}
-        </p>
+        </Typography>
       )}
-      {showCapturingEmpty && <p className={styles.fieldHint}>Posts appear here as you scroll past them in the other window.</p>}
+      {showCapturingEmpty && <Typography component="p" variant="inherit" className={styles.fieldHint}>Posts appear here as you scroll past them in the other window.</Typography>}
       {/* N3: the reasons (if any) are already rendered in full, with Dismiss
           buttons, in the `notices` block above - re-rendering a deduped copy
           of the same text here showed a repeated 429 twice. */}
       {showStoppedEmpty && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`Capture stopped after ${fmt(stoppedSummary?.elapsedAtStop ?? elapsedSec)}. No posts were found. Check that you shared the window showing the discussion board, and scroll through the posts while the capture is running.`}
-        </p>
+        </Typography>
       )}
       {/* S3: clipboard-copy failures land here (AC16: "goes to the panel's
           error line, never into the icon slot") - a visually-hidden live
           region alone is invisible to a sighted user, and this is the one
           panel-level error line the copy button has any reach to. */}
       {copyError && (
-        <div className={`${controls.notice} ${controls.noticeDanger}`}>
-          <span>{copyError}</span>
-          <button type="button" className={styles.linkButton} onClick={() => setCopyError(null)}>
+        <Box className={`${controls.notice} ${controls.noticeDanger}`}>
+          <Box component="span">{copyError}</Box>
+          <Button type="button" className={styles.linkButton} onClick={() => setCopyError(null)}>
             Dismiss
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
 
       {/* S4: rendered UNCONDITIONALLY (only the toolbar inside is gated on
@@ -851,7 +854,7 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           (a NEW sibling file, sitting inside this SAME persistent div so the
           sticky container and the focus-fallback target are one and the
           same element) - see that file's own header. */}
-      <div className={styles.ghActions} ref={actionsContainerRef} tabIndex={-1}>
+      <Box className={styles.ghActions} ref={actionsContainerRef} tabIndex={-1}>
         {totalCount > 0 && (
           <DiscussionReplyToolbar
             totalCount={totalCount}
@@ -882,14 +885,14 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
             deleteConsequenceId={DELETE_CONSEQUENCE_ID}
           />
         )}
-      </div>
+      </Box>
       {/* F11: names `totalCount`, matching `deleteSignature` above - the
           confirmation must always name the same count that a confirm click
           actually deletes (F12: Delete table acts on the whole table, always). */}
       {totalCount > 0 && deleteArmed && (
-        <p id={DELETE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
+        <Typography component="p" variant="inherit" id={DELETE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
           {`This permanently deletes all ${totalCount} row${totalCount === 1 ? "" : "s"}${recordingUrl ? " and the saved recording" : ""}. This cannot be undone.`}
-        </p>
+        </Typography>
       )}
       {/* resourceQueueSize is forwarded straight through from
           useReplyResources.ts (R12a) for exactly this - a lightweight
@@ -904,9 +907,9 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
           also unit-tested) is the SAME wording function, so this line can
           never say "finding" while the drain is actually yielded. */}
       {totalCount > 0 && resourceQueueSize > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {resourceQueueProgressText(resourceQueueSize, isResourceLaneBusy({ capturing, pendingFrames, extracting }))}
-        </p>
+        </Typography>
       )}
 
       {/* F11/F13, the single most important gate in this block: `totalCount`,
@@ -951,14 +954,14 @@ function DiscussionRepliesSession({ active }: { active: boolean }) {
       )}
 
       {/* AC7a: the throttled capture-status sentence. */}
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {liveSentence}
-      </span>
+      </Box>
       {/* Ad hoc: row moves, remove-arming, "Custom order.", copy failures,
           the newest notice. */}
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {adhocAnnouncement}
-      </span>
-    </div>
+      </Box>
+    </Box>
   );
 }

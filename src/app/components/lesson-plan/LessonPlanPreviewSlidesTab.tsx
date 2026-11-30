@@ -1,5 +1,9 @@
 "use client";
 
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, IconButton, TextField } from "@mui/material";
 import type { GenerateLessonPlanResult } from "../../actions";
 import styles from "../../page.module.css";
@@ -37,12 +41,12 @@ export default function LessonPlanPreviewSlidesTab({
   const { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon } = icons;
 
   return (
-    <ol className={styles.lessonSlideList}>
+    <List component="ol" disablePadding sx={{ listStyle: "revert" }} className={styles.lessonSlideList}>
       {lessonPlanPreview.slides.map((slide: typeof lessonPlanPreview.slides[0], index: number) => (
-        <li key={index} className={styles.lessonSlideCard}>
-          <div className={styles.fieldLabelRow}>
-            <span className={styles.lessonSlideNum}>Slide {index + 1}</span>
-            <div className={styles.syllabusSectionActions}>
+        <ListItem disablePadding sx={{ display: "list-item" }} key={index} className={styles.lessonSlideCard}>
+          <Box className={styles.fieldLabelRow}>
+            <Box component="span" className={styles.lessonSlideNum}>Slide {index + 1}</Box>
+            <Box className={styles.syllabusSectionActions}>
               <IconButton
                 size="small"
                 title={copiedKey === `slide-${index}` ? "Copied" : "Copy"}
@@ -95,10 +99,10 @@ export default function LessonPlanPreviewSlidesTab({
               >
                 <PencilIcon />
               </IconButton>
-            </div>
-          </div>
+            </Box>
+          </Box>
           {editingLessonField === `slide-${index}` ? (
-            <div className={styles.fieldEditWrap}>
+            <Box className={styles.fieldEditWrap}>
               <TextField
                 fullWidth
                 multiline
@@ -109,7 +113,7 @@ export default function LessonPlanPreviewSlidesTab({
                 placeholder="First line is the slide title; each additional line becomes a bullet point."
                 autoFocus
               />
-              <div className={styles.fieldEditActions}>
+              <Box className={styles.fieldEditActions}>
                 <Button
                   variant="contained"
                   size="small"
@@ -124,34 +128,34 @@ export default function LessonPlanPreviewSlidesTab({
                 >
                   Cancel
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           ) : (
             <>
-              <p className={styles.lessonSlideTitle}>{slide.title}</p>
+              <Typography component="p" variant="inherit" className={styles.lessonSlideTitle}>{slide.title}</Typography>
               {slide.bullets.length > 0 && (
-                <ul className={styles.lessonSlideBullets}>
+                <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.lessonSlideBullets}>
                   {slide.bullets.map((bullet: string, bulletIndex: number) => (
-                    <li key={bulletIndex}>{bullet}</li>
+                    <ListItem disablePadding sx={{ display: "list-item" }} key={bulletIndex}>{bullet}</ListItem>
                   ))}
-                </ul>
+                </List>
               )}
               {slide.code && (
-                <div className={styles.exampleCodeWrap}>
+                <Box className={styles.exampleCodeWrap}>
                   {slide.codeLanguage && (
-                    <span className={styles.exampleCodeLang}>
+                    <Box component="span" className={styles.exampleCodeLang}>
                       {slide.codeLanguage}
-                    </span>
+                    </Box>
                   )}
-                  <pre className={styles.exampleCodeBlock}>
-                    <code>{slide.code}</code>
-                  </pre>
-                </div>
+                  <Box component="pre" className={styles.exampleCodeBlock}>
+                    <Box component="code">{slide.code}</Box>
+                  </Box>
+                </Box>
               )}
             </>
           )}
-        </li>
+        </ListItem>
       ))}
-    </ol>
+    </List>
   );
 }

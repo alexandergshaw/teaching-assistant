@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { TextField, Select, MenuItem, FormControlLabel, Checkbox, Button, Card, CardContent, FormHelperText } from "@mui/material";
 import { SECTION_BREADTHS, SLIDE_ROLES, SLIDE_DEPTHS, getSlideRole } from "@/lib/decks/types";
 import type { DeckTemplate, SlideRole, LoopSourceKind, DeckSlide, DeckLoopGroup } from "@/lib/decks/types";
@@ -30,8 +32,8 @@ export default function SlidesPanel({
   onUngroupLoop,
 }: SlidesPanelProps) {
   return (
-    <div style={{ marginBottom: "var(--space-6)" }}>
-      <h3
+    <Box style={{ marginBottom: "var(--space-6)" }}>
+      <Typography component="h3" variant="h6"
         style={{
           margin: "0 0 var(--space-4) 0",
           fontSize: "var(--font-size-2xs)",
@@ -42,7 +44,7 @@ export default function SlidesPanel({
         }}
       >
         Slides ({selected.slides.length})
-      </h3>
+      </Typography>
 
       {(() => {
         const items: React.ReactNode[] = [];
@@ -67,7 +69,7 @@ export default function SlidesPanel({
             const canMoveLoopDown = endIdx < selected.slides.length;
 
             items.push(
-              <div
+              <Box
                 key={`loop-${gid}-${idx}`}
                 style={{
                   border: "1px solid var(--field-border)",
@@ -77,8 +79,8 @@ export default function SlidesPanel({
                   overflow: "hidden",
                 }}
               >
-                <div style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
-                  <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
+                <Box style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
                     <TextField
                       label="Label"
                       value={group?.label || ""}
@@ -87,12 +89,12 @@ export default function SlidesPanel({
                       size="small"
                       sx={{ minWidth: "150px" }}
                     />
-                    <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", paddingTop: "var(--space-3)" }}>
+                    <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", paddingTop: "var(--space-3)" }}>
                       Repeats these {members.length} slides for each item
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
                     <Select
                       value={group?.source || "runtime"}
                       onChange={(e) => onUpdateLoopGroup(gid, { source: e.target.value as LoopSourceKind })}
@@ -117,7 +119,7 @@ export default function SlidesPanel({
                         </MenuItem>
                       ))}
                     </Select>
-                  </div>
+                  </Box>
                   {group && (
                     <FormHelperText style={{ marginBottom: "var(--space-3)" }}>
                       {SECTION_BREADTHS.find((b) => b.breadth === group.breadth)?.hint}
@@ -157,7 +159,7 @@ export default function SlidesPanel({
                     </FormHelperText>
                   )}
 
-                  <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                     <Button
                       variant="outlined"
                       size="small"
@@ -185,10 +187,10 @@ export default function SlidesPanel({
                     >
                       Ungroup
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div style={{ padding: "var(--space-3)" }}>
+                <Box style={{ padding: "var(--space-3)" }}>
                   {members.map((member, memberIdx) => (
                     <Card
                       key={member.id}
@@ -202,7 +204,7 @@ export default function SlidesPanel({
                       }}
                     >
                       <CardContent>
-                        <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
+                        <Box style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
                           <Select
                             value={member.role}
                             onChange={(e) => onUpdateSlide(member.id, { role: e.target.value as SlideRole })}
@@ -230,7 +232,7 @@ export default function SlidesPanel({
                               </MenuItem>
                             ))}
                           </Select>
-                        </div>
+                        </Box>
 
                         <TextField
                           label="Title (optional)"
@@ -300,7 +302,7 @@ export default function SlidesPanel({
                           helperText={`Role default: ${getSlideRole(member.role)?.maxBulletsDefault ?? "N/A"}`}
                         />
 
-                        <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                        <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                           <Button
                             variant="outlined"
                             size="small"
@@ -337,13 +339,13 @@ export default function SlidesPanel({
                           >
                             Remove from loop
                           </Button>
-                        </div>
+                        </Box>
                       </CardContent>
                     </Card>
                   ))}
-                </div>
+                </Box>
 
-                <div style={{ padding: "var(--space-3)", borderTop: "1px solid var(--field-border)", backgroundColor: "var(--surface-muted)" }}>
+                <Box style={{ padding: "var(--space-3)", borderTop: "1px solid var(--field-border)", backgroundColor: "var(--surface-muted)" }}>
                   <Button
                     variant="outlined"
                     size="small"
@@ -353,8 +355,8 @@ export default function SlidesPanel({
                   >
                     Add slide to this loop
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           } else {
             processed.add(idx);
@@ -364,7 +366,7 @@ export default function SlidesPanel({
             items.push(
               <Card key={slide.id} variant="outlined" style={{ marginBottom: "var(--space-4)" }}>
                 <CardContent>
-                  <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", justifyContent: "start" }}>
                     <Select
                       value={slide.role}
                       onChange={(e) => onUpdateSlide(slide.id, { role: e.target.value as SlideRole })}
@@ -392,7 +394,7 @@ export default function SlidesPanel({
                         </MenuItem>
                       ))}
                     </Select>
-                  </div>
+                  </Box>
 
                   <TextField
                     label="Title (optional)"
@@ -462,7 +464,7 @@ export default function SlidesPanel({
                     helperText={`Role default: ${getSlideRole(slide.role)?.maxBulletsDefault ?? "N/A"}`}
                   />
 
-                  <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                     <Button
                       variant="outlined"
                       size="small"
@@ -499,7 +501,7 @@ export default function SlidesPanel({
                     >
                       Make loop
                     </Button>
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             );
@@ -507,6 +509,6 @@ export default function SlidesPanel({
         }
         return items;
       })()}
-    </div>
+    </Box>
   );
 }

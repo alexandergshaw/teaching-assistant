@@ -10,6 +10,10 @@
 // under ta-live-messaging-table-view; the selection is owned by the shell and
 // is per-institution.
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import { CURRENT_STATUS_LABELS, currentStatusFor, type CurrentStatus } from "@/lib/live-messaging/current-status";
 import type { EnrollmentRow } from "@/lib/live-messaging/enrollment-aggregator";
@@ -32,6 +36,8 @@ import {
   type TableControlState,
 } from "@/lib/live-messaging/view-state";
 import styles from "./SuccessTracking.module.css";
+import { TableCell as MuiTableCell, Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableBody as MuiTableBody } from "@mui/material";
+import { AppCheckbox, AppInput, AppSelect } from "@/app/components/ui/AppFormField";
 
 const STATUS_BADGE: Record<CurrentStatus, string> = {
   "on-track": styles.badgeOk,
@@ -107,9 +113,9 @@ export default function SuccessTrackingTable({
       ? isColumnFilterActive(controls.filters[col.filter], options)
       : false;
     return (
-      <th key={col.id} scope="col" aria-sort={ariaSort}>
-        <span className={styles.headCell}>
-          <button
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" key={col.id} scope="col" aria-sort={ariaSort}>
+        <Box component="span" className={styles.headCell}>
+          <Button
             type="button"
             className={styles.sortButton}
             onClick={() => change({ sort: nextSort(controls.sort, col.sortKey) })}
@@ -117,9 +123,9 @@ export default function SuccessTrackingTable({
           >
             {col.label}
             {sortActive ? (controls.sort?.direction === "asc" ? " ^" : " v") : ""}
-          </button>
+          </Button>
           {col.filter ? (
-            <button
+            <Button
               type="button"
               className={`${styles.funnelButton} ${funnelActive ? styles.funnelActive : ""}`}
               aria-label={`Filter ${col.label}`}
@@ -127,17 +133,17 @@ export default function SuccessTrackingTable({
               onClick={() => setOpenFunnel(openFunnel === col.filter ? null : (col.filter as FilterColumn))}
             >
               Filter
-            </button>
+            </Button>
           ) : null}
-        </span>
+        </Box>
         {col.filter && openFunnel === col.filter ? (
-          <div className={styles.funnelPanel} role="group" aria-label={`${col.label} filter`}>
-            {options.length === 0 ? <span className={styles.hintMuted}>No values</span> : null}
+          <Box className={styles.funnelPanel} role="group" aria-label={`${col.label} filter`}>
+            {options.length === 0 ? <Box component="span" className={styles.hintMuted}>No values</Box> : null}
             {options.map((token) => {
               const checked = funnelActive ? (controls.filters[col.filter as FilterColumn] ?? []).includes(token) : true;
               return (
-                <label key={token === "" ? "__blank__" : token} className={styles.funnelOption}>
-                  <input
+                <FormLabel key={token === "" ? "__blank__" : token} className={styles.funnelOption}>
+                  <AppCheckbox
                     type="checkbox"
                     checked={checked}
                     onChange={() =>
@@ -147,11 +153,11 @@ export default function SuccessTrackingTable({
                     }
                   />
                   {token === "" ? "(blank)" : token}
-                </label>
+                </FormLabel>
               );
             })}
             {funnelActive ? (
-              <button
+              <Button
                 type="button"
                 className={styles.button}
                 onClick={() => {
@@ -161,30 +167,30 @@ export default function SuccessTrackingTable({
                 }}
               >
                 Clear filter
-              </button>
+              </Button>
             ) : null}
-          </div>
+          </Box>
         ) : null}
-      </th>
+      </MuiTableCell>
     );
   };
 
   return (
-    <div className={styles.stack}>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Search</span>
-          <input
+    <Box className={styles.stack}>
+      <Box className={styles.toolbar}>
+        <FormLabel className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Search</Box>
+          <AppInput
             type="search"
             className={styles.input}
             value={controls.search}
             placeholder="Student or course"
             onChange={(e) => change({ search: e.target.value })}
           />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Rows per page</span>
-          <select
+        </FormLabel>
+        <FormLabel className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Rows per page</Box>
+          <AppSelect
             className={styles.select}
             value={controls.pageSize}
             onChange={(e) => change({ pageSize: Number(e.target.value) })}
@@ -194,84 +200,84 @@ export default function SuccessTrackingTable({
                 {n}
               </option>
             ))}
-          </select>
-        </label>
-        <span className={styles.toolbarSpacer} />
-        <button
+          </AppSelect>
+        </FormLabel>
+        <Box component="span" className={styles.toolbarSpacer} />
+        <Button
           type="button"
           className={`${styles.button} ${styles.buttonPrimary}`}
           disabled={selectedKeys.length === 0}
           onClick={onOpenMessaging}
         >
           {`Message (${selectedKeys.length}) Selected Students`}
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">
-                <input
+      <Box className={styles.tableWrap}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.table}>
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">
+                <AppCheckbox
                   type="checkbox"
                   aria-label="Select all students on this page"
                   checked={allOnPage}
                   disabled={pageKeys.length === 0}
                   onChange={() => onSetRows(pageKeys, !allOnPage)}
                 />
-              </th>
+              </MuiTableCell>
               {TABLE_COLUMNS.map(renderHeader)}
-            </tr>
-          </thead>
-          <tbody>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {pageView.items.map((row) => {
               const isSelected = selected.has(row.key);
               const status = currentStatusFor(row.grade);
               return (
-                <tr key={row.key} className={isSelected ? styles.rowSelected : undefined}>
-                  <td>
-                    <input
+                <MuiTableRow key={row.key} className={isSelected ? styles.rowSelected : undefined}>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+                    <AppCheckbox
                       type="checkbox"
                       aria-label={`Select ${row.name} in ${row.course}`}
                       checked={isSelected}
                       onChange={() => onToggleRow(row.key)}
                     />
-                  </td>
-                  <td>{row.name}</td>
-                  <td>{row.course}</td>
-                  <td>{row.section}</td>
-                  <td>{row.term ?? ""}</td>
-                  <td>
-                    <span className={`${styles.badge} ${STATUS_BADGE[status]}`}>{CURRENT_STATUS_LABELS[status]}</span>
-                  </td>
-                  <td>{row.missingCount === null ? "" : row.missingCount}</td>
-                </tr>
+                  </MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.name}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.course}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.section}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.term ?? ""}</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+                    <Box component="span" className={`${styles.badge} ${STATUS_BADGE[status]}`}>{CURRENT_STATUS_LABELS[status]}</Box>
+                  </MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.missingCount === null ? "" : row.missingCount}</MuiTableCell>
+                </MuiTableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </MuiTableBody>
+        </MuiTable>
+      </Box>
 
       {pageView.total === 0 ? (
-        <p className={styles.hint} role="status">
+        <Typography component="p" variant="inherit" className={styles.hint} role="status">
           {loading
             ? "Loading students..."
             : rows.length === 0
               ? "No students found for this institution."
               : "No students match the current search and filters."}
-        </p>
+        </Typography>
       ) : null}
 
-      <div className={styles.pager}>
-        <span role="status">{showingLabel(pageView.total)}</span>
-        <button type="button" className={styles.button} disabled={!pageView.hasPrevious} onClick={() => setPage(pageView.page - 1)}>
+      <Box className={styles.pager}>
+        <Box component="span" role="status">{showingLabel(pageView.total)}</Box>
+        <Button type="button" className={styles.button} disabled={!pageView.hasPrevious} onClick={() => setPage(pageView.page - 1)}>
           Previous
-        </button>
-        <span>{`Page ${pageView.page + 1} of ${pageView.pageCount}`}</span>
-        <button type="button" className={styles.button} disabled={!pageView.hasNext} onClick={() => setPage(pageView.page + 1)}>
+        </Button>
+        <Box component="span">{`Page ${pageView.page + 1} of ${pageView.pageCount}`}</Box>
+        <Button type="button" className={styles.button} disabled={!pageView.hasNext} onClick={() => setPage(pageView.page + 1)}>
           Next
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Box>
+    </Box>
   );
 }

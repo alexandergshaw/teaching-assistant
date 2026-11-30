@@ -27,6 +27,8 @@
 // createCourseHubAction, uploadCourseZipChunked, appendCourseExportFileAction
 // - is owner-scoped and never calls Canvas, so an instructor with zero
 // Canvas configuration can complete this end to end.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import { importCourseExportFile } from "./importCourseExportPipeline";
@@ -91,7 +93,7 @@ export function ImportCourseExportControl({ onImported }: ImportCourseExportCont
   };
 
   return (
-    <div className={styles.field}>
+    <Box className={styles.field}>
       <input
         ref={inputRef}
         type="file"
@@ -106,11 +108,11 @@ export function ImportCourseExportControl({ onImported }: ImportCourseExportCont
       <Button variant="outlined" size="small" disabled={busy} onClick={() => inputRef.current?.click()}>
         {status === "parsing" ? "Reading export…" : status === "uploading" ? "Uploading…" : "Import a course export"}
       </Button>
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Pick a Canvas or Common Cartridge export (.imscc/.zip) to work with it here - no live Canvas connection needed.
-      </p>
-      {error && <p className={styles.error}>{error}</p>}
-      {success && <p style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)" }}>{success}</p>}
-    </div>
+      </Typography>
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+      {success && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)" }}>{success}</Typography>}
+    </Box>
   );
 }

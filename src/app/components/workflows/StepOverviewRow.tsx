@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Checkbox } from "@mui/material";
 import { getStepDefinition } from "@/lib/workflows/registry";
 import type { WorkflowStepConfig } from "@/lib/workflows/types";
@@ -43,7 +44,7 @@ export function StepOverviewRow({
     .join(" | ");
 
   return (
-    <div
+    <Box
       style={{
         display: "grid",
         alignItems: "flex-start",
@@ -65,42 +66,42 @@ export function StepOverviewRow({
         }
         style={{ padding: "var(--space-1)", marginTop: "calc(var(--space-1) * -1)" }}
       />
-      <div>
-        <span style={{ textDecoration: disabled ? "line-through" : undefined }}>
+      <Box>
+        <Box component="span" style={{ textDecoration: disabled ? "line-through" : undefined }}>
           {index + 1}. {stepDef?.name ?? step.type}
-        </span>
+        </Box>
         {origin && (
-          <span style={{ marginLeft: "var(--space-1)", opacity: 0.75 }}>
+          <Box component="span" style={{ marginLeft: "var(--space-1)", opacity: 0.75 }}>
             (from {origin})
-          </span>
+          </Box>
         )}
         {bindings && (
-          <span style={{ marginLeft: "var(--space-2)" }}>({bindings})</span>
+          <Box component="span" style={{ marginLeft: "var(--space-2)" }}>({bindings})</Box>
         )}
         {/* B3: every StepDefinition already carries a description - this used
             to render only the step's bare name and its raw bindings, leaving
             "what will this step actually DO" (e.g. "posts an announcement to
             Canvas" vs. "drafts a file") unstated before Run is clicked. */}
         {stepDef?.description && (
-          <div className={styles.fieldHint} style={{ marginTop: "var(--space-1)" }}>
+          <Box className={styles.fieldHint} style={{ marginTop: "var(--space-1)" }}>
             {stepDef.description}
-          </div>
+          </Box>
         )}
         {disabled && (
-          <span
+          <Box component="span"
             className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}
             style={{ marginLeft: "var(--space-2)" }}
           >
             Disabled
-          </span>
+          </Box>
         )}
         {disabled && dependencyWarning && (
-          <div style={{ fontSize: "var(--font-size-sm)", opacity: 0.85 }}>
+          <Box style={{ fontSize: "var(--font-size-sm)", opacity: 0.85 }}>
             A later enabled step depends on this step&apos;s output and will
             be skipped when you run.
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -9,6 +9,8 @@
 // the ceiling gate, this directory's structure-test anchors, and
 // `npm run lint` are what remain.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import type { Ref } from "react";
 import { TextField, Button, Checkbox, FormControlLabel } from "@mui/material";
 import styles from "../../page.module.css";
@@ -50,10 +52,10 @@ export default function SnapshotInstructionsSection({
 }: SnapshotInstructionsSectionProps) {
   return (
     <>
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         A rubric or assignment you can paste as text is more reliable than a photograph of it (A3a) - the shot is a
         fallback, not the preferred path.
-      </p>
+      </Typography>
       <TextField
         label="Assignment instructions (optional - pasted text preferred over a shot)"
         value={assignmentText}
@@ -76,19 +78,19 @@ export default function SnapshotInstructionsSection({
       <Button variant="outlined" size="small" ref={rubricButtonRef} onClick={onOpenRubricModal}>
         {rubricText.trim() ? "Replace rubric" : "Add rubric"}
       </Button>
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Rubric (optional - pasted text preferred over a shot).
-      </p>
+      </Typography>
       {rubricText.trim() && (
-        <p className={styles.fieldHint}>{`Rubric set (${rubricText.trim().length} characters).`}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Rubric set (${rubricText.trim().length} characters).`}</Typography>
       )}
 
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Instructions for grading (optional, instructor-authored - kept separate from the rubric and
         assignment above). This can direct emphasis, tone, focus, and feedback format; it cannot change
         what counts as meeting a rubric criterion, which the rubric alone still decides. Saved on this
         device and restored on reload.
-      </p>
+      </Typography>
       <TextField
         label="Instructions for grading (optional)"
         value={instructorInstructions}
@@ -100,13 +102,13 @@ export default function SnapshotInstructionsSection({
         slotProps={{ htmlInput: { "aria-label": "Instructor-authored grading instructions" } }}
       />
 
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Reading, grading, and the Alt+R rubric-capture chord each upload to Google&apos;s Gemini API
         (generativelanguage.googleapis.com) - the only three actions that send anything from this machine. Nothing is
         sent until you press Read or Grade, or press Alt+R while sharing a screen - except that while auto-grade
         below is armed, a landed submission shot triggers the same Grade upload automatically, with no separate
         button press.
-      </p>
+      </Typography>
 
       <FormControlLabel
         control={
@@ -116,14 +118,14 @@ export default function SnapshotInstructionsSection({
         label="Auto-grade each submission as it lands (armed - confirms once per page load before the first automatic upload)"
       />
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button variant="outlined" onClick={onRead} disabled={reading || shotCount === 0}>
           {reading ? "Reading..." : "Read shots"}
         </Button>
         <Button variant="contained" onClick={onGrade} disabled={gradeDisabled}>
           {grading ? "Grading..." : "Grade"}
         </Button>
-      </div>
+      </Box>
     </>
   );
 }

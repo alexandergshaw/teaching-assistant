@@ -7,6 +7,8 @@
 // useInlineFieldSave). The editor is moved verbatim; the compact display is
 // new - a count plus the first repo, truncated, instead of the full list of
 // links the card used to show.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -16,6 +18,7 @@ import { reposToText } from "@/lib/courses-tab-helpers";
 import { truncateForCell } from "@/lib/courses-table-helpers";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface RepoCellProps {
   course: Course;
@@ -49,8 +52,8 @@ export default function RepoCell({ course, ownedRepos, onSave, menu }: RepoCellP
 
   if (editing) {
     return (
-      <td data-cell-editing="true" style={{ minWidth: 260 }}>
-        <div className={styles.tileEditor}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 260 }}>
+        <Box className={styles.tileEditor}>
           <Autocomplete
             freeSolo
             options={ownedRepos ?? []}
@@ -59,7 +62,7 @@ export default function RepoCell({ course, ownedRepos, onSave, menu }: RepoCellP
             sx={{ width: "100%" }}
             renderInput={(params) => <TextField {...params} size="small" label="Add repository" placeholder="owner/name" />}
           />
-          <div className={`${tableStyles.rowSm} ${tableStyles.mt1}`}>
+          <Box className={`${tableStyles.rowSm} ${tableStyles.mt1}`}>
             <TextField
               size="small"
               label="Branch (optional)"
@@ -81,7 +84,7 @@ export default function RepoCell({ course, ownedRepos, onSave, menu }: RepoCellP
             >
               Add
             </Button>
-          </div>
+          </Box>
           <TextField
             size="small"
             fullWidth
@@ -92,36 +95,36 @@ export default function RepoCell({ course, ownedRepos, onSave, menu }: RepoCellP
             onChange={(e) => setDraft(e.target.value)}
             sx={{ marginTop: 2 }}
           />
-          <p className={styles.fieldHint}>One repository per line: owner/repo or owner/repo#branch.</p>
-          <div className={styles.tileEditorActions}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>One repository per line: owner/repo or owner/repo#branch.</Typography>
+          <Box className={styles.tileEditorActions}>
             <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </div>
-        </div>
-      </td>
+          </Box>
+        </Box>
+      </MuiTableCell>
     );
   }
 
   return (
-    <td style={{ minWidth: 220 }}>
-      <div className={styles.courseResourceHead}>
-        <span className={styles.courseResourceLabel}>Codebase{course.repos.length !== 1 ? "s" : ""}</span>
-        <button type="button" className={styles.linkButton} onClick={startEdit}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 220 }}>
+      <Box className={styles.courseResourceHead}>
+        <Box component="span" className={styles.courseResourceLabel}>Codebase{course.repos.length !== 1 ? "s" : ""}</Box>
+        <Button type="button" className={styles.linkButton} onClick={startEdit}>
           Edit
-        </button>
-      </div>
+        </Button>
+      </Box>
       {course.repos.length > 0 ? (
-        <span className={styles.courseResourceValue}>
+        <Box component="span" className={styles.courseResourceValue}>
           {course.repos.length} codebase{course.repos.length !== 1 ? "s" : ""} - {truncateForCell(course.repos[0].repo, 40)}
-        </span>
+        </Box>
       ) : (
-        <span className={styles.courseResourceEmpty}>Not set</span>
+        <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
       )}
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

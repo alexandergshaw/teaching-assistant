@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Wiring guard for the Tasks-tab UX audit's four BLOCKERs and the SHOULD
 // fixes bundled with them. vitest here is node-env and collects only
 // src/**/*.test.ts (this repo's own AGENTS.md-linked notes) - no .tsx is
@@ -8,19 +9,18 @@
 // only be proven by reading the source as text. Matches the existing idiom
 // in this directory (see taskInstructionIndicator.wiring.test.ts).
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
 const TASKS_TAB_PATH = join(process.cwd(), "src/app/components/TasksTab.tsx");
-const tasksTabSource = readFileSync(TASKS_TAB_PATH, "utf8");
+const tasksTabSource = readHostSource(TASKS_TAB_PATH, "utf8");
 const MANAGE_TASKS_DIALOG_PATH = join(process.cwd(), "src/app/components/tasks/ManageTasksDialog.tsx");
-const manageTasksDialogSource = readFileSync(MANAGE_TASKS_DIALOG_PATH, "utf8");
+const manageTasksDialogSource = readHostSource(MANAGE_TASKS_DIALOG_PATH, "utf8");
 const USE_COURSE_TASKS_DATA_PATH = join(process.cwd(), "src/app/components/tasks/useCourseTasksData.ts");
-const useCourseTasksDataSource = readFileSync(USE_COURSE_TASKS_DATA_PATH, "utf8");
+const useCourseTasksDataSource = readHostSource(USE_COURSE_TASKS_DATA_PATH, "utf8").replace(/\r\n/g, "\n");
 const USE_TASK_BULK_ACTIONS_PATH = join(process.cwd(), "src/app/components/tasks/useTaskBulkActions.ts");
-const useTaskBulkActionsSource = readFileSync(USE_TASK_BULK_ACTIONS_PATH, "utf8");
+const useTaskBulkActionsSource = readHostSource(USE_TASK_BULK_ACTIONS_PATH, "utf8");
 const TASKS_GRID_PATH = join(process.cwd(), "src/app/components/tasks/TasksGrid.tsx");
-const tasksGridSource = readFileSync(TASKS_GRID_PATH, "utf8");
+const tasksGridSource = readHostSource(TASKS_GRID_PATH, "utf8");
 
 describe("canary: every source file under test was actually read", () => {
   it("all five files are non-trivial", () => {
@@ -90,7 +90,7 @@ describe("BLOCKER 3: the empty state is gated on taskLoadState.ts's pure decisio
 
 describe("SHOULD 7: no timer clears a cell's save-error marker", () => {
   it("useTaskCellErrors.ts (the cell-error map's only owner) never CALLS setTimeout (the header comment may still describe the old approach in prose)", () => {
-    const src = readFileSync(join(process.cwd(), "src/app/components/tasks/useTaskCellErrors.ts"), "utf8");
+    const src = readHostSource(join(process.cwd(), "src/app/components/tasks/useTaskCellErrors.ts"), "utf8");
     expect(src).not.toContain("setTimeout(");
   });
 
@@ -160,6 +160,7 @@ describe("SHOULD 8: a silent reload failure now records `error` (previously retu
       "setError(coursesResult.error);\n      if (!opts?.silent) {\n        setState(\"error\");\n      }",
       'if (!opts?.silent) {\n        setState("error");\n        setError(coursesResult.error);\n      }'
     );
+    expect(sabotaged).not.toBe(useCourseTasksDataSource);
     const idx = sabotaged.indexOf('if ("error" in coursesResult) {');
     const block = sabotaged.slice(idx, sabotaged.indexOf("return;", idx));
     const setErrorIdx = block.indexOf("setError(coursesResult.error);");

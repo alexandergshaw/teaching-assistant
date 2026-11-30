@@ -32,6 +32,7 @@
 // check 7 - the PARENT is mounted always; its four children are a ternary
 // chain and unmount with it), and the AC carves it out to its own later,
 // one-at-a-time wave.
+import Box from "@mui/material/Box";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useModalDismiss } from "./useModalDismiss";
 import styles from "../../page.module.css";
@@ -86,8 +87,8 @@ export function ModalShell({
   const { containerRef } = useModalDismiss({ open: true, onDismiss, restoreFocusRef, fallbackFocusRefs });
 
   return (
-    <div className={styles.previewBackdrop} onClick={onDismiss}>
-      <section
+    <Box className={styles.previewBackdrop} onClick={onDismiss}>
+      <Box component="section"
         className={contentClassName ? `${styles.previewModal} ${contentClassName}` : styles.previewModal}
         style={contentStyle}
         role="dialog"
@@ -102,7 +103,7 @@ export function ModalShell({
         onClick={(event) => event.stopPropagation()}
       >
         {children}
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

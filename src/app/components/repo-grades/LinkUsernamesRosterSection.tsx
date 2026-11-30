@@ -25,6 +25,10 @@
 //
 // No useEffect - nothing here needs one, and react-hooks/set-state-in-effect
 // is strict in this repo. The one async call site sits behind a real onClick.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { List, ListItem } from "@mui/material";
+import Button from "@mui/material/Button";
 import { useState } from "react";
 import type { RosterUsernameOverlayResult } from "./rosterUsernameOverlay";
 import styles from "./repo-grades.module.css";
@@ -91,27 +95,27 @@ export default function LinkUsernamesRosterSection({
   };
 
   return (
-    <div className={styles.linkSourceSection}>
-      <p className={pageStyles.fieldHint}>
+    <Box className={styles.linkSourceSection}>
+      <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
         Applies the GitHub usernames already saved in this course&apos;s Roster tile (Courses tab) - no Canvas
         connection needed, and this works even when the reason shown under the other source below applies.
-      </p>
+      </Typography>
 
       {rosterHasNothing ? (
-        <p className={pageStyles.fieldHint}>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
           No GitHub usernames from the course table roster are available to link right now. Add them in the
           Courses tab&apos;s Roster tile (one &quot;Student Name | username&quot; line per student).
-        </p>
+        </Typography>
       ) : (
         <>
-          <p className={styles.linkResultLine}>
+          <Typography component="p" variant="inherit" className={styles.linkResultLine}>
             {rosterOverlay.matched} student{rosterOverlay.matched === 1 ? "" : "s"} would fill in a blank binding,{" "}
             {rosterOverlay.added} would be added
             {rosterOverlay.withoutCanvasId > 0
               ? `, ${rosterOverlay.withoutCanvasId} with no Canvas user id`
               : ""}
             .
-          </p>
+          </Typography>
 
           {/* CRITICAL HONESTY REQUIREMENT (wave brief): a roster row with no
               numeric Canvas user id can tell the instructor WHICH student
@@ -122,27 +126,27 @@ export default function LinkUsernamesRosterSection({
               count is non-zero, not leave it sitting unexplained next to a
               bare number. */}
           {rosterOverlay.withoutCanvasId > 0 && (
-            <p className={pageStyles.fieldHint}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
               {rosterOverlay.withoutCanvasId} of those student{rosterOverlay.withoutCanvasId === 1 ? "" : "s"}{" "}
               have no Canvas user id on file. Their repos will be identifiable in the grid by name, but cannot be
               posted to Canvas until the course tile learns their Canvas user ids - reading a live Canvas
               assignment&apos;s submissions (the other source below), or a Canvas roster sync, supplies that.
-            </p>
+            </Typography>
           )}
 
           {rosterOverlay.conflicts.length > 0 && (
-            <div>
-              <p className={styles.linkNoteLabel}>Needs review - duplicate username or duplicate student name:</p>
-              <ul className={styles.linkNoteList}>
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.linkNoteLabel}>Needs review - duplicate username or duplicate student name:</Typography>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.linkNoteList}>
                 {rosterOverlay.conflicts.map((line, index) => (
-                  <li key={`${index}-${line}`}>{line}</li>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={`${index}-${line}`}>{line}</ListItem>
                 ))}
-              </ul>
-            </div>
+              </List>
+            </Box>
           )}
 
-          <div className={styles.linkPanelRow}>
-            <button
+          <Box className={styles.linkPanelRow}>
+            <Button
               type="button"
               className={pageStyles.linkButton}
               disabled={rosterBusy}
@@ -151,18 +155,18 @@ export default function LinkUsernamesRosterSection({
               }}
             >
               {rosterBusy ? "Applying…" : "Apply usernames from the course table"}
-            </button>
-          </div>
+            </Button>
+          </Box>
         </>
       )}
 
-      {rosterError && <p className={pageStyles.error}>{rosterError}</p>}
+      {rosterError && <Typography component="p" variant="inherit" className={pageStyles.error}>{rosterError}</Typography>}
       {rosterResult && !rosterError && (
-        <p className={pageStyles.fieldHint}>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
           Applied - matched {rosterResult.matched}, added {rosterResult.added}
           {rosterResult.withoutCanvasId > 0 ? `, ${rosterResult.withoutCanvasId} without a Canvas user id` : ""}.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

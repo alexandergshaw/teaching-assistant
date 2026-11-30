@@ -1,6 +1,6 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect, vi } from "vitest";
 
-import * as fs from "fs";
 import * as path from "path";
 
 // This file is the second half of a split of
@@ -29,7 +29,7 @@ const WALKTHROUGH_ANNOUNCEMENT_DIR = path.resolve(process.cwd(), "src/app/compon
 
 describe("A19 AC-6: draftOne forwards ctx.timing into WalkthroughAnnouncementDraftInput.timing, sliced structurally", () => {
   // The adapter supplies the same timing input for prompt review and drafting.
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughGenerationAdapters.ts"),
     "utf-8"
   );
@@ -56,7 +56,7 @@ describe("A19 AC-6: draftOne forwards ctx.timing into WalkthroughAnnouncementDra
 
 describe("A19 AC-7: draftWalkthroughAnnouncementAction forwards input.timing into the composer call, sliced structurally", () => {
   const ACTION_PATH = path.resolve(process.cwd(), "src/app/actions/walkthrough-announcement.ts");
-  const actionSource = fs.readFileSync(ACTION_PATH, "utf-8");
+  const actionSource = readHostSource(ACTION_PATH, "utf-8");
 
   const startIdx = actionSource.indexOf("export async function draftWalkthroughAnnouncementAction(");
 
@@ -93,7 +93,7 @@ describe("A19 AC-7: draftWalkthroughAnnouncementAction forwards input.timing int
 });
 
 describe("A19 AC-11: the per-slot timing control is reachable from the rendered row, sliced structurally", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   // DECISION 5 / RULING 35 (docs/a24-a32-waves.md section 6.4.1): renamed
   // from "Timing" to "Written for" so the content-framing choice cannot be
@@ -120,7 +120,7 @@ describe("A19 AC-11: the per-slot timing control is reachable from the rendered 
 });
 
 describe('A32/RULING 35: neither per-slot control may be named "Timing" or contain it as a substring', () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   it('no rendered label CONTAINS "Timing", in a quoted literal OR a braced string expression, and no label is a bare identifier (round-2 MAJOR R2-3: label={"Timing preset"} escaped the old literal-only regex)', () => {
     const labels = source.match(/label=\{?["'`][^"'`]*["'`]\}?/g) ?? [];
@@ -135,7 +135,7 @@ describe('A32/RULING 35: neither per-slot control may be named "Timing" or conta
 });
 
 describe("A32/RULING 66/M4: AnnouncementDraftSlot.tsx imports and CALLS resolveScheduledVisibility, not a hand-rolled substitute with the same field names", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   it("imports and calls resolveScheduledVisibility(...)", () => {
     expect(source).toMatch(/import\s*\{\s*resolveScheduledVisibility\s*\}\s*from\s*"\.\/scheduled-visibility"/);
@@ -144,7 +144,7 @@ describe("A32/RULING 66/M4: AnnouncementDraftSlot.tsx imports and CALLS resolveS
 });
 
 describe("A32/REQ-A32-1: the consequence copy and all five ConfirmArmButtons labels read ONE resolved value, sliced structurally", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   // Anchored on "wta-post-consequence", never a bare "consequenceId=" - a
   // SECOND ConfirmArmButtons block for Regenerate follows immediately after
@@ -253,7 +253,7 @@ describe("A32/REQ-A32-1: the consequence copy and all five ConfirmArmButtons lab
 });
 
 describe("A32/RULING 66/M6: the datetime-local control forwards the REAL typed value, not a constant that leaves scheduledAt permanently empty", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   // Bounded on the control's own label, mirroring A19 AC-11 above. A
   // mutation that keeps the onSetScheduledAt identifier but always forwards
@@ -280,7 +280,7 @@ describe("A32/RULING 66/M6: the datetime-local control forwards the REAL typed v
 // are present and distinct, not merely that scheduled wording exists
 // somewhere in the file.
 describe("A32/RULING 64: the postedTo success sentence branches honestly on postedScheduledLabel", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   const startIdx = source.indexOf("{slot.postedTo && (");
   const endIdx = source.indexOf(")}", startIdx);
@@ -312,7 +312,7 @@ describe("A32/RULING 64: the postedTo success sentence branches honestly on post
 describe("A19 AC-15: researchFingerprint does NOT include timing (a deliberate non-goal, section 4)", () => {
   // Retargeted with draftOne (W3 R-AC16): researchFingerprint now lives in
   // useWalkthroughGenerationAdapters.ts.
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughGenerationAdapters.ts"),
     "utf-8"
   );
@@ -335,7 +335,7 @@ describe("A19 AC-15: researchFingerprint does NOT include timing (a deliberate n
 });
 
 describe("A19 AC-12: staleTiming mirrors staleChoice - static source-text token comparison, not a runtime read", () => {
-  const source = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const source = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   const startIdx = source.indexOf("const staleTiming =");
   const endIdx = source.indexOf(";", startIdx);
@@ -375,7 +375,7 @@ describe("A19 AC-12: staleTiming mirrors staleChoice - static source-text token 
 // ---------------------------------------------------------------------------
 
 describe("A18 AC-1: the empty-material hint no longer says the app records", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -424,7 +424,7 @@ describe("A18 AC-1: the empty-material hint no longer says the app records", () 
 // ---------------------------------------------------------------------------
 
 describe("A18 AC-3: the privacy disclosure's first sentence drops \"record\"; the second sentence is frozen verbatim", () => {
-  const fieldsetSource = fs.readFileSync(
+  const fieldsetSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementCourseFieldset.tsx"),
     "utf-8"
   );
@@ -497,7 +497,7 @@ describe("A18 AC-3: the privacy disclosure's first sentence drops \"record\"; th
 // ---------------------------------------------------------------------------
 
 describe("A18 5.9: the privacy disclosure is frozen whole (Ruling 5's option 1, applied to this block)", () => {
-  const fieldsetSource = fs.readFileSync(
+  const fieldsetSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementCourseFieldset.tsx"),
     "utf-8"
   );

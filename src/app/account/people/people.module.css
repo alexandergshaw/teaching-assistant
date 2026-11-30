@@ -15,7 +15,7 @@
   overflow-x: auto;
 }
 
-.table {
+.table, :is(table).table {
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
@@ -23,14 +23,16 @@
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   text-align: left;
   vertical-align: top;
   padding: var(--space-3);
   border-bottom: 1px solid var(--border-soft);
 }
 
-.table th {
+.table th, :is(table).table th {
   font-size: var(--font-size-2xs);
   font-weight: 700;
   text-transform: uppercase;
@@ -42,12 +44,12 @@
 /* A cell that stacks a primary value over an optional secondary line (the
    ownership badge's own tooltip/warning text, or the "stored record still
    says..." note) - Role and Status both use this. */
-.stackCell {
+.stackCell, :is(td, th).stackCell {
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
   gap: var(--space-1);
 }
 
-.actionsCell {
+.actionsCell, :is(td, th).actionsCell {
   min-width: 240px;
 }
 

@@ -13,6 +13,7 @@
 // downloaded .pptx. OWNER-VERIFICATION: nothing renders under vitest; the
 // grid, the before/after pair and the reload behaviour are owner-walks.
 
+import Box from "@mui/material/Box";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Card, CardActionArea, CardContent, TextField, Typography } from "@mui/material";
 import SlideDeckPreview from "../SlideDeckPreview";
@@ -150,19 +151,19 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
-        <div>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+        <Box>
           <Typography variant="h6">Regenerate a slide</Typography>
           <Typography variant="body2" color="text.secondary">
             Pick a slide, say what should change, and compare the result with the current slide before keeping it.
             Every other slide is left as it is.
           </Typography>
-        </div>
+        </Box>
         <Button variant="outlined" onClick={() => { requestId.current += 1; onBack(); }} sx={{ textTransform: "none" }}>
           Back to pipeline
         </Button>
-      </div>
+      </Box>
 
       {slides.length === 0 ? (
         <Alert severity="info">Generate the deck first, then come back to regenerate a slide.</Alert>
@@ -173,7 +174,7 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
             These previews show each slide&apos;s text and structure, not its final layout. Download the .pptx to see
             the laid-out slide.
           </Typography>
-          <div
+          <Box
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
@@ -208,9 +209,9 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
                 </CardActionArea>
               </Card>
             ))}
-          </div>
+          </Box>
 
-          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
             <TextField
               label={`What should change on slide ${selectedIndex + 1}?`}
               size="small"
@@ -227,44 +228,44 @@ export default function SlideRegenView({ pipelineState, setPipelineState, contex
             >
               {busy ? "Generating..." : "Generate candidate"}
             </Button>
-          </div>
+          </Box>
 
           {error && <Alert severity="error">{error}</Alert>}
 
           {candidate && current && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-              <div
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box
                 style={{
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
                   gap: "var(--space-4)",
                 }}
               >
-                <div>
+                <Box>
                   <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     Current
                   </Typography>
                   <SlideDeckPreview slides={[current]} startNumber={selectedIndex + 1} />
-                </div>
-                <div>
+                </Box>
+                <Box>
                   <Typography variant="subtitle2" sx={{ mb: 1 }}>
                     Regenerated candidate
                   </Typography>
                   <SlideDeckPreview slides={[candidate]} startNumber={selectedIndex + 1} />
-                </div>
-              </div>
-              <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                </Box>
+              </Box>
+              <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 <Button variant="contained" onClick={handleAccept} disabled={Boolean(acceptPending) || sourcesDirty || pipelineState.deck.status !== "done"} sx={{ textTransform: "none" }}>
                   Accept
                 </Button>
                 <Button variant="outlined" onClick={handleDiscard} sx={{ textTransform: "none" }}>
                   Discard
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import type { GradeResult } from "../../../lib/grade/types";
@@ -10,5 +11,5 @@ export function IncompleteEvidenceReview({ row, reviewed, onChange }: {
 }) {
   const reason = incompleteEvidenceReason(row);
   if (!reason) return null;
-  return <div><span>{reason}</span><FormControlLabel control={<Checkbox checked={reviewed} onChange={(_, value) => onChange(value)} />} label="I reviewed this incomplete evidence" /></div>;
+  return <Box><Box component="span">{reason}</Box><FormControlLabel control={<Checkbox checked={reviewed} onChange={(_, value) => onChange(value)} />} label="I reviewed this incomplete evidence" /></Box>;
 }

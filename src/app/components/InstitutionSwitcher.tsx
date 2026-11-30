@@ -1,5 +1,8 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useInstitutionSelection } from "@/lib/institutions";
 import { useInstitutionCounts } from "./InstitutionCounts";
 import styles from "../page.module.css";
@@ -18,14 +21,14 @@ export default function InstitutionSwitcher({ metric }: { metric?: "grading" | "
 
   if (institutions.length === 0) {
     return (
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         No institutions yet. Add one in Settings (top right) to choose a school.
-      </p>
+      </Typography>
     );
   }
 
   return (
-    <div className={styles.lessonInnerTabs} role="radiogroup" aria-label="Institution">
+    <Box className={styles.lessonInnerTabs} role="radiogroup" aria-label="Institution">
       {institutions.map((code) => {
         const needsGrading = counts[code]?.needsGrading ?? 0;
         const unread = counts[code]?.unread ?? 0;
@@ -37,7 +40,7 @@ export default function InstitutionSwitcher({ metric }: { metric?: "grading" | "
               ? unread
               : needsGrading + unread;
         return (
-          <button
+          <Button
             key={code}
             type="button"
             role="radio"
@@ -45,13 +48,13 @@ export default function InstitutionSwitcher({ metric }: { metric?: "grading" | "
             className={`${styles.lessonInnerTab}${code === active ? ` ${styles.lessonInnerTabActive}` : ""}`}
             onClick={() => setActive(code)}
           >
-            <span className={styles.tabLabelWrap}>
+            <Box component="span" className={styles.tabLabelWrap}>
               {code}
-              {count > 0 && <span className={styles.navBadge}>{count}</span>}
-            </span>
-          </button>
+              {count > 0 && <Box component="span" className={styles.navBadge}>{count}</Box>}
+            </Box>
+          </Button>
         );
       })}
-    </div>
+    </Box>
   );
 }

@@ -24,6 +24,7 @@
 // async body that awaits before any setState. This file only reads that
 // hook's derived state and the pure repoGradesRows.ts/repoGradesPosting.ts/
 // repoGradesAssignmentMapping.ts functions, and renders.
+import { FormLabel } from "@mui/material";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Checkbox, CircularProgress, FormControlLabel, InputBase, Stack, SvgIcon, ToggleButton, Typography } from "@mui/material";
 import Button from "@mui/material/Button";
@@ -608,20 +609,20 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
       {(course && cellDraft || trendsEntry) && <Box component="section">
           <Typography variant="subtitle2">Grading profiles and saved data</Typography>
           {course && cellDraft && <RepoGradesDashboard key={course.id} courseId={course.id} organization={course.githubOrg ?? ""} gradeColumns={columnsWithMapping} />}
-          {trendsEntry && <div>
-            <p className={pageStyles.fieldHint}>{repoRunTrendsLabel(trendsEntry)}</p>
+          {trendsEntry && <Box>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>{repoRunTrendsLabel(trendsEntry)}</Typography>
             <ClassTrendsPanel entry={trendsEntry} defaultExpanded
               identity={{ kind: "unavailable", reason: REPO_TRENDS_SUBSET_UNAVAILABLE_REASON }} />
-          </div>}
-          {cellDraft && <div>
-            {cellDraft.restoredNotice && <p className={pageStyles.fieldHint}>{cellDraft.restoredNotice}</p>}
-            {(cellDraft.discardNotice || cellDraft.saveNotice) && <p className={pageStyles.fieldHint} role="status">
+          </Box>}
+          {cellDraft && <Box>
+            {cellDraft.restoredNotice && <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>{cellDraft.restoredNotice}</Typography>}
+            {(cellDraft.discardNotice || cellDraft.saveNotice) && <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status">
               {[cellDraft.discardNotice, cellDraft.saveNotice].filter(Boolean).join(" ")}
-            </p>}
+            </Typography>}
             <Button type="button" size="small" disabled={cellDraft.savePending} onClick={handleDiscardSavedResults}>
               Discard saved results for this course
             </Button>
-          </div>}
+          </Box>}
         </Box>}
 
       <Box component="section" sx={{ display: "grid", gap: 2 }}>
@@ -705,9 +706,9 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           is something to say, so it never occupies space with an empty
           box. */}
       {postSummary && (
-        <p role="status" aria-live="polite" className={gridStyles.statusBanner}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={gridStyles.statusBanner}>
           {postSummary}
-        </p>
+        </Typography>
       )}
 
       {/* A16 wave 3 (docs/a16-wave3-scope.md section 7.4): the last "Grade
@@ -729,7 +730,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           specific folder: in the ALL_FOLDERS view the link pins no branch, so
           this sentence would be false there. */}
       {model && currentSelectedFolder !== ALL_FOLDERS && (
-        <p className={pageStyles.fieldHint}>Links open the branch recorded when the repos were scanned.</p>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>Links open the branch recorded when the repos were scanned.</Typography>
       )}
 
       {/* RG-SEARCH-STICKY Wave A: one shell encloses the sticky working header
@@ -759,8 +760,8 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
           <RepoGradesColumnProgress folder={bulkRunningFolder} progress={bulkProgress} state={bulkQueue?.folderState} />
         ) : null}
         targetBranchControl={
-          <label className={styles.headerField}>
-            <span className={styles.headerInputLabel}>Target branch</span>
+          <FormLabel className={styles.headerField}>
+            <Box component="span" className={styles.headerInputLabel}>Target branch</Box>
             <InputBase
               type="text"
               fullWidth
@@ -773,7 +774,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
                 persistTargetBranch(uiState.courseId, e.target.value);
               }}
             />
-          </label>
+          </FormLabel>
         }
         gradeSetControl={model ? <RepoGradesGradeSetTypeahead rows={displayedRows} selected={selected} onToggleRepo={toggleSelected} onClearSelection={() => { setSelected(new Set()); persistSelectedRepoIds(new Set()); }} showAll={showAll} onShowAllChange={setShowAll} /> : null}
         onSearchChange={(value) => setUiState((prev) => ({ ...prev, searchQuery: value }))}
@@ -865,7 +866,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
       </RepoGradesStickyHeader>
 
       {saved.incomplete && (
-        <p className={pageStyles.fieldHint} role="status">Saved results are incomplete. Older or unavailable attempts may be missing.</p>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status">Saved results are incomplete. Older or unavailable attempts may be missing.</Typography>
       )}
       {(saved.hasOlder || saved.olderComplete) && (
         <Button type="button" size="small" aria-disabled={saved.pending || saved.olderComplete} onClick={saved.loadOlder}>

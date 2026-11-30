@@ -13,6 +13,8 @@
 // something other than what was graded is the exact failure this whole
 // feature exists to avoid, so this panel renders ONLY `submittedFiles` - the
 // content the grader actually read - never a live re-fetch.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { Button, TextField, MenuItem } from "@mui/material";
@@ -25,7 +27,7 @@ import type { GradeRow } from "./gradingResultsHelpers";
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
   loading: () => (
-    <div style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</div>
+    <Box style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</Box>
   ),
 });
 
@@ -82,24 +84,24 @@ export default function SubmittedFilesPanel({ student, files, submissionTruncate
 
   return (
     <ModalShell label={`Files for ${student}`} onDismiss={onClose} restoreFocusRef={restoreFocusRef}>
-      <div className={styles.previewHeader}>
-        <div>
-          <p className={styles.previewMeta}>Student: {student}</p>
-          <h3>All submitted files ({files.length})</h3>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>Student: {student}</Typography>
+          <Typography component="h3" variant="h6">All submitted files ({files.length})</Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {submissionTruncated && (
-        <p className={styles.previewNotice}>
+        <Typography component="p" variant="inherit" className={styles.previewNotice}>
           The assembled submission was cut down again before the model graded it, so the grader may have read less
           than these files show - even where a file&apos;s own content below is not cut off.
-        </p>
+        </Typography>
       )}
 
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <TextField
           select
           size="small"
@@ -120,7 +122,7 @@ export default function SubmittedFilesPanel({ student, files, submissionTruncate
             Download
           </Button>
         )}
-      </div>
+      </Box>
 
       {selectedFile && (
         <>
@@ -135,9 +137,9 @@ export default function SubmittedFilesPanel({ student, files, submissionTruncate
               where the reader's eye actually lands - immediately after the
               content, not only in the picker's "(truncated)" suffix above. */}
           {selectedFile.previewTruncated && (
-            <p className={styles.previewNotice}>
+            <Typography component="p" variant="inherit" className={styles.previewNotice}>
               — cut off here. The rest of this file was not included when this run was graded.
-            </p>
+            </Typography>
           )}
         </>
       )}

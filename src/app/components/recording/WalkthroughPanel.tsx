@@ -7,6 +7,8 @@
 // ("Talk through this", AC15 - the button itself belongs to Agent E) and
 // left again with the "Back to takes" control below.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef } from "react";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -82,19 +84,19 @@ export default function WalkthroughPanel({
   const busy = stage === "loading" || stage === "finishing";
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 ref={headingRef} tabIndex={-1} className={styles.adaptPanelTitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" ref={headingRef} tabIndex={-1} className={styles.adaptPanelTitle}>
           {`Talk through ${take.name}`}
-        </h2>
-        <p className={styles.adaptPanelSubtitle}>
+        </Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Plays {take.name} back while recording your camera and microphone (or microphone alone) over it.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      {notice && <p className={styles.fieldHint}>{notice}</p>}
+      {notice && <Typography component="p" variant="inherit" className={styles.fieldHint}>{notice}</Typography>}
       {errorText && (
-        <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{errorText}</p>
+        <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{errorText}</Typography>
       )}
 
       {/* AC28/AC3b: any focusable control on this dark #0f172a stage would need
@@ -102,7 +104,7 @@ export default function WalkthroughPanel({
           contrast here). Satisfied by construction today - this box holds only
           the canvas, nothing focusable - not by that CSS variable. If a later
           change adds a button/select/link inside this box, it needs that reset. */}
-      <div
+      <Box
         style={{
           position: "relative",
           borderRadius: "var(--radius-md)",
@@ -125,22 +127,22 @@ export default function WalkthroughPanel({
             background: "var(--navy)",
           }}
         />
-      </div>
+      </Box>
 
       {bubbleDescription && (
-        <p className={styles.fieldHint}>{bubbleDescription}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{bubbleDescription}</Typography>
       )}
 
-      <div className={styles.ghActions}>
-        <div role="status" aria-live="polite" style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+      <Box className={styles.ghActions}>
+        <Box role="status" aria-live="polite" style={{ fontWeight: 600, color: "var(--text-primary)" }}>
           {stageStatusText(stage, savedTakeName)}
-        </div>
-        <span className={styles.ghMetaMono} aria-hidden="true">
+        </Box>
+        <Box component="span" className={styles.ghMetaMono} aria-hidden="true">
           {fmt(elapsedSec)} / {fmt(Math.round(sourceDurationSec))}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      <div
+      <Box
         title="Walkthrough progress"
         style={{
           height: 8,
@@ -149,7 +151,7 @@ export default function WalkthroughPanel({
           overflow: "hidden",
         }}
       >
-        <div
+        <Box
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -162,9 +164,9 @@ export default function WalkthroughPanel({
             transition: "width 0.05s ease",
           }}
         />
-      </div>
+      </Box>
 
-      <div className={styles.adaptFieldGrid2}>
+      <Box className={styles.adaptFieldGrid2}>
         <TextField
           select
           label="Capture"
@@ -176,7 +178,7 @@ export default function WalkthroughPanel({
           <MenuItem value="video">Camera and microphone</MenuItem>
           <MenuItem value="audio">Microphone only</MenuItem>
         </TextField>
-        <div>
+        <Box>
           <FormControlLabel
             control={
               <Checkbox
@@ -188,13 +190,13 @@ export default function WalkthroughPanel({
             }
             label="Keep the original recording's audio"
           />
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Off by default - the original usually already has your voice in it.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+      </Box>
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         {/* CC1: Start walkthrough / Resume / Stop and keep (while running,
             color="primary" - stopping is not destructive) are state-
             dependent primaries; each `stage === "X"` branch fully narrows
@@ -250,14 +252,14 @@ export default function WalkthroughPanel({
         >
           Back to takes
         </Button>
-      </div>
+      </Box>
       {!canLeave && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {busy
             ? "Back to takes is unavailable while the walkthrough finishes saving."
             : "Stop and keep to finish the walkthrough before going back to takes."}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

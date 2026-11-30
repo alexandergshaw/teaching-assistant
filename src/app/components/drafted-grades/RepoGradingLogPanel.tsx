@@ -29,6 +29,7 @@
 // omit that field or need updating in lockstep with a file this task does
 // not own. The full per-entry detail - including whatever fields the
 // entries carry by the time this ships - is always in the download.
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import { triggerFileDownload } from "../course-planning/utils";
 import { formatRepoGradingLogCsv, formatRepoGradingLogJson, repoGradingLogFileName } from "@/lib/repo-grading-log";
@@ -63,17 +64,17 @@ export default function RepoGradingLogPanel({ draft }: RepoGradingLogPanelProps)
   };
 
   return (
-    <div className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
-      <span>
+    <Box className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
+      <Box component="span">
         Repo grading run: {repoGradingLogSummaryLine(log)}
         {truncationNote && <strong style={{ color: "var(--danger)", marginLeft: "var(--space-1)" }}>{truncationNote}</strong>}
-      </span>
+      </Box>
       <Button size="small" variant="text" style={{ minWidth: 0 }} onClick={() => handleDownload("csv")}>
         Download run log (CSV)
       </Button>
       <Button size="small" variant="text" style={{ minWidth: 0 }} onClick={() => handleDownload("json")}>
         Download run log (JSON)
       </Button>
-    </div>
+    </Box>
   );
 }

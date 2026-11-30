@@ -14,7 +14,7 @@
   border-radius: var(--radius-md);
 }
 
-.table {
+.table, :is(table).table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -22,7 +22,9 @@
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: top;
@@ -31,11 +33,13 @@
 }
 
 .table th:last-child,
-.table td:last-child {
+.table td:last-child,
+:is(table).table th:last-child,
+:is(table).table td:last-child {
   border-right: none;
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child td, :is(table).table tbody tr:last-child td {
   border-bottom: none;
 }
 
@@ -43,7 +47,7 @@
    AM5 amendment (font-size-2xs / weight 700 / letter-spacing 0.06em /
    text-secondary, everywhere - this supersedes AC10's font-size-xs for table
    headers specifically). */
-.table th {
+.table th, :is(table).table th {
   font-weight: 700;
   font-size: var(--font-size-2xs);
   text-transform: uppercase;
@@ -53,7 +57,7 @@
   white-space: nowrap;
 }
 
-.sortableHeader {
+.sortableHeader, :is(td, th).sortableHeader {
   cursor: pointer;
   user-select: none;
 }
@@ -62,6 +66,6 @@
    between summary rows in DOM order and would throw off nth-child parity.
    The detail row gets its own background instead, so it reads as a distinct
    "opened" panel rather than an ordinary striped row. */
-.detailRow td {
+.detailRow td, :is(tr).detailRow td {
   background: var(--card-background);
 }

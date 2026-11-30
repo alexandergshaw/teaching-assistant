@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 
 import React, { useEffect, useRef } from "react";
@@ -124,18 +126,18 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
   const videoSourceBusy = captionGen.busy !== "idle" || burnCaptions.burning;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Caption a screen recording</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Caption a screen recording</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Upload a screen recording and let AI write timed captions describing what happens. Edit them, then download as .vtt subtitles.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {captionGen.error && (
-        <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {captionGen.error}
-        </p>
+        </Typography>
       )}
 
       <VideoSource
@@ -160,8 +162,8 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
       />
 
       {videoImport.videoUrl && (
-        <div className={styles.field}>
-          <div style={{ position: "relative", maxWidth: "100%", display: "inline-grid" }}>
+        <Box className={styles.field}>
+          <Box style={{ position: "relative", maxWidth: "100%", display: "inline-grid" }}>
             <video
               key={videoImport.videoUrl}
               ref={videoRef}
@@ -184,7 +186,7 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
                     ? { top: "6%" }
                     : { bottom: "6%" };
                 return (
-                  <div
+                  <Box
                     style={{
                       position: "absolute",
                       left: 0,
@@ -195,7 +197,7 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
                       ...positionStyle,
                     }}
                   >
-                    <span
+                    <Box component="span"
                       style={{
                         background: "color-mix(in srgb, var(--navy) 78%, transparent)",
                         color: "var(--on-navy)",
@@ -209,18 +211,18 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
                       }}
                     >
                       {activeCue.text}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })()
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Captions</legend>
-        <div className={styles.adaptRow}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Captions</Box>
+        <Box className={styles.adaptRow}>
           <TextField
             label="Context (optional)"
             placeholder="e.g. Demonstrating how to submit an assignment in Canvas"
@@ -235,24 +237,24 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
             size="small"
             className={controls.fieldGrow}
           />
-        </div>
+        </Box>
         <FormControlLabel
           control={<Checkbox size="small" checked={recordingContext.usePageContext} onChange={(e) => recordingContext.setUsePageContext(e.target.checked)} />}
-          label={<span style={{ fontSize: "var(--font-size-md)" }}>Use context from this Recording page</span>}
+          label={<Box component="span" style={{ fontSize: "var(--font-size-md)" }}>Use context from this Recording page</Box>}
         />
         {recordingContext.usePageContext && (
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {recordingContext.pageContextSummary ? `Found: ${recordingContext.pageContextSummary}.` : "No page context found yet - set a lecture script or title cards on the Record view and it will be used automatically."}
-          </p>
+          </Typography>
         )}
-      </fieldset>
+      </Box>
 
       {/* docs/recording-controls-ux-acceptance-criteria.md CC2: the run row
           is this surface's ONE .runRow - it sits outside the Captions
           fieldset (a run row is never swallowed inside the settings
           fieldset it belongs to), and the disabled-primary reason renders
           directly under it (CC1). */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button
           variant={variantFor(!hasCaptions)}
           size="small"
@@ -269,8 +271,8 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
                 ? "Regenerate captions"
                 : "Generate captions"}
         </Button>
-      </div>
-      {!videoImport.videoUrl && <p className={styles.fieldHint}>Choose a video first.</p>}
+      </Box>
+      {!videoImport.videoUrl && <Typography component="p" variant="inherit" className={styles.fieldHint}>Choose a video first.</Typography>}
 
       {captionGen.captions && (
         <CaptionsList
@@ -325,9 +327,9 @@ export default function CaptionStudio({ takes = [], backupDir = null }: { takes?
         />
       )}
 
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         The .vtt file loads into Canvas Studio, YouTube, and most players; exporting burns the captions into the video itself.
-      </p>
-    </div>
+      </Typography>
+    </Box>
   );
 }

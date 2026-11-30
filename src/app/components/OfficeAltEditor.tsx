@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -142,7 +145,7 @@ export default function OfficeAltEditor({
   const missingCount = images.filter((im) => !(alts[im.id] ?? "").trim()).length;
 
   return (
-    <div
+    <Box
       onClick={() => onClose()}
       style={{
         position: "fixed",
@@ -155,7 +158,7 @@ export default function OfficeAltEditor({
         padding: "var(--space-4)",
       }}
     >
-      <div
+      <Box
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(640px, 96vw)",
@@ -172,8 +175,8 @@ export default function OfficeAltEditor({
         tabIndex={-1}
         ref={containerRef}
       >
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
-          <div
+        <Box style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
+          <Box
             style={{
               fontSize: "var(--font-size-2xs)",
               fontWeight: 700,
@@ -185,10 +188,10 @@ export default function OfficeAltEditor({
               gap: "var(--space-2)",
             }}
           >
-            <span>Image alt text · {title}</span>
-            {progress && <span style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</span>}
-          </div>
-          <div
+            <Box component="span">Image alt text · {title}</Box>
+            {progress && <Box component="span" style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</Box>}
+          </Box>
+          <Box
             style={{
               display: "grid", gridAutoFlow: "column", alignContent: "start",
               justifyContent: "space-between",
@@ -197,9 +200,9 @@ export default function OfficeAltEditor({
               marginTop: "var(--space-1)",
             }}
           >
-            <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Describe each image for screen-reader users, then save back to Canvas.
-            </span>
+            </Box>
             {images.length > 0 && missingCount > 0 && (
               <Button
                 variant="outlined"
@@ -211,23 +214,23 @@ export default function OfficeAltEditor({
                 {suggestingAll ? "Suggesting…" : "Suggest missing with AI"}
               </Button>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <span className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
               Loading images…
-            </div>
+            </Box>
           ) : images.length === 0 ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No images found in this file.</p>
+            <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No images found in this file.</Typography>
           ) : (
             images.map((im) => {
               const value = alts[im.id] ?? "";
               const missing = !value.trim();
               return (
-                <div
+                <Box
                   key={im.id}
                   style={{ marginBottom: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}
                 >
@@ -247,7 +250,7 @@ export default function OfficeAltEditor({
                       }}
                     />
                   ) : (
-                    <div
+                    <Box
                       style={{
                         width: 64,
                         height: 64,
@@ -266,10 +269,10 @@ export default function OfficeAltEditor({
                       }}
                     >
                       no preview
-                    </div>
+                    </Box>
                   )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                  <label
+                  <Box style={{ flex: 1, minWidth: 0 }}>
+                  <FormLabel
                     style={{
                       display: "grid", gridAutoFlow: "column", alignContent: "start",
                       alignItems: "center",
@@ -280,14 +283,14 @@ export default function OfficeAltEditor({
                     }}
                   >
                     {missing && (
-                      <span
+                      <Box component="span"
                         aria-hidden="true"
                         style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: "var(--warning)" }}
                       />
                     )}
                     {im.name}
-                  </label>
-                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)" }}>
+                  </FormLabel>
+                  <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)" }}>
                     <TextField
                       fullWidth
                       size="small"
@@ -315,18 +318,18 @@ export default function OfficeAltEditor({
                     >
                       {suggesting[im.id] ? "…" : "Suggest"}
                     </Button>
-                  </div>
-                  </div>
-                </div>
+                  </Box>
+                  </Box>
+                </Box>
               );
             })
           )}
           {error && (
-            <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</p>
+            <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</Typography>
           )}
-        </div>
+        </Box>
 
-        <div
+        <Box
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderTop: "1px solid var(--border-soft)",
@@ -339,15 +342,15 @@ export default function OfficeAltEditor({
           {/* -ink variants, not the plain status tokens: --warning/--success are
               fill colours (2.95:1 / similar as body text - a contrast failure);
               globals.css defines -ink specifically for text on a light surface. */}
-          <span
+          <Box component="span"
             style={{
               fontSize: "var(--font-size-sm)",
               color: missingCount > 0 ? "var(--warning-ink)" : "var(--success-ink)",
             }}
           >
             {missingCount > 0 ? `${missingCount} image${missingCount === 1 ? "" : "s"} still missing alt text` : "All images have alt text"}
-          </span>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               variant="outlined"
               size="small"
@@ -372,9 +375,9 @@ export default function OfficeAltEditor({
             >
               {stage === "saving" ? "Saving…" : "Save to Canvas"}
             </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

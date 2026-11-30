@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Tab, Tabs } from "@mui/material";
 import styles from "../../page.module.css";
 import { isPlainLeftClick } from "./tab-link";
@@ -26,7 +27,7 @@ export function TabRail<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div className={styles.manualSubnav}>
+    <Box className={styles.manualSubnav}>
       <Tabs
         aria-label={ariaLabel}
         value={options.some((option) => option.id === value) ? value : false}
@@ -51,12 +52,12 @@ export function TabRail<T extends string>({
       >
         {options.map((option) => {
           const label = (
-            <span className={styles.tabLabelWrap}>
+            <Box component="span" className={styles.tabLabelWrap}>
               {option.label}
               {option.count !== undefined && option.count > 0 && (
-                <span className={styles.navBadge}>{option.count}</span>
+                <Box component="span" className={styles.navBadge}>{option.count}</Box>
               )}
-            </span>
+            </Box>
           );
           return option.href === undefined ? (
             <Tab key={option.id} value={option.id} label={label} data-rail-tab={option.id} disableRipple onClick={() => onChange(option.id)} />
@@ -83,6 +84,6 @@ export function TabRail<T extends string>({
           );
         })}
       </Tabs>
-    </div>
+    </Box>
   );
 }

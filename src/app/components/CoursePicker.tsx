@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -334,10 +337,10 @@ export default function CoursePicker({
 
   return (
     <>
-      <div className={styles.field}>
-        <label>Course</label>
-        <div className={tableStyles.rowSm}>
-          <div style={{ flex: "1 1 260px" }}>
+      <Box className={styles.field}>
+        <FormLabel>Course</FormLabel>
+        <Box className={tableStyles.rowSm}>
+          <Box style={{ flex: "1 1 260px" }}>
             <Typeahead
               options={typeaheadOptions}
               value={courseId ?? ""}
@@ -371,7 +374,7 @@ export default function CoursePicker({
               loading={coursesState === "loading"}
               noOptionsText="No courses found"
             />
-          </div>
+          </Box>
           <Button
             variant="outlined"
             size="small"
@@ -380,24 +383,24 @@ export default function CoursePicker({
           >
             {isSaved ? "Saved" : "Save course"}
           </Button>
-        </div>
+        </Box>
         {!activeInstitution && (
-          <p className={styles.fieldHint}>{describeNoInstitutionSelected()}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{describeNoInstitutionSelected()}</Typography>
         )}
         {coursesState === "error" && (
-          <p className={styles.error} role="alert">
+          <Typography component="p" variant="inherit" className={styles.error} role="alert">
             {coursesError || "Could not list courses for this school."}
-          </p>
+          </Typography>
         )}
-        {loadError && <p className={styles.error}>{loadError}</p>}
-      </div>
+        {loadError && <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>}
+      </Box>
 
       {showExportCourses && (
-        <div className={styles.field}>
-          <label>Courses with a saved export</label>
+        <Box className={styles.field}>
+          <FormLabel>Courses with a saved export</FormLabel>
           {exportSectionState.kind === "ready" && (
             <>
-              <div className={tableStyles.rowSm}>
+              <Box className={tableStyles.rowSm}>
                 {exportSectionState.courses.map((c) => (
                   <Chip
                     key={c.id}
@@ -409,18 +412,18 @@ export default function CoursePicker({
                     sx={{ maxWidth: 260 }}
                   />
                 ))}
-              </div>
-              <p className={styles.fieldHint}>Reads from the course&apos;s saved export file instead of live Canvas.</p>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Reads from the course&apos;s saved export file instead of live Canvas.</Typography>
             </>
           )}
           {exportSectionState.kind === "loading" && (
-            <p className={styles.fieldHint}>Loading your saved courses…</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading your saved courses…</Typography>
           )}
           {exportSectionState.kind === "error" && (
-            <p className={styles.fieldHint}>{exportSectionState.message}</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>{exportSectionState.message}</Typography>
           )}
           {(exportSectionState.kind === "empty-no-exports" || exportSectionState.kind === "empty-only-generated") && (
-            <p className={styles.fieldHint}>{exportSectionState.message}</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>{exportSectionState.message}</Typography>
           )}
           {/* B1: renders directly beneath this section, including when it is
               empty (exactly the state a first-time importer is in - they
@@ -429,13 +432,13 @@ export default function CoursePicker({
               exportSectionState branches above, so it is unconditional for
               every one of them. */}
           <ImportCourseExportControl onImported={handleImported} />
-        </div>
+        </Box>
       )}
 
       {savedCourses.length > 0 && (
-        <div className={styles.field}>
-          <label>Saved courses</label>
-          <div className={tableStyles.rowSm}>
+        <Box className={styles.field}>
+          <FormLabel>Saved courses</FormLabel>
+          <Box className={tableStyles.rowSm}>
             {savedCourses.map((c) => (
               <Chip
                 key={c.id}
@@ -446,8 +449,8 @@ export default function CoursePicker({
                 sx={{ maxWidth: 260 }}
               />
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
     </>
   );

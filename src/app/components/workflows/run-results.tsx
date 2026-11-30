@@ -1,10 +1,16 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { Button } from "@mui/material";
 import { splitDetailSections } from "@/lib/workflows/detail-sections";
 import type { StepRunSummary } from "@/lib/workflows/registry";
 import { gradeIssue } from "./run-input-table-stats";
 import styles from "../../page.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 // Summary renderer for a finished step. A separate component so `summary` is a
 // const parameter: the `summary.kind` narrowing then persists into the CSV
@@ -12,17 +18,17 @@ import styles from "../../page.module.css";
 export function SummaryView({ summary }: { summary: StepRunSummary }) {
   if (summary.kind === "schedule") {
     return (
-      <div style={{ overflowX: "auto" }}>
-        <table
+      <Box style={{ overflowX: "auto" }}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }}
           style={{
             width: "100%",
             borderCollapse: "collapse",
             fontSize: "var(--font-size-sm)",
           }}
         >
-          <thead>
-            <tr>
-              <th
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
@@ -32,8 +38,8 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
                 }}
               >
                 Week
-              </th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
@@ -43,8 +49,8 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
                 }}
               >
                 Topic
-              </th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
@@ -54,8 +60,8 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
                 }}
               >
                 Summary
-              </th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
@@ -65,8 +71,8 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
                 }}
               >
                 Assignment
-              </th>
-              <th
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
@@ -76,57 +82,57 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
                 }}
               >
                 Test
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </MuiTableCell>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {summary.schedule.map((week) => (
-              <tr key={week.week}>
-                <td
+              <MuiTableRow key={week.week}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     padding: "var(--space-1) var(--space-2)",
                     borderBottom: "1px solid var(--field-border)",
                   }}
                 >
                   {week.week}
-                </td>
-                <td
+                </MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     padding: "var(--space-1) var(--space-2)",
                     borderBottom: "1px solid var(--field-border)",
                   }}
                 >
                   {week.topic}
-                </td>
-                <td
+                </MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     padding: "var(--space-1) var(--space-2)",
                     borderBottom: "1px solid var(--field-border)",
                   }}
                 >
                   {week.summary}
-                </td>
-                <td
+                </MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     padding: "var(--space-1) var(--space-2)",
                     borderBottom: "1px solid var(--field-border)",
                   }}
                 >
                   {week.assignmentTitle}
-                </td>
-                <td
+                </MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     padding: "var(--space-1) var(--space-2)",
                     borderBottom: "1px solid var(--field-border)",
                   }}
                 >
                   {week.testName}
-                </td>
-              </tr>
+                </MuiTableCell>
+              </MuiTableRow>
             ))}
-          </tbody>
-        </table>
-        <div
+          </MuiTableBody>
+        </MuiTable>
+        <Box
           style={{
             display: "grid",
             gap: "var(--space-2)",
@@ -165,43 +171,43 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
           >
             Copy CSV
           </Button>
-        </div>
+        </Box>
         {summary.notes && (
-          <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
             {summary.notes}
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
     );
   }
 
   if (summary.kind === "link") {
     return (
-      <a
+      <Link
         className={styles.linkButton}
         href={summary.url}
         target="_blank"
         rel="noreferrer"
       >
         {summary.label}
-      </a>
+      </Link>
     );
   }
 
   if (summary.kind === "list") {
     return (
       <>
-        <p style={{ fontWeight: 600, marginBottom: "var(--space-1)" }}>{summary.label}</p>
-        <ul className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0 var(--space-4)" }}>
+        <Typography component="p" variant="inherit" style={{ fontWeight: 600, marginBottom: "var(--space-1)" }}>{summary.label}</Typography>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.fieldHint} style={{ margin: "var(--space-1) 0 0 var(--space-4)" }}>
           {summary.items.map((item, idx) => (
-            <li key={idx}>{item}</li>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={idx}>{item}</ListItem>
           ))}
-        </ul>
+        </List>
       </>
     );
   }
 
-  return <p className={styles.fieldHint}>{summary.text}</p>;
+  return <Typography component="p" variant="inherit" className={styles.fieldHint}>{summary.text}</Typography>;
 }
 
 // Numeric-aware comparison for review-table sorting: numbers sort numerically
@@ -261,13 +267,13 @@ export function GradeBadge({ row }: { row: Record<string, string> }) {
   const raw = (row.grade ?? "").trim();
   if (raw === "") {
     return (
-      <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>No grade</span>
+      <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>No grade</Box>
     );
   }
   const { band, pct } = tableGradeBand(row);
   const label = pct !== null ? `${Math.round(pct)}%` : raw;
   return (
-    <span className={`${styles.ghBadge} ${GRADE_BAND_BADGE_CLASS[band]}`}>{label}</span>
+    <Box component="span" className={`${styles.ghBadge} ${GRADE_BAND_BADGE_CLASS[band]}`}>{label}</Box>
   );
 }
 
@@ -279,17 +285,17 @@ export function DetailSectionsView({ text }: { text: string }) {
   const sections = splitDetailSections(text);
   const hasHeaders = sections.some((s) => s.header !== null);
   if (!hasHeaders) {
-    return <div style={{ whiteSpace: "pre-wrap" }}>{text}</div>;
+    return <Box style={{ whiteSpace: "pre-wrap" }}>{text}</Box>;
   }
   return (
     <>
       {sections.map((section, idx) => (
-        <div key={idx} className={idx > 0 ? styles.workflowDetailSectionDivider : undefined}>
+        <Box key={idx} className={idx > 0 ? styles.workflowDetailSectionDivider : undefined}>
           {section.header && (
-            <div className={styles.workflowDetailSectionHeader}>{section.header}</div>
+            <Box className={styles.workflowDetailSectionHeader}>{section.header}</Box>
           )}
-          {section.body && <div style={{ whiteSpace: "pre-wrap" }}>{section.body}</div>}
-        </div>
+          {section.body && <Box style={{ whiteSpace: "pre-wrap" }}>{section.body}</Box>}
+        </Box>
       ))}
     </>
   );

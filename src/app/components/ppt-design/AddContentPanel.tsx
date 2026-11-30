@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, Select, MenuItem } from "@mui/material";
 import { SLIDE_ROLES } from "@/lib/decks/types";
 
@@ -15,7 +17,7 @@ export default function AddContentPanel({
   onAddLoop,
 }: AddContentPanelProps) {
   return (
-    <div
+    <Box
       style={{
         marginBottom: "var(--space-6)",
         padding: "var(--space-4)",
@@ -24,7 +26,7 @@ export default function AddContentPanel({
         borderRadius: "var(--radius-md)",
       }}
     >
-      <h4
+      <Typography component="h4" variant="subtitle1"
         style={{
           margin: "0 0 var(--space-4) 0",
           fontSize: "var(--font-size-2xs)",
@@ -35,8 +37,8 @@ export default function AddContentPanel({
         }}
       >
         Add content
-      </h4>
-      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", justifyContent: "start" }}>
+      </Typography>
+      <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", justifyContent: "start" }}>
         <Select
           defaultValue="concept"
           disabled={isReadOnly}
@@ -71,7 +73,7 @@ export default function AddContentPanel({
         >
           Add loop
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

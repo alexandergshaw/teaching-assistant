@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import TabHeader from "./TabHeader";
 import { useAutomation } from "./workflows/useAutomation";
@@ -811,7 +813,7 @@ export default function WorkflowsTab({ autoBuild = false }: { autoBuild?: boolea
         subtitle={autoBuild ? "Build a course from the description on a course tile." : "Kick off multi-step jobs that chain the app's tools together: schedules, repos, lecture materials, and LMS population in one run."}
       />
 
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-5)", alignItems: "flex-start", alignContent: "start" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-5)", alignItems: "flex-start", alignContent: "start" }}>
         {!autoBuild && <WorkflowListSidebar
           workflows={workflows}
           selectedWorkflowId={selectedWorkflowId}
@@ -838,9 +840,9 @@ export default function WorkflowsTab({ autoBuild = false }: { autoBuild?: boolea
           }}
         />}
 
-        <div className={styles.form} style={{ flex: 1, minWidth: 320 }}>
+        <Box className={styles.form} style={{ flex: 1, minWidth: 320 }}>
           {!selectedDef ? (
-            <p className={styles.fieldHint}>Select a workflow from the list, or create a new one.</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>Select a workflow from the list, or create a new one.</Typography>
           ) : (
             <WorkflowPanel
               selectedDef={selectedDef}
@@ -915,8 +917,8 @@ export default function WorkflowsTab({ autoBuild = false }: { autoBuild?: boolea
               onToggleAutomation={() => setAutomationOpen((prev) => !prev)}
             />
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </TabShell>
   );
 }

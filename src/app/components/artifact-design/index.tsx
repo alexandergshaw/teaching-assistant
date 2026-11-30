@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { TextField, MenuItem } from "@mui/material";
 import TabHeader from "../TabHeader";
@@ -87,14 +88,14 @@ export default function ArtifactDesignTab() {
   };
 
   return (
-    <div className={styles.tabContainer}>
+    <Box className={styles.tabContainer}>
       <TabHeader
         eyebrow="Design"
         title="Artifact Templates"
         subtitle="Build the reusable templates the workflow steps generate from - an assignment, a test, or a whole class session - described once and turned into real documents and LMS items per course and per week."
       />
 
-      <div style={{ marginTop: "var(--space-6)", maxWidth: 280 }}>
+      <Box style={{ marginTop: "var(--space-6)", maxWidth: 280 }}>
         <TextField
           select
           label="Template kind"
@@ -116,9 +117,9 @@ export default function ArtifactDesignTab() {
             </MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-6)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-8)", marginTop: "var(--space-6)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <TemplateSelector
           kind={kind}
           custom={custom}
@@ -132,21 +133,21 @@ export default function ArtifactDesignTab() {
           loading={loading}
         />
 
-        <div style={{ minWidth: 0 }}>
+        <Box style={{ minWidth: 0 }}>
           {!EDITABLE_KINDS.includes(kind) ? (
-            <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
+            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
               {ARTIFACT_TEMPLATE_KIND_LABELS[kind]} templates are stored but have no editable fields
               yet - discussion and quiz specs exist only as legs of a Class Session template.
               Assignment, Test, and Class Session templates are ready to build.
-            </div>
+            </Box>
           ) : !selected ? (
-            <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
+            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
               Select a template, or create a new one.
-            </div>
+            </Box>
           ) : (
             <>
               {isReadOnly && (
-                <div
+                <Box
                   style={{
                     marginBottom: "var(--space-4)",
                     padding: "var(--space-3)",
@@ -158,10 +159,10 @@ export default function ArtifactDesignTab() {
                   }}
                 >
                   This is a built-in template and cannot be edited. Duplicate it to make your own.
-                </div>
+                </Box>
               )}
 
-              <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                 <TextField
                   label="Template name"
                   size="small"
@@ -179,7 +180,7 @@ export default function ArtifactDesignTab() {
                   onChange={(e) => update({ ...selected, description: e.target.value })}
                   helperText="Shown in the template picker on a workflow's run form."
                 />
-              </div>
+              </Box>
 
               {/* Keyed on the template id so switching templates remounts the
                   editor. ListFieldEditor holds its raw text locally and has no
@@ -209,8 +210,8 @@ export default function ArtifactDesignTab() {
               )}
             </>
           )}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

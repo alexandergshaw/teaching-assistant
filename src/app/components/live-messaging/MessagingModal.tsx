@@ -9,6 +9,12 @@
 // (useMessagingDraft), not by this modal, so it survives closing the modal, an
 // institution switch and a reload.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
 import { useRef, useState } from "react";
 import type { EnrollmentRow } from "@/lib/live-messaging/enrollment-aggregator";
 import type { MessagingDraft } from "@/lib/live-messaging/messaging-draft";
@@ -24,6 +30,7 @@ import { ModalShell } from "../ui/ModalShell";
 import SendPanel from "./SendPanel";
 import { useLiveSend } from "./useLiveSend";
 import styles from "./SuccessTracking.module.css";
+import { AppInput, AppTextarea } from "@/app/components/ui/AppFormField";
 
 // Constant, generic accessible name for ModalShell (never built from a name or
 // a count).
@@ -99,94 +106,94 @@ export default function MessagingModal({ institution, students, draft, onDraftCh
 
   return (
     <ModalShell label={MODAL_LABEL} onDismiss={busy ? () => undefined : onClose} contentStyle={{ maxWidth: "720px" }}>
-      <div className={styles.modalBody}>
-        <h2 className={styles.modalTitle}>
+      <Box className={styles.modalBody}>
+        <Typography component="h2" variant="h5" className={styles.modalTitle}>
           {`Messaging (${students.length}) Selected Students`}
-        </h2>
+        </Typography>
 
-        <ul className={styles.chipList} aria-label="Selected students">
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.chipList} aria-label="Selected students">
           {students.map((s) => (
-            <li key={s.key} className={styles.chip}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={s.key} className={styles.chip}>
               {`${s.name} - ${s.course}`}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
 
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Subject</span>
-          <input
+        <FormLabel className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Subject</Box>
+          <AppInput
             type="text"
             className={styles.input}
             value={draft.subject}
             onChange={(e) => edit({ subject: e.target.value })}
           />
-        </label>
+        </FormLabel>
 
-        <div className={styles.field}>
-          <span className={styles.fieldLabel}>Variables</span>
-          <div className={styles.tokenRow}>
+        <Box className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Variables</Box>
+          <Box className={styles.tokenRow}>
             {TEMPLATE_TOKENS.map((token) => (
-              <button key={token} type="button" className={styles.token} onClick={() => insertToken(token)}>
+              <Button key={token} type="button" className={styles.token} onClick={() => insertToken(token)}>
                 {tokenText(token)}
-              </button>
+              </Button>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Message</span>
-          <textarea
+        <FormLabel className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Message</Box>
+          <AppTextarea
             ref={bodyRef}
             className={styles.textarea}
             value={draft.body}
             onChange={(e) => edit({ body: e.target.value })}
           />
-        </label>
+        </FormLabel>
 
         {previews ? (
-          <ul className={styles.previewList} aria-label="Message preview">
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.previewList} aria-label="Message preview">
             {previews.map(({ row, rendered }) => (
-              <li key={row.key} className={styles.previewItem}>
-                <div className={styles.previewTo}>{`To: ${row.name} (${row.course})`}</div>
-                <div className={styles.previewSubject}>{rendered.subject.text}</div>
-                <pre className={styles.previewText}>{rendered.body.text}</pre>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={row.key} className={styles.previewItem}>
+                <Box className={styles.previewTo}>{`To: ${row.name} (${row.course})`}</Box>
+                <Box className={styles.previewSubject}>{rendered.subject.text}</Box>
+                <Box component="pre" className={styles.previewText}>{rendered.body.text}</Box>
                 {!isSendable(rendered.subject) || !isSendable(rendered.body) ? (
-                  <div className={styles.previewWarn}>
+                  <Box className={styles.previewWarn}>
                     This message has a missing or unrecognised variable.
-                  </div>
+                  </Box>
                 ) : null}
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         <SendPanel send={send} institution={institution} students={students} />
 
-        <div className={styles.modalActions}>
-          <button type="button" className={styles.button} onClick={onClose} disabled={busy}>
+        <Box className={styles.modalActions}>
+          <Button type="button" className={styles.button} onClick={onClose} disabled={busy}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
             disabled={students.length === 0 || busy}
             onClick={runPreview}
           >
             Preview
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
             disabled={recipients.length === 0 || busy || send.state.phase !== "idle"}
             onClick={() => void send.prepare()}
           >
             Send
-          </button>
-        </div>
-        <p className={styles.hintMuted}>
+          </Button>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.hintMuted}>
           {`Send checks the previewed messages first. Nothing goes out until you confirm. Messages go to ${institution} only.`}
-        </p>
-      </div>
+        </Typography>
+      </Box>
     </ModalShell>
   );
 }

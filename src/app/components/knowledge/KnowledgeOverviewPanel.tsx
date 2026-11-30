@@ -22,6 +22,8 @@
 // entries are deletable, and that deletes the QUESTION, never a knowledge
 // page. There is no "apply this" control of any kind.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
 import Button from "@mui/material/Button";
 import type { InstitutionPage } from "@/lib/knowledge-base";
@@ -43,15 +45,15 @@ import kbStyles from "../KnowledgeTab.module.css";
 function SectionHeading({ level, className, children }: { level: number; className?: string; children: ReactNode }) {
   switch (Math.min(Math.max(level, 2), 6)) {
     case 2:
-      return <h2 className={className}>{children}</h2>;
+      return <Typography component="h2" variant="h5" className={className}>{children}</Typography>;
     case 3:
-      return <h3 className={className}>{children}</h3>;
+      return <Typography component="h3" variant="h6" className={className}>{children}</Typography>;
     case 4:
-      return <h4 className={className}>{children}</h4>;
+      return <Typography component="h4" variant="subtitle1" className={className}>{children}</Typography>;
     case 5:
-      return <h5 className={className}>{children}</h5>;
+      return <Typography component="h5" variant="subtitle2" className={className}>{children}</Typography>;
     default:
-      return <h6 className={className}>{children}</h6>;
+      return <Typography component="h6" variant="subtitle2" className={className}>{children}</Typography>;
   }
 }
 
@@ -98,52 +100,52 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
   const staleNote = staleness ? describeStaleness(staleness) : null;
 
   return (
-    <section className={kbStyles.kbOverview}>
+    <Box component="section" className={kbStyles.kbOverview}>
       {/* Heading WRAPS the toggle button, never the reverse - h2/h3 is
           heading/flow content, not the phrasing content a <button> is
           restricted to (KnowledgeOverviewHistory.tsx's identical comment). */}
       <SectionHeading level={headingLevel} className={kbStyles.kbOverviewToggleHeading}>
-        <button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={toggleOpen}>
-          <span className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
+        <Button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={toggleOpen}>
+          <Box component="span" className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
           AI knowledge overview
-        </button>
+        </Button>
       </SectionHeading>
 
       {open && (
-        <div className={kbStyles.kbOverviewBody}>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box className={kbStyles.kbOverviewBody}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Scoped to {scopeLabel}.
-          </p>
+          </Typography>
 
           {!hasContent && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               Add some page content in this scope before generating a summary.
-            </p>
+            </Typography>
           )}
 
               {/* ── AI summary (AC2/AC3) ────────────────────────────────── */}
               {loading ? (
-                <p className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
                   Loading AI overview…
-                </p>
+                </Typography>
               ) : loadError ? (
-                <p className={styles.error} role="alert">
+                <Typography component="p" variant="inherit" className={styles.error} role="alert">
                   {loadError}
-                </p>
+                </Typography>
               ) : (
                 <>
-              <div className={kbStyles.kbOverviewSection}>
+              <Box className={kbStyles.kbOverviewSection}>
                 <SectionHeading level={headingLevel + 1} className={kbStyles.kbOverviewSectionTitle}>
                   AI summary
                 </SectionHeading>
 
-                <div className={kbStyles.kbOverviewMetaRow}>
+                <Box className={kbStyles.kbOverviewMetaRow}>
                   {summary && (
-                    <span className={styles.fieldHint} style={{ margin: 0 }}>
+                    <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
                       Generated {formatRelative(summary.generatedAt)}
-                    </span>
+                    </Box>
                   )}
-                  {staleNote && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{staleNote}</span>}
+                  {staleNote && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{staleNote}</Box>}
                   <Button
                     size="small"
                     variant="outlined"
@@ -154,26 +156,26 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
                   >
                     {summary ? "Regenerate summary" : "Generate summary"}
                   </Button>
-                </div>
+                </Box>
 
-                <p role="status" aria-live="polite" aria-atomic="true" className={kbStyles.kbOverviewStatus}>
+                <Typography component="p" variant="inherit" role="status" aria-live="polite" aria-atomic="true" className={kbStyles.kbOverviewStatus}>
                   {generating ? "Generating summary…" : ""}
-                </p>
-                <p className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
+                </Typography>
+                <Typography component="p" variant="inherit" className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
                   {generateError}
-                </p>
+                </Typography>
 
                 {summary ? (
                   <>
-                    <div
+                    <Box
                       className={kbStyles.kbOverviewSummaryText}
                       dangerouslySetInnerHTML={{ __html: renderOverviewMarkdown(summary.summary) }}
                     />
                     {summaryIncluded.length > 0 && (
-                      <div className={kbStyles.kbOverviewSources}>
-                        <span className={styles.fieldHint} style={{ margin: 0 }}>
+                      <Box className={kbStyles.kbOverviewSources}>
+                        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
                           Drew from:
-                        </span>
+                        </Box>
                         {summaryIncluded.map((p) => (
                           <Button
                             key={p.id}
@@ -185,12 +187,12 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
                             {p.title.trim() || "Untitled page"}
                           </Button>
                         ))}
-                      </div>
+                      </Box>
                     )}
                     {describeOmittedPages(summaryOmitted) && (
-                      <p className={styles.fieldHint} style={{ margin: 0 }}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                         {describeOmittedPages(summaryOmitted)}
-                      </p>
+                      </Typography>
                     )}
                     {/* X8/X14: three DIFFERENT reasons a page or file can be
                         missing from this summary, said separately because they
@@ -200,14 +202,14 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
                         so without this line it would vanish in silence while
                         the summary implied it had covered everything. */}
                     {describeHardCappedPages(hardCappedPages.map((p) => p.title)) && (
-                      <p className={styles.fieldHint} style={{ margin: 0 }}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                         {describeHardCappedPages(hardCappedPages.map((p) => p.title))}
-                      </p>
+                      </Typography>
                     )}
                     {describeSkippedAttachments(skippedAttachments) && (
-                      <p className={styles.fieldHint} style={{ margin: 0 }}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                         {describeSkippedAttachments(skippedAttachments)}
-                      </p>
+                      </Typography>
                     )}
                   </>
                 ) : (
@@ -223,17 +225,17 @@ export default function KnowledgeOverviewPanel({ institution, scopePageId, pages
                   !generating &&
                   !generateError &&
                   hasContent && (
-                    <p className={styles.fieldHint} style={{ margin: 0 }}>
+                    <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                       Writing a policy-lookup overview of every page in this scope… this happens on its own, and again whenever a page here changes.
-                    </p>
+                    </Typography>
                   )
                 )}
-              </div>
+              </Box>
 
             </>
           )}
-        </div>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }

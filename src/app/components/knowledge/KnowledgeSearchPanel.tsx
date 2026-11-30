@@ -6,6 +6,9 @@
 // string, the hits, the selection and the open handler are all owned by the
 // parent and passed in.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Checkbox from "@mui/material/Checkbox";
 import type { PageSearchHit } from "@/lib/knowledge-base";
@@ -48,19 +51,19 @@ export default function KnowledgeSearchPanel({
           doc comment in KnowledgeTab.module.css) so mounting/unmounting
           this panel as the search box is typed into never pushes the
           tree below. */}
-      <div className={kbStyles.kbOverlayAnchor}>
+      <Box className={kbStyles.kbOverlayAnchor}>
         {search.trim() && (
-          <div className={`${styles.kbSearchPanel} ${kbStyles.kbOverlayCard}`}>
+          <Box className={`${styles.kbSearchPanel} ${kbStyles.kbOverlayCard}`}>
             {titleOnly && (
-              <p className={styles.fieldHint} role="status" aria-live="polite">
+              <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
                 Page contents are still loading - searching titles only.
-              </p>
+              </Typography>
             )}
             {searchHits.length === 0 ? (
-              <p className={styles.kbTreeEmpty}>No pages match &ldquo;{search.trim()}&rdquo;.</p>
+              <Typography component="p" variant="inherit" className={styles.kbTreeEmpty}>No pages match &ldquo;{search.trim()}&rdquo;.</Typography>
             ) : (
               searchHits.map((hit) => (
-                <div key={hit.page.id} className={kbStyles.kbSearchHitRow}>
+                <Box key={hit.page.id} className={kbStyles.kbSearchHitRow}>
                   {/* K6: search used to render a hit panel with no
                       checkboxes at all, so "select the pages matching
                       X" was not expressible without opening each hit
@@ -74,22 +77,22 @@ export default function KnowledgeSearchPanel({
                     aria-label={`Select ${hit.page.title.trim() || "Untitled page"}`}
                     sx={{ padding: "var(--space-1)", flexShrink: 0 }}
                   />
-                  <button
+                  <Button
                     type="button"
                     className={`${styles.kbSearchHit} ${kbStyles.kbSearchHitButton}`}
                     onClick={() => onOpenHit(hit.page.id)}
                   >
-                    <span className={styles.kbSearchHitTitle}>{hit.page.title.trim() || "Untitled page"}</span>
+                    <Box component="span" className={styles.kbSearchHitTitle}>{hit.page.title.trim() || "Untitled page"}</Box>
                     {!titleOnly && (
-                      <span className={styles.kbSearchHitSnippet}>{hit.snippet || "No content."}</span>
+                      <Box component="span" className={styles.kbSearchHitSnippet}>{hit.snippet || "No content."}</Box>
                     )}
-                  </button>
-                </div>
+                  </Button>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </>
   );
 }

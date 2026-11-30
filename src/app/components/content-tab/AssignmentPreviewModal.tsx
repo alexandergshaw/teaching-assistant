@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import { getGradableAction } from "../../actions";
@@ -59,45 +62,45 @@ export function AssignmentPreviewModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(720px, 94vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>{detail?.title || item.title}</h3>
-          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">{detail?.title || item.title}</Typography>
+          <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {item.htmlUrl && (
-              <a className={styles.ccBtn} href={item.htmlUrl} target="_blank" rel="noreferrer">
+              <Link className={styles.ccBtn} href={item.htmlUrl} target="_blank" rel="noreferrer">
                 Open in Canvas
-              </a>
+              </Link>
             )}
             <Button variant="outlined" size="small" className={styles.previewCloseButton} onClick={onClose}>
               Close
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", marginBottom: "var(--space-1)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-          {item.pointsPossible != null && <span className={styles.ccDue}>{item.pointsPossible} pts</span>}
-          {item.dueAt && <span className={styles.ccDue}>Due {formatDueDate(item.dueAt)}</span>}
-        </div>
+        <Box style={{ display: "grid", gap: "var(--space-3)", marginBottom: "var(--space-1)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          {item.pointsPossible != null && <Box component="span" className={styles.ccDue}>{item.pointsPossible} pts</Box>}
+          {item.dueAt && <Box component="span" className={styles.ccDue}>Due {formatDueDate(item.dueAt)}</Box>}
+        </Box>
 
-        <div style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
+        <Box style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
           {loading ? (
-            <div className={styles.loadingState} role="status" aria-live="polite">
-              <span className={styles.spinner} aria-hidden="true" />
-              <div>
-                <p className={styles.loadingTitle}>Loading…</p>
-              </div>
-            </div>
+            <Box className={styles.loadingState} role="status" aria-live="polite">
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <Box>
+                <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+              </Box>
+            </Box>
           ) : error ? (
-            <p className={styles.error}>{error}</p>
+            <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
           ) : detail && detail.description.trim() ? (
-            <div
+            <Box
               style={{ lineHeight: 1.55, wordBreak: "break-word" }}
               // Instructor's own course content, fetched server-side for preview.
               dangerouslySetInnerHTML={{ __html: detail.description }}
             />
           ) : (
-            <p className={styles.fieldHint}>This assignment has no description.</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>This assignment has no description.</Typography>
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

@@ -111,10 +111,10 @@ export function RepoGradesGithubQuotaReport({ accountId }: { accountId: string }
       <Button id={headingId} aria-controls={anchor ? detailsId : undefined} aria-expanded={!!anchor}
         aria-haspopup="dialog" onClick={(event) => setAnchor(event.currentTarget)}
         sx={{ textTransform: "none", bgcolor: warning ? "var(--warning-surface)" : undefined }}>
-        <span>
+        <Box component="span">
           GitHub API: {snapshot ? `${remaining} / ${limit} left${stale ? " (stale)" : ""}` : pending ? "checking" : "quota unknown"}
           {snapshot && <Box component="span" role="timer" sx={{ color: "text.secondary" }}>{` · ${resetTiming(snapshot.resetAtMs, nowMs)}`}</Box>}
-        </span>
+        </Box>
       </Button>
       <Popover id={detailsId} open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { List, ListItem } from "@mui/material";
 import { useState, useTransition } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { useSupabase } from "@/context/SupabaseProvider";
@@ -53,21 +54,21 @@ export function RepoGradeReservationRecovery() {
   return (
     <Box component="section" className={styles.profileSettings}>
       <Typography variant="subtitle2">Grading reservation recovery</Typography>
-      <p>Inspect reservations across this account. Recovery releases only expired attempts that the database confirms never dispatched.</p>
+      <Typography component="p" variant="inherit">Inspect reservations across this account. Recovery releases only expired attempts that the database confirms never dispatched.</Typography>
       <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
         <Button size="small" variant="outlined" onClick={inspect} disabled={pending}>Check reservations</Button>
         <Button size="small" variant="outlined" onClick={recover} disabled={pending || !canRecover}>Release expired unstarted attempts</Button>
       </Stack>
       <Typography variant="body2" role="status">{pending ? "Checking repository grading reservations." : notice}</Typography>
-      {reservations?.length === 0 && <p>No grading reservations were found.</p>}
+      {reservations?.length === 0 && <Typography component="p" variant="inherit">No grading reservations were found.</Typography>}
       {!!reservations?.length && (
-        <ul>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }}>
           {reservations.map(({ generation, repo, folder, state }) => (
-            <li key={generation}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={generation}>
               Attempt {generation}{repo && ` · ${repo}`}{folder && ` / ${folder}`} — {RESERVATION_STATUS[state]}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       </Box>
   );

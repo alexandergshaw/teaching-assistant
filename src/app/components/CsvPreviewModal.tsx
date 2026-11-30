@@ -1,9 +1,13 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useMemo, type RefObject } from "react";
 import { parseCsvRows } from "@/lib/csv";
 import styles from "../page.module.css";
 import { ModalShell } from "./ui/ModalShell";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 // Cap on rendered body rows so a large upload cannot mount an unbounded table.
 const MAX_BODY_ROWS = 500;
@@ -41,38 +45,38 @@ export default function CsvPreviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <h3>{name}</h3>
-            <p className={styles.previewMeta}>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="h3" variant="h6">{name}</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>
               {dataRowCount} row{dataRowCount !== 1 ? "s" : ""}
               {truncated ? ` - showing the first ${MAX_BODY_ROWS}` : ""}
-            </p>
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+            </Typography>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             {onEditDocument && (
-              <button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
+              <Button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
                 Edit with AI
-              </button>
+              </Button>
             )}
-            <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+            <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
               Close
-            </button>
-          </div>
-        </div>
-        <div className={styles.previewContent} style={{ overflow: "auto" }}>
+            </Button>
+          </Box>
+        </Box>
+        <Box className={styles.previewContent} style={{ overflow: "auto" }}>
           {nonEmptyRows.length === 0 ? (
-            <p className={styles.previewMeta}>This schedule is empty.</p>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>This schedule is empty.</Typography>
           ) : (
             // fontSize left as 0.85em (AM14): this table sits inside .previewContent,
             // already --font-size-sm (13px, below the --font-size-md default), so an
             // em-relative size here is not eligible for the auto nearest-token
             // conversion - reported per AM14 rather than guessed.
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85em" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid var(--border-soft)" }}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85em" }}>
+              <MuiTableHead>
+                <MuiTableRow style={{ borderBottom: "1px solid var(--border-soft)" }}>
                   {nonEmptyRows[0].map((cell, j) => (
-                    <th
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                       key={j}
                       style={{
                         padding: "var(--space-2)",
@@ -82,24 +86,24 @@ export default function CsvPreviewModal({
                       }}
                     >
                       {cell.trim()}
-                    </th>
+                    </MuiTableCell>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </MuiTableRow>
+              </MuiTableHead>
+              <MuiTableBody>
                 {bodyRows.map((row, i) => (
-                  <tr key={i} style={{ borderBottom: "1px solid var(--border-soft)" }}>
+                  <MuiTableRow key={i} style={{ borderBottom: "1px solid var(--border-soft)" }}>
                     {row.map((cell, j) => (
-                      <td key={j} style={{ padding: "var(--space-2)", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" key={j} style={{ padding: "var(--space-2)", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {cell.trim()}
-                      </td>
+                      </MuiTableCell>
                     ))}
-                  </tr>
+                  </MuiTableRow>
                 ))}
-              </tbody>
-            </table>
+              </MuiTableBody>
+            </MuiTable>
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

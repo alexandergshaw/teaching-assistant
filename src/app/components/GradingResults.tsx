@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import type { ReactNode, Ref } from "react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import Button from "@mui/material/Button";
@@ -615,11 +616,11 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
   };
 
   return (
-    <section className={`${styles.results} ${layout.results}`} ref={sectionRef} tabIndex={-1}>
+    <Box component="section" className={`${styles.results} ${layout.results}`} ref={sectionRef} tabIndex={-1}>
       {banner}
-      <div className={`${styles.resultsHeader} ${layout.header}`}>
-        <h2>Grading Results</h2>
-        <div className={layout.actions}>
+      <Box className={`${styles.resultsHeader} ${layout.header}`}>
+        <Typography component="h2" variant="h5">Grading Results</Typography>
+        <Box className={layout.actions}>
           {canvasGradable && (
             <Button variant="contained" size="small" onClick={() => handlePostGrades()} disabled={posting}>
               {posting ? "Posting…" : `Post ${gradableResults.length} grade(s) to Canvas`}
@@ -628,18 +629,18 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
           <Button variant="outlined" size="small" onClick={handleExportCsv}>
             Export CSV
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {canvasGradable && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Edit grades and comments in the table, then post. Grades write to the
           assignment&apos;s gradebook column and comments are added to each submission. If the Canvas
           assignment has an attached rubric, the per-criterion scores fill the SpeedGrader rubric too
           (matched by name). Use a row&apos;s Post to Canvas button to post just that student, or Open in
           SpeedGrader to jump straight to their submission.
           {postSummary ? ` ${postSummary}` : ""}
-        </p>
+        </Typography>
       )}
 
       <GradingResultsContext run={run} assignmentName={assignmentName} canvasUrl={canvasUrl}
@@ -647,7 +648,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
 
       {searchable && (
         <>
-          <div className={styles.adaptRow}>
+          <Box className={styles.adaptRow}>
             <TextField
               type="search"
               size="small"
@@ -657,20 +658,20 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
               onChange={(e) => setFilterQuery(e.target.value)}
               className={controls.fieldMd}
             />
-          </div>
+          </Box>
           {filterQuery.trim() !== "" && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               {`Showing ${visibleResults.length} of ${sortedResults.length} row${sortedResults.length === 1 ? "" : "s"}.`}{" "}
               <Button type="button" variant="text" className={styles.linkButton} onClick={() => setFilterQuery("")}>
                 Clear
               </Button>
-            </p>
+            </Typography>
           )}
         </>
       )}
 
-      <p className={styles.fieldHint}>Scroll the table sideways for all criteria and actions.</p>
-      <div className={`${styles.matrixWrap} ${layout.tableScroll}`} role="region" aria-label="Grading results table" tabIndex={0}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>Scroll the table sideways for all criteria and actions.</Typography>
+      <Box className={`${styles.matrixWrap} ${layout.tableScroll}`} role="region" aria-label="Grading results table" tabIndex={0}>
         <Table className={styles.matrix}>
           <TableHead>
             <ResultsTableHeaderRow
@@ -716,7 +717,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                     {versionedResult && <VersionedResultDetails row={versionedResult} displayCriteria={JSON.stringify(versionedResult.areas) !== JSON.stringify(result.rubricAreas)} />}
                     <IncompleteEvidenceReview row={result} reviewed={reviewedEvidence.has(result)} onChange={(value) => setEvidenceReview((previous) => { const next = new Set(previous.run === run ? previous.rows : []); if (value) next.add(result); else next.delete(result); return { run, rows: next }; })} />
                     {canPostRow && (
-                      <div style={{ marginTop: "var(--space-1)" }}>
+                      <Box style={{ marginTop: "var(--space-1)" }}>
                         <Button
                           variant={postOneArmed ? "contained" : "outlined"}
                           color={postOneArmed ? "warning" : "primary"}
@@ -728,14 +729,14 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                         >
                           {status?.status === "posted" ? "Re-post" : postOneArmed ? "Confirm post" : "Post to Canvas"}
                         </Button>
-                      </div>
+                      </Box>
                     )}
                     {onRegrade && (
-                      <div style={{ marginTop: "var(--space-1)" }}>
+                      <Box style={{ marginTop: "var(--space-1)" }}>
                         {!regradeCandidates?.has(result.student) && <RegradeButton busy={regradingStudents?.has(result.student) ?? false} onClick={() => handleRegradeRow(result.student)} />}
-                      </div>
+                      </Box>
                     )}
-                    {regradeFailures?.has(result.student) && <div role="alert">Regrade failed or the current grade changed. Your current grade and edits are unchanged; you can retry.</div>}
+                    {regradeFailures?.has(result.student) && <Box role="alert">Regrade failed or the current grade changed. Your current grade and edits are unchanged; you can retry.</Box>}
                     {regradeCandidates?.get(result.student) && <RegradeCandidate candidate={regradeCandidates.get(result.student)!} disabled={rowPosting}
                       onDiscard={() => onDiscardRegrade?.(result.student)}
                       onAccept={() => handleAcceptRegrade(result.student)} />}
@@ -744,7 +745,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                       if (scoreChanged) clearPostStatus(result.student);
                     }} />}
                     {status && status.status !== "idle" && (
-                      <div
+                      <Box
                         className={styles.fieldHint}
                         style={{
                           color:
@@ -762,7 +763,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                             : status.status === "skipped"
                               ? describeSkippedStatus(status.message)
                               : `Failed: ${status.message ?? ""}`}
-                      </div>
+                      </Box>
                     )}
                     {(() => {
                       const cr = codeRunFor(result);
@@ -775,7 +776,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                       // instructor into thinking it dragged the score down.
                       const label = codeRunDisplay(cr)?.label;
                       return (
-                        <div style={{ marginTop: "var(--space-1)" }}>
+                        <Box style={{ marginTop: "var(--space-1)" }}>
                           {label && (
                             <Typography component="div"
                               className={styles.fieldHint}
@@ -789,7 +790,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                               {label}
                             </Typography>
                           )}
-                          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)", marginTop: "var(--space-1)" }}>
+                          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-1)", marginTop: "var(--space-1)" }}>
                             <Button
                               variant="outlined"
                               size="small"
@@ -807,8 +808,8 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                                 View output
                               </Button>
                             )}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       );
                     })()}
                   </TableCell>
@@ -841,7 +842,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                     return (
                       <TableCell key={`${result.student}-${areaName}`}>
                         {area && areaEdit ? (
-                          <div className={styles.rubricAreaCell}>
+                          <Box className={styles.rubricAreaCell}>
                             <TextField
                               size="small"
                               value={areaEdit.score}
@@ -857,8 +858,8 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                                 },
                               }}
                             />
-                            {areaPercent && <span className={styles.rubricAreaPercent}>{areaPercent}</span>}
-                          </div>
+                            {areaPercent && <Box component="span" className={styles.rubricAreaPercent}>{areaPercent}</Box>}
+                          </Box>
                         ) : (
                           "-"
                         )}
@@ -897,7 +898,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
             })}
           </TableBody>
         </Table>
-      </div>
+      </Box>
 
       {expandedBox && (
         <FeedbackExpandModal
@@ -916,11 +917,11 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
             label={`Code output for ${codeOutputStudent}`}
             onDismiss={() => setCodeOutputStudent(null)}
           >
-            <div className={styles.previewHeader}>
-              <div>
-                <p className={styles.previewMeta}>Student: {codeOutputStudent}</p>
-                <h3>Code execution{cr && !cr.error ? ` (${cr.language})` : ""}</h3>
-              </div>
+            <Box className={styles.previewHeader}>
+              <Box>
+                <Typography component="p" variant="inherit" className={styles.previewMeta}>Student: {codeOutputStudent}</Typography>
+                <Typography component="h3" variant="h6">Code execution{cr && !cr.error ? ` (${cr.language})` : ""}</Typography>
+              </Box>
               <Button
                 type="button"
                 className={styles.previewCloseButton}
@@ -928,11 +929,11 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
               >
                 Close
               </Button>
-            </div>
+            </Box>
             {!cr ? (
-              <p className={styles.previewNotice}>No code was run for this submission.</p>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>No code was run for this submission.</Typography>
             ) : cr.error ? (
-              <p className={styles.previewNotice}>The code runner could not execute this submission: {cr.error}</p>
+              <Typography component="p" variant="inherit" className={styles.previewNotice}>The code runner could not execute this submission: {cr.error}</Typography>
             ) : (
               <>
                 {/* Same neutral case as the row badge above (see its comment):
@@ -948,16 +949,16 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
                 </Typography>
                 {cr.compileOutput && cr.compileOutput.trim() && (
                   <>
-                    <p className={styles.previewMeta}>Compiler output</p>
-                    <pre className={styles.previewContent}>{cr.compileOutput}</pre>
+                    <Typography component="p" variant="inherit" className={styles.previewMeta}>Compiler output</Typography>
+                    <Box component="pre" className={styles.previewContent}>{cr.compileOutput}</Box>
                   </>
                 )}
-                <p className={styles.previewMeta}>Output (stdout)</p>
-                <pre className={styles.previewContent}>{cr.stdout || "(none)"}</pre>
+                <Typography component="p" variant="inherit" className={styles.previewMeta}>Output (stdout)</Typography>
+                <Box component="pre" className={styles.previewContent}>{cr.stdout || "(none)"}</Box>
                 {cr.stderr && cr.stderr.trim() && (
                   <>
-                    <p className={styles.previewMeta}>Errors (stderr)</p>
-                    <pre className={styles.previewContent}>{cr.stderr}</pre>
+                    <Typography component="p" variant="inherit" className={styles.previewMeta}>Errors (stderr)</Typography>
+                    <Box component="pre" className={styles.previewContent}>{cr.stderr}</Box>
                   </>
                 )}
               </>
@@ -973,7 +974,7 @@ const GradingResults = forwardRef<GradingResultsHandle, GradingResultsProps>(fun
           onClose={() => setBrowseFilesFor(null)}
         />
       )}
-    </section>
+    </Box>
   );
 });
 

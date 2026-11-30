@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
 import styles from "../../page.module.css";
 
 /**
@@ -68,13 +72,13 @@ export default function InstitutionTypeahead({
   const hasMatches = !institutionsEmpty && matches.length > 0;
 
   return (
-    <div className={styles.institutionTypeaheadPopup}>
+    <Box className={styles.institutionTypeaheadPopup}>
       {hasMatches && (
-        <ul className={styles.institutionTypeaheadList} role="listbox" id={listboxId} aria-label="Institutions">
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.institutionTypeaheadList} role="listbox" id={listboxId} aria-label="Institutions">
           {matches.map((code, index) => {
             const meta = loadedInstitution === code ? "Loaded" : activeInstitution === code ? "Active" : null;
             return (
-              <li
+              <ListItem disablePadding sx={{ display: "list-item" }}
                 key={code}
                 id={getOptionId(index)}
                 role="option"
@@ -89,25 +93,25 @@ export default function InstitutionTypeahead({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onOptionActivate(code)}
               >
-                <span>{code}</span>
-                {meta && <span className={styles.institutionTypeaheadMeta}>{meta}</span>}
-              </li>
+                <Box component="span">{code}</Box>
+                {meta && <Box component="span" className={styles.institutionTypeaheadMeta}>{meta}</Box>}
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
       {/* THE HINT <p> IS A SIBLING OF THE <ul>, NEVER A CHILD - a
           role="listbox" with non-option children is invalid markup, and with
           zero matches there is no <ul> in the DOM at all. */}
       {!hasMatches && (
-        <p className={styles.institutionTypeaheadHint}>
+        <Typography component="p" variant="inherit" className={styles.institutionTypeaheadHint}>
           {institutionsEmpty ? (
             <>No institutions yet. Add one in Settings (top right).</>
           ) : (
             <>No institutions match &ldquo;{query}&rdquo;.</>
           )}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

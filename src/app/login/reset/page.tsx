@@ -1,13 +1,17 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { useRouter } from "next/navigation";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { noticeFromConfirmError } from "@/lib/auth-screen-state";
 import { safeNextPath } from "@/lib/access";
 import AuthCard, { AuthAlert, nextLinkSuffix } from "../AuthCard";
 import styles from "../login.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type Step = "verify" | "mfa" | "password";
 
@@ -145,12 +149,12 @@ export default function ResetPasswordPage() {
   if (step === "mfa") {
     return (
       <AuthCard title="Two-factor authentication" subtitle="Enter the 6-digit code from your authenticator app.">
-        <form className={styles.form} onSubmit={handleMfa}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="reset-mfa-code">
+        <Box component="form" className={styles.form} onSubmit={handleMfa}>
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="reset-mfa-code">
               Authentication code
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="reset-mfa-code"
               type="text"
               inputMode="numeric"
@@ -164,14 +168,14 @@ export default function ResetPasswordPage() {
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AuthAlert message={error} />
 
-          <button className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
             {submitting ? "Verifying…" : "Verify"}
-          </button>
-        </form>
+          </Button>
+        </Box>
       </AuthCard>
     );
   }
@@ -179,12 +183,12 @@ export default function ResetPasswordPage() {
   if (step === "password") {
     return (
       <AuthCard title="Choose a new password" subtitle="At least 12 characters. Not your name or email address.">
-        <form className={styles.form} onSubmit={handlePassword}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="reset-password">
+        <Box component="form" className={styles.form} onSubmit={handlePassword}>
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="reset-password">
               New password
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="reset-password"
               type="password"
               autoComplete="new-password"
@@ -194,14 +198,14 @@ export default function ResetPasswordPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AuthAlert message={error} />
 
-          <button className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
             {submitting ? "Saving…" : "Save and sign in"}
-          </button>
-        </form>
+          </Button>
+        </Box>
       </AuthCard>
     );
   }
@@ -211,17 +215,17 @@ export default function ResetPasswordPage() {
       title="Enter your reset code"
       subtitle="Enter the email the code was sent to, and the code itself."
       footnote={
-        <Link href={`/login/forgot${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+        <AppRouterLink href={`/login/forgot${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
           Request a new code
-        </Link>
+        </AppRouterLink>
       }
     >
-      <form className={styles.form} onSubmit={handleVerify}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="reset-email">
+      <Box component="form" className={styles.form} onSubmit={handleVerify}>
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="reset-email">
             Email
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="reset-email"
             type="email"
             autoComplete="email"
@@ -230,13 +234,13 @@ export default function ResetPasswordPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="reset-code">
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="reset-code">
             Reset code
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="reset-code"
             type="text"
             inputMode="numeric"
@@ -249,14 +253,14 @@ export default function ResetPasswordPage() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-        </div>
+        </Box>
 
         <AuthAlert message={error} />
 
-        <button className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
           {submitting ? "Verifying…" : "Verify code"}
-        </button>
-      </form>
+        </Button>
+      </Box>
     </AuthCard>
   );
 }

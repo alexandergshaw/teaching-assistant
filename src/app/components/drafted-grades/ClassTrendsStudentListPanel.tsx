@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import { List, ListItem } from "@mui/material";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -66,17 +69,17 @@ export default function ClassTrendsStudentListPanel({
 
   if (unavailableReason) {
     return (
-      <span className={styles.fieldHint} style={{ display: "block", marginTop: "var(--space-2)" }}>
+      <Box component="span" className={styles.fieldHint} style={{ display: "block", marginTop: "var(--space-2)" }}>
         Per-student trends are not available here: {unavailableReason}
-      </span>
+      </Box>
     );
   }
 
   if (instructorAttribution.length === 0) {
     return (
-      <span className={styles.fieldHint} style={{ display: "block", marginTop: "var(--space-2)" }}>
+      <Box component="span" className={styles.fieldHint} style={{ display: "block", marginTop: "var(--space-2)" }}>
         No area yet has three or more students who missed points - nothing to contact anyone about yet.
-      </span>
+      </Box>
     );
   }
 
@@ -89,36 +92,36 @@ export default function ClassTrendsStudentListPanel({
   };
 
   return (
-    <div style={{ marginTop: "var(--space-2)" }}>
-      <div className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
+    <Box style={{ marginTop: "var(--space-2)" }}>
+      <Box className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
         Students to contact - instructor only, never post this to the class
-      </div>
-      <ul
+      </Box>
+      <List component="ul" disablePadding sx={{ listStyle: "revert" }}
         style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
       >
         {instructorAttribution.map((attribution) => (
-          <li key={attribution.area} className={styles.draftFeedback} style={{ margin: 0 }}>
+          <ListItem disablePadding sx={{ display: "list-item" }} key={attribution.area} className={styles.draftFeedback} style={{ margin: 0 }}>
             {attribution.displayArea} - {attribution.students.length} students missed points:{" "}
             {attribution.students.map((s) => s.displayName).join(", ")}
             {describeUnknownExcluded(attribution.unknownExcludedCount) !== null && (
-              <span className={styles.fieldHint}> ({describeUnknownExcluded(attribution.unknownExcludedCount)})</span>
+              <Box component="span" className={styles.fieldHint}> ({describeUnknownExcluded(attribution.unknownExcludedCount)})</Box>
             )}
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
       <Button size="small" variant="outlined" onClick={handleCopy} style={{ marginTop: "var(--space-1)" }}>
         Copy student list
       </Button>
       {copyState.status === "copied" && (
-        <p role="status" aria-live="polite" className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
           Copied.
-        </p>
+        </Typography>
       )}
       {copyState.status === "error" && (
-        <div role="alert" className={styles.error}>
+        <Box role="alert" className={styles.error}>
           {COPY_ERROR_MESSAGE}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

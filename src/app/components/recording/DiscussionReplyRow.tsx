@@ -26,6 +26,8 @@
 // (`Post by ${author}`, `Reply to ${author}`), which is
 // stronger than a column header because it names the subject too.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { memo, useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { Button, IconButton, ListItemText, Menu, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -51,6 +53,7 @@ import { visuallyHidden } from "../ui/visuallyHidden";
 // discussion-table-view.ts - importing it here does not reintroduce that
 // cycle, since person-name.ts imports nothing back from this feature.
 import { deriveReplyAuthorName, isGreetingDegradedForAuthor } from "@/lib/person-name";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
 
 const COPY_RESET_MS = 1500;
 
@@ -542,8 +545,8 @@ function DiscussionReplyRowImpl({
   return (
     <>
       {/* --- the header bar: First / Last / Captured / Status / Actions --- */}
-      <tr className={summaryRowClassName}>
-        <th scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
+      <MuiTableRow className={summaryRowClassName}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
           {nameParts.firstName}
           {/* C1c-i: the same visible-marker idiom as the "(derived)" surname
               mark below - a short visible label with a pointer `title`, plus
@@ -553,33 +556,33 @@ function DiscussionReplyRowImpl({
               a standing state of the row, not an interruption. */}
           {greetingDegraded && (
             <>
-              <span
+              <Box component="span"
                 className={panelStyles.nameDerivedMark}
                 title="Address by name is on, but no readable greeting name was found for this post - this reply will open with no greeting."
               >
                 {" "}
                 (no greeting)
-              </span>
-              <span id={greetingHintId} aria-hidden="true" style={visuallyHidden}>
+              </Box>
+              <Box component="span" id={greetingHintId} aria-hidden="true" style={visuallyHidden}>
                 Address by name is on, but no readable greeting name was found for the author of this post
                 (&quot;{row.author}&quot;) - this reply will open with no greeting.
-              </span>
+              </Box>
             </>
           )}
-        </th>
+        </MuiTableCell>
         {/* F7: a "derived" (guessed) surname carries a visible marker with
             the correction hint in BOTH a `title` (pointer/tooltip) and an
             `aria-describedby` pointing at the same marker's id (screen
             reader). An unknown surname ("single"/"none" - lastName === "")
             renders the em dash, never blank and never guessed. */}
-        <td aria-describedby={nameParts.source === "derived" ? nameHintId : undefined}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" aria-describedby={nameParts.source === "derived" ? nameHintId : undefined}>
           {nameParts.lastName === "" ? UNKNOWN_LAST_NAME_MARK : nameParts.lastName}
           {nameParts.source === "derived" && (
             <>
-              <span className={panelStyles.nameDerivedMark} title={nameParts.correctionHint}>
+              <Box component="span" className={panelStyles.nameDerivedMark} title={nameParts.correctionHint}>
                 {" "}
                 (derived)
-              </span>
+              </Box>
               {/* S2 fix: the id `aria-describedby` points at now carries the
                   actual hint text, not the marker's own "(derived)" label -
                   see the ui/visuallyHidden.ts import's own comment. The visible
@@ -592,33 +595,33 @@ function DiscussionReplyRowImpl({
                   its text - see ui/visuallyHidden.ts's comment for why that
                   is true for `aria-hidden` but would NOT be true for
                   `display: none`. */}
-              <span id={nameHintId} aria-hidden="true" style={visuallyHidden}>
+              <Box component="span" id={nameHintId} aria-hidden="true" style={visuallyHidden}>
                 {nameParts.correctionHint}
-              </span>
+              </Box>
             </>
           )}
-        </td>
-        <td>{formatCapturedTime(row.firstSeenAt)}</td>
-        <td>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{formatCapturedTime(row.firstSeenAt)}</MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           {/* CC3/CC14: the four per-badge `marginLeft` literals collapse into
               one spacing authority - page.module.css's own `.ghBadges`
               (display flex, gap var(--space-1)) rather than a per-badge
               margin. */}
-          <span className={styles.ghBadges}>
-            <span className={`${styles.ghBadge} ${styles[badge.variant]}`}>{badge.label}</span>
+          <Box component="span" className={styles.ghBadges}>
+            <Box component="span" className={`${styles.ghBadge} ${styles[badge.variant]}`}>{badge.label}</Box>
             {/* D2: green now means "the instructor has actually copied this
                 reply out" - the highest-trust state, not the model's own
                 untouched draft. Checked FIRST: a row can be both userEdited
                 and handledAt-set (edited, then copied), and "copied" is the
                 more complete fact of the two. */}
             {handledAt !== undefined ? (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Copied ${formatCapturedTime(handledAt)}`}</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Copied ${formatCapturedTime(handledAt)}`}</Box>
             ) : (
-              row.userEdited && <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Edited by you</span>
+              row.userEdited && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Edited by you</Box>
             )}
             {/* D9: a post the instructor marked "no reply needed" - reversible
                 via the overflow menu below. */}
-            {skipped && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Skipped</span>}
+            {skipped && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Skipped</Box>}
             {/* docs/discussion-thread-structure-acceptance-criteria.md T5/T1a:
                 a badge beside the state badge ONLY when the position is the
                 definite "reply" - ghBadgeNeutral, deliberately not
@@ -626,8 +629,8 @@ function DiscussionReplyRowImpl({
                 not a description of its place in the thread). "unknown" and
                 absent BOTH render nothing here - never as if the post were
                 known to be top-level. */}
-            {row.threadPosition === "reply" && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Reply</span>}
-          </span>
+            {row.threadPosition === "reply" && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Reply</Box>}
+          </Box>
           {/* T5: a "Replying to X" line, ONLY when the LMS actually printed
               the name - never derived. Gated on `replyingToAuthor` ALONE,
               deliberately NOT also on `threadPosition === "reply"` like the
@@ -643,7 +646,7 @@ function DiscussionReplyRowImpl({
               with no Reply badge in that case - not an oversight, so do not
               "fix" it by adding a threadPosition check here. */}
           {row.replyingToAuthor && (
-            <p className={`${styles.ghMeta} ${panelStyles.metaTop}`}>Replying to {row.replyingToAuthor}</p>
+            <Typography component="p" variant="inherit" className={`${styles.ghMeta} ${panelStyles.metaTop}`}>Replying to {row.replyingToAuthor}</Typography>
           )}
           {/* D8: the real failure reason moved OUT of this cell - see the
               reply block below. This narrow column was rendering it at
@@ -651,9 +654,9 @@ function DiscussionReplyRowImpl({
               its narrowest column. The reason itself is unchanged (still the
               real provider message, never collapsed to a generic string -
               DEV_LOOP.md's own recorded regression on this exact point). */}
-        </td>
-        <td>
-          <div className={`${styles.ghActions} ${panelStyles.rowActions}`}>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+          <Box className={`${styles.ghActions} ${panelStyles.rowActions}`}>
             {/* Reply-width UX pass, section 5b/5d target #1: the PRIMARY
                 export, first in the cluster, icon + a PERMANENT visible
                 label that never swaps (only the icon and title swap). */}
@@ -710,7 +713,7 @@ function DiscussionReplyRowImpl({
                 IconButtons, still aria-disabled (never disabled), still
                 after Copy reply in DOM order - only the reveal behaviour and
                 the physical grouping are new. */}
-            <div className={panelStyles.hoverReveal}>
+            <Box className={panelStyles.hoverReveal}>
               <IconButton
                 size="small"
                 aria-disabled={isFirst || reorderDisabled}
@@ -731,7 +734,7 @@ function DiscussionReplyRowImpl({
               >
                 <ArrowDownIcon />
               </IconButton>
-            </div>
+            </Box>
             {/* D5: Remove (plus D1's manual handled toggle and D9's skip
                 toggle) moves behind a per-row overflow menu - the idiom is
                 TakesPanel.tsx's own per-take MUI Menu (TakesPanel.tsx:4,208).
@@ -778,7 +781,7 @@ function DiscussionReplyRowImpl({
                   Still one MenuItem, label-swapped (CC5) - not a remount. */}
               <MenuItem onClick={handleRemoveFromMenu} sx={{ color: "var(--danger)" }} aria-describedby={removeArmed ? removeConsequenceId : undefined}>
                 {removeArmed ? (
-                  <ListItemText primary="Confirm removal" secondary={<span id={removeConsequenceId}>{removeConsequenceText}</span>} />
+                  <ListItemText primary="Confirm removal" secondary={<Box component="span" id={removeConsequenceId}>{removeConsequenceText}</Box>} />
                 ) : (
                   "Remove"
                 )}
@@ -788,29 +791,29 @@ function DiscussionReplyRowImpl({
                   menu stays open so Skip/Mark as handled stay reachable. */}
               {removeArmed && <MenuItem onClick={handleCancelRemoveFromMenu}>Cancel</MenuItem>}
             </Menu>
-          </div>
+          </Box>
           {/* CC5/CC20: Redraft's own consequence sentence - gated on the
               same `!skipped` and `redraftNeedsConfirm` conditions as the
               button's own `armed` prop above, so a stale `redraftArmed` left
               over from before the row was skipped never renders text for a
               control that is no longer on the page. */}
           {!skipped && redraftNeedsConfirm && redraftArmed && (
-            <p id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+            <Typography component="p" variant="inherit" id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
               {redraftConsequenceText}
-            </p>
+            </Typography>
           )}
-        </td>
-      </tr>
+        </MuiTableCell>
+      </MuiTableRow>
 
       {/* --- the continuation row: full width, ALWAYS open, no disclosure
           click. Post and reply side by side in a CSS grid; resources render
           beneath the reply, never inside the textbox. --- */}
-      <tr className={bodyRowClassName}>
-        <td colSpan={DISCUSSION_TABLE_COLUMN_COUNT}>
-          <div className={panelStyles.rowBody}>
-            <div className={panelStyles.postBlock}>
-              <div className={panelStyles.blockHead}>
-                <span className={styles.ghMeta}>Post</span>
+      <MuiTableRow className={bodyRowClassName}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={DISCUSSION_TABLE_COLUMN_COUNT}>
+          <Box className={panelStyles.rowBody}>
+            <Box className={panelStyles.postBlock}>
+              <Box className={panelStyles.blockHead}>
+                <Box component="span" className={styles.ghMeta}>Post</Box>
                 {/* Section 5d target #3: icon-only is correct here - it has
                     no competition for meaning inside the post block, it is
                     secondary to the reply, and the labelled Copy reply
@@ -825,7 +828,7 @@ function DiscussionReplyRowImpl({
                 >
                   {postCopied ? <CheckIcon /> : <CopyIcon />}
                 </IconButton>
-              </div>
+              </Box>
               {/* AC15a, WCAG 2.1.1: a scrollable region must itself be a
                   keyboard stop. Fixed-height scroller, deliberately NOT a
                   three-line clamp with "Show more".
@@ -838,18 +841,18 @@ function DiscussionReplyRowImpl({
                   the stronger replacement) - for the reply textarea that
                   holds (slotProps.htmlInput puts the label on a real
                   <textarea>), but for this scroller it did not, until now. */}
-              <div className={panelStyles.postCell} tabIndex={0} role="group" aria-label={`Post by ${row.author}`}>
+              <Box className={panelStyles.postCell} tabIndex={0} role="group" aria-label={`Post by ${row.author}`}>
                 {row.post}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className={panelStyles.replyBlock}>
+            <Box className={panelStyles.replyBlock}>
               {/* D10: the transient confirmation sentence - reuses the same
                   `copied`/COPY_RESET_MS local state the icon swap already
                   keeps row-local (React.memo). The button's own text never
                   swaps (AC16); only this line and the icon do. */}
               {copied && (
-                <p className={`${styles.ghMeta} ${panelStyles.metaTight}`}>{`Copied the reply to ${row.author}.`}</p>
+                <Typography component="p" variant="inherit" className={`${styles.ghMeta} ${panelStyles.metaTight}`}>{`Copied the reply to ${row.author}.`}</Typography>
               )}
               {/* D8: "Drafting" used to render an empty box - the placeholder
                   below is gated on state === "pending", so a drafting row
@@ -857,15 +860,15 @@ function DiscussionReplyRowImpl({
                   plus a real, screen-reader-visible caption. */}
               {row.state === "drafting" && (
                 <>
-                  <div aria-hidden="true">
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
-                  </div>
+                  <Box aria-hidden="true">
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
+                  </Box>
                   {/* CC3: `.fieldHint` already sets `margin: 0` - the old
                       inline object was a redundant restatement, not a second
                       authority, so it is simply gone rather than converted. */}
-                  <p className={styles.fieldHint}>{`Drafting a reply to ${row.author}…`}</p>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting a reply to ${row.author}…`}</Typography>
                 </>
               )}
               {/* D8: the real provider failure reason, relocated here from
@@ -875,7 +878,7 @@ function DiscussionReplyRowImpl({
                   unchanged: still the real message, never a generic string
                   (AC17a's plain-text-not-role=alert treatment is unchanged
                   too - a failed batch can fail up to five rows at once). */}
-              {row.state === "failed" && row.error && <p className={panelStyles.replyErrorText}>{row.error}</p>}
+              {row.state === "failed" && row.error && <Typography component="p" variant="inherit" className={panelStyles.replyErrorText}>{row.error}</Typography>}
               <TextField
                 value={row.reply}
                 onChange={(e) => onEditReply(row.id, e.target.value)}
@@ -932,10 +935,10 @@ function DiscussionReplyRowImpl({
                 onRemoveResource={handleRemoveResource}
                 registerResourceRemoveRef={registerResourceRemoveRef}
               />
-            </div>
-          </div>
-        </td>
-      </tr>
+            </Box>
+          </Box>
+        </MuiTableCell>
+      </MuiTableRow>
     </>
   );
 }

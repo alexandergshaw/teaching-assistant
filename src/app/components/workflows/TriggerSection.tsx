@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import { describeTrigger, type WorkflowTrigger } from "@/lib/workflow-triggers";
 import { triggerToForm, type TriggerFormData } from "@/lib/workflow-form-helpers";
@@ -73,10 +75,10 @@ export function TriggerSection({
 }: TriggerSectionProps) {
   return (
     <>
-      <h3 style={{ fontSize: "var(--font-size-md)", margin: "var(--space-6) 0 var(--space-1) 0", paddingTop: "var(--space-4)", borderTop: "1px solid var(--field-border)" }}>Triggers</h3>
-      <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
+      <Typography component="h3" variant="h6" style={{ fontSize: "var(--font-size-md)", margin: "var(--space-6) 0 var(--space-1) 0", paddingTop: "var(--space-4)", borderTop: "1px solid var(--field-border)" }}>Triggers</Typography>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
         Run this workflow automatically when an event happens - a submission, a message, a repo push, another workflow finishing, or an inbound webhook.
-      </p>
+      </Typography>
       <Button
         variant="outlined"
         size="small"
@@ -123,12 +125,12 @@ export function TriggerSection({
         />
       )}
 
-      {triggerError && <p className={styles.error}>{triggerError}</p>}
+      {triggerError && <Typography component="p" variant="inherit" className={styles.error}>{triggerError}</Typography>}
 
       {webhookSetup && (
-        <div style={{ padding: "var(--space-3)", marginBottom: "var(--space-3)", borderRadius: "var(--radius-xs)", backgroundColor: webhookSetup.ok ? "var(--success-bg)" : "var(--field-bg)" }}>
-          <div style={{ display: "grid", justifyContent: "space-between", alignItems: "start", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
-            <p style={{ margin: 0, fontSize: "var(--font-size-md)", lineHeight: "var(--line-snug)" }}>
+        <Box style={{ padding: "var(--space-3)", marginBottom: "var(--space-3)", borderRadius: "var(--radius-xs)", backgroundColor: webhookSetup.ok ? "var(--success-bg)" : "var(--field-bg)" }}>
+          <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "start", gap: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", lineHeight: "var(--line-snug)" }}>
               {webhookSetup.ok && !webhookSetup.alreadyExisted && (
                 <>Instant push webhook registered on <strong>{webhookSetup.org}</strong>. Pushes now fire this trigger immediately.</>
               )}
@@ -137,11 +139,11 @@ export function TriggerSection({
               )}
               {!webhookSetup.ok && (
                 <>
-                  Could not auto-register the instant webhook ({webhookSetup.error}). The trigger still works via the periodic poller. To enable instant firing, add a webhook under {webhookSetup.org} org settings with Payload URL <code style={{ backgroundColor: "var(--field-bg)", padding: "var(--space-1) var(--space-2)", borderRadius: "var(--radius-xs)", wordBreak: "break-all" }}>{webhookSetup.url}</code> (shown selectable), Content type application/json, Secret set to your GITHUB_WEBHOOK_SECRET value, and only the push event.
+                  Could not auto-register the instant webhook ({webhookSetup.error}). The trigger still works via the periodic poller. To enable instant firing, add a webhook under {webhookSetup.org} org settings with Payload URL <Box component="code" style={{ backgroundColor: "var(--field-bg)", padding: "var(--space-1) var(--space-2)", borderRadius: "var(--radius-xs)", wordBreak: "break-all" }}>{webhookSetup.url}</Box> (shown selectable), Content type application/json, Secret set to your GITHUB_WEBHOOK_SECRET value, and only the push event.
                 </>
               )}
-            </p>
-            <button
+            </Typography>
+            <Button type="submit"
               onClick={() => setWebhookSetup(null)}
               style={{
                 background: "none",
@@ -153,13 +155,13 @@ export function TriggerSection({
               }}
             >
               Dismiss
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Box>
+        </Box>
       )}
 
       {(triggers ?? []).some((t) => t.workflowId === selectedDef?.id) && (
-        <div style={{ marginTop: "var(--space-4)" }}>
+        <Box style={{ marginTop: "var(--space-4)" }}>
           {(triggers ?? []).filter((t) => t.workflowId === selectedDef?.id).map((t) => {
             const courseName = t.courseId
               ? hubCourses?.find((c) => c.id === t.courseId)?.name ?? "course"
@@ -171,23 +173,23 @@ export function TriggerSection({
                 : null;
             const chip = lastRunChip(t.lastRunStatus, t.lastFiredAt);
             return (
-              <div key={t.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-                <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-                  <span style={{ fontWeight: 600 }}>{t.workflowName}</span>
+              <Box key={t.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                  <Box component="span" style={{ fontWeight: 600 }}>{t.workflowName}</Box>
                   {t.unattended && (
-                    <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</span>
+                    <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</Box>
                   )}
                   {chip.text && (
-                    <span className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</span>
+                    <Box component="span" className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</Box>
                   )}
-                  <span style={{ color: "var(--text-secondary)" }}>
+                  <Box component="span" style={{ color: "var(--text-secondary)" }}>
                     {describeTrigger(t)}
                     {t.enabled ? "" : " - disabled"}
                     {attachment ? ` - ${attachment}` : ""}
                     {t.lastFiredAt ? ` - last fired ${new Date(t.lastFiredAt).toLocaleString()}` : ""}
-                  </span>
-                  <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-                    <button
+                  </Box>
+                  <Box component="span" style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       onClick={() => {
@@ -196,16 +198,16 @@ export function TriggerSection({
                       }}
                     >
                       Edit
-                    </button>
+                    </Button>
                     {webhookUrl && (
-                      <button type="button" className={styles.linkButton} onClick={() => void navigator.clipboard?.writeText(webhookUrl)}>
+                      <Button type="button" className={styles.linkButton} onClick={() => void navigator.clipboard?.writeText(webhookUrl)}>
                         Copy URL
-                      </button>
+                      </Button>
                     )}
-                    <button type="button" className={styles.linkButton} onClick={() => void onToggle(t)}>
+                    <Button type="button" className={styles.linkButton} onClick={() => void onToggle(t)}>
                       {t.enabled ? "Disable" : "Enable"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       style={{ color: "var(--danger)" }}
@@ -216,21 +218,21 @@ export function TriggerSection({
                       }
                     >
                       {triggerRemoveConfirm === t.id ? "Confirm" : "Remove"}
-                    </button>
-                  </span>
-                </div>
+                    </Button>
+                  </Box>
+                </Box>
                 {webhookUrl && (
-                  <code style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", wordBreak: "break-all", gridColumn: "1 / -1" }}>{webhookUrl}</code>
+                  <Box component="code" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", wordBreak: "break-all", gridColumn: "1 / -1" }}>{webhookUrl}</Box>
                 )}
                 {t.lastRunDetail && (
-                  <span className={styles.fieldHint} style={{ margin: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.lastRunDetail}>
+                  <Box component="span" className={styles.fieldHint} style={{ margin: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.lastRunDetail}>
                     {t.lastRunDetail}
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
     </>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useMemo, useRef } from "react";
 import { useLlmProvider } from "@/lib/llm-provider";
 import { useSupabase } from "@/context/SupabaseProvider";
@@ -463,15 +465,15 @@ export function ModulesView({
   });
 
   return (
-    <div className={styles.form}>
-      <div className={styles.ccStickyHeader}>
+    <Box className={styles.form}>
+      <Box className={styles.ccStickyHeader}>
         {/* headerFallbackRef (see this file's own refs block above) is
             merged onto the same node useStickyHeaderResize already tracks,
             rather than a second wrapper div - both only need to read/target
             this element, never disagree about it. */}
-        <div
+        <Box
           className={styles.ccHeaderBody}
-          ref={(el) => {
+          ref={(el: HTMLDivElement | null) => {
             headerBodyRef.current = el;
             headerFallbackRef.current = el;
           }}
@@ -528,7 +530,7 @@ export function ModulesView({
           />
 
           {(selection.selected.size > 0 || selection.selectedModules.size > 0) && (
-            <div className={styles.bulkBar}>
+            <Box className={styles.bulkBar}>
               {/* BulkBarHead.tsx (step-10 fixer round): extracted from this
                   file's own JSX once findings 2/4 pushed it over the repo's
                   1000-line ceiling - pure structural split, no behaviour
@@ -557,7 +559,7 @@ export function ModulesView({
                   prop would put a stray `>` inside the tag and truncate
                   askAiSelection.wiring.test.ts's indexOf(">") slice, failing
                   assertions against correct code. */}
-              <div className={styles.bulkBarBody}>
+              <Box className={styles.bulkBarBody}>
                 <GenerateFromSelectionSection
                   busy={lmsGeneration.busy}
                   generationError={lmsGeneration.generationError}
@@ -727,11 +729,11 @@ export function ModulesView({
                     groupsState={bulkBarGroupsApi}
                   />
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
-        </div>
-        <div
+        </Box>
+        <Box
           className={styles.ccHeaderResize}
           onPointerDown={onResizeStart}
           onDoubleClick={() => setHeaderHeight(null)}
@@ -739,7 +741,7 @@ export function ModulesView({
           aria-orientation="horizontal"
           title="Drag to make the header shorter; double-click to reset"
         />
-      </div>
+      </Box>
 
       {/* Gated as ONE unit, the same way AddItemRow is (entry 264 check 8).
           Every control in this panel - "Add module", the "New assignment"
@@ -778,18 +780,18 @@ export function ModulesView({
         setSelectedModules={selection.setSelectedModules}
       />
 
-      {displayModules.length === 0 && <p className={styles.emptyState}>This course has no modules yet.</p>}
+      {displayModules.length === 0 && <Typography component="p" variant="inherit" className={styles.emptyState}>This course has no modules yet.</Typography>}
 
       {selection.moduleSearchLc && displayModules.length > 0 && !displayModules.some(displayModuleMatches) && (
-        <p className={styles.emptyState}>No modules or items match &quot;{selection.moduleSearch.trim()}&quot;.</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>No modules or items match &quot;{selection.moduleSearch.trim()}&quot;.</Typography>
       )}
 
       {/* AC4 - stale additions are preserved and marked inactive, rendered here rather than dropped silently. */}
       {exportAdditions.inactive.length > 0 && (
-        <p className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+        <Typography component="p" variant="inherit" className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
           {exportAdditions.inactive.length} added item{exportAdditions.inactive.length === 1 ? "" : "s"} no longer
           match a module in this export (kept, not deleted): {exportAdditions.inactive.map((a) => a.title).join(", ")}
-        </p>
+        </Typography>
       )}
 
       {/* Focus-restoration fallback (this file's own refs block above) for
@@ -799,8 +801,8 @@ export function ModulesView({
           inline flex/gap styles reproduce styles.form's own layout for what
           used to be direct children of it, so wrapping this list changes no
           visible spacing. */}
-      <div
-        ref={(el) => {
+      <Box
+        ref={(el: HTMLDivElement | null) => {
           modulesListFallbackRef.current = el;
         }}
         tabIndex={-1}
@@ -855,7 +857,7 @@ export function ModulesView({
             />
           );
         })}
-      </div>
+      </Box>
 
       {/* Every dialog OTHER than the generated-content preview modal below -
           Scheduler, bulk upload/create/rename, both BulkQuestionsModal
@@ -919,6 +921,6 @@ export function ModulesView({
           fallbackFocusRefs={[headerFallbackRef]}
         />
       )}
-    </div>
+    </Box>
   );
 }

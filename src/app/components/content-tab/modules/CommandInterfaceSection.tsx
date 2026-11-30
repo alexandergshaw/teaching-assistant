@@ -39,6 +39,7 @@
 // text to a different selection would misdirect a live Canvas rewrite, not
 // merely a draft - so this row has nothing to read from or write to
 // localStorage; `commandText` is plain hook state.
+import Box from "@mui/material/Box";
 import { Button, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -73,7 +74,7 @@ export function CommandInterfaceSection({
 
   return (
     <BulkBarGroup group={COMMAND_GROUP} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         <TextField
           multiline
           minRows={2}
@@ -95,12 +96,12 @@ export function CommandInterfaceSection({
         >
           {generateBusy ? "Generating…" : "Review proposal"}
         </Button>
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Proposes rewriting the title/description of selected items, renaming selected modules, or creating new modules - reviewed here before
           anything is written to Canvas. Points, due dates, submission type, rubric association and publish state are never changed by a command;
           use this bar&apos;s other controls for those.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

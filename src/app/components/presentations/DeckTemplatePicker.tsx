@@ -7,6 +7,7 @@
 // is owned by the caller through the shared selection hook
 // (useSelectedDeckTemplateFileId, fork C1) and arrives as props.
 
+import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@mui/material";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/app/actions/deck-template-files";
 import { checkFileWireBudget } from "@/lib/upload-budget";
 import { keepTemplateIdIfPresent } from "./panel-logic";
+import { AppSelect } from "@/app/components/ui/AppFormField";
 
 const PPTX_ACCEPT =
   ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -105,14 +107,14 @@ export default function DeckTemplatePicker({
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <strong>PowerPoint template (.pptx)</strong>
-      <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
+      <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
         Optional. Upload an existing .pptx to use as the template: the generated deck is written into its
         slides and design. This is the template, not source material. The template needs at least as many
         slides as the deck.
-      </div>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      </Box>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <input
           ref={fileInputRef}
           type="file"
@@ -134,7 +136,7 @@ export default function DeckTemplatePicker({
           {busy ? "Uploading..." : "Upload .pptx template"}
         </Button>
         {templates.length > 0 && (
-          <select
+          <AppSelect
             aria-label="Choose an uploaded template"
             value={selectedId}
             onChange={(e) => onSelectId(e.target.value)}
@@ -145,16 +147,16 @@ export default function DeckTemplatePicker({
                 {t.name}
               </option>
             ))}
-          </select>
+          </AppSelect>
         )}
         {selectedId && (
           <Button variant="text" size="small" onClick={() => onSelectId("")} sx={{ textTransform: "none" }}>
             Use the deck&apos;s own design instead
           </Button>
         )}
-      </div>
+      </Box>
       {error && (
-        <div
+        <Box
           style={{
             padding: "var(--space-3)",
             backgroundColor: "var(--danger-surface)",
@@ -164,8 +166,8 @@ export default function DeckTemplatePicker({
           }}
         >
           {error}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

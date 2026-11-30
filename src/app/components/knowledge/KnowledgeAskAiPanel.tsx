@@ -7,6 +7,8 @@
 // institution). Citations link out through onSelectPage (openSearchHit), which
 // selects the page and expands its ancestors.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import type { InstitutionPage } from "@/lib/knowledge-base";
@@ -52,28 +54,28 @@ export default function KnowledgeAskAiPanel({ institution, pages, onSelectPage }
   const lastAnswerIncludedCount = lastAnswer ? lastAnswer.sourcePages.filter((p) => p.included).length : 0;
 
   return (
-    <section className={kbStyles.kbOverview}>
-      <h2 className={kbStyles.kbOverviewToggleHeading}>
-        <button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={toggleOpen}>
-          <span className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
+    <Box component="section" className={kbStyles.kbOverview}>
+      <Typography component="h2" variant="h5" className={kbStyles.kbOverviewToggleHeading}>
+        <Button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={toggleOpen}>
+          <Box component="span" className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
           Ask AI
-        </button>
-      </h2>
+        </Button>
+      </Typography>
 
       {open && (
-        <div className={kbStyles.kbOverviewBody}>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box className={kbStyles.kbOverviewBody}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Searches all of {institution}.
-          </p>
+          </Typography>
 
           {!hasContent && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               Add some page content before asking a question.
-            </p>
+            </Typography>
           )}
 
-          <div className={kbStyles.kbOverviewSection}>
-            <div className={kbStyles.kbOverviewAskRow}>
+          <Box className={kbStyles.kbOverviewSection}>
+            <Box className={kbStyles.kbOverviewAskRow}>
               <TextField
                 size="small"
                 fullWidth
@@ -101,25 +103,25 @@ export default function KnowledgeAskAiPanel({ institution, pages, onSelectPage }
               >
                 Ask
               </Button>
-            </div>
+            </Box>
 
-            <p className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
+            <Typography component="p" variant="inherit" className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
               {askError}
-            </p>
+            </Typography>
 
-            <div role="status" aria-live="polite" aria-atomic="false" className={kbStyles.kbOverviewStatus}>
-              {asking && <span className={styles.fieldHint}>Answering…</span>}
+            <Box role="status" aria-live="polite" aria-atomic="false" className={kbStyles.kbOverviewStatus}>
+              {asking && <Box component="span" className={styles.fieldHint}>Answering…</Box>}
               {!asking && lastAnswer && (
-                <div className={kbStyles.kbOverviewAnswerBlock}>
-                  <div
+                <Box className={kbStyles.kbOverviewAnswerBlock}>
+                  <Box
                     className={kbStyles.kbOverviewAnswer}
                     dangerouslySetInnerHTML={{ __html: renderOverviewMarkdown(lastAnswer.answer) }}
                   />
                   {!lastAnswer.grounded && (
-                    <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from your knowledge base</span>
+                    <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from your knowledge base</Box>
                   )}
                   {lastAnswer.citations.length > 0 ? (
-                    <div className={kbStyles.kbOverviewSources}>
+                    <Box className={kbStyles.kbOverviewSources}>
                       {lastAnswer.citations.map((citation) =>
                         citationPageExists(citation.id, pages) ? (
                           <Button
@@ -132,44 +134,44 @@ export default function KnowledgeAskAiPanel({ institution, pages, onSelectPage }
                             {citation.title.trim() || "Untitled page"}
                           </Button>
                         ) : (
-                          <span key={citation.id} className={kbStyles.kbOverviewChipDeleted}>
+                          <Box component="span" key={citation.id} className={kbStyles.kbOverviewChipDeleted}>
                             {citation.title.trim() || "Untitled page"} (deleted)
-                          </span>
+                          </Box>
                         )
                       )}
-                    </div>
+                    </Box>
                   ) : (
                     // The model's JSON envelope failed to parse, so citations
                     // were never resolved - captioned honestly. Compared by id
                     // so deleting this entry can never pin the caption to a
                     // different answer.
                     citationsUnavailableFor === lastAnswer.id && (
-                      <p className={styles.fieldHint} style={{ margin: 0, fontStyle: "italic" }}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, fontStyle: "italic" }}>
                         Citations unavailable for this answer.
-                      </p>
+                      </Typography>
                     )
                   )}
-                  <span className={styles.ghMeta}>
+                  <Box component="span" className={styles.ghMeta}>
                     Searched {lastAnswerIncludedCount} page{lastAnswerIncludedCount === 1 ? "" : "s"}.
-                  </span>
+                  </Box>
                   {describeOmittedPages(lastAnswerOmitted) && (
-                    <p className={styles.fieldHint} style={{ margin: 0 }}>
+                    <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                       {describeOmittedPages(lastAnswerOmitted)}
-                    </p>
+                    </Typography>
                   )}
-                </div>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {loading ? (
-            <p className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
               Loading history…
-            </p>
+            </Typography>
           ) : loadError ? (
-            <p className={styles.error} role="alert">
+            <Typography component="p" variant="inherit" className={styles.error} role="alert">
               {loadError}
-            </p>
+            </Typography>
           ) : (
             <KnowledgeOverviewHistory
               questions={questions}
@@ -185,8 +187,8 @@ export default function KnowledgeAskAiPanel({ institution, pages, onSelectPage }
               error={historyError}
             />
           )}
-        </div>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }

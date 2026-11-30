@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Autocomplete, MenuItem, TextField } from "@mui/material";
 import GithubRepoPicker from "../../GithubRepoPicker";
 import SourcePolicyEditor from "../SourcePolicyEditor";
@@ -159,9 +160,9 @@ function LiteralEditor({
   }
   if (type === "repo") {
     return (
-      <div style={{ minWidth: 200 }}>
+      <Box style={{ minWidth: 200 }}>
         <GithubRepoPicker value={value} onChange={onChange} />
-      </div>
+      </Box>
     );
   }
   if (type === "deckTemplate") {
@@ -252,7 +253,7 @@ function LiteralEditor({
     };
 
     return (
-      <div style={{ minWidth: 200, display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ minWidth: 200, display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           type="number"
           size="small"
@@ -275,7 +276,7 @@ function LiteralEditor({
           <MenuItem value="weeks">weeks</MenuItem>
           <MenuItem value="months">months</MenuItem>
         </TextField>
-      </div>
+      </Box>
     );
   }
   if (type === "sourcePolicy") {

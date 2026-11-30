@@ -3,6 +3,11 @@
 // One task: done checkbox, inline edit, and a two-step delete. Edit fields are
 // transient (they mirror a saved row), so they are not persisted.
 
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useState } from "react";
 import {
   NOTES_MAX,
@@ -13,6 +18,7 @@ import {
   type TaskPatch,
 } from "./one-off-task-model";
 import styles from "./OneOffTasks.module.css";
+import { AppCheckbox, AppInput, AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
 
 const UNASSIGNED_VALUE = "__unassigned__";
 
@@ -78,26 +84,26 @@ export default function TaskRow({
         ? [...institutions, task.college]
         : institutions;
     return (
-      <li className={styles.row}>
-        <form className={styles.editForm} onSubmit={save} aria-label="Edit task">
-          <div className={styles.composerGrid}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel} htmlFor={`edit-title-${task.id}`}>
+      <ListItem disablePadding sx={{ display: "list-item" }} className={styles.row}>
+        <Box component="form" className={styles.editForm} onSubmit={save} aria-label="Edit task">
+          <Box className={styles.composerGrid}>
+            <Box className={styles.fieldGroup}>
+              <FormLabel className={styles.fieldLabel} htmlFor={`edit-title-${task.id}`}>
                 Task
-              </label>
-              <input
+              </FormLabel>
+              <AppInput
                 id={`edit-title-${task.id}`}
                 className={styles.input}
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
-            </div>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel} htmlFor={`edit-college-${task.id}`}>
+            </Box>
+            <Box className={styles.fieldGroup}>
+              <FormLabel className={styles.fieldLabel} htmlFor={`edit-college-${task.id}`}>
                 College
-              </label>
-              <select
+              </FormLabel>
+              <AppSelect
                 id={`edit-college-${task.id}`}
                 className={styles.select}
                 value={college}
@@ -109,92 +115,92 @@ export default function TaskRow({
                   </option>
                 ))}
                 <option value={UNASSIGNED_VALUE}>Unassigned</option>
-              </select>
-            </div>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel} htmlFor={`edit-due-${task.id}`}>
+              </AppSelect>
+            </Box>
+            <Box className={styles.fieldGroup}>
+              <FormLabel className={styles.fieldLabel} htmlFor={`edit-due-${task.id}`}>
                 Due date
-              </label>
-              <input
+              </FormLabel>
+              <AppInput
                 id={`edit-due-${task.id}`}
                 className={styles.input}
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
               />
-            </div>
-          </div>
-          <div className={styles.fieldGroup}>
-            <label className={styles.fieldLabel} htmlFor={`edit-notes-${task.id}`}>
+            </Box>
+          </Box>
+          <Box className={styles.fieldGroup}>
+            <FormLabel className={styles.fieldLabel} htmlFor={`edit-notes-${task.id}`}>
               Notes
-            </label>
-            <textarea
+            </FormLabel>
+            <AppTextarea
               id={`edit-notes-${task.id}`}
               className={styles.textarea}
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
+          </Box>
           {problem ? (
-            <p className={styles.errorText} role="alert">
+            <Typography component="p" variant="inherit" className={styles.errorText} role="alert">
               {problem}
-            </p>
+            </Typography>
           ) : null}
-          <div className={styles.actions}>
-            <button type="submit" className={`${styles.button} ${styles.buttonPrimary}`}>
+          <Box className={styles.actions}>
+            <Button type="submit" className={`${styles.button} ${styles.buttonPrimary}`}>
               Save
-            </button>
-            <button type="button" className={styles.button} onClick={() => setEditing(false)}>
+            </Button>
+            <Button type="button" className={styles.button} onClick={() => setEditing(false)}>
               Cancel
-            </button>
-          </div>
-        </form>
-      </li>
+            </Button>
+          </Box>
+        </Box>
+      </ListItem>
     );
   }
 
   return (
-    <li className={styles.row}>
-      <input
+    <ListItem disablePadding sx={{ display: "list-item" }} className={styles.row}>
+      <AppCheckbox
         type="checkbox"
         className={styles.checkbox}
         checked={task.done}
         aria-label={`Mark "${task.title}" ${task.done ? "not done" : "done"}`}
         onChange={(e) => void onToggleDone(task.id, e.target.checked)}
       />
-      <div className={styles.rowBody}>
-        <span className={`${styles.rowTitle}${task.done ? ` ${styles.rowTitleDone}` : ""}`}>
+      <Box className={styles.rowBody}>
+        <Box component="span" className={`${styles.rowTitle}${task.done ? ` ${styles.rowTitleDone}` : ""}`}>
           {task.title}
-        </span>
-        {task.dueDate ? <span className={styles.rowMeta}>Due {task.dueDate}</span> : null}
-        {task.notes ? <p className={styles.rowNotes}>{task.notes}</p> : null}
-      </div>
-      <div className={styles.rowActions}>
+        </Box>
+        {task.dueDate ? <Box component="span" className={styles.rowMeta}>Due {task.dueDate}</Box> : null}
+        {task.notes ? <Typography component="p" variant="inherit" className={styles.rowNotes}>{task.notes}</Typography> : null}
+      </Box>
+      <Box className={styles.rowActions}>
         {confirming ? (
           <>
-            <button
+            <Button
               type="button"
               className={`${styles.button} ${styles.buttonDanger}`}
               onClick={() => void onRemove(task.id)}
             >
               Confirm delete
-            </button>
-            <button type="button" className={styles.button} onClick={() => setConfirming(false)}>
+            </Button>
+            <Button type="button" className={styles.button} onClick={() => setConfirming(false)}>
               Cancel
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <button type="button" className={styles.button} onClick={startEdit}>
+            <Button type="button" className={styles.button} onClick={startEdit}>
               Edit
-            </button>
-            <button type="button" className={styles.button} onClick={() => setConfirming(true)}>
+            </Button>
+            <Button type="button" className={styles.button} onClick={() => setConfirming(true)}>
               Delete
-            </button>
+            </Button>
           </>
         )}
-      </div>
-    </li>
+      </Box>
+    </ListItem>
   );
 }

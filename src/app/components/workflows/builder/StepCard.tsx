@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { Button, MenuItem, TextField, FormControlLabel, Checkbox } from "@mui/material";
 import {
   type WorkflowStepConfig,
@@ -69,7 +72,7 @@ function StepCard({
     const include = step.include;
     if (!include) {
       return (
-        <div
+        <Box
           style={{
             border: "1px solid var(--field-border)",
             borderRadius: "var(--radius-md)",
@@ -77,8 +80,8 @@ function StepCard({
             background: "var(--field-background)",
           }}
         >
-          <p>Malformed include step (missing include data)</p>
-        </div>
+          <Typography component="p" variant="inherit">Malformed include step (missing include data)</Typography>
+        </Box>
       );
     }
 
@@ -92,7 +95,7 @@ function StepCard({
     const mirroredCount = sourceSteps.length - skipIndices.size;
 
     return (
-      <div
+      <Box
         style={{
           border: "1px solid var(--field-border)",
           borderRadius: "var(--radius-md)",
@@ -100,7 +103,7 @@ function StepCard({
           background: "var(--field-background)",
         }}
       >
-        <div
+        <Box
           style={{
             display: "grid",
             alignItems: "center",
@@ -110,20 +113,20 @@ function StepCard({
             gridTemplateColumns: "minmax(0, 1fr) auto",
           }}
         >
-          <div style={{ minWidth: 0 }}>
+          <Box style={{ minWidth: 0 }}>
             <strong>
               {stepIndex + 1}. Include workflow: {includeSourceName ?? "unknown"}
             </strong>{" "}
-            <span style={{ opacity: 0.75 }}>
+            <Box component="span" style={{ opacity: 0.75 }}>
               (dynamic - runs that workflow&apos;s current steps)
-            </span>
+            </Box>
             {include.skipSteps.length > 0 && (
-              <div style={{ fontSize: "var(--font-size-md)", opacity: 0.75, marginTop: "var(--space-1)" }}>
+              <Box style={{ fontSize: "var(--font-size-md)", opacity: 0.75, marginTop: "var(--space-1)" }}>
                 Mirrors {mirroredCount} of {sourceSteps.length} steps
-              </div>
+              </Box>
             )}
-          </div>
-          <div style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+          </Box>
+          <Box style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <Button
               size="small"
               variant="outlined"
@@ -154,15 +157,15 @@ function StepCard({
             >
               Remove
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {isExpanded && sourceWorkflow && (
-          <div style={{ marginTop: "var(--space-3)" }}>
-            <div style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+          <Box style={{ marginTop: "var(--space-3)" }}>
+            <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
               Select steps to mirror:
-            </div>
-            <div style={{ marginBottom: "var(--space-3)" }}>
+            </Box>
+            <Box style={{ marginBottom: "var(--space-3)" }}>
               {sourceSteps.map((srcStep, srcIdx) => (
                 <FormControlLabel
                   key={srcIdx}
@@ -179,7 +182,7 @@ function StepCard({
                   style={{ display: "block", marginBottom: "var(--space-1)" }}
                 />
               ))}
-            </div>
+            </Box>
 
             <DanglingOutputRows
               sourceSteps={sourceSteps}
@@ -193,15 +196,15 @@ function StepCard({
                 onIncludeChange(stepIndex, newInclude);
               }}
             />
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 
   if (!stepDef) {
     return (
-      <div
+      <Box
         style={{
           border: "1px solid var(--field-border)",
           borderRadius: "var(--radius-md)",
@@ -209,8 +212,8 @@ function StepCard({
           background: "var(--field-background)",
         }}
       >
-        <p>Unknown step type: {step.type}</p>
-      </div>
+        <Typography component="p" variant="inherit">Unknown step type: {step.type}</Typography>
+      </Box>
     );
   }
 
@@ -222,7 +225,7 @@ function StepCard({
   });
 
   return (
-    <div
+    <Box
       style={{
         border: "1px solid var(--field-border)",
         borderRadius: "var(--radius-md)",
@@ -230,7 +233,7 @@ function StepCard({
         background: "var(--field-background)",
       }}
     >
-      <div
+      <Box
         style={{
           display: "grid",
           alignItems: "center",
@@ -240,17 +243,17 @@ function StepCard({
           gridAutoColumns: "minmax(0, max-content)",
         }}
       >
-        <div>
+        <Box>
           <strong>
             {stepIndex + 1}. {stepDef.name}
           </strong>
           {stepDef.description && (
-            <div style={{ fontSize: "var(--font-size-md)", opacity: 0.7, marginTop: "var(--space-1)", maxWidth: 640 }}>
+            <Box style={{ fontSize: "var(--font-size-md)", opacity: 0.7, marginTop: "var(--space-1)", maxWidth: 640 }}>
               {stepDef.description}
-            </div>
+            </Box>
           )}
-        </div>
-        <div style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+        </Box>
+        <Box style={{ display: "grid", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           <Button
             size="small"
             variant="outlined"
@@ -274,8 +277,8 @@ function StepCard({
           >
             Remove
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {stepDef.inputs.map((input) => (
         <InputBindingRow
@@ -326,8 +329,8 @@ function StepCard({
         const expected = runIf ? runIf.expected : true;
 
         return (
-          <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-            <label style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>Run only if</label>
+          <Box style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <FormLabel style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>Run only if</FormLabel>
             <TextField
               select
               size="small"
@@ -368,10 +371,10 @@ function StepCard({
                 <MenuItem value="false">is false</MenuItem>
               </TextField>
             )}
-          </div>
+          </Box>
         );
       })()}
-    </div>
+    </Box>
   );
 }
 

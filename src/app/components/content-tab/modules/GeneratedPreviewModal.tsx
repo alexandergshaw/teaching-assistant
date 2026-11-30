@@ -87,6 +87,8 @@
 // least one usable slide - never on the kind id - so a deck saved before
 // `structured` existed cannot offer a button that would build an empty file.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
 import { Button, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
@@ -591,16 +593,16 @@ export function GeneratedPreviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <h3>{headerTitle}</h3>
-            <p className={styles.previewMeta}>{previewMetaText(preview.kindId, preview.selectedVersion)}</p>
-          </div>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="h3" variant="h6">{headerTitle}</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>{previewMetaText(preview.kindId, preview.selectedVersion)}</Typography>
+          </Box>
           {/* Download control (chunk 3c) grouped with Close so
               previewHeader's own space-between layout still sees exactly
               two children - see this file's own header comment for why
               this lives here rather than in the footer. */}
-          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+          <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {/* T1: offered only for a kind meant to be spoken aloud, gated
                 through kindDeliveredAloud - see this file's own import
                 comment. Hidden once teleprompter mode is open (the header
@@ -617,7 +619,7 @@ export function GeneratedPreviewModal({
               </Button>
             )}
             {downloadFormats.length > 0 && (
-              <div style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 {downloadFormats.map((format) => {
                   const label = artifactDownloadFormatLabel(format);
                   return (
@@ -634,18 +636,18 @@ export function GeneratedPreviewModal({
                     </Button>
                   );
                 })}
-              </div>
+              </Box>
             )}
-            <button
+            <Button
               type="button"
               className={styles.previewCloseButton}
               onClick={handleDismiss}
               disabled={savingEdit}
             >
               Close
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Box>
+        </Box>
 
         {/* E10: the in-modal discard guard, armed by handleDismiss on the
             FIRST dismissal attempt while the editor is dirty - never a
@@ -654,21 +656,21 @@ export function GeneratedPreviewModal({
             directly rather than routing back through its own guarded
             handler); "Keep editing" only disarms the panel. */}
         {discardConfirm && (
-          <div
+          <Box
             style={{
               padding: "var(--space-3) var(--space-4)",
               borderTop: "1px solid var(--field-border)",
               backgroundColor: "var(--warning-surface)",
             }}
           >
-            <p style={{ margin: "0 0 var(--space-2) 0", fontSize: "var(--font-size-md)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-2) 0", fontSize: "var(--font-size-md)" }}>
               {pendingVersion === null
                 ? "Discard your unsaved changes and close?"
                 : pendingVersion === "regenerate"
                   ? "Discard your unsaved changes and regenerate?"
                   : `Discard your unsaved changes and switch to v${pendingVersion}?`}
-            </p>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+            </Typography>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <Button
                 size="small"
                 variant="outlined"
@@ -682,8 +684,8 @@ export function GeneratedPreviewModal({
               <Button size="small" variant="text" onClick={handleConfirmDiscard}>
                 Discard
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {/* T3: teleprompter mode REPLACES the rest of this modal's body
@@ -714,9 +716,9 @@ export function GeneratedPreviewModal({
         )}
 
         {preview.notes.length > 0 && (
-          <p className={styles.previewNotice}>
+          <Typography component="p" variant="inherit" className={styles.previewNotice}>
             Grounded with {preview.notes.length} note{preview.notes.length === 1 ? "" : "s"}: {preview.notes.join("; ")}
-          </p>
+          </Typography>
         )}
 
         {/* E1/E8: the edit control is offered only for a kind whose saved
@@ -725,7 +727,7 @@ export function GeneratedPreviewModal({
             "knowledgeChecks" get a short on-screen reason instead of a
             second, disagreeing editing surface. */}
         {canEditText ? (
-          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "0 0 var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "0 0 var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button size="small" variant="text" onClick={() => setEditing((v) => !v)} sx={{ textTransform: "none" }}>
               {editing ? "Preview" : "Edit"}
             </Button>
@@ -749,12 +751,12 @@ export function GeneratedPreviewModal({
                 Revert
               </Button>
             )}
-          </div>
+          </Box>
         ) : (
-          <p className={styles.previewMeta} style={{ padding: "0 0 var(--space-2)" }}>
+          <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ padding: "0 0 var(--space-2)" }}>
             Editing text isn&apos;t available for this kind - its saved content depends on structured data (slides or
             quiz questions) that hand-edited text can&apos;t update. Use &quot;Ask for changes&quot; below instead.
-          </p>
+          </Typography>
         )}
 
         {/* AC A1/A1a: the Subject field, offered only when this kind's
@@ -807,7 +809,7 @@ export function GeneratedPreviewModal({
           />
         )}
 
-        <div className={styles.previewContent}>
+        <Box className={styles.previewContent}>
           {canEditText && editing ? (
             <TextField
               multiline
@@ -823,15 +825,15 @@ export function GeneratedPreviewModal({
               slotProps={{ input: { style: { fontFamily: "var(--font-mono, monospace)", fontSize: "var(--font-size-md)" } } }}
             />
           ) : displayText.trim() === "" ? (
-            <p className={styles.previewMeta}>This version has no text.</p>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>This version has no text.</Typography>
           ) : (
-            <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-md)" }}>
+            <Box component="pre" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-md)" }}>
               {displayText}
-            </pre>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div style={{ paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+        <Box style={{ paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
           <TextField
             size="small"
             fullWidth
@@ -843,7 +845,7 @@ export function GeneratedPreviewModal({
             onChange={(e) => onInstructionsChange(e.target.value)}
             disabled={busy !== ""}
           />
-          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+          <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             <Button
               size="small"
               variant="contained"
@@ -855,11 +857,11 @@ export function GeneratedPreviewModal({
             >
               {refining ? "Regenerating…" : "Regenerate with these instructions"}
             </Button>
-            <span className={styles.previewMeta}>
+            <Box component="span" className={styles.previewMeta}>
               Creates a new version - every saved version for this course stays reachable above.
-            </span>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* "Post to Canvas" footer - extracted into its own component; see
             GeneratedPostSection.tsx's own header comment for why (the

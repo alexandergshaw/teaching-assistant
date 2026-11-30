@@ -8,6 +8,7 @@
 // a workflow into an existing folder and into a brand new one are the same
 // gesture rather than two different commands.
 
+import Box from "@mui/material/Box";
 import { useMemo, useState } from "react";
 import { Popover, TextField, MenuList, MenuItem, ListItemText, Divider } from "@mui/material";
 
@@ -59,7 +60,7 @@ export default function FolderPicker({
       transformOrigin={{ vertical: "top", horizontal: "left" }}
       slotProps={{ paper: { sx: { width: 240, paddingTop: 1 } } }}
     >
-      <div style={{ padding: "0 var(--space-2) var(--space-2)" }}>
+      <Box style={{ padding: "0 var(--space-2) var(--space-2)" }}>
         <TextField
           autoFocus
           size="small"
@@ -77,7 +78,7 @@ export default function FolderPicker({
             else if (matches.length === 1) choose(matches[0]);
           }}
         />
-      </div>
+      </Box>
 
       <MenuList dense sx={{ maxHeight: 260, overflowY: "auto", paddingTop: 0 }}>
         {canCreate && (
@@ -93,7 +94,7 @@ export default function FolderPicker({
           <MenuItem key={folder} selected={folder === current} onClick={() => choose(folder)}>
             <ListItemText primary={folder} />
             {folder === current && (
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>Current</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>Current</Box>
             )}
           </MenuItem>
         ))}

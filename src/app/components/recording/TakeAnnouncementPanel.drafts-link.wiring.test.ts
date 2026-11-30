@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readHostSource } from "@/test/material-host-source";
 import { join } from "node:path";
 
 // READ-level reachability for W2 (ARC-S3 / ARC-S4): the panel must bind
@@ -13,7 +13,7 @@ function withoutLineComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n\r]*/g, "");
 }
 
-const src = withoutLineComments(readFileSync(PANEL, "utf8"));
+const src = withoutLineComments(readHostSource(PANEL, "utf8"));
 
 describe("TakeAnnouncementPanel drafts-link wiring (READ)", () => {
   it("imports openMessageDrafts from the drafts-nav leaf", () => {

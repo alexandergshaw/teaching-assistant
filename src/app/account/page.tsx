@@ -1,6 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import TopBar from "../components/TopBar";
 // No stylesheet of its own: this index reuses the shared settings-area
 // stylesheet every sibling under /account/* already imports (Security,
@@ -47,25 +51,25 @@ export default function AccountPage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Account</h1>
-          <p className={styles.subtitle}>Settings tied to your own sign-in. Choose an area below.</p>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Account</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>Settings tied to your own sign-in. Choose an area below.</Typography>
 
-          <nav aria-label="Account areas" className={styles.section}>
-            <ul className={styles.factorList}>
+          <Box component="nav" aria-label="Account areas" className={styles.section}>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
               {ACCOUNT_AREAS.map((area) => (
-                <li key={area.href}>
-                  <Link href={area.href} className={styles.factor}>
-                    <span className={styles.factorName}>{area.name}</span>
-                    <span className={styles.rowDetail}>{area.description}</span>
-                  </Link>
-                </li>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={area.href}>
+                  <AppRouterLink href={area.href} className={styles.factor}>
+                    <Box component="span" className={styles.factorName}>{area.name}</Box>
+                    <Box component="span" className={styles.rowDetail}>{area.description}</Box>
+                  </AppRouterLink>
+                </ListItem>
               ))}
-            </ul>
-          </nav>
-        </section>
-      </main>
+            </List>
+          </Box>
+        </Box>
+      </Box>
     </>
   );
 }

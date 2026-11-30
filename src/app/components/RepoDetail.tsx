@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import type { GithubRepo } from "@/lib/github";
 import RepoSettingsPanel from "./RepoSettingsPanel";
@@ -73,10 +76,10 @@ export default function RepoDetail() {
   const selectedRepoInfo = repoRef ? repos.find((r) => r.fullName === repoRef) : undefined;
 
   return (
-    <div className={styles.field}>
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignItems: "flex-end", alignContent: "start" }}>
-        <div style={{ flex: "1 1 320px" }}>
-          <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-1)" }}>Repository</label>
+    <Box className={styles.field}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignItems: "flex-end", alignContent: "start" }}>
+        <Box style={{ flex: "1 1 320px" }}>
+          <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-1)" }}>Repository</FormLabel>
           <Typeahead
             options={repoOptions}
             value={repoRef}
@@ -92,11 +95,11 @@ export default function RepoDetail() {
             loading={reposState === "loading"}
             noOptionsText="No repositories"
           />
-          {reposState === "error" && <p className={styles.error}>Failed to load repositories</p>}
-        </div>
+          {reposState === "error" && <Typography component="p" variant="inherit" className={styles.error}>Failed to load repositories</Typography>}
+        </Box>
         {repoRef && (
-          <div style={{ flex: "1 1 220px" }}>
-            <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-1)" }}>Branch</label>
+          <Box style={{ flex: "1 1 220px" }}>
+            <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-1)" }}>Branch</FormLabel>
             <Typeahead
               options={branchOptions}
               value={branch}
@@ -104,14 +107,14 @@ export default function RepoDetail() {
               placeholder="Branch"
               noOptionsText="No branches"
             />
-          </div>
+          </Box>
         )}
         <Button variant="outlined" size="small" onClick={() => createRepoPanel.setShowCreate((v) => !v)}>
           {createRepoPanel.showCreate ? "Cancel" : "New repository"}
         </Button>
-      </div>
+      </Box>
 
-      {!repoRef && <p className={styles.fieldHint}>Pick a repository to browse its files, branches, pull requests, and actions.</p>}
+      {!repoRef && <Typography component="p" variant="inherit" className={styles.fieldHint}>Pick a repository to browse its files, branches, pull requests, and actions.</Typography>}
 
       <RepoHeaderCard
         selectedRepoInfo={selectedRepoInfo}
@@ -172,30 +175,30 @@ export default function RepoDetail() {
             <Tab label="Copy" value="copy" disableRipple />
             <Tab
               label={
-                <span className={styles.tabLabelWrap}>
+                <Box component="span" className={styles.tabLabelWrap}>
                   Pull requests
-                  {attentionPrs > 0 && <span className={styles.navBadge}>{attentionPrs}</span>}
-                </span>
+                  {attentionPrs > 0 && <Box component="span" className={styles.navBadge}>{attentionPrs}</Box>}
+                </Box>
               }
               value="pulls"
               disableRipple
             />
             <Tab
               label={
-                <span className={styles.tabLabelWrap}>
+                <Box component="span" className={styles.tabLabelWrap}>
                   Actions
-                  {attentionRuns > 0 && <span className={styles.navBadge}>{attentionRuns}</span>}
-                </span>
+                  {attentionRuns > 0 && <Box component="span" className={styles.navBadge}>{attentionRuns}</Box>}
+                </Box>
               }
               value="actions"
               disableRipple
             />
             <Tab
               label={
-                <span className={styles.tabLabelWrap}>
+                <Box component="span" className={styles.tabLabelWrap}>
                   Copilot
-                  {attentionAgents > 0 && <span className={styles.navBadge}>{attentionAgents}</span>}
-                </span>
+                  {attentionAgents > 0 && <Box component="span" className={styles.navBadge}>{attentionAgents}</Box>}
+                </Box>
               }
               value="copilot"
               disableRipple
@@ -268,11 +271,11 @@ export default function RepoDetail() {
                 }}
               />
             ) : (
-              <p className={styles.fieldHint}>Repository details unavailable.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Repository details unavailable.</Typography>
             );
           })()}
         </>
       )}
-    </div>
+    </Box>
   );
 }

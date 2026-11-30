@@ -1,13 +1,17 @@
 "use client";
 
+import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { useRouter } from "next/navigation";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { safeNextPath } from "@/lib/access";
 import { mapSignInFailure, noticeFromStateParam, type AuthNotice, type SignInFailureNotice } from "@/lib/auth-screen-state";
 import AuthCard, { AuthAlert, nextLinkSuffix } from "./AuthCard";
 import styles from "./login.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type Step = "password" | "mfa";
 
@@ -182,20 +186,20 @@ export default function LoginPage() {
         title={copy.heading}
         subtitle={copy.body}
         footnote={
-          <button type="button" className={styles.linkButton} onClick={handleSignOut}>
+          <Button type="button" className={styles.linkButton} onClick={handleSignOut}>
             Sign out
-          </button>
+          </Button>
         }
       >
         {notice === "pending" && (
-          <button type="button" className={styles.button} onClick={() => window.location.assign(nextPath)}>
+          <Button type="button" className={styles.button} onClick={() => window.location.assign(nextPath)}>
             Check again
-          </button>
+          </Button>
         )}
         {notice === "unavailable" && (
-          <button type="button" className={styles.button} onClick={() => window.location.reload()}>
+          <Button type="button" className={styles.button} onClick={() => window.location.reload()}>
             Try again
-          </button>
+          </Button>
         )}
       </AuthCard>
     );
@@ -213,16 +217,16 @@ export default function LoginPage() {
         step === "password" ? (
           <>
             Need an account?{" "}
-            <Link href={`/login/signup${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+            <AppRouterLink href={`/login/signup${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
               Create one
-            </Link>
+            </AppRouterLink>
             {" · "}
-            <Link href={`/login/forgot${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+            <AppRouterLink href={`/login/forgot${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
               Forgot password
-            </Link>
+            </AppRouterLink>
           </>
         ) : (
-          <button
+          <Button
             type="button"
             className={styles.linkButton}
             onClick={() => {
@@ -232,17 +236,17 @@ export default function LoginPage() {
             }}
           >
             Back to sign in
-          </button>
+          </Button>
         )
       }
     >
       {step === "password" ? (
-        <form className={styles.form} onSubmit={handlePassword}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="login-email">
+        <Box component="form" className={styles.form} onSubmit={handlePassword}>
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="login-email">
               Email
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="login-email"
               type="email"
               autoComplete="email"
@@ -252,13 +256,13 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </div>
+          </Box>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="login-password">
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="login-password">
               Password
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="login-password"
               type="password"
               autoComplete="current-password"
@@ -268,21 +272,21 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AuthAlert message={error} />
 
-          <button className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+          </Button>
+        </Box>
       ) : (
-        <form className={styles.form} onSubmit={handleMfa}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="mfa-code">
+        <Box component="form" className={styles.form} onSubmit={handleMfa}>
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="mfa-code">
               Authentication code
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="mfa-code"
               type="text"
               inputMode="numeric"
@@ -296,14 +300,14 @@ export default function LoginPage() {
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AuthAlert message={error} />
 
-          <button className={styles.button} type="submit" disabled={submitting}>
+          <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
             {submitting ? "Verifying…" : "Verify"}
-          </button>
-        </form>
+          </Button>
+        </Box>
       )}
     </AuthCard>
   );

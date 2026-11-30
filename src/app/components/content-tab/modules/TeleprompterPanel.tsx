@@ -24,6 +24,8 @@
 // render when that object also carries ref fields (videoRef/canvasRef), and
 // flags the whole thing; destructuring once, here, is the pattern this
 // repo's own shared modal hook already uses for exactly that reason.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Button, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
@@ -112,20 +114,20 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
   const runningLong = running && expectedDurationMs > 0 && elapsedMs > expectedDurationMs;
 
   return (
-    <div className={styles.teleprompterLayout} style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box className={styles.teleprompterLayout} style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* T2: plainly states nothing is being recorded, so an instructor is
           never unsure. */}
-      <p className={styles.previewMeta} style={{ margin: 0, fontWeight: 600 }}>
+      <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ margin: 0, fontWeight: 600 }}>
         Rehearsal only - nothing here is recorded, saved, or sent anywhere. Camera and microphone stop the moment you
         leave teleprompter mode.
-      </p>
+      </Typography>
 
-      <div className={styles.teleprompterColumns}>
+      <Box className={styles.teleprompterColumns}>
         {/* Camera preview column (T7: the canvas painted from
             useCameraPreview's own frame loop is what is mounted here - not
             the raw <video>, which stays off-screen and only feeds the
             canvas). */}
-        <div style={{ minWidth: 280 }}>
+        <Box style={{ minWidth: 280 }}>
           <video ref={videoRef} muted playsInline autoPlay style={{ display: "none" }} />
           <canvas
             ref={canvasRef}
@@ -139,20 +141,20 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             }}
           />
           {cameraError && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               {cameraError}
-            </p>
+            </Typography>
           )}
           {/* T7: the background model loads from a CDN and can fail - surfaced, not hidden. */}
-          {bgStatus === "loading" && <p className={styles.fieldHint}>Loading background blur model…</p>}
+          {bgStatus === "loading" && <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading background blur model…</Typography>}
           {bgStatus === "failed" && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               Background blur could not load (the model failed to download). The preview shows the raw camera image
               instead.
-            </p>
+            </Typography>
           )}
 
-          <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <TextField
               select
               size="small"
@@ -206,9 +208,9 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
                   ))}
               </TextField>
             ) : (
-              <p className={styles.fieldHint} style={{ alignSelf: "center", margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ alignSelf: "center", margin: 0 }}>
                 {audioOutputResult?.reason ?? "This browser cannot direct audio to a chosen output device."}
-              </p>
+              </Typography>
             )}
             <TextField
               select
@@ -222,36 +224,36 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
               <MenuItem value="none">None</MenuItem>
               <MenuItem value="blur">Blur</MenuItem>
             </TextField>
-          </div>
+          </Box>
 
           {(devices.cameras.length === 0 || devices.mics.length === 0) && (
-            <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-              <span className={styles.fieldHint}>Cameras and microphones appear here after the browser grants access.</span>
+            <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box component="span" className={styles.fieldHint}>Cameras and microphones appear here after the browser grants access.</Box>
               <Button variant="outlined" size="small" onClick={requestDeviceAccess}>
                 Grant access
               </Button>
-            </div>
+            </Box>
           )}
           {deviceError && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               {deviceError}
-            </p>
+            </Typography>
           )}
           {audioOutputResult?.status === "failed" && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               {audioOutputResult.reason}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
 
         {/* Script + feedback column. */}
-        <div style={{ minWidth: 320, display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-          <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Box style={{ minWidth: 320, display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+          <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             {/* T12: elapsed-since-start, formatted with the existing tested
                 fmt() - never a second time-formatting implementation - and
                 the expected duration alongside it so running long is visible
                 before the end of the script. */}
-            <span
+            <Box component="span"
               style={{
                 fontFamily: "var(--font-mono, monospace)",
                 fontSize: "var(--font-size-lg)",
@@ -259,7 +261,7 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
               }}
             >
               {fmt(elapsedSeconds)} elapsed{expectedSeconds > 0 ? ` / ${fmt(expectedSeconds)} expected` : ""}
-            </span>
+            </Box>
             <TextField
               select
               size="small"
@@ -288,18 +290,18 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             <Button size="small" variant="text" onClick={handleExit} sx={{ marginLeft: "auto" }}>
               Exit teleprompter
             </Button>
-          </div>
+          </Box>
 
           {manualOverride && (
-            <div style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-              <span className={styles.fieldHint}>Auto-scroll paused - you scrolled manually.</span>
+            <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              <Box component="span" className={styles.fieldHint}>Auto-scroll paused - you scrolled manually.</Box>
               <Button size="small" variant="text" onClick={() => setManualOverride(false)}>
                 Resume auto-scroll
               </Button>
-            </div>
+            </Box>
           )}
 
-          <div
+          <Box
             ref={scrollElRef}
             onScroll={handleScroll}
             style={{
@@ -311,20 +313,20 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
             }}
           >
             {script.trim() === "" ? (
-              <p className={styles.previewMeta}>This version has no text.</p>
+              <Typography component="p" variant="inherit" className={styles.previewMeta}>This version has no text.</Typography>
             ) : (
-              <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-lg)", lineHeight: 1.6 }}>
+              <Box component="pre" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-lg)", lineHeight: 1.6 }}>
                 {script}
-              </pre>
+              </Box>
             )}
-          </div>
+          </Box>
 
-          <div style={{ display: "grid", gap: "var(--space-5)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-            <div>
+          <Box style={{ display: "grid", gap: "var(--space-5)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <Box>
               <strong style={{ fontSize: "var(--font-size-sm)" }}>Pace</strong>
               {/* T10: an explicit "not enough data" state - never a wild
                   number computed from one or two words. */}
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {paceReading.status === "insufficient-data"
                   ? "Not enough speech yet to measure pace."
                   : `${Math.round(paceReading.wpm)} wpm - ${
@@ -334,25 +336,25 @@ export function TeleprompterPanel({ script, onExit }: TeleprompterPanelProps) {
                           ? "slower than target"
                           : "faster than target"
                     }`}
-              </p>
-            </div>
-            <div>
+              </Typography>
+            </Box>
+            <Box>
               <strong style={{ fontSize: "var(--font-size-sm)" }}>Filler words</strong>
               {/* T11: an explicit unsupported state - never a zero that
                   looks like a measurement. */}
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {fillers.available ? `${fillers.counts.total} detected this session` : fillers.reason}
-              </p>
-            </div>
-          </div>
+              </Typography>
+            </Box>
+          </Box>
 
           {transcriptionError && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning-ink)" }}>
               {transcriptionError}
-            </p>
+            </Typography>
           )}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

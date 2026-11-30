@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { Fragment, useEffect, useState } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import TabHeader from "./TabHeader";
@@ -59,6 +62,7 @@ import { formatScorePercent, scorePercentValue } from "./repo-grades/repoGradeSc
 // not confirmArming.ts's sorting selectionSignature.
 import { draftPostArmSignature, isConfirmArmed } from "./drafted-grades/draftPostArming";
 import { timeGradingAction } from "./grading/gradingActionSeam";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 type CommentEditState = {
   draftId: string;
@@ -428,25 +432,25 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
       />
 
       {note && (
-        <div className={note.kind === "error" ? styles.error : styles.fieldHint}>
+        <Box className={note.kind === "error" ? styles.error : styles.fieldHint}>
           {note.text}
-        </div>
+        </Box>
       )}
 
       {status === "loading" && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <div className={styles.spinner} />
-          <div className={styles.loadingTitle}>Loading drafted grades…</div>
-        </div>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box className={styles.spinner} />
+          <Box className={styles.loadingTitle}>Loading drafted grades…</Box>
+        </Box>
       )}
 
       {status === "error" && (
-        <div className={styles.error}>{error || "Failed to load drafted grades"}</div>
+        <Box className={styles.error}>{error || "Failed to load drafted grades"}</Box>
       )}
 
       {status === "ready" && drafts !== null && (
         <>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)", alignContent: "start" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)", alignContent: "start" }}>
             <Button
               variant="outlined"
               size="small"
@@ -468,7 +472,7 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                 {sections.every((s) => collapsedDrafts.has(s.draft.id)) ? "Expand all" : "Collapse all"}
               </Button>
             )}
-            <div style={{ marginLeft: "auto", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+            <Box style={{ marginLeft: "auto", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 size="small"
                 type="search"
@@ -501,34 +505,34 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                 <MenuItem value="newest">Newest</MenuItem>
                 <MenuItem value="oldest">Oldest</MenuItem>
               </TextField>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box className={styles.fieldHint} style={{ margin: 0 }}>
             {totalGrades} drafted grade{totalGrades === 1 ? "" : "s"} across {totalDrafts} draft{totalDrafts === 1 ? "" : "s"}
-          </div>
+          </Box>
 
           {drafts.length === 0 ? (
-            <div className={styles.emptyState}>No drafted grades yet. Run the Grade submissions to a draft workflow (attended or scheduled) and its results will appear here for you to review and post.</div>
+            <Box className={styles.emptyState}>No drafted grades yet. Run the Grade submissions to a draft workflow (attended or scheduled) and its results will appear here for you to review and post.</Box>
           ) : sections.length === 0 ? (
-            <div className={styles.emptyState}>
+            <Box className={styles.emptyState}>
               {activeFilter
                 ? "No drafted grades match your search."
                 : "These drafts contain no gradable results yet."}
-            </div>
+            </Box>
           ) : (
-            <div className={styles.draftList}>
+            <Box className={styles.draftList}>
               {sections.map(({ draft, groups }) => {
                 const checklistSections = buildAssignmentChecklistSections(draft.payload);
                 const isCollapsed = collapsedDrafts.has(draft.id);
                 const gradeCount = groups.reduce((total, g) => total + g.results.length, 0);
                 const courses = draftCourseNames(draft);
                 return (
-                <div key={draft.id} className={styles.draftSection}>
-                  <div className={styles.draftSectionHead}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
-                        <button
+                <Box key={draft.id} className={styles.draftSection}>
+                  <Box className={styles.draftSectionHead}>
+                    <Box style={{ minWidth: 0 }}>
+                      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+                        <Button
                           type="button"
                           className={styles.linkButton}
                           onClick={() => setDraftCollapsed(draft.id, !isCollapsed)}
@@ -536,41 +540,41 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           style={{ fontWeight: 700 }}
                         >
                           {isCollapsed ? "▸" : "▾"}
-                        </button>
-                        <div className={styles.draftSectionTitle}>{draft.summary || "Grading draft"}</div>
+                        </Button>
+                        <Box className={styles.draftSectionTitle}>{draft.summary || "Grading draft"}</Box>
                         {draft.source && (
-                          <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>
+                          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>
                             {draft.source === "repos" ? "Repo grade" : draft.source === "lms" ? "LMS grade" : "Submissions zip grade"}
-                          </span>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
                       {courses.length > 0 && (
-                        <div className={local.courseChips}>
+                        <Box className={local.courseChips}>
                           {courses.map((courseName) => (
-                            <span key={courseName} className={styles.typeChip}>
+                            <Box component="span" key={courseName} className={styles.typeChip}>
                               {courseName}
-                            </span>
+                            </Box>
                           ))}
-                        </div>
+                        </Box>
                       )}
-                      <div className={styles.draftSectionMeta} style={{ marginTop: "var(--space-1)" }}>
+                      <Box className={styles.draftSectionMeta} style={{ marginTop: "var(--space-1)" }}>
                         {formatDraftTimestamp(draft.createdAt)} · {gradeCount} grade{gradeCount === 1 ? "" : "s"}
                         {draft.workflowId && draft.workflowName && onOpenWorkflow && (
                           <>
                             {" · "}
-                            <button
+                            <Button
                               type="button"
                               className={styles.linkButton}
                               onClick={() => onOpenWorkflow(draft.workflowId!)}
                             >
                               From workflow: {draft.workflowName}
-                            </button>
+                            </Button>
                           </>
                         )}
-                      </div>
+                      </Box>
                       <RepoGradingLogPanel draft={draft} />
-                    </div>
-                    <div className={styles.draftSectionActions}>
+                    </Box>
+                    <Box className={styles.draftSectionActions}>
                       {editingDraftId === draft.id ? (
                         <>
                           <Button variant="contained" size="small" disabled={busy === draft.id} onClick={() => void saveEdit(draft)}>
@@ -618,35 +622,35 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           );
                         })()
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
                   {!isCollapsed && (
-                    <div className={local.tableWrap}>
-                      <table className={local.table}>
-                        <thead>
-                          <tr>
-                            <th className={local.colStudent}>Student</th>
-                            <th className={local.colScore}>Score</th>
-                            <th className={local.colComment}>Comment</th>
-                            <th className={local.colActions}>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
+                    <Box className={local.tableWrap}>
+                      <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={local.table}>
+                        <MuiTableHead>
+                          <MuiTableRow>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colStudent}>Student</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colScore}>Score</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colComment}>Comment</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colActions}>Actions</MuiTableCell>
+                          </MuiTableRow>
+                        </MuiTableHead>
+                        <MuiTableBody>
                           {groups.map(({ entry, runIdx, results }) => {
                             const checklistSection = checklistSections.find((s) => s.runIndex === runIdx);
                             return (
                               <Fragment key={`${draft.id}:${runIdx}`}>
-                                <tr className={local.groupRow}>
-                                  <td colSpan={4}>
-                                    <div className={local.groupHeader}>
-                                      <span className={local.groupTitle}>
+                                <MuiTableRow className={local.groupRow}>
+                                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={4}>
+                                    <Box className={local.groupHeader}>
+                                      <Box component="span" className={local.groupTitle}>
                                         {entry.courseName} — {entry.assignmentName}
                                         {entry.pointsPossible != null ? ` (out of ${entry.pointsPossible})` : ""}
-                                      </span>
-                                      <span className={local.groupCount}>
+                                      </Box>
+                                      <Box component="span" className={local.groupCount}>
                                         {results.length} student{results.length === 1 ? "" : "s"}
-                                      </span>
+                                      </Box>
                                       {checklistSection && (
                                         <AssignmentChecklistPanel
                                           section={checklistSection}
@@ -657,9 +661,9 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                       {hasTrendableResults(entry) && (
                                         <ClassTrendsPanel entry={entry} />
                                       )}
-                                    </div>
-                                  </td>
-                                </tr>
+                                    </Box>
+                                  </MuiTableCell>
+                                </MuiTableRow>
                                 {results.map(({ result, resultIdx }, idx) => {
                                   const expandKey = `${draft.id}:${runIdx}:${resultIdx}`;
                                   const isExpanded = expanded.has(expandKey);
@@ -667,11 +671,11 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                   const hasSubmissionTarget = !!submissionTarget(entry, result);
                                   return (
                                     <Fragment key={expandKey}>
-                                      <tr className={`${local.dataRow} ${idx % 2 === 1 ? local.rowEven : ""}`}>
-                                        <td className={local.colStudent}>
-                                          <span className={local.studentName}>{result.student}</span>
-                                        </td>
-                                        <td className={local.colScore}>
+                                      <MuiTableRow className={`${local.dataRow} ${idx % 2 === 1 ? local.rowEven : ""}`}>
+                                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={local.colStudent}>
+                                          <Box component="span" className={local.studentName}>{result.student}</Box>
+                                        </MuiTableCell>
+                                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={local.colScore}>
                                           {editingDraftId === draft.id ? (
                                             <TextField
                                               size="small"
@@ -690,10 +694,10 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                               }}
                                             />
                                           ) : (
-                                            <span className={local.score}>{result.totalScore || "—"}</span>
+                                            <Box component="span" className={local.score}>{result.totalScore || "—"}</Box>
                                           )}
-                                        </td>
-                                        <td className={local.colComment}>
+                                        </MuiTableCell>
+                                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={local.colComment}>
                                           {editingDraftId === draft.id ? (
                                             <TextField
                                               size="small"
@@ -705,13 +709,13 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                               slotProps={{ htmlInput: { style: { padding: "var(--space-1) var(--space-1)" } } }}
                                             />
                                           ) : (
-                                            <span className={local.comment} title={displayOverallComment(result)}>
+                                            <Box component="span" className={local.comment} title={displayOverallComment(result)}>
                                               {displayOverallComment(result) || ""}
-                                            </span>
+                                            </Box>
                                           )}
-                                        </td>
-                                        <td className={local.colActions}>
-                                          <div className={local.actionsCell}>
+                                        </MuiTableCell>
+                                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={local.colActions}>
+                                          <Box className={local.actionsCell}>
                                             <Button
                                               size="small"
                                               variant="text"
@@ -730,17 +734,17 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                                 {isPreviewOpen ? "Hide submission" : "Preview"}
                                               </Button>
                                             )}
-                                          </div>
-                                        </td>
-                                      </tr>
+                                          </Box>
+                                        </MuiTableCell>
+                                      </MuiTableRow>
                                       {isExpanded && (
-                                        <tr>
-                                          <td colSpan={4} className={local.detailCell}>
-                                            <div className={styles.draftExpand}>
+                                        <MuiTableRow>
+                                          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={4} className={local.detailCell}>
+                                            <Box className={styles.draftExpand}>
                                               {result.gradedRepo && (
-                                                <div className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
+                                                <Box className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
                                                   Graded from: {result.gradedRepo} @ {(result.gradedRef ?? "").slice(0, 12)}
-                                                </div>
+                                                </Box>
                                               )}
                                               {result.rubricAreas.length > 0 && (
                                                 <>
@@ -752,16 +756,16 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                                     const areaPercent =
                                                       scorePercentValue(area.score) !== null ? formatScorePercent(area.score) : null;
                                                     return (
-                                                      <div key={areaIdx} className={styles.draftRubricArea}>
-                                                        <span className={styles.draftRubricAreaName}>{area.area}</span>
-                                                        <span className={styles.draftRubricAreaScore}>{area.score}</span>
+                                                      <Box key={areaIdx} className={styles.draftRubricArea}>
+                                                        <Box component="span" className={styles.draftRubricAreaName}>{area.area}</Box>
+                                                        <Box component="span" className={styles.draftRubricAreaScore}>{area.score}</Box>
                                                         {areaPercent && (
-                                                          <span className={styles.draftRubricAreaPercent}>{areaPercent}</span>
+                                                          <Box component="span" className={styles.draftRubricAreaPercent}>{areaPercent}</Box>
                                                         )}
-                                                        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "flex-start", gap: "var(--space-2)", flex: 1 }}>
-                                                          <span className={styles.fieldHint} style={{ margin: 0, flex: 1 }}>
+                                                        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "flex-start", gap: "var(--space-2)", flex: 1 }}>
+                                                          <Box component="span" className={styles.fieldHint} style={{ margin: 0, flex: 1 }}>
                                                             {area.comment}
-                                                          </span>
+                                                          </Box>
                                                           <Button
                                                             size="small"
                                                             variant="text"
@@ -770,84 +774,84 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                                                           >
                                                             Preview / edit
                                                           </Button>
-                                                        </div>
-                                                      </div>
+                                                        </Box>
+                                                      </Box>
                                                     );
                                                   })}
                                                 </>
                                               )}
                                               {result.overallComment && (
                                                 <>
-                                                  <div className={styles.fieldHint} style={{ margin: 0 }}>
+                                                  <Box className={styles.fieldHint} style={{ margin: 0 }}>
                                                     Comment
-                                                  </div>
-                                                  <p className={styles.draftFeedback}>{result.overallComment}</p>
+                                                  </Box>
+                                                  <Typography component="p" variant="inherit" className={styles.draftFeedback}>{result.overallComment}</Typography>
                                                 </>
                                               )}
                                               {result.feedback && result.feedback !== result.overallComment && (
                                                 <>
-                                                  <div className={styles.fieldHint} style={{ margin: 0 }}>
+                                                  <Box className={styles.fieldHint} style={{ margin: 0 }}>
                                                     Feedback
-                                                  </div>
-                                                  <p className={styles.draftFeedback}>{result.feedback}</p>
+                                                  </Box>
+                                                  <Typography component="p" variant="inherit" className={styles.draftFeedback}>{result.feedback}</Typography>
                                                 </>
                                               )}
                                               {result.rubricAreas.length === 0 && !result.overallComment && (!result.feedback || result.feedback === result.overallComment) && (
-                                                <span className={styles.fieldHint}>No additional detail.</span>
+                                                <Box component="span" className={styles.fieldHint}>No additional detail.</Box>
                                               )}
-                                            </div>
-                                          </td>
-                                        </tr>
+                                            </Box>
+                                          </MuiTableCell>
+                                        </MuiTableRow>
                                       )}
                                       {isPreviewOpen && (
-                                        <tr>
-                                          <td colSpan={4} className={local.detailCell}>
-                                            <div className={styles.draftExpand}>
+                                        <MuiTableRow>
+                                          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={4} className={local.detailCell}>
+                                            <Box className={styles.draftExpand}>
                                               {(() => {
                                                 const sub = submissions[expandKey];
-                                                if (!sub || sub.status === "loading") return <span className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</span>;
-                                                if (sub.status === "error") return <div className={styles.error}>{sub.error || "Could not load the submission."}</div>;
+                                                if (!sub || sub.status === "loading") return <Box component="span" className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</Box>;
+                                                if (sub.status === "error") return <Box className={styles.error}>{sub.error || "Could not load the submission."}</Box>;
                                                 const d = sub.data!;
                                                 const isGithubSubmission = !!d.url && looksLikeGithubUrl(d.url);
                                                 return (
                                                   <>
-                                                    <div className={styles.fieldHint} style={{ margin: 0 }}>
+                                                    <Box className={styles.fieldHint} style={{ margin: 0 }}>
                                                       Submission ({d.workflowState}{d.submittedAt ? `, ${new Date(d.submittedAt).toLocaleString()}` : ""})
-                                                    </div>
-                                                    {d.text && <p className={styles.draftFeedback}>{d.text}</p>}
+                                                    </Box>
+                                                    {d.text && <Typography component="p" variant="inherit" className={styles.draftFeedback}>{d.text}</Typography>}
                                                     {d.files.map((f, i) => (
-                                                      <div key={i} className={styles.fieldHint} style={{ margin: 0 }}>File: {f.name}</div>
+                                                      <Box key={i} className={styles.fieldHint} style={{ margin: 0 }}>File: {f.name}</Box>
                                                     ))}
                                                     {!d.text && d.files.length === 0 && !d.url && (
-                                                      <span className={styles.fieldHint}>No submission content.</span>
+                                                      <Box component="span" className={styles.fieldHint}>No submission content.</Box>
                                                     )}
                                                     {d.url && isGithubSubmission && (
-                                                      <div style={{ marginTop: "var(--space-1)" }}>
-                                                        <div className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
+                                                      <Box style={{ marginTop: "var(--space-1)" }}>
+                                                        <Box className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
                                                           Submitted link: {d.url}
-                                                        </div>
+                                                        </Box>
                                                         <SubmissionCodePanel submissionUrl={d.url} />
-                                                      </div>
+                                                      </Box>
                                                     )}
                                                     {d.url && !isGithubSubmission && (
-                                                      <div className={styles.fieldHint} style={{ margin: 0 }}>
+                                                      <Box className={styles.fieldHint} style={{ margin: 0 }}>
                                                         Submitted link:{" "}
-                                                        <a href={d.url} target="_blank" rel="noreferrer" className={styles.linkButton}>
+                                                        <Link href={d.url} target="_blank" rel="noreferrer" className={styles.linkButton}>
                                                           {d.url}
-                                                        </a>
-                                                      </div>
+                                                        </Link>
+                                                      </Box>
                                                     )}
                                                     {d.speedGraderUrl && (
-                                                      <a href={d.speedGraderUrl} target="_blank" rel="noreferrer" className={styles.linkButton} style={{ marginTop: "var(--space-1)" }}>
+                                                      <Link href={d.speedGraderUrl} target="_blank" rel="noreferrer" className={styles.linkButton} style={{ marginTop: "var(--space-1)" }}>
                                                         Open in SpeedGrader
-                                                      </a>
+                                                      </Link>
                                                     )}
                                                   </>
                                                 );
                                               })()}
-                                            </div>
-                                          </td>
-                                        </tr>
+                                            </Box>
+                                          </MuiTableCell>
+                                        </MuiTableRow>
                                       )}
                                     </Fragment>
                                   );
@@ -855,14 +859,14 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                               </Fragment>
                             );
                           })}
-                        </tbody>
-                      </table>
-                    </div>
+                        </MuiTableBody>
+                      </MuiTable>
+                    </Box>
                   )}
-                </div>
+                </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
 
           {commentEditState && (() => {

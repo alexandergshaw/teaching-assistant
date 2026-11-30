@@ -8,6 +8,7 @@
 // (.imscc/.zip), misc files accept any file type - no `accept` filter -
 // since the column is a catch-all for supporting files (this is also where
 // Group D's sample Castletop for its CSV generator will live).
+import Box from "@mui/material/Box";
 import { useRef, useState, type ReactNode } from "react";
 import Button from "@mui/material/Button";
 import Popover from "@mui/material/Popover";
@@ -18,6 +19,7 @@ import { storageExtFromFileName } from "@/lib/courses-tab-helpers";
 import { uploadCourseFile, getCourseZipUrl, removeCourseZip } from "@/lib/course-files";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface MiscFilesCellProps {
   course: Course;
@@ -110,29 +112,29 @@ export function MiscFilesCell({ course, onCourseUpdated, setError, menu }: MiscF
   const summary = count > 0 ? `${count} file${count !== 1 ? "s" : ""}` : "None";
 
   return (
-    <td style={{ minWidth: 190 }}>
-      <div className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
-        <span className={count > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</span>
-        <button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 190 }}>
+      <Box className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
+        <Box component="span" className={count > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</Box>
+        <Button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
           Manage
-        </button>
-      </div>
+        </Button>
+      </Box>
       <Popover
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       >
-        <div className={tableStyles.popoverBody}>
-          <div className={styles.courseResourceHead}>
-            <span className={styles.courseResourceLabel}>Misc files</span>
-          </div>
+        <Box className={tableStyles.popoverBody}>
+          <Box className={styles.courseResourceHead}>
+            <Box component="span" className={styles.courseResourceLabel}>Misc files</Box>
+          </Box>
 
-          <div className={styles.courseResourceActions}>
+          <Box className={styles.courseResourceActions}>
             <Button variant="outlined" size="small" disabled={uploading} onClick={() => uploadRef.current?.click()}>
               {uploading ? "Uploading…" : "Upload a file"}
             </Button>
-          </div>
+          </Box>
           <input
             ref={uploadRef}
             type="file"
@@ -145,45 +147,45 @@ export function MiscFilesCell({ course, onCourseUpdated, setError, menu }: MiscF
           />
 
           {course.miscFiles.length === 0 ? (
-            <span className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
+            <Box component="span" className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
               No files yet.
-            </span>
+            </Box>
           ) : (
-            <div className={tableStyles.mt4}>
+            <Box className={tableStyles.mt4}>
               {course.miscFiles.map((f) => (
-                <div key={f.path} className={tableStyles.fileListRow}>
-                  <div className={tableStyles.fileRowHead}>
-                    <span className={tableStyles.fileRowName}>
+                <Box key={f.path} className={tableStyles.fileListRow}>
+                  <Box className={tableStyles.fileRowHead}>
+                    <Box component="span" className={tableStyles.fileRowName}>
                       {f.name} - {(f.size / 1048576).toFixed(1)} MB
-                    </span>
-                    <span className={tableStyles.fileRowMeta}>
+                    </Box>
+                    <Box component="span" className={tableStyles.fileRowMeta}>
                       {new Date(f.addedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className={tableStyles.fileRowActions}>
-                    <button
+                    </Box>
+                  </Box>
+                  <Box className={tableStyles.fileRowActions}>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       onClick={() => void handleDownloadFile(f.path, f.name)}
                     >
                       Download
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                       disabled={removingPath === f.path}
                       onClick={() => void handleRemoveFile(f.path)}
                     >
                       {removingPath === f.path ? "Removing…" : "Remove"}
-                    </button>
-                  </div>
-                </div>
+                    </Button>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </Popover>
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

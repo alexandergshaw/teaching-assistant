@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import React from "react";
 import { Button, TextField } from "@mui/material";
 import type { DirHandle, BackupVideo } from "@/lib/backup-dir";
@@ -59,9 +61,9 @@ export function VideoSource({
   busy = false,
 }: VideoSourceProps) {
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Video</legend>
-      <div className={styles.adaptRow}>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Video</Box>
+      <Box className={styles.adaptRow}>
         <Button
           variant="outlined"
           size="small"
@@ -81,34 +83,34 @@ export function VideoSource({
             onChange={(e) => setFileName(e.target.value)}
           />
         )}
-      </div>
+      </Box>
 
       {importError && (
-        <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {importError}
-        </p>
+        </Typography>
       )}
 
       {(takes.length > 0 || backupDir || libraryVideos !== undefined) && (
-        <div className={controls.stack}>
-          <p className={styles.fieldHint}>
+        <Box className={controls.stack}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Or import a saved video
-          </p>
+          </Typography>
 
           {libraryVideos !== undefined && (
-            <div className={controls.stack}>
-              <p className={controls.subLabel}>
+            <Box className={controls.stack}>
+              <Typography component="p" variant="inherit" className={controls.subLabel}>
                 From the Files tab
-              </p>
+              </Typography>
               {libraryBusy && !libraryVideos && (
-                <p role="status" aria-live="polite" className={controls.loadingLine}>
-                  <span className={styles.spinner} aria-hidden="true" /> Loading your library…
-                </p>
+                <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+                  <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your library…
+                </Typography>
               )}
               {libraryVideos && libraryVideos.length === 0 && (
-                <p className={styles.fieldHint}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>
                   No saved videos yet - record one on the Recording tab or upload on the Files tab.
-                </p>
+                </Typography>
               )}
               <Button
                 variant="text"
@@ -120,13 +122,13 @@ export function VideoSource({
                 {libraryBusy ? "Loading…" : "Refresh"}
               </Button>
               {libraryVideos && libraryVideos.map((v) => (
-                <div key={v.id} className={controls.listRow}>
-                  <span className={`${styles.ghMeta} ${controls.growMeta}`}>
+                <Box key={v.id} className={controls.listRow}>
+                  <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`}>
                     {v.name} - {v.kind === "recording" ? "Recording" : v.kind === "narrated" ? "Narrated" : "Captioned"}
                     {v.durationSec && ` - ${fmtTime(v.durationSec)}`}
                     {" "}
                     - {(v.sizeBytes / 1048576).toFixed(1)} MB
-                  </span>
+                  </Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -137,21 +139,21 @@ export function VideoSource({
                   >
                     {importingKey === "lib:" + v.id ? "Importing…" : "Import"}
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
 
           {takes.length > 0 && (
-            <div className={controls.stack}>
-              <p className={controls.subLabel}>
+            <Box className={controls.stack}>
+              <Typography component="p" variant="inherit" className={controls.subLabel}>
                 From current session
-              </p>
+              </Typography>
               {takes.map((take) => (
-                <div key={take.id} className={controls.listRow}>
-                  <span className={`${styles.ghMeta} ${controls.growMeta}`}>
+                <Box key={take.id} className={controls.listRow}>
+                  <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`}>
                     {take.name} - {fmtTime(take.durationSec)} - {(take.sizeBytes / 1048576).toFixed(1)} MB
-                  </span>
+                  </Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -162,16 +164,16 @@ export function VideoSource({
                   >
                     {importingKey === "take:" + take.id ? "Importing…" : "Import"}
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
 
           {backupDir && (
-            <div className={controls.stack}>
-              <p className={controls.subLabel}>
+            <Box className={controls.stack}>
+              <Typography component="p" variant="inherit" className={controls.subLabel}>
                 From backup folder ({backupDir.name})
-              </p>
+              </Typography>
               <Button
                 variant="text"
                 size="small"
@@ -181,12 +183,12 @@ export function VideoSource({
               >
                 {folderBusy ? "Reading folder…" : folderVideos ? "Refresh" : "Browse"}
               </Button>
-              {folderVideos && folderVideos.length === 0 && <p className={styles.fieldHint}>No videos found.</p>}
+              {folderVideos && folderVideos.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No videos found.</Typography>}
               {folderVideos && folderVideos.map((v) => (
-                <div key={v.name} className={controls.listRow}>
-                  <span className={`${styles.ghMeta} ${controls.growMeta}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <Box key={v.name} className={controls.listRow}>
+                  <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {v.name} - {(v.sizeBytes / 1048576).toFixed(1)} MB - {new Date(v.lastModified).toLocaleString()}
-                  </span>
+                  </Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -197,12 +199,12 @@ export function VideoSource({
                   >
                     {importingKey === "file:" + v.name ? "Importing…" : "Import"}
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
-    </fieldset>
+    </Box>
   );
 }

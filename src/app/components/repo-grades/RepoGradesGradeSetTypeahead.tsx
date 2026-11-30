@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import Button from "@mui/material/Button";
@@ -28,7 +29,7 @@ export default function RepoGradesGradeSetTypeahead({ rows, selected, onToggleRe
 
   return (
     <>
-      <div className={styles.gradeSet}>
+      <Box className={styles.gradeSet}>
         <Autocomplete
           multiple
           disableCloseOnSelect
@@ -79,15 +80,15 @@ export default function RepoGradesGradeSetTypeahead({ rows, selected, onToggleRe
             />
           )}
         />
-      </div>
+      </Box>
       {summary && (
-        <div className={styles.headerFullRow}>
-          <span role="status" className={styles.gradeSetStatus}>
+        <Box className={styles.headerFullRow}>
+          <Box component="span" role="status" className={styles.gradeSetStatus}>
             {summary.counterText}
             <Button size="small" onClick={() => onShowAllChange(!showAll)}>{summary.primaryActionLabel}</Button>
             <Button size="small" onClick={onClearSelection}>{summary.secondaryActionLabel}</Button>
-          </span>
-        </div>
+          </Box>
+        </Box>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // docs/recording-controls-ux-acceptance-criteria.md CC5/section 6. Nothing
 // renders in this repo (vitest is node-env, collects only src/**/*.test.ts),
 // so ConfirmArmButtons.tsx's contract is pinned as source text - the idiom
@@ -7,7 +8,7 @@
 // breaking to prove the test is live).
 import { describe, it, expect, vi } from "vitest";
 
-import { readFileSync, readdirSync } from "fs";
+import { readdirSync } from "fs";
 import path from "path";
 // A42: the local stripComments below was a regex pair blind to a `/*` opened
 // inside a string literal (e.g. accept="image/*") whose matching `*/` lies
@@ -30,7 +31,7 @@ import { stripComments } from "@/app/components/ui/modalAdoptionSourceScan";
 vi.setConfig({ testTimeout: 30_000 });
 
 const SOURCE_PATH = path.join(process.cwd(), "src/app/components/ui/ConfirmArmButtons.tsx");
-const source = readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 describe("stripComments (canary first)", () => {
   it("removes a // comment but leaves real code alone", () => {
@@ -198,7 +199,7 @@ describe("repo-wide: no consumer pairs onBlur with a consequence aria-describedb
     expect(files.length).toBeGreaterThan(50);
     const allViolations: string[] = [];
     for (const file of files) {
-      const text = readFileSync(file, "utf8");
+      const text = readHostSource(file, "utf8");
       const found = findOnBlurBesideConsequenceDescribedBy(text);
       if (found.length > 0) allViolations.push(`${file}: ${found.join(" | ")}`);
     }

@@ -30,6 +30,11 @@
 // useLiveClassSession's single unread-tracking state - this panel never
 // tracks "seen" on its own.
 
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -53,11 +58,11 @@ function renderAnswerBody(answer: string): ReactNode[] {
     if (bulletBuffer.length === 0) return;
     const items = bulletBuffer;
     blocks.push(
-      <ul key={`ul-${blocks.length}`} style={{ margin: "var(--space-1) 0", paddingLeft: "var(--space-5)", lineHeight: 1.55, color: "var(--text-primary)" }}>
+      <List component="ul" disablePadding sx={{ listStyle: "revert" }} key={`ul-${blocks.length}`} style={{ margin: "var(--space-1) 0", paddingLeft: "var(--space-5)", lineHeight: 1.55, color: "var(--text-primary)" }}>
         {items.map((text, i) => (
-          <li key={i}>{text}</li>
+          <ListItem disablePadding sx={{ display: "list-item" }} key={i}>{text}</ListItem>
         ))}
-      </ul>
+      </List>
     );
     bulletBuffer = [];
   };
@@ -66,9 +71,9 @@ function renderAnswerBody(answer: string): ReactNode[] {
     if (paragraphBuffer.length === 0) return;
     const text = paragraphBuffer.join(" ");
     blocks.push(
-      <p key={`p-${blocks.length}`} style={{ margin: "var(--space-1) 0", lineHeight: 1.55, color: "var(--text-primary)" }}>
+      <Typography component="p" variant="inherit" key={`p-${blocks.length}`} style={{ margin: "var(--space-1) 0", lineHeight: 1.55, color: "var(--text-primary)" }}>
         {text}
-      </p>
+      </Typography>
     );
     paragraphBuffer = [];
   };
@@ -90,9 +95,9 @@ function renderAnswerBody(answer: string): ReactNode[] {
 
   if (blocks.length === 0) {
     blocks.push(
-      <p key="p-empty" style={{ margin: "var(--space-1) 0", lineHeight: 1.55, color: "var(--text-primary)" }}>
+      <Typography component="p" variant="inherit" key="p-empty" style={{ margin: "var(--space-1) 0", lineHeight: 1.55, color: "var(--text-primary)" }}>
         {answer}
-      </p>
+      </Typography>
     );
   }
 
@@ -106,22 +111,22 @@ function renderAnswerBody(answer: string): ReactNode[] {
 function AnswerLinksRow({ links }: { links: AnswerLink[] }) {
   if (!links || links.length === 0) return null;
   return (
-    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center", margin: "var(--space-1) 0 var(--space-1)" }}>
+    <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center", margin: "var(--space-1) 0 var(--space-1)" }}>
       {links.map((link) => (
-        <a
+        <Link
           key={link.url}
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
           style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)", color: "var(--accent-ink)", textDecoration: "none" }}
         >
-          <span className={`${styles.ghBadge} ${link.kind === "visualizer" ? styles.ghBadgeAccent : styles.ghBadgeNeutral}`}>
+          <Box component="span" className={`${styles.ghBadge} ${link.kind === "visualizer" ? styles.ghBadgeAccent : styles.ghBadgeNeutral}`}>
             {link.kind === "visualizer" ? "Visualizer" : "Docs"}
-          </span>
+          </Box>
           {link.label}
-        </a>
+        </Link>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -216,17 +221,17 @@ export default function AnswersPanel({
   };
 
   return (
-    <div className={styles.ghPanel}>
-      <h3 className={styles.adaptPanelTitle}>
+    <Box className={styles.ghPanel}>
+      <Typography component="h3" variant="h6" className={styles.adaptPanelTitle}>
         Questions &amp; answers
         {pendingCount > 0 && (
-          <span className={styles.ghMeta} style={{ marginLeft: "var(--space-2)", fontWeight: 400 }}>
+          <Box component="span" className={styles.ghMeta} style={{ marginLeft: "var(--space-2)", fontWeight: 400 }}>
             answering {pendingCount}…
-          </span>
+          </Box>
         )}
-      </h3>
+      </Typography>
 
-      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
         <TextField
           size="small"
           fullWidth
@@ -243,50 +248,50 @@ export default function AnswersPanel({
         <Button variant="outlined" size="small" onClick={submitFollowUp} disabled={!followUp.trim()}>
           Ask
         </Button>
-      </div>
+      </Box>
 
       {/* D5/D8 - shown only once the instructor has actually scrolled away
           from the newest answer AND at least one unseen answer is waiting;
           clicking jumps back to the top and reports that visibility change
           through the same single path every other visibility change uses. */}
       {!newestVisible && unreadAnswerIds.length > 0 && (
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }}>
           <Button variant="outlined" size="small" onClick={jumpToNewest}>
             {unreadAnswerIds.length} new answer{unreadAnswerIds.length === 1 ? "" : "s"} - jump to newest
           </Button>
-        </div>
+        </Box>
       )}
 
-      <div ref={setContainerNode} onScroll={handleScroll} style={{ maxHeight: 360, overflowY: "auto" }}>
+      <Box ref={setContainerNode} onScroll={handleScroll} style={{ maxHeight: 360, overflowY: "auto" }}>
         {answers.length === 0 ? (
-          <p className={styles.fieldHint}>No questions answered yet - detected student questions will appear here.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No questions answered yet - detected student questions will appear here.</Typography>
         ) : (
           answers.map((entry) => (
-            <div key={entry.id} className={styles.ghRow}>
-              <div className={styles.ghRowTop}>
-                <div className={styles.ghRowTitle}>{entry.question}</div>
-                <div className={styles.ghActions}>
+            <Box key={entry.id} className={styles.ghRow}>
+              <Box className={styles.ghRowTop}>
+                <Box className={styles.ghRowTitle}>{entry.question}</Box>
+                <Box className={styles.ghActions}>
                   {unreadAnswerIds.includes(entry.id) && (
-                    <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>New</span>
+                    <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>New</Box>
                   )}
-                  {!entry.grounded && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from course material</span>}
+                  {!entry.grounded && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from course material</Box>}
                   <Button size="small" variant="text" onClick={() => onDismiss(entry.id)}>
                     Dismiss
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
               {renderAnswerBody(entry.answer)}
               <AnswerLinksRow links={entry.links} />
-              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center" }}>
-                <span className={styles.ghMeta}>
+              <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start", alignItems: "center" }}>
+                <Box component="span" className={styles.ghMeta}>
                   Asked {formatOffset(entry.askedAtMs)} - answered {formatOffset(entry.answeredAtMs)}
-                </span>
-                {entry.sources.length > 0 && <span className={styles.ghMeta}>Sources: {entry.sources.join(", ")}</span>}
-              </div>
-            </div>
+                </Box>
+                {entry.sources.length > 0 && <Box component="span" className={styles.ghMeta}>Sources: {entry.sources.join(", ")}</Box>}
+              </Box>
+            </Box>
           ))
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

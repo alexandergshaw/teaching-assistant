@@ -1,13 +1,13 @@
+import { readHostSource } from "@/test/material-host-source";
 // RG-SEARCH-STICKY Wave B (docs/repo-grades-wave-b-search-test-notes.md sections
 // 4-5): source pins for the display-only contract and the search input wiring.
 // Nothing renders under vitest, so these prove the STRUCTURE (the query reaches
 // only the tbody via bodyRows; every plan surface keeps the query-free rows),
 // not the on-screen counts - that is the owner walk AC-F1-3.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
-const read = (name: string): string => readFileSync(join(__dirname, name), "utf8");
+const read = (name: string): string => readHostSource(join(__dirname, name), "utf8");
 
 function withoutLineComments(src: string): string {
   return src

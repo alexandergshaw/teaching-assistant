@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -105,7 +107,7 @@ export default function PdfFixEditor({
   const langOptions = LANGUAGES.some((l) => l.value === lang) ? LANGUAGES : [{ value: lang, label: lang }, ...LANGUAGES];
 
   return (
-    <div
+    <Box
       onClick={() => onClose()}
       style={{
         position: "fixed",
@@ -118,7 +120,7 @@ export default function PdfFixEditor({
         padding: "var(--space-4)",
       }}
     >
-      <div
+      <Box
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(560px, 96vw)",
@@ -135,8 +137,8 @@ export default function PdfFixEditor({
         tabIndex={-1}
         ref={containerRef}
       >
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
-          <div
+        <Box style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
+          <Box
             style={{
               fontSize: "var(--font-size-2xs)",
               fontWeight: 700,
@@ -148,23 +150,23 @@ export default function PdfFixEditor({
               gap: "var(--space-2)",
             }}
           >
-            <span>PDF accessibility · {title}</span>
-            {progress && <span style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</span>}
-          </div>
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+            <Box component="span">PDF accessibility · {title}</Box>
+            {progress && <Box component="span" style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</Box>}
+          </Box>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
             Set the document language and title, then save back to Canvas.
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <span className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
               Loading PDF…
-            </div>
+            </Box>
           ) : (
             <>
-              <div style={{ marginBottom: "var(--space-4)" }}>
+              <Box style={{ marginBottom: "var(--space-4)" }}>
                 <TextField
                   fullWidth
                   select
@@ -180,9 +182,9 @@ export default function PdfFixEditor({
                     </MenuItem>
                   ))}
                 </TextField>
-              </div>
+              </Box>
 
-              <div>
+              <Box>
                 <TextField
                   fullWidth
                   size="small"
@@ -200,22 +202,22 @@ export default function PdfFixEditor({
                   }}
                   sx={{ "& .MuiOutlinedInput-root": { fontSize: "var(--font-size-md)" } }}
                 />
-              </div>
+              </Box>
 
-              <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginTop: "var(--space-3)" }}>
+              <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginTop: "var(--space-3)" }}>
                 Tagging the PDF for structure and headings can&apos;t be done here — it needs Acrobat&apos;s
                 tagging tools, or fixing the source Word file and re-exporting as a tagged PDF.
-              </p>
+              </Typography>
               {error && (
-                <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>
+                <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>
                   {error}
-                </p>
+                </Typography>
               )}
             </>
           )}
-        </div>
+        </Box>
 
-        <div
+        <Box
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderTop: "1px solid var(--border-soft)",
@@ -248,8 +250,8 @@ export default function PdfFixEditor({
           >
             {stage === "saving" ? "Saving…" : "Save to Canvas"}
           </Button>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

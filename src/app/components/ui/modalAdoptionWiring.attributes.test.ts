@@ -1,3 +1,4 @@
+import { materialHostSource } from "@/test/material-host-source";
 // AC8's derived inventory guard - docs/modal-dismissal-focus-acceptance-
 // criteria.md. The scan (the tree walk, the classification predicates, the
 // four allowlists, and the derived sets) lives in modalAdoptionScan.ts, a
@@ -199,7 +200,7 @@ describe("AC8/C4 hole 1 - a site that hand-wires the hook must wire FOUR things 
 // ---------------------------------------------------------------------------
 
 const MODAL_SHELL_PATH = join(process.cwd(), "src/app/components/ui/ModalShell.tsx");
-const modalShellSource = stripComments(readFileSync(MODAL_SHELL_PATH, "utf8"));
+const modalShellSource = stripComments(materialHostSource(readFileSync(MODAL_SHELL_PATH, "utf8")));
 
 describe("ModalShell.tsx renders what every adopter depends on (decision 2, entry 257 check 4, AC9)", () => {
   it("renders styles.previewBackdrop and styles.previewModal, backdrop first", () => {

@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { Button, Checkbox, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import type { PrMatch } from "../hooks/useMergePullRequests";
@@ -52,10 +55,10 @@ export function MergePullRequestsSection({
   onCancelMerge,
 }: MergePullRequestsSectionProps) {
   return (
-    <div>
-      <h3 style={{ margin: "0 0 var(--space-3)" }}>Merge pull requests</h3>
+    <Box>
+      <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-3)" }}>Merge pull requests</Typography>
 
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", marginBottom: "var(--space-3)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", marginBottom: "var(--space-3)", alignContent: "start" }}>
         <TextField
           size="small"
           label="Title contains"
@@ -96,13 +99,13 @@ export function MergePullRequestsSection({
           <MenuItem value="squash">Squash</MenuItem>
           <MenuItem value="rebase">Rebase</MenuItem>
         </TextField>
-      </div>
+      </Box>
 
-      <p className={styles.fieldHint} style={{ marginBottom: "var(--space-3)" }}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginBottom: "var(--space-3)" }}>
         Draft pull requests (for example from Copilot agents) are listed too - merging marks them ready for review first.
-      </p>
+      </Typography>
 
-      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
         <Button
           type="button"
           variant="outlined"
@@ -117,11 +120,11 @@ export function MergePullRequestsSection({
             Cancel
           </Button>
         )}
-      </div>
+      </Box>
 
       {prMatches.length > 0 && (
-        <div style={{ marginBottom: "var(--space-3)" }}>
-          <div
+        <Box style={{ marginBottom: "var(--space-3)" }}>
+          <Box
             style={{
               maxHeight: 300,
               overflowY: "auto",
@@ -131,7 +134,7 @@ export function MergePullRequestsSection({
             }}
           >
             {prMatches.map((match) => (
-              <div
+              <Box
                 key={`${match.repo}-${match.pr.number}`}
                 style={{
                   display: "grid", gridAutoFlow: "column", alignContent: "start",
@@ -157,10 +160,10 @@ export function MergePullRequestsSection({
                   }
                   disabled={prMerging}
                 />
-                <span style={{ flex: 1, fontFamily: "monospace", color: "var(--text-secondary)" }}>
+                <Box component="span" style={{ flex: 1, fontFamily: "monospace", color: "var(--text-secondary)" }}>
                   {match.repo}
-                </span>
-                <a
+                </Box>
+                <Link
                   href={match.pr.htmlUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -172,49 +175,49 @@ export function MergePullRequestsSection({
                   }}
                 >
                   #{match.pr.number} {match.pr.title}
-                </a>
+                </Link>
                 {match.pr.draft && (
-                  <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`} style={{ whiteSpace: "nowrap" }}>
+                  <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`} style={{ whiteSpace: "nowrap" }}>
                     Draft
-                  </span>
+                  </Box>
                 )}
                 {match.mergeOutcome === "merged" && (
-                  <span className={`${styles.ghBadge} ${styles.ghBadgeMerged}`} style={{ whiteSpace: "nowrap" }}>
+                  <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeMerged}`} style={{ whiteSpace: "nowrap" }}>
                     Merged
-                  </span>
+                  </Box>
                 )}
                 {match.mergeOutcome === "failed" && (
-                  <span
+                  <Box component="span"
                     className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}
                     style={{ whiteSpace: "nowrap" }}
                     title={match.mergeError}
                   >
                     Merge failed
-                  </span>
+                  </Box>
                 )}
                 {match.mergeOutcome === "failed" && match.mergeError && (
-                  <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }} title={match.mergeError}>
+                  <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }} title={match.mergeError}>
                     {match.mergeError.split("\n")[0].slice(0, 60)}
-                  </span>
+                  </Box>
                 )}
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
+                <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
                   {match.pr.user} ({match.pr.head} → {match.pr.base})
-                </span>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {prMatches.length === 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {prPreviewing ? "Loading pull requests…" : "No matching open pull requests."}
-        </p>
+        </Typography>
       )}
 
       {prMatches.length > 0 && (
         <>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               type="button"
               variant="contained"
@@ -243,14 +246,14 @@ export function MergePullRequestsSection({
                 Cancel confirm
               </Button>
             )}
-          </div>
+          </Box>
           {mergeSummary && (
-            <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
               {mergeSummary}
-            </p>
+            </Typography>
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

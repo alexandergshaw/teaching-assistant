@@ -62,6 +62,7 @@
 // `<details>` hides its content without unmounting it, so `<BulkBarGroup>`
 // always renders `children` unconditionally - only the native `open`
 // attribute (mirrored from `groupOpen`'s result) controls visibility.
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -90,7 +91,7 @@ export function AskAiSelectionSection({ facts, groupsState, busy, onAskAi }: Ask
 
   return (
     <BulkBarGroup group={groupById("askAi")} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         <Button
           variant="outlined"
           size="small"
@@ -100,11 +101,11 @@ export function AskAiSelectionSection({ facts, groupsState, busy, onAskAi }: Ask
         >
           {busy ? "Loading selection…" : "Ask AI"}
         </Button>
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Opens the AI Chatbot with the selected modules and items loaded as reference context. Nothing is written to
           Canvas, to Supabase Storage, or to the course tile.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

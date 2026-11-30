@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRef } from "react";
 import { Button } from "@mui/material";
 import { DECK_PRESETS, isPresetDeckId } from "@/lib/decks/presets";
@@ -67,9 +69,9 @@ export default function TemplateSelector({
   });
 
   return (
-    <div style={{ width: "280px" }}>
-      <div style={{ marginBottom: "var(--space-4)" }}>
-        <h3
+    <Box style={{ width: "280px" }}>
+      <Box style={{ marginBottom: "var(--space-4)" }}>
+        <Typography component="h3" variant="h6"
           style={{
             marginTop: 0,
             marginBottom: "var(--space-2)",
@@ -81,23 +83,23 @@ export default function TemplateSelector({
           }}
         >
           Presets
-        </h3>
+        </Typography>
         {DECK_PRESETS.map((t) => (
-          <div
+          <Box
             key={t.id}
             onClick={() => onSelectId(t.id)}
             style={cardStyle(selectedId === t.id)}
           >
-            <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</div>
-            <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
+            <Box style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</Box>
+            <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
               {t.slides.length} slides
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
-      </div>
+      </Box>
 
-      <div>
-        <h3
+      <Box>
+        <Typography component="h3" variant="h6"
           style={{
             marginTop: 0,
             marginBottom: "var(--space-2)",
@@ -109,28 +111,28 @@ export default function TemplateSelector({
           }}
         >
           Your templates
-        </h3>
+        </Typography>
         {custom.length === 0 ? (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
             No custom templates yet.
-          </div>
+          </Box>
         ) : (
           custom.map((t) => (
-            <div
+            <Box
               key={t.id}
               onClick={() => onSelectId(t.id)}
               style={cardStyle(selectedId === t.id)}
             >
-              <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
+              <Box style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</Box>
+              <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
                 {t.slides.length} slides
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))
         )}
-      </div>
+      </Box>
 
-      <div style={{ marginTop: "var(--space-6)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ marginTop: "var(--space-6)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Button
           variant="contained"
           size="small"
@@ -159,10 +161,10 @@ export default function TemplateSelector({
             Duplicate
           </Button>
         )}
-      </div>
+      </Box>
 
       {loadError && (
-        <div
+        <Box
           style={{
             marginTop: "var(--space-4)",
             padding: "var(--space-3)",
@@ -174,11 +176,11 @@ export default function TemplateSelector({
           }}
         >
           {loadError}
-        </div>
+        </Box>
       )}
 
-      <div style={{ marginTop: "var(--space-6)" }}>
-        <h3
+      <Box style={{ marginTop: "var(--space-6)" }}>
+        <Typography component="h3" variant="h6"
           style={{
             marginTop: 0,
             marginBottom: "var(--space-2)",
@@ -190,21 +192,21 @@ export default function TemplateSelector({
           }}
         >
           Your PowerPoint templates
-        </h3>
-        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginBottom: "var(--space-2)" }}>
+        </Typography>
+        <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginBottom: "var(--space-2)" }}>
           Upload your own .pptx. Generated content is written into its existing slides and formatting -
           nothing else in the file changes.
-        </div>
+        </Box>
         {templateFiles.length === 0 ? (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-2)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-2)", textAlign: "center", padding: "var(--space-4) 0" }}>
             No uploaded templates yet.
-          </div>
+          </Box>
         ) : (
           templateFiles.map((t) => (
-            <div key={t.id} onClick={() => onSelectFileId(t.id)} style={cardStyle(selectedFileId === t.id)}>
-              <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{t.fileName}</div>
-            </div>
+            <Box key={t.id} onClick={() => onSelectFileId(t.id)} style={cardStyle(selectedFileId === t.id)}>
+              <Box style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{t.name}</Box>
+              <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{t.fileName}</Box>
+            </Box>
           ))
         )}
         <input
@@ -218,7 +220,7 @@ export default function TemplateSelector({
             e.target.value = "";
           }}
         />
-        <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           <Button
             variant="outlined"
             size="small"
@@ -243,9 +245,9 @@ export default function TemplateSelector({
               Use the deck&apos;s own design instead
             </Button>
           )}
-        </div>
+        </Box>
         {fileError && (
-          <div
+          <Box
             style={{
               marginTop: "var(--space-2)",
               padding: "var(--space-3)",
@@ -257,9 +259,9 @@ export default function TemplateSelector({
             }}
           >
             {fileError}
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

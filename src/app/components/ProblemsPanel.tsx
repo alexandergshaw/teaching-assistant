@@ -1,5 +1,10 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useState } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { formatRelative } from "@/app/utils/time";
@@ -14,6 +19,7 @@ import {
 } from "@/lib/problems";
 import { createWorkflowTrigger, deleteWorkflowTrigger, listWorkflowTriggers, updateWorkflowTrigger } from "@/lib/workflow-triggers";
 import styles from "../knowledge/knowledge.module.css";
+import { AppInput, AppTextarea } from "@/app/components/ui/AppFormField";
 
 /**
  * Panel for managing user problems and their proposed solutions.
@@ -206,23 +212,23 @@ export default function ProblemsPanel() {
   });
 
   return (
-    <div className={styles.card}>
-      <div className={styles.cardHeader}>
-        <h2 className={styles.cardTitle}>Problems</h2>
-        <button
+    <Box className={styles.card}>
+      <Box className={styles.cardHeader}>
+        <Typography component="h2" variant="h5" className={styles.cardTitle}>Problems</Typography>
+        <Button type="submit"
           className={styles.secondaryButton}
           onClick={handleToggleAutoProposal}
           disabled={checkingAutoProposal}
         >
           {checkingAutoProposal ? "Loading…" : autoProposalEnabled ? "Auto-proposal: On" : "Auto-proposal: Off"}
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
 
-      <div style={{ marginBottom: "var(--space-4)" }}>
-        <div style={{ marginBottom: "var(--space-2)" }}>
-          <input
+      <Box style={{ marginBottom: "var(--space-4)" }}>
+        <Box style={{ marginBottom: "var(--space-2)" }}>
+          <AppInput
             className={styles.input}
             type="text"
             placeholder="Problem title"
@@ -236,9 +242,9 @@ export default function ProblemsPanel() {
               }
             }}
           />
-        </div>
-        <div style={{ marginBottom: "var(--space-2)" }}>
-          <textarea
+        </Box>
+        <Box style={{ marginBottom: "var(--space-2)" }}>
+          <AppTextarea
             className={styles.input}
             placeholder="Additional details (optional)"
             value={draftDetail}
@@ -246,27 +252,27 @@ export default function ProblemsPanel() {
             disabled={savingId === "new"}
             rows={3}
           />
-        </div>
-        <button
+        </Box>
+        <Button type="submit"
           className={styles.button}
           onClick={handleAddProblem}
           disabled={!draftText.trim() || savingId === "new"}
         >
           {savingId === "new" ? "Adding…" : "Add Problem"}
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      <div style={{ marginBottom: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+      <Box style={{ marginBottom: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         {(["open", "resolved", "all"] as const).map((f) => (
-          <button
+          <Button type="submit"
             key={f}
             className={filter === f ? styles.badge : styles.badgeOutline}
             onClick={() => setFilter(f)}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)} ({problems.filter((p) => f === "all" || p.status === f).length})
-          </button>
+          </Button>
         ))}
-      </div>
+      </Box>
 
       {loading ? (
         // A real spinner (AM10/AM11: anything over ~400ms), not bare text -
@@ -274,7 +280,7 @@ export default function ProblemsPanel() {
         // comment on that class) since it is shared with this panel's static
         // empty-state uses just below, so the spinner is built inline here
         // instead, matching the exact page.module.css .spinner recipe.
-        <div
+        <Box
           role="status"
           aria-live="polite"
           style={{
@@ -287,7 +293,7 @@ export default function ProblemsPanel() {
             fontSize: "var(--font-size-md)",
           }}
         >
-          <span
+          <Box component="span"
             aria-hidden="true"
             style={{
               width: 16,
@@ -300,28 +306,28 @@ export default function ProblemsPanel() {
             }}
           />
           Loading problems…
-        </div>
+        </Box>
       ) : filteredProblems.length === 0 ? (
-        <p className={styles.status}>No {filter === "all" ? "" : filter} problems yet.</p>
+        <Typography component="p" variant="inherit" className={styles.status}>No {filter === "all" ? "" : filter} problems yet.</Typography>
       ) : (
-        <ul className={styles.list}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.list}>
           {filteredProblems.map((problem) => (
             // No inline marginBottom here - .list already sets `gap:
             // var(--space-3)` between cards; stacking a second margin on top
             // doubled the rhythm between problems (and left a trailing gap
             // after the last one). AC11: reduce chrome that carries no
             // information.
-            <li key={problem.id} className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h3 className={styles.cardTitle}>{problem.title}</h3>
-                <span className={`${styles.badge} ${problem.status === "resolved" ? styles.badgeResolved : styles.badgeOpen}`}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={problem.id} className={styles.card}>
+              <Box className={styles.cardHeader}>
+                <Typography component="h3" variant="h6" className={styles.cardTitle}>{problem.title}</Typography>
+                <Box component="span" className={`${styles.badge} ${problem.status === "resolved" ? styles.badgeResolved : styles.badgeOpen}`}>
                   {problem.status}
-                </span>
-              </div>
+                </Box>
+              </Box>
 
-              {problem.detail && <p style={{ margin: "var(--space-2) 0" }}>{problem.detail}</p>}
+              {problem.detail && <Typography component="p" variant="inherit" style={{ margin: "var(--space-2) 0" }}>{problem.detail}</Typography>}
 
-              <div
+              <Box
                 style={{
                   display: "grid", gridAutoFlow: "column", alignContent: "start",
                   gap: "var(--space-2)",
@@ -330,32 +336,32 @@ export default function ProblemsPanel() {
                 }}
               >
                 {problem.status === "open" && (
-                  <button
+                  <Button type="submit"
                     className={styles.secondaryButton}
                     onClick={() => handleUpdateStatus(problem.id, "resolved")}
                     disabled={savingId === problem.id}
                   >
                     {savingId === problem.id ? "Saving…" : "Mark Resolved"}
-                  </button>
+                  </Button>
                 )}
                 {problem.status === "resolved" && (
-                  <button
+                  <Button type="submit"
                     className={styles.secondaryButton}
                     onClick={() => handleUpdateStatus(problem.id, "open")}
                     disabled={savingId === problem.id}
                   >
                     {savingId === problem.id ? "Saving…" : "Reopen"}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button type="submit"
                   className={styles.deleteButton}
                   onClick={() => handleDeleteClick(problem.id)}
                   disabled={savingId === problem.id}
                   title={pendingDeleteId === problem.id ? "Click again to confirm" : "Click to delete"}
                 >
                   {savingId === problem.id ? "Deleting…" : pendingDeleteId === problem.id ? "Confirm Delete" : "Delete"}
-                </button>
-                <button
+                </Button>
+                <Button type="submit"
                   className={styles.secondaryButton}
                   onClick={() =>
                     setExpandedProblem(expandedProblem === problem.id ? null : problem.id)
@@ -363,11 +369,11 @@ export default function ProblemsPanel() {
                 >
                   {expandedProblem === problem.id ? "Hide" : "Show"} Solutions (
                   {solutions[problem.id]?.length ?? 0})
-                </button>
-              </div>
+                </Button>
+              </Box>
 
               {expandedProblem === problem.id && solutions[problem.id] && (
-                <div
+                <Box
                   style={{
                     marginTop: "var(--space-2)",
                     paddingTop: "var(--space-2)",
@@ -375,11 +381,11 @@ export default function ProblemsPanel() {
                   }}
                 >
                   {solutions[problem.id].length === 0 ? (
-                    <p className={styles.status}>No solutions proposed yet.</p>
+                    <Typography component="p" variant="inherit" className={styles.status}>No solutions proposed yet.</Typography>
                   ) : (
-                    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                    <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ listStyle: "none", padding: 0, margin: 0 }}>
                       {solutions[problem.id].map((sol) => (
-                        <li
+                        <ListItem disablePadding sx={{ display: "list-item" }}
                           key={sol.id}
                           style={{
                             marginBottom: "var(--space-3)",
@@ -387,23 +393,23 @@ export default function ProblemsPanel() {
                             borderBottom: "1px solid var(--border-soft)",
                           }}
                         >
-                          <p style={{ margin: "0 0 var(--space-1) 0", fontWeight: 700 }}>{sol.title}</p>
-                          <p style={{ margin: "0 0 var(--space-1) 0", fontSize: "var(--font-size-md)" }}>
+                          <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-1) 0", fontWeight: 700 }}>{sol.title}</Typography>
+                          <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-1) 0", fontSize: "var(--font-size-md)" }}>
                             {sol.approach}
-                          </p>
-                          <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+                          </Typography>
+                          <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                             Proposed {formatRelative(sol.createdAt)}
-                          </p>
-                        </li>
+                          </Typography>
+                        </ListItem>
                       ))}
-                    </ul>
+                    </List>
                   )}
-                </div>
+                </Box>
               )}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-    </div>
+    </Box>
   );
 }

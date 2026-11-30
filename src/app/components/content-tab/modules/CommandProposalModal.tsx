@@ -51,6 +51,10 @@
 // browser first, as a CSV or JSON file - `commandInterface.appliedLogCount`
 // and `onDownloadAppliedLog` are both already-computed hook state; this
 // component still recomputes nothing.
+import Box from "@mui/material/Box";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
 import { Button, Checkbox } from "@mui/material";
 import styles from "../../../page.module.css";
 import { ModalShell } from "../../ui/ModalShell";
@@ -104,10 +108,10 @@ function RowLabel({ row }: { row: CommandReviewRow }) {
   return (
     <>
       <strong>{name}</strong>
-      <span className={styles.bulkHint}>
+      <Box component="span" className={styles.bulkHint}>
         {target ? `${target.kind === "module" ? "module" : "item"} - ` : ""}
         {fieldLabel}
-      </span>
+      </Box>
     </>
   );
 }
@@ -118,8 +122,8 @@ function ReviewRow({ row, onToggleOptOut }: { row: CommandReviewRow; onToggleOpt
   const outcomeMsg = outcomeText(row);
 
   return (
-    <li className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
-      <div className={styles.bulkField}>
+    <ListItem disablePadding sx={{ display: "list-item" }} className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
+      <Box className={styles.bulkField}>
         {applicableWrite && (
           <Checkbox
             size="small"
@@ -129,35 +133,35 @@ function ReviewRow({ row, onToggleOptOut }: { row: CommandReviewRow; onToggleOpt
           />
         )}
         <RowLabel row={row} />
-        <span className={styles.bulkGroupTag}>{DECISION_LABEL[row.row.decision]}</span>
-        {row.dropped && <span className={styles.bulkGroupTagDanger}>Dropped - selection changed</span>}
-      </div>
+        <Box component="span" className={styles.bulkGroupTag}>{DECISION_LABEL[row.row.decision]}</Box>
+        {row.dropped && <Box component="span" className={styles.bulkGroupTagDanger}>Dropped - selection changed</Box>}
+      </Box>
 
-      <div className={styles.carryReviewDetail}>
-        {row.row.reason && <span className={styles.bulkHint}>{row.row.reason}</span>}
+      <Box className={styles.carryReviewDetail}>
+        {row.row.reason && <Box component="span" className={styles.bulkHint}>{row.row.reason}</Box>}
 
         {applicableWrite && (
           <>
-            <span className={styles.bulkHint}>Current: {row.row.currentValue ?? "(unknown / not read)"}</span>
-            <span className={styles.bulkHint}>Will be written to Canvas as:</span>
-            <code style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", display: "block" }}>{row.exactBytes ?? "(empty)"}</code>
-            {revertText && <span className={styles.bulkHint}>{revertText}</span>}
+            <Box component="span" className={styles.bulkHint}>Current: {row.row.currentValue ?? "(unknown / not read)"}</Box>
+            <Box component="span" className={styles.bulkHint}>Will be written to Canvas as:</Box>
+            <Box component="code" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", display: "block" }}>{row.exactBytes ?? "(empty)"}</Box>
+            {revertText && <Box component="span" className={styles.bulkHint}>{revertText}</Box>}
           </>
         )}
 
         {outcomeMsg && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             {outcomeMsg}
-          </span>
+          </Box>
         )}
         {row.outcome && row.outcome.status === "item-updated" && row.outcome.preImage !== null && (
           <>
-            <span className={styles.bulkHint}>Previous value (this app&apos;s only record of it - Canvas keeps no history for this type):</span>
-            <code style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", display: "block" }}>{row.outcome.preImage}</code>
+            <Box component="span" className={styles.bulkHint}>Previous value (this app&apos;s only record of it - Canvas keeps no history for this type):</Box>
+            <Box component="code" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", display: "block" }}>{row.outcome.preImage}</Box>
           </>
         )}
-      </div>
-    </li>
+      </Box>
+    </ListItem>
   );
 }
 
@@ -169,36 +173,36 @@ export function CommandProposalModal({ commandInterface, restoreFocusRef, fallba
 
   return (
     <ModalShell label="Command proposal" onDismiss={closeReview} restoreFocusRef={restoreFocusRef} fallbackFocusRefs={fallbackFocusRefs}>
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>Command proposal</h3>
-          <p className={styles.previewMeta}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">Command proposal</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             {applicableCount} change{applicableCount === 1 ? "" : "s"} ready to apply
             {droppedCount > 0 ? `, ${droppedCount} dropped (selection changed since this proposal was generated)` : ""}. Nothing is written until
             Apply is clicked, and any row can be excluded first.
-          </p>
-        </div>
+          </Typography>
+        </Box>
         <Button size="small" onClick={closeReview} className={styles.previewCloseButton}>
           Close
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.previewContent}>
-        <ul className={styles.carryReviewList}>
+      <Box className={styles.previewContent}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.carryReviewList}>
           {reviewRows.map((row) => (
             <ReviewRow key={row.index} row={row} onToggleOptOut={onToggleOptOut} />
           ))}
-        </ul>
-        {reviewRows.length === 0 && <p className={styles.bulkHint}>The model proposed no changes for this command.</p>}
+        </List>
+        {reviewRows.length === 0 && <Typography component="p" variant="inherit" className={styles.bulkHint}>The model proposed no changes for this command.</Typography>}
         {appliedLogCount > 0 && (
-          <p className={styles.bulkHint}>
+          <Typography component="p" variant="inherit" className={styles.bulkHint}>
             {appliedLogCount} applied row{appliedLogCount === 1 ? "" : "s"} can be downloaded below with its previous value - this app&apos;s
             only record of it once this modal closes or the page reloads.
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.previewFooter}>
+      <Box className={styles.previewFooter}>
         <Button variant="text" size="small" onClick={() => onDownloadAppliedLog("csv")} disabled={appliedLogCount === 0}>
           Download applied log (CSV)
         </Button>
@@ -211,7 +215,7 @@ export function CommandProposalModal({ commandInterface, restoreFocusRef, fallba
         <Button variant="contained" size="small" onClick={onApplyCommand} disabled={applyBusy}>
           {applyBusy ? "Applying…" : "Apply"}
         </Button>
-      </div>
+      </Box>
     </ModalShell>
   );
 }

@@ -16,6 +16,7 @@
 // set-state-in-effect rule this repo runs refuses that shape outright (see
 // docs/set-state-in-effect-idiom.md's remount idiom for the precedent).
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { Button, TextField, Typography } from "@mui/material";
 import type { PinnedFrame } from "@/lib/deck-standard/frame";
@@ -35,8 +36,8 @@ export default function FrameEditor({
   const [draft, setDraft] = useState<PinnedFrame>(() => frame ?? EMPTY_FRAME);
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Typography variant="subtitle2">Mental model (stage 3): one model reused throughout</Typography>
         <TextField
           label="Model name"
@@ -62,9 +63,9 @@ export default function FrameEditor({
             })
           }
         />
-      </div>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Typography variant="subtitle2">Running example (stage 4): one example threaded throughout</Typography>
         <TextField
           label="Example name"
@@ -86,7 +87,7 @@ export default function FrameEditor({
             setDraft({ ...draft, runningExample: { ...draft.runningExample, description: e.target.value } })
           }
         />
-      </div>
+      </Box>
 
       <Button
         variant="outlined"
@@ -96,6 +97,6 @@ export default function FrameEditor({
       >
         Save frame edit
       </Button>
-    </div>
+    </Box>
   );
 }

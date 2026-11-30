@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -59,10 +61,10 @@ export default function ClassTrendsDraftPanel({
   };
 
   return (
-    <div style={{ marginTop: "var(--space-2)" }}>
-      <div className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
+    <Box style={{ marginTop: "var(--space-2)" }}>
+      <Box className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
         A draft message for students - copyable, never posted automatically
-      </div>
+      </Box>
 
       {state.status === "idle" && (
         <Button size="small" variant="outlined" onClick={handleDraft}>
@@ -76,19 +78,19 @@ export default function ClassTrendsDraftPanel({
           entirely, because a copy control beside a message with no
           information in it still implies there is something worth sending. */}
       {state.status === "empty" && (
-        <span className={styles.fieldHint}>
+        <Box component="span" className={styles.fieldHint}>
           No specific pattern has stood out yet across these submissions graded so far - there is nothing to draft
           yet.
-        </span>
+        </Box>
       )}
 
       {state.status === "rejected" && (
-        <span className={styles.fieldHint}>Could not prepare a draft. Try again.</span>
+        <Box component="span" className={styles.fieldHint}>Could not prepare a draft. Try again.</Box>
       )}
 
       {state.status === "ready" && (
-        <div>
-          <div
+        <Box>
+          <Box
             className={controls.draftPreview}
             dangerouslySetInnerHTML={{ __html: markdownToHtml(state.markdown) }}
           />
@@ -101,17 +103,17 @@ export default function ClassTrendsDraftPanel({
             Copy class announcement
           </Button>
           {state.copy === "copied" && (
-            <p role="status" aria-live="polite" className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
               Copied.
-            </p>
+            </Typography>
           )}
           {state.copy === "error" && (
-            <div role="alert" className={styles.error}>
+            <Box role="alert" className={styles.error}>
               {COPY_ERROR_MESSAGE}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

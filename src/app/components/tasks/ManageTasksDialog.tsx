@@ -10,6 +10,8 @@
 // Infinity for "no override", and mixing one or two finite positions into a
 // group where every other task still defaults to Infinity would silently
 // reorder the whole group rather than just swapping two neighbors.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useId, useMemo, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -259,23 +261,23 @@ export default function ManageTasksDialog({
         {/* S9: role="alert" - covers save failures and the blank-label
             rejection below, none of which were announced before. */}
         {error && (
-          <p className={styles.inlineError} role="alert">
+          <Typography component="p" variant="inherit" className={styles.inlineError} role="alert">
             {error}
-          </p>
+          </Typography>
         )}
 
         {/* SHOULD 6: visible AND announced (role="status", the SAME node -
             matching TaskAttachmentsDialog.tsx's single-region idiom) -
             arming, cancelling, and the actual retire all report here. */}
         {retireStatus && (
-          <p className={styles.inlineStatus} role="status">
+          <Typography component="p" variant="inherit" className={styles.inlineStatus} role="status">
             {retireStatus}
-          </p>
+          </Typography>
         )}
 
-        <div className={styles.dialogSection}>
+        <Box className={styles.dialogSection}>
           <strong style={{ fontSize: "var(--font-size-md)" }}>Add a task</strong>
-          <div className={styles.dialogFormRow}>
+          <Box className={styles.dialogFormRow}>
             <TextField
               size="small"
               label="Label"
@@ -322,18 +324,18 @@ export default function ManageTasksDialog({
             <Button variant="contained" size="small" disabled={busy} onClick={() => void handleAdd()}>
               Add
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {groups.map((group) => {
           const groupTasks = resolved.filter((t) => t.group === group.id);
           if (groupTasks.length === 0) return null;
           return (
-            <div key={group.id} className={styles.dialogSection}>
-              <div className={styles.groupHeading}>{group.label}</div>
-              <div className={styles.columnList}>
+            <Box key={group.id} className={styles.dialogSection}>
+              <Box className={styles.groupHeading}>{group.label}</Box>
+              <Box className={styles.columnList}>
                 {groupTasks.map((task, i) => (
-                  <div key={task.id} className={styles.taskRow}>
+                  <Box key={task.id} className={styles.taskRow}>
                     {renamingId === task.id ? (
                       <>
                         {/* S16: autoFocus lands here immediately, so an
@@ -357,8 +359,8 @@ export default function ManageTasksDialog({
                       </>
                     ) : (
                       <>
-                        <span className={styles.taskRowLabel}>{task.label}</span>
-                        {!task.builtIn && <span className={styles.taskRowMeta}>Custom</span>}
+                        <Box component="span" className={styles.taskRowLabel}>{task.label}</Box>
+                        {!task.builtIn && <Box component="span" className={styles.taskRowMeta}>Custom</Box>}
                         <IconButton
                           size="small"
                           aria-label={`Move ${task.label} up`}
@@ -409,35 +411,35 @@ export default function ManageTasksDialog({
                         )}
                       </>
                     )}
-                  </div>
+                  </Box>
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
           );
         })}
 
         {retired.length > 0 && (
-          <div className={styles.dialogSection}>
-            <div className={styles.groupHeading}>Retired</div>
-            <div className={styles.columnList}>
+          <Box className={styles.dialogSection}>
+            <Box className={styles.groupHeading}>Retired</Box>
+            <Box className={styles.columnList}>
               {retired.map((t) => (
-                <div key={t.taskId} className={styles.taskRow}>
-                  <span className={`${styles.taskRowLabel} ${styles.retiredLabel}`}>{t.label}</span>
-                  <span className={styles.taskRowMeta}>{t.groupLabel}</span>
+                <Box key={t.taskId} className={styles.taskRow}>
+                  <Box component="span" className={`${styles.taskRowLabel} ${styles.retiredLabel}`}>{t.label}</Box>
+                  <Box component="span" className={styles.taskRowMeta}>{t.groupLabel}</Box>
                   <Button size="small" disabled={busy} onClick={() => restoreTask(t.taskId)}>
                     Restore
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {busy && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-2)" }} role="status" aria-live="polite">
             <CircularProgress size={18} />
-            <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</span>
-          </div>
+            <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
+          </Box>
         )}
       </DialogContent>
       <DialogActions>

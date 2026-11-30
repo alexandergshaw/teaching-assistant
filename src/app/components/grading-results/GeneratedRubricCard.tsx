@@ -7,44 +7,48 @@
 // dependency on GradingTab's own state - named as the sanctioned cut rather
 // than taken speculatively (the design's own words: "if it lands above 620,
 // the extraction is named and it is not a judgement call").
+import { List, ListItem } from "@mui/material";
+import Box from "@mui/material/Box";
 import { parseGeneratedRubric } from "../../utils/rubric";
 import styles from "../../page.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 export default function GeneratedRubricCard({ generatedRubric }: { generatedRubric: string }) {
   const rows = parseGeneratedRubric(generatedRubric);
   return (
-    <details className={styles.generatedRubricCard}>
-      <summary>Rubric was auto-generated from assignment instructions</summary>
+    <AppDisclosure className={styles.generatedRubricCard} summary={<>Rubric was auto-generated from assignment instructions</>}>
+
       {rows ? (
-        <table className={styles.generatedRubricTable}>
-          <thead>
-            <tr>
-              <th>Criterion</th>
-              <th>Weight</th>
-              <th>Performance Levels</th>
-            </tr>
-          </thead>
-          <tbody>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.generatedRubricTable}>
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Criterion</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Weight</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Performance Levels</MuiTableCell>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {rows.map((row) => (
-              <tr key={row.area}>
-                <td>{row.area}</td>
-                <td>{row.weight.endsWith("%") ? row.weight : `${row.weight}%`}</td>
-                <td>
+              <MuiTableRow key={row.area}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.area}</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.weight.endsWith("%") ? row.weight : `${row.weight}%`}</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                   {row.subcategories.length > 0 ? (
-                    <ul className={styles.rubricSubcategoryList}>
+                    <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.rubricSubcategoryList}>
                       {row.subcategories.map((sub) => (
-                        <li key={sub.label}><strong>{sub.label}:</strong> {sub.description}</li>
+                        <ListItem disablePadding sx={{ display: "list-item" }} key={sub.label}><strong>{sub.label}:</strong> {sub.description}</ListItem>
                       ))}
-                    </ul>
+                    </List>
                   ) : row.description}
-                </td>
-              </tr>
+                </MuiTableCell>
+              </MuiTableRow>
             ))}
-          </tbody>
-        </table>
+          </MuiTableBody>
+        </MuiTable>
       ) : (
-        <pre className={styles.generatedRubricBody}>{generatedRubric}</pre>
+        <Box component="pre" className={styles.generatedRubricBody}>{generatedRubric}</Box>
       )}
-    </details>
+    </AppDisclosure>
   );
 }

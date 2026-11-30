@@ -19,6 +19,7 @@
 // components are cheap to duplicate; keep them byte-for-byte identical to
 // GradingResults.tsx's copies if either ever changes.
 
+import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -102,8 +103,8 @@ export function RowFeedbackBoxes({
   // falls back to the overall comment if all sections are empty.
 
   return (
-    <div>
-      {showCopyAll && <div style={{ display: "grid", justifyContent: "end" }}>
+    <Box>
+      {showCopyAll && <Box style={{ display: "grid", justifyContent: "end" }}>
         <Button
           variant="text"
           size="small"
@@ -113,7 +114,7 @@ export function RowFeedbackBoxes({
         >
           {allCopied ? "Copied" : "Copy all feedback"}
         </Button>
-      </div>}
+      </Box>}
       {FEEDBACK_FIELDS.map((field) => {
         const meta = FEEDBACK_FIELD_META[field];
         const key = `${student}-${field}`;
@@ -128,7 +129,7 @@ export function RowFeedbackBoxes({
           ? `${namePrefix} ${meta.descriptorLower} for ${student}`
           : `${meta.descriptorCapitalized} for ${student}`;
         return (
-          <div key={field} className={styles.overallFeedbackWrap} style={{ marginTop: "var(--space-1)" }}>
+          <Box key={field} className={styles.overallFeedbackWrap} style={{ marginTop: "var(--space-1)" }}>
             <IconButton
               size="small"
               title={copied ? "Copied" : meta.copyTitle}
@@ -151,10 +152,10 @@ export function RowFeedbackBoxes({
               size="small"
               minRows={2}
             />
-          </div>
+          </Box>
         );
       })}
-    </div>
+    </Box>
   );
 }
 

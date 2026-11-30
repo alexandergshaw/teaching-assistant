@@ -49,6 +49,8 @@
 // comment for why posting reuses the same footer idiom as "Ask for changes"
 // rather than a new modal or new CSS (P1/X2).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import { NEW_MODULE_TARGET_VALUE, resolvePostModuleTarget } from "./useLmsGeneration";
@@ -178,14 +180,14 @@ export function GeneratedPostSection({
           idiom (inline-styled divider + row) the "Ask for changes"
           block just above already uses. */}
       {offersPost && (
-        <div style={{ paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+        <Box style={{ paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
           {/* AC3/AC4 (defect fix): posting is a real Canvas write, so an
               export selection (no live Canvas connection) shows the SAME
               reason gateOperation(ctx, "courseWrite") already gives every
               other gated write in this tab, instead of a control that
               would just fail on click - never "enabled and broken". */}
           {postUnavailableReason ? (
-            <p className={styles.fieldHint}>{postUnavailableReason}</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>{postUnavailableReason}</Typography>
           ) : (
             <>
               {/* AC 9-11 - THE CONFIRM PANEL. Sits directly ABOVE the
@@ -200,7 +202,7 @@ export function GeneratedPostSection({
                   actually blocks the write while dirty - see
                   `postBlockedByDirtyEdit`. */}
               {showCancelConfirm && (
-                <div
+                <Box
                   style={{
                     padding: "var(--space-3) var(--space-4)",
                     borderTop: "1px solid var(--field-border)",
@@ -214,7 +216,7 @@ export function GeneratedPostSection({
                       and VisualizerCoverageSection.tsx:249-260, not from the
                       discard panel this structurally mirrors (which itself
                       has neither - see this file's own header comment). */}
-                  <p
+                  <Typography component="p" variant="inherit"
                     id={POST_CONFIRM_CONSEQUENCE_ID}
                     role="status"
                     aria-live="polite"
@@ -222,21 +224,21 @@ export function GeneratedPostSection({
                   >
                     Posting publishes this announcement to every student in the course immediately - Canvas has no
                     unpublished state for an announcement - and this app cannot recall or delete it afterward.
-                  </p>
+                  </Typography>
                   {/* Content labels copy CommandProposalModal's "Will be
                       written to Canvas as:" idiom. Quoted content sits in a
                       <code> block with a scroll cap, never
                       dangerouslySetInnerHTML. */}
-                  <p className={styles.previewMeta} style={{ margin: "0 0 var(--space-1)" }}>
+                  <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ margin: "0 0 var(--space-1)" }}>
                     Subject that will be sent:
-                  </p>
-                  <code style={{ display: "block", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: "var(--font-size-md)" }}>
+                  </Typography>
+                  <Box component="code" style={{ display: "block", whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: "var(--font-size-md)" }}>
                     {confirmSubjectText}
-                  </code>
-                  <p className={styles.previewMeta} style={{ margin: "var(--space-2) 0 var(--space-1)" }}>
+                  </Box>
+                  <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ margin: "var(--space-2) 0 var(--space-1)" }}>
                     Body that will be sent:
-                  </p>
-                  <code
+                  </Typography>
+                  <Box component="code"
                     style={{
                       display: "block",
                       whiteSpace: "pre-wrap",
@@ -247,11 +249,11 @@ export function GeneratedPostSection({
                     }}
                   >
                     {confirmBodyText}
-                  </code>
-                </div>
+                  </Box>
+                </Box>
               )}
 
-              <div style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 {/* No module picker at all for a "course-level" kind
                     (announcements) - it has no module to choose
                     (postNeedsModuleTarget's own doc comment,
@@ -300,7 +302,7 @@ export function GeneratedPostSection({
                     {postTargetFromSelection &&
                       postModuleChoice !== "" &&
                       postModuleOptions.some((m) => String(m.id) === postModuleChoice) && (
-                        <span className={styles.previewMeta}>From your selection.</span>
+                        <Box component="span" className={styles.previewMeta}>From your selection.</Box>
                       )}
                     {postModuleChoice === NEW_MODULE_TARGET_VALUE && (
                       <TextField
@@ -344,9 +346,9 @@ export function GeneratedPostSection({
                     unaffected by this branch on purpose - see its own
                     comment. */}
                 {postBlockedByDirtyEdit ? (
-                  <span className={styles.fieldHint}>
+                  <Box component="span" className={styles.fieldHint}>
                     Save your edit first - Post to Canvas sends the saved version, not your unsaved changes.
-                  </span>
+                  </Box>
                 ) : (
                   <>
                     <Button
@@ -366,17 +368,17 @@ export function GeneratedPostSection({
                     >
                       {posting ? "Posting…" : showCancelConfirm ? "Confirm post" : "Post to Canvas"}
                     </Button>
-                    <span className={styles.previewMeta}>
+                    <Box component="span" className={styles.previewMeta}>
                       {postNeedsModuleTarget
                         ? "Creates (or reuses) this version in Canvas, in the module you choose above."
                         : "Posts this version to Canvas as a course announcement - every student sees it as soon as it is posted."}
-                    </span>
+                    </Box>
                   </>
                 )}
-              </div>
+              </Box>
             </>
           )}
-        </div>
+        </Box>
       )}
     </>
   );

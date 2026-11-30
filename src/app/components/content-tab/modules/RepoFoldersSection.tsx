@@ -51,6 +51,8 @@
 // two boilerplate files listed like any other file, exactly as
 // repo-folder-tree.ts's own header defends.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { Button, Checkbox, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
@@ -214,7 +216,7 @@ export function RepoFoldersSection({
   };
 
   return (
-    <div
+    <Box
       style={{
         display: "grid",
         gap: "var(--space-3)",
@@ -225,41 +227,41 @@ export function RepoFoldersSection({
         gridTemplateColumns: "minmax(0, 1fr)",
         alignContent: "start"}}
     >
-      <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-        <span className={styles.panelTitle}>Paired repository</span>
-        <p style={mutedHint}>
+      <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box component="span" className={styles.panelTitle}>Paired repository</Box>
+        <Typography component="p" variant="inherit" style={mutedHint}>
           Pick a code repo to pair with this course. Its assignment folders are matched to modules by number, and the
           matched folders/files can be added to the selection above (download and generation only - never a Canvas
           write; see this section&apos;s own header comment). Pairings are saved permanently to this course and
           survive a reload, a new browser, or a different machine.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {/* AC9: the database write for the most recent pairing edit failed -
           never swallowed the way the old localStorage `catch {}` was. */}
-      {persistError && <p style={dangerHint}>Could not save this pairing: {persistError}</p>}
-      {pairingError && <p style={dangerHint}>{pairingError}</p>}
+      {persistError && <Typography component="p" variant="inherit" style={dangerHint}>Could not save this pairing: {persistError}</Typography>}
+      {pairingError && <Typography component="p" variant="inherit" style={dangerHint}>{pairingError}</Typography>}
 
       {/* AC10: no GitHub token configured - the same wording
           GithubRepoPicker.tsx already uses for this exact case, so an
           instructor who has seen that picker recognizes this one instantly. */}
       {githubState === "unconfigured" && (
-        <p style={mutedHint}>
-          GitHub isn&apos;t configured. Set the <code>GITHUB_TOKEN</code> environment variable to enable repository
+        <Typography component="p" variant="inherit" style={mutedHint}>
+          GitHub isn&apos;t configured. Set the <Box component="code">GITHUB_TOKEN</Box> environment variable to enable repository
           pairing.
-        </p>
+        </Typography>
       )}
 
       {/* AC10: the repo LIST itself failed to load - distinct from no repo
           being selected yet, and distinct from a per-repo tree failure
           below. */}
       {githubState === "error" && (
-        <p style={dangerHint}>{reposError ?? "Could not load GitHub repositories."}</p>
+        <Typography component="p" variant="inherit" style={dangerHint}>{reposError ?? "Could not load GitHub repositories."}</Typography>
       )}
 
       {(githubState === "ready" || githubState === "loading") && (
-        <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", justifyContent: "start" }}>
-          <div style={{ minWidth: 0 }}>
+        <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", justifyContent: "start" }}>
+          <Box style={{ minWidth: 0 }}>
             <Typeahead
               options={repoOptions}
               value={repoRef}
@@ -269,9 +271,9 @@ export function RepoFoldersSection({
               loading={githubState === "loading"}
               noOptionsText="No repositories found"
             />
-          </div>
+          </Box>
           {repoRef.trim() && (
-            <div style={{ width: "200px" }}>
+            <Box style={{ width: "200px" }}>
               <Typeahead
                 options={branchOptions}
                 value={branch}
@@ -281,27 +283,27 @@ export function RepoFoldersSection({
                 loading={branchesState === "loading"}
                 noOptionsText="No branches found"
               />
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
 
-      {repoRef.trim() && treeState === "loading" && <p style={mutedHint}>Loading repository contents…</p>}
+      {repoRef.trim() && treeState === "loading" && <Typography component="p" variant="inherit" style={mutedHint}>Loading repository contents…</Typography>}
 
       {/* AC10: the tree fetch failed or was rate-limited - `treeError` is
           getRepoTreeAction's own message, already status-differentiated (see
           this file's own header comment), surfaced verbatim rather than
           reclassified. */}
-      {repoRef.trim() && treeState === "error" && <p style={dangerHint}>{treeError ?? "Could not read the repository."}</p>}
+      {repoRef.trim() && treeState === "error" && <Typography component="p" variant="inherit" style={dangerHint}>{treeError ?? "Could not read the repository."}</Typography>}
 
       {/* AC10: a repo that maps to nothing renders as an explicit "no
           pairing found", never as an empty successful state. */}
       {repoRef.trim() && treeState === "ready" && folders.length === 0 && (
-        <p style={mutedHint}>No pairing found - this repository has no assignment folders to pair with modules.</p>
+        <Typography component="p" variant="inherit" style={mutedHint}>No pairing found - this repository has no assignment folders to pair with modules.</Typography>
       )}
 
       {repoRef.trim() && treeState === "ready" && folders.length > 0 && (
-        <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {folders.map((folder) => {
             const pairing = mapping.pairings.find((p) => p.folderPath === folder.path);
             const moduleKey = repoModuleKey(folder.path);
@@ -315,8 +317,8 @@ export function RepoFoldersSection({
             const inactiveHere = inactiveAssociations.find((a) => a.kind === "folder" && a.path === folder.path);
 
             return (
-              <div key={folder.path} className={styles.ccModule}>
-                <div className={styles.ccHead}>
+              <Box key={folder.path} className={styles.ccModule}>
+                <Box className={styles.ccHead}>
                   {/* JOB 1/2/3 (moduleItemSelection.ts) - the same
                       consolidated selector, predicate and grouping treatment
                       as ModuleCard's live/export branches, applied here for
@@ -329,7 +331,7 @@ export function RepoFoldersSection({
                       the button (AC2b), and the two controls are grouped in
                       styles.ccSelectGroup (new class, reported to 1C/Wave 2
                       to add). */}
-                  <span className={styles.ccSelectGroup}>
+                  <Box component="span" className={styles.ccSelectGroup}>
                     <Checkbox
                       checked={selectedModules.has(moduleKey)}
                       onChange={() => toggleFolderSelected(folder.path)}
@@ -346,16 +348,16 @@ export function RepoFoldersSection({
                     >
                       {selectItemsButtonLabel(filesSelectionState, "files")}
                     </Button>
-                  </span>
-                  <span className={styles.ccName} title={folder.path}>
+                  </Box>
+                  <Box component="span" className={styles.ccName} title={folder.path}>
                     {folder.path}
-                  </span>
-                  <span className={styles.ccCount}>
+                  </Box>
+                  <Box component="span" className={styles.ccCount}>
                     {folder.files.length} file{folder.files.length === 1 ? "" : "s"}
-                  </span>
-                </div>
-                <div className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-                  <span>{pairingBadgeText(pairing, inactiveHere, courseModules)}</span>
+                  </Box>
+                </Box>
+                <Box className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)", display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                  <Box component="span">{pairingBadgeText(pairing, inactiveHere, courseModules)}</Box>
                   {courseModules.length > 0 && (
                     <TextField
                       select
@@ -374,8 +376,8 @@ export function RepoFoldersSection({
                       ))}
                     </TextField>
                   )}
-                </div>
-                <div className={styles.ccItems}>
+                </Box>
+                <Box className={styles.ccItems}>
                   {folder.files.map((file) => {
                     const key = repoItemKey(folder.path, file.path);
                     // AC2 (durable-associations feature): a per-file control,
@@ -383,7 +385,7 @@ export function RepoFoldersSection({
                     // folder so the common case needs no interaction.
                     const explicitFileModuleId = fileOverrides[file.path];
                     return (
-                      <div key={file.path} className={styles.ccItem}>
+                      <Box key={file.path} className={styles.ccItem}>
                         <Checkbox
                           checked={selected.has(key)}
                           onChange={() => toggleFileSelected(folder.path, file.path)}
@@ -391,12 +393,12 @@ export function RepoFoldersSection({
                           title="Select this file"
                           size="small"
                         />
-                        <span className={styles.ccType}>File</span>
-                        <span className={styles.ccItemName}>{file.name}</span>
-                        <span className={styles.ccCount}>{formatBytes(file.size)}</span>
-                        <span style={{ ...mutedHint, minWidth: 0 }}>
+                        <Box component="span" className={styles.ccType}>File</Box>
+                        <Box component="span" className={styles.ccItemName}>{file.name}</Box>
+                        <Box component="span" className={styles.ccCount}>{formatBytes(file.size)}</Box>
+                        <Box component="span" style={{ ...mutedHint, minWidth: 0 }}>
                           {fileAssociationText(explicitFileModuleId, pairing, courseModules)}
-                        </span>
+                        </Box>
                         {courseModules.length > 0 && (
                           <TextField
                             select
@@ -415,11 +417,11 @@ export function RepoFoldersSection({
                             ))}
                           </TextField>
                         )}
-                      </div>
+                      </Box>
                     );
                   })}
-                </div>
-              </div>
+                </Box>
+              </Box>
             );
           })}
 
@@ -428,9 +430,9 @@ export function RepoFoldersSection({
               symmetry AC3 requires is actually on screen, not just in the
               data. */}
           {mapping.unmappedModules.length > 0 && (
-            <p style={mutedHint}>No repo folder maps to: {mapping.unmappedModules.map((m) => m.name).join(", ")}.</p>
+            <Typography component="p" variant="inherit" style={mutedHint}>No repo folder maps to: {mapping.unmappedModules.map((m) => m.name).join(", ")}.</Typography>
           )}
-        </div>
+        </Box>
       )}
 
       {/* AC6 (durable-associations feature) - the mirror of "No repo folder
@@ -440,11 +442,11 @@ export function RepoFoldersSection({
           at all, so a branch switch never looks like the associations were
           deleted. */}
       {repoRef.trim() && treeState === "ready" && inactiveAssociations.length > 0 && (
-        <p style={mutedHint}>
+        <Typography component="p" variant="inherit" style={mutedHint}>
           {inactiveAssociations.length} saved association{inactiveAssociations.length === 1 ? "" : "s"} aren&apos;t in
           this branch: {inactiveAssociations.map((a) => `${a.path} (${a.kind}, was "${moduleNameById(courseModules, a.moduleId)}")`).join(", ")}.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

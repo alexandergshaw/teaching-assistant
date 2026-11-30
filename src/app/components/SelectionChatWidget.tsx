@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { IconButton } from "@mui/material";
 import { selectionChatAction } from "../actions";
@@ -173,7 +174,7 @@ export default function SelectionChatWidget() {
     : undefined;
 
   return (
-    <div ref={widgetRef}>
+    <Box ref={widgetRef}>
       {icon && !chat && (
         // F1: this className was lost in a prior commit and never restored -
         // without it, MUI's IconButton stays `position: static` (its own
@@ -218,7 +219,7 @@ export default function SelectionChatWidget() {
           onClose={closeChat}
         />
       )}
-    </div>
+    </Box>
   );
 }
 

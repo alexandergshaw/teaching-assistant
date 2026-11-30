@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import type { CSSProperties, RefObject } from "react";
 import type { RunSpan } from "@/lib/office-edit";
 import styles from "../page.module.css";
@@ -64,39 +67,39 @@ export default function SyllabusPreviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <h3>{name}</h3>
-            <p className={styles.previewMeta}>Syllabus preview</p>
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="h3" variant="h6">{name}</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>Syllabus preview</Typography>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             {onEditDocument && (
-              <button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
+              <Button type="button" className={styles.previewCloseButton} onClick={onEditDocument}>
                 Edit with AI
-              </button>
+              </Button>
             )}
-            <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+            <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
               Close
-            </button>
-          </div>
-        </div>
-        <div className={styles.syllabusPreviewDoc}>
+            </Button>
+          </Box>
+        </Box>
+        <Box className={styles.syllabusPreviewDoc}>
           {paragraphs.length === 0 ? (
-            <p className={styles.previewMeta}>This syllabus has no readable text to preview.</p>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>This syllabus has no readable text to preview.</Typography>
           ) : (
             paragraphs.map((p) => (
-              <div key={p.id} className={paraClass(p.style)}>
+              <Box key={p.id} className={paraClass(p.style)}>
                 {p.runs.length > 0
                   ? p.runs.map((r, i) => (
-                      <span key={i} style={runStyle(r)}>
+                      <Box component="span" key={i} style={runStyle(r)}>
                         {r.text}
-                      </span>
+                      </Box>
                     ))
                   : p.text}
-              </div>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

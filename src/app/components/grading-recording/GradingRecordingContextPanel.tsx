@@ -17,6 +17,9 @@
 // this file in the same commit that moved the markup here (RULING 34: an
 // anchor an extraction crosses becomes part of the extraction's write set).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import type { Dispatch, SetStateAction } from "react";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
@@ -36,8 +39,8 @@ export default function GradingRecordingContextPanel({
   setKnowledgeContext,
 }: GradingRecordingContextPanelProps) {
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Context</legend>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Context</Box>
       {/* AC2/AC3/AC4 of docs/knowledge-recording-handoff-acceptance-criteria.md:
           extends this existing notice (already the reference implementation
           the sibling "discussions" destination is matched against) with the
@@ -50,24 +53,24 @@ export default function GradingRecordingContextPanel({
           see that file's own header). Renders nothing when knowledgeContext
           is null (AC2's "carrying nothing renders nothing") - unchanged. */}
       {knowledgeContext && (
-        <div className={styles.field}>
-          <p className={styles.fieldHint}>
+        <Box className={styles.field}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {`Grading with Knowledge Base context: ${knowledgeContext.label ?? "selected pages"}.`}{" "}
-            <button
+            <Button
               type="button"
               className={styles.linkButton}
               onClick={() => returnToKnowledge(returnTargetPageId(knowledgeContext.pages))}
             >
               Back to Knowledge
-            </button>
-          </p>
+            </Button>
+          </Typography>
           <CarriedKnowledgePages context={knowledgeContext} onChange={setKnowledgeContext} />
-        </div>
+        </Box>
       )}
       {/* AC3/4b: rendered OUTSIDE the `knowledgeContext &&` gate above -
           unlike the label/CarriedKnowledgePages block, this must still offer
           something when nothing is carried yet at all. */}
       <AddKnowledgePages context={knowledgeContext} onChange={setKnowledgeContext} />
-    </fieldset>
+    </Box>
   );
 }

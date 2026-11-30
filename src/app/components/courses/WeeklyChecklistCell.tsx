@@ -68,6 +68,8 @@
 // here (add, rename-commit, toggle, remove, reset-all) is already a single
 // discrete action (a button click, or a text field that only commits on
 // blur/Enter) with no burst to collapse, so those push immediately.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Checkbox from "@mui/material/Checkbox";
 import TextField from "@mui/material/TextField";
@@ -103,6 +105,7 @@ import {
 } from "@/lib/weekly-checklist";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 // A 30-item list (WEEKLY_CHECKLIST_MAX_ITEMS) scrolls WITHIN the cell past
 // this height rather than growing the table row without bound - an
@@ -496,33 +499,33 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
   };
 
   return (
-    <td style={{ minWidth: 280 }}>
-      <div className={styles.courseResourceHead}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 280 }}>
+      <Box className={styles.courseResourceHead}>
         {/* AC4/AC5: relabeled from "Weekly Checklist" - see this file's own
             top-of-file comment for why the component/file name and every
             internal symbol still say "WeeklyChecklist". */}
-        <span className={styles.courseResourceLabel}>Checklist</span>
-      </div>
+        <Box component="span" className={styles.courseResourceLabel}>Checklist</Box>
+      </Box>
 
       {calendarBlockers.length > 0 && (
-        <div className={tableStyles.calendarBlockerListLoose}>
+        <Box className={tableStyles.calendarBlockerListLoose}>
           {calendarBlockers.map((blocker) => (
-            <span
+            <Box component="span"
               key={blocker}
               className={`${styles.ghBadge} ${styles.ghBadgeWarning} ${tableStyles.badgeWrap}`}
             >
               {CHECKLIST_CALENDAR_BLOCKER_MESSAGES[blocker]}
-            </span>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
 
       {items.length === 0 ? (
-        <span className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
+        <Box component="span" className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
           No items yet.
-        </span>
+        </Box>
       ) : (
-        <div
+        <Box
           className={tableStyles.itemList}
           style={{ "--item-list-max-height": `${ITEM_LIST_MAX_HEIGHT}px` } as React.CSSProperties}
         >
@@ -536,8 +539,8 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
             // keep showing as done forever after its day rolls over.
             const checkedNow = isChecklistItemCheckedNow(item, nowMs);
             return (
-              <div key={item.id} className={tableStyles.checklistItemRow}>
-                <div className={tableStyles.itemHeadRow}>
+              <Box key={item.id} className={tableStyles.checklistItemRow}>
+                <Box className={tableStyles.itemHeadRow}>
                   <Checkbox
                     size="small"
                     checked={checkedNow}
@@ -546,7 +549,7 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
                     sx={{ padding: "var(--space-1)", marginTop: "var(--space-1)" }}
                     onChange={() => void toggle(item)}
                   />
-                  <div className={tableStyles.itemBody}>
+                  <Box className={tableStyles.itemBody}>
                     {editingLabelId === item.id ? (
                       <TextField
                         size="small"
@@ -561,7 +564,7 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
                         onBlur={() => commitLabel(item.id)}
                       />
                     ) : (
-                      <span
+                      <Box component="span"
                         role="button"
                         tabIndex={0}
                         onClick={() => startEditLabel(item)}
@@ -579,16 +582,16 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
                         }}
                       >
                         {item.label}
-                      </span>
+                      </Box>
                     )}
 
                     {overdue && (
-                      <div className={tableStyles.mt1}>
-                        <span className={tableStyles.overdueText}>Overdue</span>
-                      </div>
+                      <Box className={tableStyles.mt1}>
+                        <Box component="span" className={tableStyles.overdueText}>Overdue</Box>
+                      </Box>
                     )}
 
-                    <div className={tableStyles.deadlineControlsRow}>
+                    <Box className={tableStyles.deadlineControlsRow}>
                       <TextField
                         select
                         size="small"
@@ -673,43 +676,43 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
                         slotProps={{ inputLabel: { shrink: true } }}
                         sx={{ minWidth: 110, flex: "1 1 110px" }}
                       />
-                    </div>
+                    </Box>
 
-                    <div className={tableStyles.itemButtonsRow}>
-                      <button
+                    <Box className={tableStyles.itemButtonsRow}>
+                      <Button
                         type="button"
                         className={styles.linkButton}
                         disabled={index === 0 || saving}
                         onClick={() => void persist(reorderWeeklyChecklistItem(items, item.id, "up"))}
                       >
                         Move up
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         className={styles.linkButton}
                         disabled={index === items.length - 1 || saving}
                         onClick={() => void persist(reorderWeeklyChecklistItem(items, item.id, "down"))}
                       >
                         Move down
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                         disabled={saving}
                         onClick={() => removeItem(item)}
                       >
                         Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                      </Button>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
 
-      <div className={tableStyles.addItemRow}>
+      <Box className={tableStyles.addItemRow}>
         <TextField
           size="small"
           placeholder="New item…"
@@ -804,35 +807,35 @@ export function WeeklyChecklistCell({ course, onCourseUpdated, setError, googleC
         <Button variant="outlined" size="small" disabled={newLabel.trim() === "" || atCap} onClick={addItem}>
           Add
         </Button>
-      </div>
+      </Box>
       {atCap && (
-        <p className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>
+        <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>
           Checklist is full ({WEEKLY_CHECKLIST_MAX_ITEMS} items max).
-        </p>
+        </Typography>
       )}
 
       {checkedCount > 0 && (
-        <div className={tableStyles.resetSection}>
+        <Box className={tableStyles.resetSection}>
           {resetConfirm ? (
-            <div className={tableStyles.rowSm}>
-              <span className={styles.fieldHint}>
+            <Box className={tableStyles.rowSm}>
+              <Box component="span" className={styles.fieldHint}>
                 Uncheck all {checkedCount} checked item{checkedCount !== 1 ? "s" : ""}?
-              </span>
+              </Box>
               <Button size="small" variant="contained" color="error" disabled={saving} onClick={confirmResetAll}>
                 Confirm reset
               </Button>
               <Button size="small" variant="text" onClick={() => setResetConfirm(false)}>
                 Cancel
               </Button>
-            </div>
+            </Box>
           ) : (
-            <button type="button" className={styles.linkButton} onClick={() => setResetConfirm(true)}>
+            <Button type="button" className={styles.linkButton} onClick={() => setResetConfirm(true)}>
               Reset all ({checkedCount} checked)
-            </button>
+            </Button>
           )}
-        </div>
+        </Box>
       )}
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

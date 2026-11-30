@@ -15,7 +15,7 @@ const file = ts.createSourceFile("ChatComposer.tsx", source, ts.ScriptTarget.Lat
 const declaration = file.statements.find((s) => ts.isFunctionDeclaration(s) && s.name?.text === "ChatComposer")!;
 const code = ts.transpileModule(declaration.getText(file).replace(/^export\s+/, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
 const jsx = (type: string, props: any) => ({ type, props });
-const names = ["TextField", "MenuItem", "Button", "Alert", "Accordion", "AccordionSummary", "AccordionDetails", "SubmissionDrop"];
+const names = ["Box", "List", "ListItem", "TextField", "MenuItem", "Button", "Alert", "Accordion", "AccordionSummary", "AccordionDetails", "SubmissionDrop"];
 const buildLms = vi.fn();
 let capturedFrames: ((files: File[]) => void) | undefined;
 const lms = { canSubmit: true, institution: "A", courseId: "1", assignmentId: "2", institutions: ["A"], courses: [{ id: "1", name: "Course" }], assignments: [{ id: "2", name: "Assignment" }], loading: {}, errors: {}, selectInstitution: vi.fn(), selectCourse: vi.fn(), selectAssignment: vi.fn() };
@@ -35,7 +35,7 @@ it("retains frames completed during intake and clears only submitted composite p
   tree = render(); nodes(tree).find((n) => n.type === "Button" && n.props["aria-label"] === "Grade submission").props.onClick();
   capturedFrames!([{ name: "capture.png" } as File]);
   finish({ kind: "accepted", entryCount: 1 }); await flush(); tree = render();
-  expect(nodes(tree).some((n) => n.type === "span" && n.props.children === "capture.png")).toBe(true);
+  expect(nodes(tree).some((n) => n.type === "Box" && n.props.component === "span" && n.props.children === "capture.png")).toBe(true);
   expect(nodes(tree).find((n) => n.type === "TextField" && n.props.label === "Student name").props.value).toBe("Ada");
   expect(nodes(tree).find((n) => n.type === "Button" && n.props["aria-label"] === "Grade submission").props.children).toBe("Grade submission (1)");
 });
@@ -45,7 +45,7 @@ it("retains frames that finish after a session reset", () => {
   render(); const finishCapture = capturedFrames!;
   epoch++; render(); finishCapture([{ name: "after-reset.png" } as File]);
   const tree = render();
-  expect(nodes(tree).some((n) => n.type === "span" && n.props.children === "after-reset.png")).toBe(true);
+  expect(nodes(tree).some((n) => n.type === "Box" && n.props.component === "span" && n.props.children === "after-reset.png")).toBe(true);
 });
 it("preserves all frames and blocks grading when they exceed the part limit", () => {
   const submit = vi.fn();

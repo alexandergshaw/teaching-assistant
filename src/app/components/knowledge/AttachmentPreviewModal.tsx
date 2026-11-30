@@ -37,6 +37,9 @@
 // to the app's other preview modals (CsvPreviewModal, FilePreviewModal,
 // ...) rather than inventing a fourth visual language for the same idea.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useEffect, useState, type RefObject } from "react";
 import { getInstitutionPageAttachmentUrlAction } from "../../actions";
 import {
@@ -182,49 +185,49 @@ export default function AttachmentPreviewModal({
 
   return (
     <ModalShell label={`Preview of ${attachment.fileName}`} onDismiss={onClose} restoreFocusRef={restoreFocusRef}>
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>{attachment.fileName}</h3>
-          <p className={styles.previewMeta}>{formatByteSize(attachment.sizeBytes)}</p>
-        </div>
-        <div className={kbStyles.attachmentPreviewActions}>
-          <button type="button" className={styles.previewCloseButton} onClick={onDownload} disabled={downloading}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">{attachment.fileName}</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>{formatByteSize(attachment.sizeBytes)}</Typography>
+        </Box>
+        <Box className={kbStyles.attachmentPreviewActions}>
+          <Button type="button" className={styles.previewCloseButton} onClick={onDownload} disabled={downloading}>
             {downloading ? "Downloading…" : "Download"}
-          </button>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          </Button>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Box>
+      </Box>
 
       {mode === "unsupported" ? (
-        <p className={kbStyles.attachmentPreviewUnsupported}>
+        <Typography component="p" variant="inherit" className={kbStyles.attachmentPreviewUnsupported}>
           {describeUnsupportedFile(attachment)} cannot be shown in a preview here. Use Download above to open it in
           another application.
-        </p>
+        </Typography>
       ) : status === "loading" ? (
-        <p className={styles.previewMeta} role="status" aria-live="polite">Loading preview…</p>
+        <Typography component="p" variant="inherit" className={styles.previewMeta} role="status" aria-live="polite">Loading preview…</Typography>
       ) : status === "error" ? (
-        <p className={styles.error}>{error}</p>
+        <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
       ) : mode === "image" && objectUrl ? (
-        <div className={styles.previewImageWrap}>
+        <Box className={styles.previewImageWrap}>
           {/* Plain img: the source is a client-side blob/object URL, which
               next/image cannot fetch or optimize (same reasoning as
               FilePreviewModal.tsx). */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={objectUrl} alt={`Preview of ${attachment.fileName}`} className={styles.previewImage} />
-        </div>
+        </Box>
       ) : mode === "pdf" && objectUrl ? (
         <iframe src={objectUrl} className={styles.previewIframe} title={`Preview of ${attachment.fileName}`} />
       ) : mode === "text" ? (
         <>
           {textTruncated && (
-            <p className={styles.previewNotice}>
+            <Typography component="p" variant="inherit" className={styles.previewNotice}>
               Showing only the first {TEXT_PREVIEW_CHAR_CAP.toLocaleString()} characters - this file is larger than
               that. Download to see the rest.
-            </p>
+            </Typography>
           )}
-          <pre className={styles.previewContent}>{textContent}</pre>
+          <Box component="pre" className={styles.previewContent}>{textContent}</Box>
         </>
       ) : null}
     </ModalShell>

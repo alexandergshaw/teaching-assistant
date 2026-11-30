@@ -133,6 +133,6 @@ describe("accommodations unselectable mechanism wiring", () => {
     // its own explanatory prose.
     expect(PANEL_SOURCE).not.toMatch(/from ["']@mui\/material\/Autocomplete["']/);
     expect(PANEL_SOURCE).not.toMatch(/<Autocomplete[\s/>]/);
-    expect(PANEL_SOURCE).toMatch(/<select[\s\S]*?id="accom-new-student"/);
+    expect(PANEL_SOURCE).toMatch(/<AppSelect\b[^>]*id="accom-new-student"/);
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   getOfficeEditableAction,
@@ -244,9 +246,9 @@ export function OfficeEditorModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(860px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Edit {name}</h3>
-          <button
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Edit {name}</Typography>
+          <Button
             type="button"
             className={styles.previewCloseButton}
             onClick={onClose}
@@ -255,28 +257,28 @@ export function OfficeEditorModal({
             }}
           >
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
         {loading ? (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Loading…</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+            </Box>
+          </Box>
         ) : loadError ? (
-          <p className={styles.error}>{loadError}</p>
+          <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>
         ) : initialIds.length === 0 ? (
-          <p className={styles.emptyState}>No editable text was found in this file.</p>
+          <Typography component="p" variant="inherit" className={styles.emptyState}>No editable text was found in this file.</Typography>
         ) : (
           <>
-            <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
               Edit the text below — select text and use the toolbar to bold, italicize, underline, or
               resize it{isDocx ? ", and set each paragraph's style (Body, Heading 1, 2…)" : ""}. Use the
               side buttons to rewrite a paragraph with AI, add one below, or delete it. Images and layout
               are kept; saving overwrites the file in Canvas.
-            </p>
+            </Typography>
             <RichTextSectionEditor
               maxHeight="52vh"
               onChange={updateSpans}
@@ -324,7 +326,7 @@ export function OfficeEditorModal({
                 ],
               }))}
             />
-            <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button
                 type="button"
                 variant="contained"
@@ -338,18 +340,18 @@ export function OfficeEditorModal({
                     ? `Save ${changedCount} change${changedCount === 1 ? "" : "s"} to Canvas`
                     : "Save to Canvas"}
               </Button>
-            </div>
-            {note && <p className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</p>}
+            </Box>
+            {note && <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</Typography>}
           </>
         )}
     </ModalShell>
 
     {movingSection && (
-      <div
+      <Box
         onClick={() => setMovingSection(null)}
         style={{ position: "fixed", inset: 0, background: "color-mix(in srgb, var(--navy) 45%, transparent)", zIndex: 10001, display: "grid", alignItems: "center", justifyContent: "center", padding: "var(--space-4)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}
       >
-        <div
+        <Box
           ref={moveSectionContainerRef}
           tabIndex={-1}
           role="dialog"
@@ -358,17 +360,17 @@ export function OfficeEditorModal({
           onClick={(e) => e.stopPropagation()}
           style={{ width: "min(440px, 96vw)", maxHeight: "80vh", background: "var(--field-background)", border: "1px solid var(--card-border)", borderRadius: "var(--radius-md)", display: "grid", boxShadow: "var(--shadow-lg)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}
         >
-          <div style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
-            <div style={{ fontWeight: 700, color: "var(--text-primary)" }}>Move section to another file</div>
-            <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+          <Box style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
+            <Box style={{ fontWeight: 700, color: "var(--text-primary)" }}>Move section to another file</Box>
+            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
               Appends &ldquo;{spansToPlainText(movingSection.spans).slice(0, 60) || "(empty)"}&rdquo; to the end of the chosen Word file.
-            </div>
-          </div>
-          <div style={{ padding: "var(--space-2) var(--space-3)", overflowY: "auto" }}>
+            </Box>
+          </Box>
+          <Box style={{ padding: "var(--space-2) var(--space-3)", overflowY: "auto" }}>
             {!moveFiles ? (
-              <p role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</p>
+              <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Typography>
             ) : moveFiles.length === 0 ? (
-              <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>No other Word (.docx) files in this course.</p>
+              <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>No other Word (.docx) files in this course.</Typography>
             ) : (
               moveFiles.map((f) => (
                 <Button
@@ -384,9 +386,9 @@ export function OfficeEditorModal({
                 </Button>
               ))
             )}
-            {moveError && <p className={styles.error} style={{ marginTop: "var(--space-2)" }}>{moveError}</p>}
-          </div>
-          <div style={{ padding: "var(--space-2) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", justifyContent: "flex-end", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+            {moveError && <Typography component="p" variant="inherit" className={styles.error} style={{ marginTop: "var(--space-2)" }}>{moveError}</Typography>}
+          </Box>
+          <Box style={{ padding: "var(--space-2) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", justifyContent: "flex-end", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
             <Button
               type="button"
               variant="outlined"
@@ -395,9 +397,9 @@ export function OfficeEditorModal({
             >
               Cancel
             </Button>
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     )}
     </>
   );

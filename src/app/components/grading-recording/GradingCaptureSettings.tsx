@@ -23,6 +23,8 @@
 // declares - this component reaches selectedRosterText, which that sibling
 // does not.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Autocomplete, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
@@ -58,15 +60,15 @@ export default function GradingCaptureSettings({
   assessmentId,
 }: GradingCaptureSettingsProps) {
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Capture</legend>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Capture</Box>
       {/* Fixer pass finding 2: the select used to UNMOUNT while courses
           were loading (a ternary swapping the field for the loading line
           entirely) - kept mounted and disabled instead, matching
           DiscussionCaptureSettings.tsx/ModuleDeckSettings.tsx's own shape,
           so the field's position on screen never jumps and a keyboard user
           tabbing toward it does not land somewhere else mid-load. */}
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           select
           label="Course (for roster matching)"
@@ -83,19 +85,19 @@ export default function GradingCaptureSettings({
             </MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
       {coursesLoading && (
-        <p role="status" aria-live="polite" className={controls.loadingLine}>
-          <span className={styles.spinner} aria-hidden="true" /> Loading your courses…
-        </p>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your courses…
+        </Typography>
       )}
       {coursesError && (
-        <p className={styles.fieldHint}>Could not load your courses - roster matching is unavailable, capture still works.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Could not load your courses - roster matching is unavailable, capture still works.</Typography>
       )}
       {courseId && !selectedRosterText && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           This course has no roster on file - names will show as &quot;No roster to check&quot; until one is added to its course tile.
-        </p>
+        </Typography>
       )}
       {/* D22b/D23e: the assessment selector - free text, since there is no
           LMS to enumerate assignments from. Autocomplete/freeSolo mirrors
@@ -108,7 +110,7 @@ export default function GradingCaptureSettings({
           going-forward outcome rather than a blocked one) - the hint below
           says exactly what happens if it is left blank, so nothing here is
           ever enabled and then silently rejected. */}
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <Autocomplete
           freeSolo
           options={assessmentOptions}
@@ -120,13 +122,13 @@ export default function GradingCaptureSettings({
             <TextField {...params} label="Assessment (your own label - e.g. Essay 2, Week 3 discussion)" />
           )}
         />
-      </div>
+      </Box>
       {assessmentId === "" && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No assessment set - submissions captured now will not be attributed to any assessment. Type one above at
           any point; it will apply to submissions captured from then on, not to rows already recorded.
-        </p>
+        </Typography>
       )}
-    </fieldset>
+    </Box>
   );
 }

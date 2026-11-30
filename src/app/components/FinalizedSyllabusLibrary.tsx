@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 import {
   listFinalizedSyllabiAction,
@@ -103,29 +105,29 @@ export default function FinalizedSyllabusLibrary({ reloadToken = 0 }: FinalizedS
   };
 
   return (
-    <div className={styles.finalizedList}>
+    <Box className={styles.finalizedList}>
       {state === "loading" && (
-        <div className={styles.finalizedLoading}>
+        <Box className={styles.finalizedLoading}>
           <CircularProgress size={20} />
-        </div>
+        </Box>
       )}
-      {state === "error" && <p className={styles.error}>{error}</p>}
+      {state === "error" && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
       {state === "idle" && syllabi.length === 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No saved syllabi yet. Build a syllabus above, then choose &ldquo;Save to library&rdquo; to keep it here.
-        </p>
+        </Typography>
       )}
       {state === "idle" &&
         syllabi.map((s) => (
-          <div key={s.id} className={styles.finalizedRow}>
-            <div className={styles.finalizedRowMain}>
-              <span className={styles.finalizedName}>{s.name}</span>
-              <div className={styles.finalizedMeta}>
+          <Box key={s.id} className={styles.finalizedRow}>
+            <Box className={styles.finalizedRowMain}>
+              <Box component="span" className={styles.finalizedName}>{s.name}</Box>
+              <Box className={styles.finalizedMeta}>
                 {s.courseCode ? `${s.courseCode} · ` : ""}
                 {s.fileName}
                 {formatDate(s.updatedAt) ? ` · saved ${formatDate(s.updatedAt)}` : ""}
-              </div>
-            </div>
+              </Box>
+            </Box>
             <Button variant="contained" size="small" disabled={busyId === s.id} onClick={() => handleDownload(s)}>
               Download
             </Button>
@@ -135,9 +137,9 @@ export default function FinalizedSyllabusLibrary({ reloadToken = 0 }: FinalizedS
             <Button variant="text" size="small" color="error" disabled={busyId === s.id} onClick={() => handleDelete(s)}>
               Delete
             </Button>
-          </div>
+          </Box>
         ))}
-      {state === "idle" && error && <p className={styles.error}>{error}</p>}
-    </div>
+      {state === "idle" && error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+    </Box>
   );
 }

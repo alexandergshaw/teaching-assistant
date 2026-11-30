@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import fs from "fs";
 import path from "path";
 
 // docs/message-replies-acceptance-criteria.md M11/M12/M13 (sections 6-7):
@@ -10,7 +10,7 @@ import path from "path";
 // Resources fieldset (section 0 drops the resource lane entirely).
 
 const SOURCE_PATH = path.join(process.cwd(), "src/app/components/message-replies/MessageCaptureSettings.tsx");
-const source = fs.readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text

@@ -12,6 +12,8 @@
 // (src/lib/repo-student-bindings.ts) only classifies; every branch below
 // requires the user to press a button naming exactly which student it will
 // bind before onAcceptBinding is ever called.
+import Box from "@mui/material/Box";
+import { List, ListItem } from "@mui/material";
 import { useState } from "react";
 import { Button, Chip, NativeSelect } from "@mui/material";
 import type { RepoBindingRosterEntry } from "@/lib/repo-student-bindings";
@@ -46,11 +48,11 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
 
   if (row.binding.state === "confirmed") {
     return (
-      <div className={styles.bindingCell}>
+      <Box className={styles.bindingCell}>
         <Chip size="small" color="success" variant="outlined" label="Confirmed" />
-        <span className={styles.bindingDetail}>
+        <Box component="span" className={styles.bindingDetail}>
           {row.binding.student ?? "Unnamed student"} - Canvas id {row.binding.canvasUserId}
-        </span>
+        </Box>
         {/* N3 item 10 (docs/repo-grades-name-columns-and-sorting-acceptance-
             criteria.md): this row's stored `student` was blank, so the name
             above came from the LIVE Canvas roster at render time rather than
@@ -59,9 +61,9 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
             here rather than let it silently pass as an ordinary stored
             name. */}
         {row.binding.studentFromLiveCanvasFallback && (
-          <span className={styles.postReason}>Name shown from the live Canvas roster - not saved on this row.</span>
+          <Box component="span" className={styles.postReason}>Name shown from the live Canvas roster - not saved on this row.</Box>
         )}
-      </div>
+      </Box>
     );
   }
 
@@ -72,9 +74,9 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
     const candidate = row.binding.candidates[0];
     const candidateConfirmable = isConfirmableCandidate(candidate);
     return (
-      <div className={styles.bindingCell}>
+      <Box className={styles.bindingCell}>
         <Chip size="small" color="info" variant="outlined" label="Suggested" />
-        <span className={styles.bindingDetail}>{row.binding.student ?? "Unknown"}</span>
+        <Box component="span" className={styles.bindingDetail}>{row.binding.student ?? "Unknown"}</Box>
         {candidate && candidateConfirmable && (
           <Button
             type="button"
@@ -89,12 +91,12 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
         )}
         {candidate && !candidateConfirmable && (
           <>
-            <span className={styles.postReason}>
+            <Box component="span" className={styles.postReason}>
               This match has no Canvas user id yet, so it cannot be confirmed directly - run
               &quot;Read a Canvas assignment&apos;s submissions&quot; in the panel above to get one, or bind this repo
               to a roster student by hand below.
-            </span>
-            <div className={styles.unboundPicker}>
+            </Box>
+            <Box className={styles.unboundPicker}>
               <NativeSelect
                 inputProps={{ "aria-label": `Bind ${row.repo} to a roster student` }}
                 value={pickedRosterId}
@@ -120,19 +122,19 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
               >
                 {busy ? "Binding…" : "Bind"}
               </Button>
-            </div>
+            </Box>
           </>
         )}
-        {error && <span className={pageStyles.error}>{error}</span>}
-      </div>
+        {error && <Box component="span" className={pageStyles.error}>{error}</Box>}
+      </Box>
     );
   }
 
   if (row.binding.state === "ambiguous") {
     return (
-      <div className={styles.bindingCell}>
+      <Box className={styles.bindingCell}>
         <Chip size="small" color="warning" variant="outlined" label={`Ambiguous - ${row.binding.candidates.length} matches`} />
-        <ul className={styles.candidateList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.candidateList}>
           {row.binding.candidates.map((candidate) => {
             // Same guard as the "suggested" branch above (U9.36): a
             // candidate whose canvasUserId cannot round-trip as CONFIRMED
@@ -140,8 +142,8 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
             // its suggestion and its confirm control in the same click.
             const candidateConfirmable = isConfirmableCandidate(candidate);
             return (
-              <li key={candidate.canvasUserId} className={styles.candidateItem}>
-                <span className={styles.bindingDetail}>{candidate.name}</span>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={candidate.canvasUserId} className={styles.candidateItem}>
+                <Box component="span" className={styles.bindingDetail}>{candidate.name}</Box>
                 {candidateConfirmable && (
                   <Button
                     type="button"
@@ -155,27 +157,27 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
                   </Button>
                 )}
                 {!candidateConfirmable && (
-                  <span className={styles.postReason}>
+                  <Box component="span" className={styles.postReason}>
                     This match has no Canvas user id yet, so it cannot be confirmed directly - run
                     &quot;Read a Canvas assignment&apos;s submissions&quot; in the panel above to get one, or bind this
                     repo to a roster student by hand below.
-                  </span>
+                  </Box>
                 )}
-              </li>
+              </ListItem>
             );
           })}
-        </ul>
-        {error && <span className={pageStyles.error}>{error}</span>}
-      </div>
+        </List>
+        {error && <Box component="span" className={pageStyles.error}>{error}</Box>}
+      </Box>
     );
   }
 
   // "unbound" - a manual picker over the full roster (AC2 item 5).
   return (
-    <div className={styles.bindingCell}>
+    <Box className={styles.bindingCell}>
       <Chip size="small" variant="outlined" label="Unbound" />
-      {row.binding.student && <span className={styles.bindingDetail}>Stored name: {row.binding.student}</span>}
-      <div className={styles.unboundPicker}>
+      {row.binding.student && <Box component="span" className={styles.bindingDetail}>Stored name: {row.binding.student}</Box>}
+      <Box className={styles.unboundPicker}>
         <NativeSelect
           inputProps={{ "aria-label": `Bind ${row.repo} to a roster student` }}
           value={pickedRosterId}
@@ -201,8 +203,8 @@ export default function RepoBindingControl({ row, roster, onAcceptBinding }: Rep
         >
           {busy ? "Binding…" : "Bind"}
         </Button>
-      </div>
-      {error && <span className={pageStyles.error}>{error}</span>}
-    </div>
+      </Box>
+      {error && <Box component="span" className={pageStyles.error}>{error}</Box>}
+    </Box>
   );
 }

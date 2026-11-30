@@ -101,10 +101,10 @@ export function RepoGradesRunProgress({ courseId, courseName, folder, requests, 
           <Typography id={heading} component="h3" variant="subtitle1" sx={{ fontWeight: 600 }}>Grading progress</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>{scope}</Typography>
         </Box>
-        <span role="status" aria-atomic="true" style={visuallyHidden}>
+        <Box component="span" role="status" aria-atomic="true" style={visuallyHidden}>
           {unavailable ? "Queue status unavailable. Showing last known progress." : !ready ? "Loading grading queue." : ""}
           {activeRequests.length > 1 ? ` ${activeRequests.length} active requests.` : ""} {summaries.join(" ")}
-        </span>
+        </Box>
         {unavailable ? <Alert severity="warning" role="note" action={<Button size="small" onClick={() => void refresh()}>Retry</Button>}>
           Grading queue status is unavailable. Last known counts may be out of date. Grading controls are disabled until status is restored.
         </Alert> : !ready ? <Typography variant="body2">Loading grading queue…</Typography> : null}

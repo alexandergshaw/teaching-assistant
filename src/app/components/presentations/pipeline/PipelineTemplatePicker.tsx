@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, MenuItem, TextField, Typography } from "@mui/material";
 import {
@@ -181,12 +182,12 @@ export default function PipelineTemplatePicker({ effectiveChoice, rawTemplateFil
       : `Saved library: ${selectedLibrary ? pipelineLibraryLabel(selectedLibrary, libraries) : currentChoice.name}${sourceFile ? ` — ${sourceFile.fileName}` : ""}`;
 
   return (
-    <fieldset disabled={disabled} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
-      <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box component="fieldset" disabled={disabled} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
+      <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <Typography variant="subtitle2">Effective PowerPoint template</Typography>
       <Typography variant="body2" color="text.secondary" aria-live="polite">{effectiveLabel}</Typography>
       <DeckTemplatePicker selectedId={rawTemplateFileId} onSelectId={selectRaw} />
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField select size="small" id="pipeline-saved-library" label="Saved PowerPoint library" value={selectedLibraryId} disabled={disabled || choiceState.libraryLoading} onChange={(event) => void selectLibrary(event.target.value)} sx={{ minWidth: 240 }}>
           <MenuItem value="">Use no saved library</MenuItem>
           {currentChoice.kind === "library" && !selectedLibrary && <MenuItem value={currentChoice.libraryId}>{currentChoice.name} ({currentChoice.libraryId}) - not in loaded list</MenuItem>}
@@ -197,14 +198,14 @@ export default function PipelineTemplatePicker({ effectiveChoice, rawTemplateFil
         </TextField>
         {choiceState.libraryLoading && <Typography role="status">Checking saved library…</Typography>}
         {currentChoice.kind !== "own" && <Button size="small" onClick={clearChoice} sx={{ textTransform: "none" }}>Clear effective template</Button>}
-      </div>
+      </Box>
       {choiceState.libraryError && <Alert severity="error">{choiceState.libraryError.error}</Alert>}
       {libraryListError && <Alert severity="error">{libraryListError}</Alert>}
       {librariesTruncated && <Alert severity="warning">Only the most recently updated 5,000 library records are loaded. Older libraries may be missing.</Alert>}
       {librariesSnapshotUncertain && <Alert severity="info">Libraries were loaded in batches. Changes made while loading may not appear; reload if a library is missing.</Alert>}
       <Button size="small" onClick={() => { setLibraryListLoading(true); setLibraryListError(null); setRefreshVersion((version) => version + 1); }} disabled={libraryListLoading}>Reload saved libraries</Button>
       {!libraryListLoading && !libraryListError && libraries.length === 0 && <Typography variant="body2" color="text.secondary">No saved libraries are available. Create one in PowerPoint Templates.</Typography>}
-      </div>
-    </fieldset>
+      </Box>
+    </Box>
   );
 }

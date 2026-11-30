@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Source/CSS-text pins for the repo-grading sticky working header's "controls in
 // line" pass (docs/repo-grades-header-controls-inline-scope.md, AC-1..AC-12).
 // Nothing renders under vitest, so these prove the MECHANISM is present (one
@@ -5,11 +6,10 @@
 // looks: that is the owner walk (AC-OW). Helpers are duplicated on purpose
 // (importing from another test file would re-run its describe blocks).
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 import { countLines } from "../../../lib/count-lines";
 
-const read = (name: string): string => readFileSync(join(__dirname, name), "utf8");
+const read = (name: string): string => readHostSource(join(__dirname, name), "utf8");
 
 function withoutCssComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // docs/recording-controls-ux-acceptance-criteria.md CC4/section 6. Nothing
 // renders in this repo (vitest is node-env and collects only
 // src/**/*.test.ts), so `optionLabel` is pinned as a pure function and the
@@ -6,7 +7,6 @@
 // (stripComments, indexOf-bounded slices, "SABOTAGE TARGET" labels on
 // anything worth deliberately breaking to prove the test is live).
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 import { optionLabel, nextEnabledIndex, type SegmentedToggleOption } from "./SegmentedToggle";
 
@@ -88,7 +88,7 @@ describe("nextEnabledIndex - the pure walk behind arrow keys and Home/End", () =
 });
 
 const SOURCE_PATH = join(process.cwd(), "src/app/components/ui/SegmentedToggle.tsx");
-const source = readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/).map((line) => line.replace(/\/\/.*$/, "")).join("\n");
@@ -106,9 +106,9 @@ describe("stripComments (canary first)", () => {
 describe("SegmentedToggle.tsx - CC4's accessibility contract, pinned as source text", () => {
   const stripped = stripComments(source);
 
-  it("SABOTAGE TARGET: renders native <button type=\"button\"> segments, never a MUI Button, inside a role=\"group\" wrapper", () => {
-    expect(stripped).toMatch(/<button[\s\S]*?type="button"/);
-    expect(stripped).not.toMatch(/<Button/);
+  it("SABOTAGE TARGET: renders native <button type=\"button\"> segments via MUI Button, inside a role=\"group\" wrapper", () => {
+    expect(stripped).toMatch(/<Button[\s\S]*?type="button"/);
+    expect(stripped).toContain('from "@mui/material/Button"');
     expect(stripped).toMatch(/role="group"/);
   });
 

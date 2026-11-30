@@ -22,7 +22,7 @@ const file = ts.createSourceFile("SubmissionDrop.tsx", source, ts.ScriptTarget.L
 const declarations = file.statements.filter((statement) => ts.isFunctionDeclaration(statement) && ["SubmissionDrop", "reconcileRowAfterReset"].includes(statement.name?.text ?? ""));
 const code = ts.transpileModule(declarations.map((d) => d.getText(file).replace(/^export\s+/, "")).join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS } }).outputText;
 const jsx = (type: string, props: Record<string, unknown>) => ({ type, props });
-const components = ["Alert", "Accordion", "AccordionDetails", "AccordionSummary", "Box", "Button", "Checkbox", "Dialog", "DialogActions", "DialogContent", "DialogTitle", "FormControl", "FormControlLabel", "FormLabel", "Radio", "RadioGroup", "TextField", "Typography"];
+const components = ["List", "ListItem", "Alert", "Accordion", "AccordionDetails", "AccordionSummary", "Box", "Button", "Checkbox", "Dialog", "DialogActions", "DialogContent", "DialogTitle", "FormControl", "FormControlLabel", "FormLabel", "Radio", "RadioGroup", "TextField", "Typography"];
 const factory = new Function("exports", "require", "useState", "useRef", "useEffect", "ROLE_FILE_LIMIT", "submitAssignedFiles", "submitDropBatch", "suggestFileGroups", "markSessionChanged", "claimIntake", "releaseIntake", "resetIntake", "parsePastedSubmissions", "hasSubmissionContent", "isPastedDiscussionListing", "hasDiscussionListingEvidence", "hasDiscussionResponseContent", "listedReplyCount", "CHAT_LABEL_MAX_CHARS", "buildReviewedDiscussionGroups", "getGeminiMaxCharsPerSubmission", "window", ...components, `${code}; return SubmissionDrop;`);
 const component = factory({}, (id: string) => id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : {}, useState, useRef, useEffect, 40, submitAssignedFiles, submitDropBatch, suggestFileGroups, markSessionChanged, claimIntake, releaseIntake, resetIntake, parsePastedSubmissions, hasSubmissionContent, isPastedDiscussionListing, hasDiscussionListingEvidence, hasDiscussionResponseContent, listedReplyCount, CHAT_LABEL_MAX_CHARS, buildReviewedDiscussionGroups, getGeminiMaxCharsPerSubmission, { addEventListener() {}, removeEventListener() {} }, ...components);
 function nodes(node: any): Node[] { if (Array.isArray(node)) return node.flatMap(nodes); if (!node || typeof node !== "object") return []; return [node, ...nodes(node.props?.children)]; }
@@ -365,7 +365,7 @@ describe("SubmissionDrop actual handlers", () => {
     h.find(tree, "input").props.onChange({ target: { files: [work("Alice_101_1_a.pdf"), work("Bob_102_1_b.pdf")], value: "x" } }); await flush(); tree = h.render();
     nodes(tree).find((n) => n.type === "Button" && text(n) === "Accept and grade this group")!.props.onClick();
     h.reset(); tree = h.render(); tree = h.render();
-    const items = nodes(tree).filter((n) => n.type === "li");
+    const items = nodes(tree).filter((n) => n.type === "ListItem");
     expect(items.find((n) => text(n).includes("Alice_101_1_a.pdf")) && text(items.find((n) => text(n).includes("Alice_101_1_a.pdf")))).toContain("Needs review");
     expect(items.find((n) => text(n).includes("Bob_102_1_b.pdf")) && text(items.find((n) => text(n).includes("Bob_102_1_b.pdf")))).toContain("Student needed");
     finish({ kind: "accepted", entryCount: 1 }); await flush();

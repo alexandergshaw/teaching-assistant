@@ -6,6 +6,7 @@
 // summary in the table and hosts the full (unchanged) card body in a small
 // MUI Popover anchored to the cell's "Manage" affordance, matching the
 // Columns-menu dropdown idiom.
+import Box from "@mui/material/Box";
 import { useRef, useState, type ReactNode } from "react";
 import Button from "@mui/material/Button";
 import Popover from "@mui/material/Popover";
@@ -29,6 +30,7 @@ import {
 } from "@/lib/course-files";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface MaterialsCellProps {
   course: Course;
@@ -127,55 +129,55 @@ export function MaterialsCell({ course, onCourseUpdated, setError, menu }: Mater
     : "Not set";
 
   return (
-    <td style={{ minWidth: 190 }}>
-      <div className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
-        <span className={course.materialsZipPath ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</span>
-        <button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 190 }}>
+      <Box className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
+        <Box component="span" className={course.materialsZipPath ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</Box>
+        <Button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
           Manage
-        </button>
-      </div>
+        </Button>
+      </Box>
       <Popover
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       >
-        <div className={tableStyles.popoverBody}>
-          <div className={styles.courseResourceHead}>
-            <span className={styles.courseResourceLabel}>Materials</span>
-          </div>
+        <Box className={tableStyles.popoverBody}>
+          <Box className={styles.courseResourceHead}>
+            <Box component="span" className={styles.courseResourceLabel}>Materials</Box>
+          </Box>
           {!course.materialsZipPath ? (
             <>
-              <span className={styles.courseResourceEmpty}>Not set</span>
-              <div className={styles.courseResourceActions}>
+              <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
+              <Box className={styles.courseResourceActions}>
                 <Button variant="outlined" size="small" disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
                   {uploadingMaterials ? "Uploading…" : "Upload zip"}
                 </Button>
-              </div>
+              </Box>
             </>
           ) : (
             <>
-              <span className={styles.courseResourceValue}>{course.materialsZipName} - {((course.materialsZipSize || 0) / 1048576).toFixed(1)} MB</span>
-              <div className={styles.courseResourceActions}>
-                <button type="button" className={styles.linkButton} onClick={() => void downloadMaterials()}>
+              <Box component="span" className={styles.courseResourceValue}>{course.materialsZipName} - {((course.materialsZipSize || 0) / 1048576).toFixed(1)} MB</Box>
+              <Box className={styles.courseResourceActions}>
+                <Button type="button" className={styles.linkButton} onClick={() => void downloadMaterials()}>
                   Download
-                </button>
-                <button type="button" className={styles.linkButton} disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
+                </Button>
+                <Button type="button" className={styles.linkButton} disabled={uploadingMaterials} onClick={() => materialsUploadRef.current?.click()}>
                   {uploadingMaterials ? "Uploading…" : "Replace"}
-                </button>
-                <button type="button" className={`${styles.linkButton} ${tableStyles.dangerLink}`} onClick={() => setMaterialsRemoveConfirm((v) => !v)}>
+                </Button>
+                <Button type="button" className={`${styles.linkButton} ${tableStyles.dangerLink}`} onClick={() => setMaterialsRemoveConfirm((v) => !v)}>
                   {materialsRemoveConfirm ? "Confirm" : "Remove"}
-                </button>
-              </div>
+                </Button>
+              </Box>
               {materialsRemoveConfirm && (
-                <div className={tableStyles.confirmRow}>
+                <Box className={tableStyles.confirmRow}>
                   <Button variant="outlined" size="small" color="error" onClick={() => void removeMaterials()}>
                     Delete materials
                   </Button>
                   <Button variant="text" size="small" onClick={() => setMaterialsRemoveConfirm(false)}>
                     Cancel
                   </Button>
-                </div>
+                </Box>
               )}
             </>
           )}
@@ -191,19 +193,19 @@ export function MaterialsCell({ course, onCourseUpdated, setError, menu }: Mater
             }}
           />
           {course.materialsFiles.length > 0 && (
-            <div className={tableStyles.mt4}>
+            <Box className={tableStyles.mt4}>
               {course.materialsFiles.map((f) => (
-                <div key={f.path} className={tableStyles.fileListRow}>
-                  <div className={tableStyles.fileRowHead}>
-                    <span className={tableStyles.fileRowName}>
+                <Box key={f.path} className={tableStyles.fileListRow}>
+                  <Box className={tableStyles.fileRowHead}>
+                    <Box component="span" className={tableStyles.fileRowName}>
                       {f.name} - {(f.size / 1048576).toFixed(1)} MB
-                    </span>
-                    <span className={tableStyles.fileRowMeta}>
+                    </Box>
+                    <Box component="span" className={tableStyles.fileRowMeta}>
                       {new Date(f.addedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className={tableStyles.fileRowActions}>
-                    <button
+                    </Box>
+                  </Box>
+                  <Box className={tableStyles.fileRowActions}>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       onClick={async () => {
@@ -221,24 +223,24 @@ export function MaterialsCell({ course, onCourseUpdated, setError, menu }: Mater
                       }}
                     >
                       Download
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                       disabled={removingMaterialFile === f.path}
                       onClick={() => void handleRemoveMaterialFile(f.path)}
                     >
                       {removingMaterialFile === f.path ? "Removing…" : "Remove"}
-                    </button>
-                  </div>
-                </div>
+                    </Button>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </Popover>
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }
 
@@ -366,101 +368,101 @@ export function LmsExportsCell({ course, onCourseUpdated, setError, canLms, expo
   const onlyGenerated = hasOnlyGeneratedExports(course);
 
   return (
-    <td style={{ minWidth: 190 }}>
-      <div className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
-        <span className={course.exportFiles.length > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</span>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 190 }}>
+      <Box className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
+        <Box component="span" className={course.exportFiles.length > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>{summary}</Box>
         {onlyGenerated && (
-          <span className={tableStyles.metaCompact}>App-generated only - no instructor-provided export</span>
+          <Box component="span" className={tableStyles.metaCompact}>App-generated only - no instructor-provided export</Box>
         )}
-        <button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
+        <Button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
           Manage
-        </button>
-      </div>
+        </Button>
+      </Box>
       <Popover
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       >
-        <div className={tableStyles.popoverBody}>
-          <div className={styles.courseResourceHead}>
-            <span className={styles.courseResourceLabel}>LMS Exports</span>
+        <Box className={tableStyles.popoverBody}>
+          <Box className={styles.courseResourceHead}>
+            <Box component="span" className={styles.courseResourceLabel}>LMS Exports</Box>
             {course.exportFiles.length > 0 && (
-              <span className={tableStyles.exportCountMeta}>{course.exportFiles.length} file(s)</span>
+              <Box component="span" className={tableStyles.exportCountMeta}>{course.exportFiles.length} file(s)</Box>
             )}
-          </div>
+          </Box>
           {course.exportFiles.length === 0 ? (
             <>
-              <span className={styles.courseResourceEmpty}>No exports yet - Course Refresh saves its cartridge here, or upload an LMS export.</span>
-              <div className={styles.courseResourceActions}>
+              <Box component="span" className={styles.courseResourceEmpty}>No exports yet - Course Refresh saves its cartridge here, or upload an LMS export.</Box>
+              <Box className={styles.courseResourceActions}>
                 <Button variant="outlined" size="small" disabled={uploadingExport} onClick={openUploadPicker}>
                   {uploadingExport ? "Uploading…" : "Upload export"}
                 </Button>
                 {canLms && (
-                  <button type="button" className={styles.linkButton} disabled={exportBusy} onClick={() => onExportFromLms(course)}>
+                  <Button type="button" className={styles.linkButton} disabled={exportBusy} onClick={() => onExportFromLms(course)}>
                     {exportBusy ? "Exporting… (takes a minute)" : "Pull export from LMS"}
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Box>
             </>
           ) : (
             <>
-              <div className={tableStyles.mt2}>
+              <Box className={tableStyles.mt2}>
                 {course.exportFiles.map((f) => (
-                  <div key={f.path} className={tableStyles.fileListRow}>
-                    <div className={tableStyles.fileRowHead}>
-                      <span className={tableStyles.fileRowName}>
+                  <Box key={f.path} className={tableStyles.fileListRow}>
+                    <Box className={tableStyles.fileRowHead}>
+                      <Box component="span" className={tableStyles.fileRowName}>
                         {f.name} - {(f.size / 1048576).toFixed(1)} MB
-                      </span>
-                      <span className={tableStyles.fileRowMeta}>
+                      </Box>
+                      <Box component="span" className={tableStyles.fileRowMeta}>
                         {new Date(f.addedAt).toLocaleDateString()}
-                      </span>
-                    </div>
+                      </Box>
+                    </Box>
                     {f.generated && (
-                      <div className={`${tableStyles.mt1} ${tableStyles.metaCompact}`}>
+                      <Box className={`${tableStyles.mt1} ${tableStyles.metaCompact}`}>
                         Generated by Course Build
-                      </div>
+                      </Box>
                     )}
-                    <div className={tableStyles.fileRowActions}>
-                      <button type="button" className={styles.linkButton} onClick={() => void handleDownloadExportFile(f)}>
+                    <Box className={tableStyles.fileRowActions}>
+                      <Button type="button" className={styles.linkButton} onClick={() => void handleDownloadExportFile(f)}>
                         Download
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                         onClick={() => setExportRemoveConfirm(exportRemoveConfirm === f.path ? null : f.path)}
                       >
                         {exportRemoveConfirm === f.path ? "Confirm" : "Remove"}
-                      </button>
-                    </div>
+                      </Button>
+                    </Box>
                     {exportRemoveConfirm === f.path && (
-                      <div className={tableStyles.confirmRow}>
+                      <Box className={tableStyles.confirmRow}>
                         <Button variant="outlined" size="small" color="error" onClick={() => void handleRemoveExportFile(f)}>
                           Delete export
                         </Button>
                         <Button variant="text" size="small" onClick={() => setExportRemoveConfirm(null)}>
                           Cancel
                         </Button>
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 ))}
-              </div>
-              <div className={`${styles.courseResourceActions} ${tableStyles.mt3}`}>
+              </Box>
+              <Box className={`${styles.courseResourceActions} ${tableStyles.mt3}`}>
                 <Button variant="outlined" size="small" disabled={uploadingExport} onClick={openUploadPicker}>
                   {uploadingExport ? "Uploading…" : "Upload export"}
                 </Button>
                 {canLms && (
-                  <button type="button" className={styles.linkButton} disabled={exportBusy} onClick={() => onExportFromLms(course)}>
+                  <Button type="button" className={styles.linkButton} disabled={exportBusy} onClick={() => onExportFromLms(course)}>
                     {exportBusy ? "Exporting… (takes a minute)" : "Pull export from LMS"}
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Box>
             </>
           )}
-        </div>
+        </Box>
       </Popover>
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

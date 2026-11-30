@@ -18,6 +18,8 @@
 // through `rowsToRoster` exactly once, at Save - `rosterToRows`/
 // `rowsToRoster` themselves are UNCHANGED, since REGRESSION 361 pins that
 // format as load-bearing for three separate writers.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -39,6 +41,7 @@ import { EditableRowList, type EditableRowListColumn } from "./EditableRowList";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
 import rosterEditorStyles from "./RosterEditor.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 interface RosterRow {
   id: string;
@@ -210,17 +213,17 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
   const complementCount = stats ? stats.students - stats.withUsernames : 0;
 
   return (
-    <td style={{ minWidth: 220 }}>
-      <div className={styles.courseResourceHead}>
-        <span className={styles.courseResourceLabel}>Roster</span>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 220 }}>
+      <Box className={styles.courseResourceHead}>
+        <Box component="span" className={styles.courseResourceLabel}>Roster</Box>
         {!editing && (
-          <button type="button" className={styles.linkButton} onClick={startEdit}>
+          <Button type="button" className={styles.linkButton} onClick={startEdit}>
             Edit
-          </button>
+          </Button>
         )}
-      </div>
+      </Box>
       {editing ? (
-        <div className={styles.tileEditor}>
+        <Box className={styles.tileEditor}>
           <TextField
             size="small"
             value={rowSearch}
@@ -237,25 +240,25 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
             labelForRow={(r) => r.student.trim() || r.username.trim()}
             rowExtra={(row, index) => {
               const message = describeRosterDuplicate(row, index, duplicates);
-              return message ? <p className={rosterEditorStyles.warningText}>{message}</p> : null;
+              return message ? <Typography component="p" variant="inherit" className={rosterEditorStyles.warningText}>{message}</Typography> : null;
             }}
             emptyMessage="No students yet."
             focusRowId={pendingFocusRowId}
             onFocusHandled={() => setPendingFocusRowId(null)}
           />
-          <p className={styles.fieldHint} role="status" aria-live="polite">
+          <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
             {rowNote}
-          </p>
-          <div className={tableStyles.rowSm}>
+          </Typography>
+          <Box className={tableStyles.rowSm}>
             <Button ref={addButtonRef} variant="text" size="small" onClick={addRow}>
               Add student
             </Button>
             <Button variant="text" size="small" onClick={openImportPanel}>
               Import list
             </Button>
-          </div>
+          </Box>
           {importOpen && (
-            <div className={tableStyles.stackSm}>
+            <Box className={tableStyles.stackSm}>
               <TextField
                 multiline
                 minRows={4}
@@ -268,7 +271,7 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
                 placeholder={'One student per line: "Name | handle", "Name, handle", or "Name" + Tab + "handle"'}
                 slotProps={{ htmlInput: { "aria-label": "Paste a student list" } }}
               />
-              <div className={tableStyles.rowSm}>
+              <Box className={tableStyles.rowSm}>
                 <Button size="small" variant="outlined" disabled={!importText.trim()} onClick={() => setImportPreview(parseRosterImportText(importText))}>
                   Review
                 </Button>
@@ -283,33 +286,33 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
                 >
                   Cancel
                 </Button>
-              </div>
+              </Box>
               {importPreview && (
                 <>
-                  <p className={styles.fieldHint}>{formatRosterImportSummary(importPreview)}</p>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>{formatRosterImportSummary(importPreview)}</Typography>
                   <Button size="small" variant="contained" disabled={importPreview.rows.length === 0} onClick={applyImport}>
                     Add to roster
                   </Button>
                 </>
               )}
-            </div>
+            </Box>
           )}
-          <div className={styles.tileEditorActions}>
+          <Box className={styles.tileEditorActions}>
             <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       ) : hasRoster && stats ? (
         <>
-          <span className={styles.courseResourceValue}>
+          <Box component="span" className={styles.courseResourceValue}>
             {stats.students} student{stats.students === 1 ? "" : "s"}
-          </span>{" "}
+          </Box>{" "}
           {complementCount > 0 ? (
-            <button
+            <Button
               type="button"
               className={`${styles.ghBadge} ${styles.ghBadgeWarning} ${rosterEditorStyles.badgeButtonReset}`}
               onClick={() => {
@@ -318,48 +321,48 @@ export function RosterCell({ course, onSave, canLms, lmsBusy, fetchLmsRosterDraf
               }}
             >
               {complementCount} with no GitHub username
-            </button>
+            </Button>
           ) : (
-            <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>all handles present</span>
+            <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>all handles present</Box>
           )}
-          <div className={styles.courseResourceActions}>
-            <button type="button" className={styles.linkButton} onClick={() => setExpanded((v) => !v)}>
+          <Box className={styles.courseResourceActions}>
+            <Button type="button" className={styles.linkButton} onClick={() => setExpanded((v) => !v)}>
               {expanded ? "Hide" : "View"}
-            </button>
-            <button type="button" className={styles.linkButton} onClick={() => void copyRoster()}>
+            </Button>
+            <Button type="button" className={styles.linkButton} onClick={() => void copyRoster()}>
               Copy
-            </button>
+            </Button>
             {canLms && (
-              <button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
+              <Button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
                 {lmsBusy ? "Loading…" : "From LMS"}
-              </button>
+              </Button>
             )}
-            <button type="button" className={styles.linkButton} onClick={openImportPanel}>
+            <Button type="button" className={styles.linkButton} onClick={openImportPanel}>
               Import list
-            </button>
-          </div>
-          <p className={styles.fieldHint} role="status" aria-live="polite">
+            </Button>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
             {copyStatus === "copied" ? "Copied" : copyStatus === "error" ? "Could not copy the roster" : ""}
-          </p>
+          </Typography>
           {expanded && <StudentRepoRoster course={course} ownedRepos={ownedRepos} focusUnhandledSignal={filterSignal} />}
         </>
       ) : (
         <>
-          <span className={styles.courseResourceEmpty}>Not set</span>
-          <div className={styles.courseResourceActions}>
+          <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
+          <Box className={styles.courseResourceActions}>
             {canLms && (
-              <button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
+              <Button type="button" className={styles.linkButton} disabled={lmsBusy} onClick={() => void pullFromLms()}>
                 {lmsBusy ? "Loading…" : "From LMS"}
-              </button>
+              </Button>
             )}
-            <button type="button" className={styles.linkButton} onClick={openImportPanel}>
+            <Button type="button" className={styles.linkButton} onClick={openImportPanel}>
               Import list
-            </button>
-          </div>
+            </Button>
+          </Box>
         </>
       )}
-      {!editing && menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {!editing && menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }
 
@@ -485,17 +488,17 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
   };
 
   return (
-    <td style={{ minWidth: 220 }}>
-      <div className={styles.courseResourceHead}>
-        <span className={styles.courseResourceLabel}>Student repos</span>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 220 }}>
+      <Box className={styles.courseResourceHead}>
+        <Box component="span" className={styles.courseResourceLabel}>Student repos</Box>
         {!editing && (
-          <button type="button" className={styles.linkButton} onClick={startEdit}>
+          <Button type="button" className={styles.linkButton} onClick={startEdit}>
             Edit
-          </button>
+          </Button>
         )}
-      </div>
+      </Box>
       {editing ? (
-        <div className={styles.tileEditor}>
+        <Box className={styles.tileEditor}>
           <EditableRowList<StudentRepoRow>
             rows={rows}
             columns={columns}
@@ -506,12 +509,12 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
             focusRowId={pendingFocusRowId}
             onFocusHandled={() => setPendingFocusRowId(null)}
           />
-          <div>
+          <Box>
             <Button ref={addButtonRef} variant="text" size="small" onClick={addRow}>
               Add student
             </Button>
-          </div>
-          <div className={tableStyles.editorRow} style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
+          </Box>
+          <Box className={tableStyles.editorRow} style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
             <TextField
               size="small"
               value={orgPrefix}
@@ -520,7 +523,7 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
               placeholder="Name filter (optional)"
               disabled={!githubOrg}
             />
-            <button
+            <Button
               type="button"
               className={styles.linkButton}
               disabled={pulling || !githubOrg}
@@ -528,48 +531,48 @@ export function StudentReposCell({ course, onSave, menu }: StudentReposCellProps
               onClick={() => void pullFromOrg()}
             >
               {pulling ? "Pulling…" : "Pull repos from org"}
-            </button>
-          </div>
-          {!githubOrg && <p className={styles.fieldHint}>Set the course&apos;s Organization first.</p>}
-          {pullError && <p className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>{pullError}</p>}
-          {pullNote && !pullError && <p className={styles.fieldHint}>{pullNote}</p>}
-          <div className={styles.tileEditorActions}>
+            </Button>
+          </Box>
+          {!githubOrg && <Typography component="p" variant="inherit" className={styles.fieldHint}>Set the course&apos;s Organization first.</Typography>}
+          {pullError && <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>{pullError}</Typography>}
+          {pullNote && !pullError && <Typography component="p" variant="inherit" className={styles.fieldHint}>{pullNote}</Typography>}
+          <Box className={styles.tileEditorActions}>
             <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
               Cancel
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       ) : hasRepos ? (
         <>
-          <span className={styles.courseResourceValue}>
+          <Box component="span" className={styles.courseResourceValue}>
             {course.studentRepos.length} student{course.studentRepos.length > 1 ? "s" : ""} with repo{course.studentRepos.length > 1 ? "s" : ""}
-          </span>
-          <div className={styles.courseResourceActions}>
-            <button type="button" className={styles.linkButton} onClick={() => setExpanded((v) => !v)}>
+          </Box>
+          <Box className={styles.courseResourceActions}>
+            <Button type="button" className={styles.linkButton} onClick={() => setExpanded((v) => !v)}>
               {expanded ? "Hide" : "View"}
-            </button>
-            <button type="button" className={styles.linkButton} onClick={() => void copyStudentRepos()}>
+            </Button>
+            <Button type="button" className={styles.linkButton} onClick={() => void copyStudentRepos()}>
               Copy
-            </button>
-          </div>
-          <p className={styles.fieldHint} role="status" aria-live="polite">
+            </Button>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
             {copyStatus === "copied" ? "Copied" : copyStatus === "error" ? "Could not copy the roster" : ""}
-          </p>
+          </Typography>
           {expanded && (
-            <div className={styles.rosterPreview}>
+            <Box className={styles.rosterPreview}>
               {course.studentRepos.map((r, i) => (
-                <div key={i}>{`${r.student} -> ${r.repo}`}</div>
+                <Box key={i}>{`${r.student} -> ${r.repo}`}</Box>
               ))}
-            </div>
+            </Box>
           )}
         </>
       ) : (
-        <span className={styles.courseResourceEmpty}>No student repos yet</span>
+        <Box component="span" className={styles.courseResourceEmpty}>No student repos yet</Box>
       )}
-      {!editing && menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {!editing && menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

@@ -11,6 +11,7 @@
 // the only instruments left are the ceiling gate, this directory's
 // structure-test anchors, and `npm run lint`.
 
+import Typography from "@mui/material/Typography";
 import type { Ref, RefObject } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -91,11 +92,11 @@ export default function SnapshotCaptureSection({
 }: SnapshotCaptureSectionProps) {
   return (
     <>
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Snap a screenshot of the assignment, rubric, post, replies, or submission - or paste/drop one -
         and manage the tray below. Grade directly from the tray whenever you are ready - Read first
         only if you want to review or edit a transcription before grading.
-      </p>
+      </Typography>
 
       {/* RES-N15-4 / WCAG 2.2 SC 2.5.7: click-to-browse alternative to the
           drop target on the panel's own root - same handleFiles/handleZipFile
@@ -115,7 +116,7 @@ export default function SnapshotCaptureSection({
         />
       </Button>
 
-      <p ref={liveRegionRef} role="status" aria-live="polite" className={panelStyles.visuallyHidden} />
+      <Typography component="p" variant="inherit" ref={liveRegionRef} role="status" aria-live="polite" className={panelStyles.visuallyHidden} />
 
       <video
         ref={previewRef}
@@ -150,9 +151,9 @@ export default function SnapshotCaptureSection({
 
       <SnapshotRoleSuggestions suggestions={pendingSuggestions} onAcceptAll={onAcceptAllSuggestions} />
 
-      <p id="snap-next-student-consequence" className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" id="snap-next-student-consequence" className={styles.fieldHint}>
         {describeNextStudentCounts(nextStudentCounts)}
-      </p>
+      </Typography>
       <ConfirmArmButtons
         armed={nextStudentArmed}
         idleLabel="Next student"

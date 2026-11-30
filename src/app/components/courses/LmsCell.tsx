@@ -3,6 +3,10 @@
 // The LMS scalar column's cell editor: select (Canvas/Blackboard/Not set) +
 // a searchable picker of the institution's connected LMS courses. Ported
 // from CoursesTab's tileLmsEditor.
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -16,6 +20,7 @@ import { lmsConnectionStatusFor, type LmsConnectionStatus } from "@/lib/courses-
 import Typeahead from "../ui/Typeahead";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface LmsCellProps {
   course: Course;
@@ -44,25 +49,25 @@ function LmsStatusPill({ status }: { status: LmsConnectionStatus }) {
   const badgeClass = `${styles.ghBadge} ${tableStyles.badgeBlock} ${tableStyles.mt1Only}`;
   switch (status.kind) {
     case "not-linked":
-      return <span className={`${badgeClass} ${styles.ghBadgeNeutral}`}>Not linked</span>;
+      return <Box component="span" className={`${badgeClass} ${styles.ghBadgeNeutral}`}>Not linked</Box>;
     case "needs-institution":
       return (
-        <span className={`${badgeClass} ${styles.ghBadgeWarning}`}>
+        <Box component="span" className={`${badgeClass} ${styles.ghBadgeWarning}`}>
           Needs an institution before LMS actions work
-        </span>
+        </Box>
       );
     case "unknown":
-      return <span className={`${badgeClass} ${styles.ghBadgeNeutral}`}>Connection not yet checked</span>;
+      return <Box component="span" className={`${badgeClass} ${styles.ghBadgeNeutral}`}>Connection not yet checked</Box>;
     case "connected": {
       const total = status.needsGrading + status.unread;
       return (
-        <span className={`${badgeClass} ${styles.ghBadgeSuccess}`}>
+        <Box component="span" className={`${badgeClass} ${styles.ghBadgeSuccess}`}>
           {total > 0 ? `Connected - ${total} item${total === 1 ? "" : "s"} need attention` : "Connected"}
-        </span>
+        </Box>
       );
     }
     case "failed":
-      return <span className={`${badgeClass} ${styles.ghBadgeDanger}`}>Connection failed: {status.reason}</span>;
+      return <Box component="span" className={`${badgeClass} ${styles.ghBadgeDanger}`}>Connection failed: {status.reason}</Box>;
   }
 }
 
@@ -127,26 +132,26 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
     // integration").
     const status = lmsConnectionStatusFor(course, liveCheck, liveError);
     return (
-      <td onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
         {course.lms ? (
           <>
-            <span className={styles.courseResourceValue}>{courseLmsLabel(course.lms)}</span>
+            <Box component="span" className={styles.courseResourceValue}>{courseLmsLabel(course.lms)}</Box>
             {course.canvasUrl && (
               course.canvasUrl.startsWith("http") ? (
-                <a className={styles.courseResourceValue} style={{ display: "block" }} href={course.canvasUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                <Link className={styles.courseResourceValue} style={{ display: "block" }} href={course.canvasUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                   Open LMS course
-                </a>
+                </Link>
               ) : (
-                <span className={styles.courseResourceValue} style={{ display: "block" }}>Course {parseCanvasCourseId(course.canvasUrl)} linked</span>
+                <Box component="span" className={styles.courseResourceValue} style={{ display: "block" }}>Course {parseCanvasCourseId(course.canvasUrl)} linked</Box>
               )
             )}
           </>
         ) : (
-          <span className={styles.courseResourceEmpty}>Not set</span>
+          <Box component="span" className={styles.courseResourceEmpty}>Not set</Box>
         )}
         <LmsStatusPill status={status} />
-        {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-      </td>
+        {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+      </MuiTableCell>
     );
   }
 
@@ -160,8 +165,8 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
   }
 
   return (
-    <td data-cell-editing="true" style={{ minWidth: 220 }}>
-      <div className={styles.tileEditor}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 220 }}>
+      <Box className={styles.tileEditor}>
         {/* F4: label/hint/control association via styles.field - the same
          * shell shape as workflows/FieldShell.tsx (not the component itself,
          * which is bound to Pick<RuntimeField,...>): a real <label htmlFor>
@@ -170,8 +175,8 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
          * label rule already IS the pinned micro-label idiom (font-size-2xs
          * / 700 / 0.06em / text-secondary - page.module.css:154-160), so no
          * new CSS is needed for it. */}
-        <div className={styles.field}>
-          <label htmlFor={lmsSelectId}>LMS course</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor={lmsSelectId}>LMS course</FormLabel>
           <TextField
             id={lmsSelectId}
             select
@@ -191,11 +196,11 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
               <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
             ))}
           </TextField>
-          <p id={lmsHintId} className={styles.fieldHint}>Optional - a label only, not itself a live connection.</p>
-        </div>
+          <Typography component="p" variant="inherit" id={lmsHintId} className={styles.fieldHint}>Optional - a label only, not itself a live connection.</Typography>
+        </Box>
         {institution ? (
-          <div className={styles.field}>
-            <label htmlFor={courseFieldId}>Connected course</label>
+          <Box className={styles.field}>
+            <FormLabel htmlFor={courseFieldId}>Connected course</FormLabel>
             <Typeahead
               id={courseFieldId}
               options={typeaheadOpts}
@@ -206,20 +211,20 @@ export default function LmsCell({ course, onSave, liveCheck, liveError, menu }: 
               noOptionsText="No connected courses"
               aria-describedby={optsError ? courseErrorId : undefined}
             />
-            {optsError && <p id={courseErrorId} className={styles.error}>{optsError}</p>}
-          </div>
+            {optsError && <Typography component="p" variant="inherit" id={courseErrorId} className={styles.error}>{optsError}</Typography>}
+          </Box>
         ) : (
-          <p className={styles.fieldHint}>Add an institution to pick a connected course.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>Add an institution to pick a connected course.</Typography>
         )}
-        <div className={styles.tileEditorActions}>
+        <Box className={styles.tileEditorActions}>
           <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
             Cancel
           </Button>
-        </div>
-      </div>
-    </td>
+        </Box>
+      </Box>
+    </MuiTableCell>
   );
 }

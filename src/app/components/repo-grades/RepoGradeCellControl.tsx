@@ -33,6 +33,8 @@
 // actual post payload for the whole column - never a hand-rolled re-check of
 // the same conditions, so the reason text shown here and the column post
 // button's real postability can never disagree (AC5 item 28).
+import Box from "@mui/material/Box";
+import { FormLabel } from "@mui/material";
 import { useId, useRef, useState } from "react";
 import { Collapse, ListItemText, MenuItem, Select, Typography } from "@mui/material";
 import TextField from "@mui/material/TextField";
@@ -385,8 +387,8 @@ export default function RepoGradeCellControl({
     && status !== "succeeded" && status !== "partial";
 
   if (savedOnly) return (
-    <div className={styles.cellControl}>
-      <div className={styles.actionHeading}>
+    <Box className={styles.cellControl}>
+      <Box className={styles.actionHeading}>
         <RepoGradeActionsMenu label={`Grade actions: ${cellName}`} triggerRef={actionsTriggerRef}>
           {(close) => [
             <MenuItem key="grade" disabled={!savedGradeAvailable} onClick={() => { close(); onGrade(); }}>
@@ -394,18 +396,18 @@ export default function RepoGradeCellControl({
             </MenuItem>,
           ]}
         </RepoGradeActionsMenu>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 
   return (
-    <div className={styles.cellControl}>
-      <div className={styles.actionHeading}>
+    <Box className={styles.cellControl}>
+      <Box className={styles.actionHeading}>
         {(!hasSavedResult || status !== "not-started") && (
-          <span role={queueState === undefined ? "status" : undefined}>
-            {queueState === undefined && <span className={styles.srOnly}>{cellName}: </span>}
+          <Box component="span" role={queueState === undefined ? "status" : undefined}>
+            {queueState === undefined && <Box component="span" className={styles.srOnly}>{cellName}: </Box>}
             <RepoGradeStatusChip status={status} active={stage === "running"} source={hasSavedResult ? "Browser" : undefined} />
-          </span>
+          </Box>
         )}
         {!hasSavedResult && status !== "no-submission" && status !== "succeeded" && status !== "partial" && (
           <Typography variant="caption" color="text.secondary">Folder found</Typography>
@@ -481,14 +483,14 @@ export default function RepoGradeCellControl({
             ),
           ]}
         </RepoGradeActionsMenu>
-      </div>
-      {gradeNote && <span id={gradeNoteId} className={styles.postReason}>{gradeNote}</span>}
-      {manualRunning && <span className={styles.postReason} role="status">Running code…</span>}
-      <div className={styles.cellInputs} data-blank={blankScore && edit.mergeStatus !== "not-merged" ? true : undefined}>
+      </Box>
+      {gradeNote && <Box component="span" id={gradeNoteId} className={styles.postReason}>{gradeNote}</Box>}
+      {manualRunning && <Box component="span" className={styles.postReason} role="status">Running code…</Box>}
+      <Box className={styles.cellInputs} data-blank={blankScore && edit.mergeStatus !== "not-merged" ? true : undefined}>
         {!!edit.score.trim() && !!edit.retainedResults?.length
           ? <Typography variant="caption" color="text.secondary">Browser draft score</Typography>
           : earlierScore && <Typography variant="caption" color="text.secondary">Earlier score</Typography>}
-        <div className={styles.scoreRow} data-blank={blankScore || undefined}>
+        <Box className={styles.scoreRow} data-blank={blankScore || undefined}>
           {/* Repo Grades UI consistency audit item #5 - adopts MUI TextField
               exactly as GradingResults.tsx:664-671 does for the same kind of
               dense per-row score input (`size="small"`, a fixed `sx` width,
@@ -511,23 +513,23 @@ export default function RepoGradeCellControl({
             placeholder={hasSavedResult ? "Browser score" : "Score"}
             sx={{ width: 84 }}
           />
-          {scorePercent && <span className={styles.scorePercent}>{scorePercent}</span>}
-        </div>
+          {scorePercent && <Box component="span" className={styles.scorePercent}>{scorePercent}</Box>}
+        </Box>
         {edit.mergeStatus === "not-merged" && (
-          <span
+          <Box component="span"
             className={styles.mergeBadgeNotMerged}
             title={edit.mergeFoundOnBranch ? `Folder work also exists on branch "${edit.mergeFoundOnBranch}"` : undefined}
           >
             Not merged to target branch
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
       <RepoGradeRubricScores areas={edit.rubricAreas} label={`Rubric scores: ${cellName}`} />
       {edit.submissionTruncated && (earlierScore || !!edit.retainedResults?.length) && (
         <Typography variant="caption" color="text.secondary">Submission truncated</Typography>
       )}
       {edit.rubricAreas.length > 0 && edit.generatedScore !== null && edit.score !== edit.generatedScore && (
-        <span className={styles.postReason}>Rubric scores are from the generated result ({edit.generatedScore}).</span>
+        <Box component="span" className={styles.postReason}>Rubric scores are from the generated result ({edit.generatedScore}).</Box>
       )}
       <CopyStatus copied={copiedKey !== null} failed={copyFailed} compact />
       <Collapse in={detailsOpen} timeout={0} unmountOnExit sx={{ width: "100%" }}>
@@ -542,14 +544,14 @@ export default function RepoGradeCellControl({
             showCopyAll={false}
           />
         {edit.submissionTruncated && !earlierScore && !edit.retainedResults?.length && (
-          <span className={styles.postReason}>Submission truncated</span>
+          <Box component="span" className={styles.postReason}>Submission truncated</Box>
         )}
         {edit.rubricAreas.length > 0 && (
-          <span className={styles.postReason}>
+          <Box component="span" className={styles.postReason}>
             {breakdownWillPost
               ? "This breakdown will be included when this grade posts to Canvas."
               : "This breakdown is shown for reference only - it does not post to Canvas."}
-          </span>
+          </Box>
         )}
         {/* Item 3 (docs for this feature): gradeRepoAction's LLM branch has been
             running this repo's code in the sandbox and feeding the result into
@@ -575,11 +577,11 @@ export default function RepoGradeCellControl({
             manual run when one exists, else the grading-time run - see that
             const's own comment above). */}
         {edit.submittedFiles.length > 0 && (
-          <div className={styles.codeRunSummary}>
-            <div className={styles.codeRunControls}>
-              <label htmlFor={`repo-grade-run-entry-${row.repo}-${column.folder}`} className={pageStyles.previewMeta}>
+          <Box className={styles.codeRunSummary}>
+            <Box className={styles.codeRunControls}>
+              <FormLabel htmlFor={`repo-grade-run-entry-${row.repo}-${column.folder}`} className={pageStyles.previewMeta}>
                 Entry point
-              </label>
+              </FormLabel>
               <Select native size="small"
                 value={entryPointChoice}
                 onChange={(e) => setEntryPointChoice(e.target.value)}
@@ -595,7 +597,7 @@ export default function RepoGradeCellControl({
                   </option>
                 ))}
               </Select>
-            </div>
+            </Box>
             {displayedCodeRun && (
               <>
                 <Typography component="span" className={styles.postReason}>
@@ -616,38 +618,38 @@ export default function RepoGradeCellControl({
                       : `${displayedCodeRun.entryPoint ?? "the submission"}: ${codeRunDisplay(displayedCodeRun)?.label.replace(/^Code: /, "")}`}
                 </Typography>
                 {codeRunOpen && !displayedCodeRun.error && (
-                  <div className={styles.codeRunOutput}>
+                  <Box className={styles.codeRunOutput}>
                     <Typography component="p" className={pageStyles.previewMeta}>
                       Ran without errors:{" "}
                       {codeRunDisplay(displayedCodeRun)?.detail}
                     </Typography>
                     {displayedCodeRun.compileOutput && displayedCodeRun.compileOutput.trim() && (
                       <>
-                        <p className={pageStyles.previewMeta}>Compiler output</p>
-                        <pre className={pageStyles.previewContent}>{displayedCodeRun.compileOutput}</pre>
+                        <Typography component="p" variant="inherit" className={pageStyles.previewMeta}>Compiler output</Typography>
+                        <Box component="pre" className={pageStyles.previewContent}>{displayedCodeRun.compileOutput}</Box>
                       </>
                     )}
-                    <p className={pageStyles.previewMeta}>Output (stdout)</p>
-                    <pre className={pageStyles.previewContent}>{displayedCodeRun.stdout || "(none)"}</pre>
+                    <Typography component="p" variant="inherit" className={pageStyles.previewMeta}>Output (stdout)</Typography>
+                    <Box component="pre" className={pageStyles.previewContent}>{displayedCodeRun.stdout || "(none)"}</Box>
                     {displayedCodeRun.stderr && displayedCodeRun.stderr.trim() && (
                       <>
-                        <p className={pageStyles.previewMeta}>Errors (stderr)</p>
-                        <pre className={pageStyles.previewContent}>{displayedCodeRun.stderr}</pre>
+                        <Typography component="p" variant="inherit" className={pageStyles.previewMeta}>Errors (stderr)</Typography>
+                        <Box component="pre" className={pageStyles.previewContent}>{displayedCodeRun.stderr}</Box>
                       </>
                     )}
                     {displayedCodeRun.filesExcluded && displayedCodeRun.filesExcluded.length > 0 && (
                       <>
-                        <p className={pageStyles.previewMeta}>Not run</p>
-                        <p className={pageStyles.previewNotice}>
+                        <Typography component="p" variant="inherit" className={pageStyles.previewMeta}>Not run</Typography>
+                        <Typography component="p" variant="inherit" className={pageStyles.previewNotice}>
                           {displayedCodeRun.filesExcluded.map((f) => f.reason).join(" ")}
-                        </p>
+                        </Typography>
                       </>
                     )}
-                  </div>
+                  </Box>
                 )}
               </>
             )}
-          </div>
+          </Box>
         )}
       </Collapse>
       {expandedField && (
@@ -670,12 +672,12 @@ export default function RepoGradeCellControl({
         />
       )}
       {edit.gradeError && (
-        <span className={pageStyles.error} role="alert">
+        <Box component="span" className={pageStyles.error} role="alert">
           {edit.gradeError}
-        </span>
+        </Box>
       )}
       {edit.postStatus !== "idle" && (
-        <span className={postStatusClass}>
+        <Box component="span" className={postStatusClass}>
           {edit.postStatus === "posting"
             ? "Posting…"
             : edit.postStatus === "posted"
@@ -683,8 +685,8 @@ export default function RepoGradeCellControl({
               : edit.postStatus === "skipped"
                 ? "Not posted - no grade or comment to send"
                 : `Canvas post failed: ${edit.postMessage ?? ""}`}
-        </span>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -8,6 +8,8 @@
 // Renders the default policy's state when `value` is empty; writes the
 // user's edits as an encoded SourcePolicy string.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import {
   ALL_SOURCE_KINDS,
@@ -51,15 +53,15 @@ export default function SourcePolicyEditor({
   };
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {isDefaultShown && (
-        <p style={{ margin: 0, fontSize: "var(--font-size-xs)", opacity: 0.65 }}>
+        <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-xs)", opacity: 0.65 }}>
           Default: live LMS, then the course export, then tile topics/description - first source that yields material.
-        </p>
+        </Typography>
       )}
-      <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         {policy.order.map((kind, i) => (
-          <div key={kind} style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
+          <Box key={kind} style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
             <FormControlLabel
               control={<Checkbox size="small" checked onChange={() => toggle(kind, false)} />}
               label={SOURCE_KIND_LABELS[kind]}
@@ -76,7 +78,7 @@ export default function SourcePolicyEditor({
             >
               Down
             </Button>
-          </div>
+          </Box>
         ))}
         {ALL_SOURCE_KINDS.filter((kind) => !policy.order.includes(kind)).map((kind) => (
           <FormControlLabel
@@ -85,7 +87,7 @@ export default function SourcePolicyEditor({
             label={SOURCE_KIND_LABELS[kind]}
           />
         ))}
-      </div>
+      </Box>
       <TextField
         select
         size="small"
@@ -101,7 +103,7 @@ export default function SourcePolicyEditor({
         ))}
       </TextField>
       {!isDefaultShown && (
-        <button
+        <Button
           type="button"
           onClick={() => onChange("")}
           style={{
@@ -116,8 +118,8 @@ export default function SourcePolicyEditor({
           }}
         >
           Reset to default
-        </button>
+        </Button>
       )}
-    </div>
+    </Box>
   );
 }

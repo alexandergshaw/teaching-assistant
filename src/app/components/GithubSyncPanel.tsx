@@ -1,5 +1,8 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import { useState } from "react";
 import {
   getAssignmentSyncStateAction,
@@ -75,13 +78,13 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
 
   return (
     <>
-      <p style={{ marginTop: 0, color: "var(--text-secondary)", lineHeight: "var(--line-normal)" }}>
+      <Typography component="p" variant="inherit" style={{ marginTop: 0, color: "var(--text-secondary)", lineHeight: "var(--line-normal)" }}>
         Keep an assignment&apos;s instructions in sync between Canvas and a repo file. Load both sides, then push
         Canvas to the repo (as Markdown) or pull the repo file into Canvas.
-      </p>
+      </Typography>
 
-      <div className={styles.field}>
-        <label>Canvas assignment URL</label>
+      <Box className={styles.field}>
+        <FormLabel>Canvas assignment URL</FormLabel>
         <TextField
           size="small"
           fullWidth
@@ -90,13 +93,13 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
           onChange={(e) => setAssignmentUrl(e.target.value)}
           onKeyDown={submitOnEnter(load)}
         />
-      </div>
-      <div className={styles.field}>
-        <label>Repository</label>
+      </Box>
+      <Box className={styles.field}>
+        <FormLabel>Repository</FormLabel>
         <GithubRepoPicker value={repoRef} onChange={setRepoRef} disabled={!!busy} branch={branch} onBranchChange={setBranch} />
-      </div>
-      <div className={styles.field}>
-        <label>Repo file path</label>
+      </Box>
+      <Box className={styles.field}>
+        <FormLabel>Repo file path</FormLabel>
         <TextField
           size="small"
           fullWidth
@@ -105,20 +108,20 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
           onChange={(e) => setPath(e.target.value)}
           onKeyDown={submitOnEnter(load)}
         />
-      </div>
+      </Box>
 
       <Button type="button" variant="contained" size="small" onClick={load} disabled={!ready || busy === "load"}>
         {busy === "load" ? "Loading…" : "Load both sides"}
       </Button>
 
-      {error && <p className={styles.error}>{error}</p>}
-      {note && <p style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)" }}>{note}</p>}
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+      {note && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--success-ink)" }}>{note}</Typography>}
 
       {loaded && (
         <>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", alignContent: "start", marginTop: "var(--space-3)" }}>
-            <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-              <label style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>Canvas — {loaded.title}</label>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-3)", alignContent: "start", marginTop: "var(--space-3)" }}>
+            <Box style={{ flex: "1 1 280px", minWidth: 0 }}>
+              <FormLabel style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>Canvas — {loaded.title}</FormLabel>
               <TextField
                 multiline
                 minRows={16}
@@ -127,9 +130,9 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
                 value={loaded.canvasMarkdown}
                 sx={{ fontFamily: "monospace" }}
               />
-            </div>
-            <div style={{ flex: "1 1 280px", minWidth: 0 }}>
-              <label style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>Repo — {loaded.path}</label>
+            </Box>
+            <Box style={{ flex: "1 1 280px", minWidth: 0 }}>
+              <FormLabel style={{ fontSize: "var(--font-size-sm)", fontWeight: 600 }}>Repo — {loaded.path}</FormLabel>
               <TextField
                 multiline
                 minRows={16}
@@ -138,16 +141,16 @@ export default function GithubSyncPanel({ acronym }: { acronym?: string }) {
                 value={loaded.repoMarkdown ?? "(file does not exist yet)"}
                 sx={{ fontFamily: "monospace" }}
               />
-            </div>
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
+            </Box>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
             <Button type="button" variant="contained" size="small" onClick={push} disabled={!!busy}>
               {busy === "push" ? "Pushing…" : "Push Canvas → Repo"}
             </Button>
             <Button type="button" variant="contained" size="small" onClick={pull} disabled={!!busy || loaded.repoMarkdown == null}>
               {busy === "pull" ? "Pulling…" : "Pull Repo → Canvas"}
             </Button>
-          </div>
+          </Box>
         </>
       )}
     </>

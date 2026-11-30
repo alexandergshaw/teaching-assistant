@@ -1,8 +1,11 @@
 /* eslint-disable react-hooks/refs */
 "use client";
 
+import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import { useRef, useEffect, useState } from "react";
 import styles from "../../page.module.css";
+import { AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
 
 /**
  * A WYSIWYG HTML editor with visual and source modes.
@@ -127,7 +130,7 @@ export function HtmlEditor({
   };
 
   const toolbarBtn = (label: string, title: string, onClick: () => void) => (
-    <button
+    <Button
       type="button"
       className={styles.rteToolbarBtn}
       title={title}
@@ -137,7 +140,7 @@ export function HtmlEditor({
       }}
     >
       {label}
-    </button>
+    </Button>
   );
 
   const textColorSwatches = [
@@ -156,13 +159,13 @@ export function HtmlEditor({
   ];
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* The toolbar always renders so the HTML toggle can exit source mode;
           only the formatting controls are hidden while viewing source. */}
-      <div className={styles.rteToolbar} role="toolbar" aria-label="Text formatting">
+      <Box className={styles.rteToolbar} role="toolbar" aria-label="Text formatting">
         {!isSourceMode && (
         <>
-          <select
+          <AppSelect
             className={styles.rteSizeSelect}
             onChange={handleBlockFormat}
             defaultValue=""
@@ -175,41 +178,41 @@ export function HtmlEditor({
             <option value="h4">Heading 4</option>
             <option value="blockquote">Quote</option>
             <option value="pre">Code</option>
-          </select>
+          </AppSelect>
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
           {toolbarBtn("B", "Bold (Ctrl+B)", () => execCmd("bold"))}
           {toolbarBtn("I", "Italic (Ctrl+I)", () => execCmd("italic"))}
           {toolbarBtn("U", "Underline (Ctrl+U)", () => execCmd("underline"))}
           {toolbarBtn("S", "Strikethrough", () => execCmd("strikeThrough"))}
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
           {toolbarBtn("List", "Bulleted list", () => execCmd("insertUnorderedList"))}
           {toolbarBtn("1.", "Numbered list", () => execCmd("insertOrderedList"))}
           {toolbarBtn("↔", "Indent", () => execCmd("indent"))}
           {toolbarBtn("↤", "Outdent", () => execCmd("outdent"))}
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
           {toolbarBtn("←", "Align left", () => execCmd("justifyLeft"))}
           {toolbarBtn("↑", "Align center", () => execCmd("justifyCenter"))}
           {toolbarBtn("→", "Align right", () => execCmd("justifyRight"))}
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
           {toolbarBtn("Link", "Insert or edit link", handleLink)}
           {toolbarBtn("Unlink", "Remove link", () => execCmd("unlink"))}
           {toolbarBtn("Image", "Insert image", handleImage)}
           {toolbarBtn("Table", "Insert table", handleTable)}
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
-          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-            <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Text:</span>
+          <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+            <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Text:</Box>
             {textColorSwatches.map((swatch) => (
-              <button
+              <Button
                 key={swatch.color}
                 type="button"
                 title={`Text color: ${swatch.label}`}
@@ -229,12 +232,12 @@ export function HtmlEditor({
                 }}
               />
             ))}
-          </div>
+          </Box>
 
-          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-            <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Highlight:</span>
+          <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+            <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-muted)" }}>Highlight:</Box>
             {highlightSwatches.map((swatch) => (
-              <button
+              <Button
                 key={swatch.color}
                 type="button"
                 title={`Highlight: ${swatch.label}`}
@@ -254,9 +257,9 @@ export function HtmlEditor({
                 }}
               />
             ))}
-          </div>
+          </Box>
 
-          <span className={styles.rteToolbarSep} aria-hidden="true" />
+          <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
 
           {toolbarBtn("---", "Horizontal rule", () => execCmd("insertHorizontalRule"))}
           {toolbarBtn("Clear", "Clear formatting", () => execCmd("removeFormat"))}
@@ -265,10 +268,10 @@ export function HtmlEditor({
 
 
         {toolbarBtn(isSourceMode ? "Visual" : "HTML", isSourceMode ? "Back to the visual editor" : "Edit the raw HTML", handleToggleSourceMode)}
-      </div>
+      </Box>
 
       {isSourceMode ? (
-        <textarea
+        <AppTextarea
           value={value}
           onChange={handleSourceChange}
           style={{
@@ -289,7 +292,7 @@ export function HtmlEditor({
           aria-label={ariaLabel}
         />
       ) : (
-        <div
+        <Box
           ref={editableRef}
           contentEditable
           suppressContentEditableWarning
@@ -318,6 +321,6 @@ export function HtmlEditor({
           height: auto;
         }
       `}</style>
-    </div>
+    </Box>
   );
 }

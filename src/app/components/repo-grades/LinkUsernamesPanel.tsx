@@ -68,6 +68,9 @@
 // is strict in this repo. Every async call site sits behind a real onClick,
 // matching the shape repoGrades.wiring.test.ts reads this folder's other
 // files for.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { List, ListItem } from "@mui/material";
 import { useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Button, FormControlLabel, MenuItem, Radio, RadioGroup, TextField } from "@mui/material";
 import { isPostableAssignmentOption, type RepoGradeAssignmentOption } from "./repoGradesAssignmentSources";
@@ -252,22 +255,22 @@ export default function LinkUsernamesPanel({
   };
 
   return (
-    <section className={styles.linkPanel} aria-labelledby="repo-grades-link-heading">
+    <Box component="section" className={styles.linkPanel} aria-labelledby="repo-grades-link-heading">
       <Accordion expanded={linkPanelOpen} onChange={(_, expanded) => onLinkPanelOpenChange(expanded)} disableGutters>
-      <AccordionSummary expandIcon={<span className={dashboardStyles.feedbackChevron} aria-hidden="true" />}>
-        <h3 id="repo-grades-link-heading" className={styles.logTitle} style={{ display: "inline" }}>
+      <AccordionSummary expandIcon={<Box component="span" className={dashboardStyles.feedbackChevron} aria-hidden="true" />}>
+        <Typography component="h3" variant="h6" id="repo-grades-link-heading" className={styles.logTitle} style={{ display: "inline" }}>
           Link GitHub usernames to roster
-        </h3>
-        <span className={pageStyles.fieldHint}> - {boundSummary}</span>
+        </Typography>
+        <Box component="span" className={pageStyles.fieldHint}> - {boundSummary}</Box>
       </AccordionSummary>
       <AccordionDetails>
 
-      {noConfirmedRows && <p className={styles.linkLeadLine}>No repos are confirmed-bound to a roster student yet.</p>}
+      {noConfirmedRows && <Typography component="p" variant="inherit" className={styles.linkLeadLine}>No repos are confirmed-bound to a roster student yet.</Typography>}
 
-      <p className={pageStyles.fieldHint}>
+      <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
         A repo binds to the roster student whose GitHub username matches it. Pick where those usernames come from
         below.
-      </p>
+      </Typography>
 
       <RadioGroup row aria-label="Where to read GitHub usernames from" value={linkSource}
         onChange={(_, value) => onLinkSourceChange(value === "live" ? "live" : "roster")}>
@@ -284,23 +287,23 @@ export default function LinkUsernamesPanel({
       )}
 
       {linkSource === "live" && (
-        <div className={styles.linkSourceSection}>
-          <p className={pageStyles.fieldHint}>
+        <Box className={styles.linkSourceSection}>
+          <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
             Students submit their own GitHub username to a Canvas assignment. Reading that assignment matches each
             username to the roster student who submitted it - more reliable than the name-based guess the grid
             otherwise makes on its own, because it uses each student&apos;s own submission rather than an inferred
             match.
-          </p>
+          </Typography>
 
-          <p className={pageStyles.fieldHint}>
+          <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
             Linking does not confirm anything by itself: a matched repo shows up as a SUGGESTED binding, the same
             state a row gets from a name-based guess. Use &quot;Confirm all suggested bindings&quot; below to confirm
             every match from this link in one write, instead of confirming rows one at a time.
-          </p>
+          </Typography>
 
-          {liveLinkBlockedReason && <p className={pageStyles.error}>{liveLinkBlockedReason}</p>}
+          {liveLinkBlockedReason && <Typography component="p" variant="inherit" className={pageStyles.error}>{liveLinkBlockedReason}</Typography>}
 
-          <div className={styles.linkPanelRow}>
+          <Box className={styles.linkPanelRow}>
             <TextField select size="small" label="Canvas assignment"
               id="repo-grades-link-assignment"
               value={assignmentId}
@@ -324,7 +327,7 @@ export default function LinkUsernamesPanel({
             >
               {linkBusy ? "Linking…" : "Link GitHub usernames"}
             </Button>
-          </div>
+          </Box>
 
           {/* An export option is a perfectly fine thing to have selected in
               this picker (it is still a real assignment name to recognize),
@@ -332,20 +335,20 @@ export default function LinkUsernamesPanel({
               Canvas assignment id supports that. Say so instead of leaving the
               disabled button unexplained. */}
           {chosenAssignmentOption && !chosenOptionUsableForLiveRead && !liveLinkBlockedReason && (
-            <p className={pageStyles.fieldHint}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
               &quot;{chosenAssignmentOption.label}&quot; is from the saved course export, not a live Canvas
               assignment, so there are no submissions to read for it here. Choose a live Canvas assignment instead,
               or use the course table source above.
-            </p>
+            </Typography>
           )}
 
-          {assignmentsLoading && <p className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the course&apos;s Canvas assignments…</p>}
-          {assignmentsError && <p className={pageStyles.error}>{assignmentsError}</p>}
+          {assignmentsLoading && <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the course&apos;s Canvas assignments…</Typography>}
+          {assignmentsError && <Typography component="p" variant="inherit" className={pageStyles.error}>{assignmentsError}</Typography>}
           {exportAssignmentsLoading && (
-            <p className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the saved export&apos;s assignments…</p>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status" aria-live="polite">Loading the saved export&apos;s assignments…</Typography>
           )}
-          {exportAssignmentsError && <p className={pageStyles.error}>{exportAssignmentsError}</p>}
-          {linkError && <p className={pageStyles.error}>{linkError}</p>}
+          {exportAssignmentsError && <Typography component="p" variant="inherit" className={pageStyles.error}>{exportAssignmentsError}</Typography>}
+          {linkError && <Typography component="p" variant="inherit" className={pageStyles.error}>{linkError}</Typography>}
 
           {/* The two lists below name what each bucket ACTUALLY is. An earlier
               draft labelled them "matched more than one roster student" and
@@ -359,38 +362,38 @@ export default function LinkUsernamesPanel({
               username instead). Mislabelling these sends the instructor looking
               for the wrong problem in Canvas. */}
           {outcome && (
-            <div className={styles.linkResult}>
-              <p className={styles.linkResultLine}>{linkUsernamesSummaryLine(outcome)}</p>
+            <Box className={styles.linkResult}>
+              <Typography component="p" variant="inherit" className={styles.linkResultLine}>{linkUsernamesSummaryLine(outcome)}</Typography>
               {outcome.ambiguous.length > 0 && (
-                <div>
-                  <p className={styles.linkNoteLabel}>
+                <Box>
+                  <Typography component="p" variant="inherit" className={styles.linkNoteLabel}>
                     Could not read a GitHub username from these submissions - fix them in Canvas, or bind those repos
                     by hand in the grid:
-                  </p>
-                  <ul className={styles.linkNoteList}>
+                  </Typography>
+                  <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.linkNoteList}>
                     {outcome.ambiguous.map((line, index) => (
-                      <li key={`${index}-${line}`}>{line}</li>
+                      <ListItem disablePadding sx={{ display: "list-item" }} key={`${index}-${line}`}>{line}</ListItem>
                     ))}
-                  </ul>
-                </div>
+                  </List>
+                </Box>
               )}
               {outcome.conflicts.length > 0 && (
-                <div>
-                  <p className={styles.linkNoteLabel}>Needs review - duplicate username or duplicate student name:</p>
-                  <ul className={styles.linkNoteList}>
+                <Box>
+                  <Typography component="p" variant="inherit" className={styles.linkNoteLabel}>Needs review - duplicate username or duplicate student name:</Typography>
+                  <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.linkNoteList}>
                     {outcome.conflicts.map((line, index) => (
-                      <li key={`${index}-${line}`}>{line}</li>
+                      <ListItem disablePadding sx={{ display: "list-item" }} key={`${index}-${line}`}>{line}</ListItem>
                     ))}
-                  </ul>
-                </div>
+                  </List>
+                </Box>
               )}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
 
       {confirmableSummary.confirmable + confirmableSummary.blocked > 0 && (
-        <div className={styles.linkPanelRow}>
+        <Box className={styles.linkPanelRow}>
           {/* U9.37 / the label-vs-payload defect: labelled from
               confirmableSummary.confirmable, the exact number
               onConfirmAllSuggested sends - never the raw suggested-row
@@ -417,9 +420,9 @@ export default function LinkUsernamesPanel({
               instructor never sees a confident "Confirm all N" that turns
               out to send fewer than N. */}
           {confirmableSummary.blocked > 0 && (
-            <span className={pageStyles.fieldHint}>{confirmableSummary.blockedDetail}</span>
+            <Box component="span" className={pageStyles.fieldHint}>{confirmableSummary.blockedDetail}</Box>
           )}
-        </div>
+        </Box>
       )}
 
       {/* Deliberately OUTSIDE the suggestedCount gate above. A successful
@@ -428,14 +431,14 @@ export default function LinkUsernamesPanel({
           in the same commit that produced it - the instructor would press the
           button and see the row simply vanish with no confirmation of what
           happened. */}
-      {confirmError && <p className={pageStyles.error}>{confirmError}</p>}
+      {confirmError && <Typography component="p" variant="inherit" className={pageStyles.error}>{confirmError}</Typography>}
       {confirmResult !== null && !confirmError && (
-        <p className={pageStyles.fieldHint}>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
           Confirmed {confirmResult} binding{confirmResult === 1 ? "" : "s"}.
-        </p>
+        </Typography>
       )}
       </AccordionDetails>
       </Accordion>
-    </section>
+    </Box>
   );
 }

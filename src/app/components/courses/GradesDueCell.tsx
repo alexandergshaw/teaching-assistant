@@ -16,6 +16,7 @@
 // both columns save in the same round trip. Clearing the date also clears
 // the time - a time with no date is meaningless (same guard
 // AssignmentDueCell/WeeklyChecklistCell apply to their own day/time pairs).
+import Box from "@mui/material/Box";
 import { useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -23,6 +24,7 @@ import type { Course, CourseInput } from "@/lib/supabase/courses";
 import { coerceGradesDueDate, coerceGradesDueTime, describeGradesDue } from "@/lib/grades-due";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface GradesDueCellProps {
   course: Course;
@@ -60,18 +62,18 @@ export default function GradesDueCell({ course, onSave, menu }: GradesDueCellPro
 
   if (!editing) {
     return (
-      <td onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit} style={{ minWidth: 170 }}>
-        <span className={description ? styles.courseResourceValue : styles.courseResourceEmpty}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit} style={{ minWidth: 170 }}>
+        <Box component="span" className={description ? styles.courseResourceValue : styles.courseResourceEmpty}>
           {description || "Not set"}
-        </span>
-        {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-      </td>
+        </Box>
+        {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+      </MuiTableCell>
     );
   }
 
   return (
-    <td data-cell-editing="true" style={{ minWidth: 220 }}>
-      <div className={styles.tileEditor}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 220 }}>
+      <Box className={styles.tileEditor}>
         <TextField
           size="small"
           fullWidth
@@ -91,7 +93,7 @@ export default function GradesDueCell({ course, onSave, menu }: GradesDueCellPro
           onChange={(e) => setTime(e.target.value)}
           slotProps={{ inputLabel: { shrink: true } }}
         />
-        <div className={styles.tileEditorActions}>
+        <Box className={styles.tileEditorActions}>
           <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
@@ -101,8 +103,8 @@ export default function GradesDueCell({ course, onSave, menu }: GradesDueCellPro
           <Button variant="text" size="small" disabled={saving} onClick={() => void clear()}>
             Clear
           </Button>
-        </div>
-      </div>
-    </td>
+        </Box>
+      </Box>
+    </MuiTableCell>
   );
 }

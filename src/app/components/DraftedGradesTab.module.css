@@ -25,7 +25,7 @@
   overscroll-behavior-x: contain;
 }
 
-.table {
+.table, :is(table).table {
   width: 100%;
   min-width: 560px;
   border-collapse: separate;
@@ -34,7 +34,9 @@
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   font-size: var(--font-size-sm);
@@ -48,7 +50,7 @@
    0.06em letter-spacing, --text-secondary - the same treatment as every
    other panel title / table header in this pass, not a locally invented
    variant. */
-.table thead th {
+.table thead th, :is(table).table thead th {
   padding: var(--space-2) var(--space-3) var(--space-1);
   font-size: var(--font-size-2xs);
   font-weight: 700;
@@ -59,31 +61,31 @@
   background: color-mix(in srgb, var(--field-background) 88%, var(--accent) 12%);
 }
 
-.colStudent {
+.colStudent, :is(td, th).colStudent {
   width: 24%;
 }
 
-.colScore {
+.colScore, :is(td, th).colScore {
   width: 82px;
 }
 
-.colComment {
+.colComment, :is(td, th).colComment {
   width: auto;
 }
 
-.colActions {
+.colActions, :is(td, th).colActions {
   width: 168px;
 }
 
 /* ── Assignment group header row (spans the table) ──────────────────────── */
 
-.groupRow td {
+.groupRow td, :is(tr).groupRow td {
   padding: var(--space-2) var(--space-3);
   background: color-mix(in srgb, var(--field-border) 20%, transparent);
   border-top: 1px solid var(--card-border);
 }
 
-.groupRow:first-child td {
+.groupRow:first-child td, :is(tr).groupRow:first-child td {
   border-top: none;
 }
 
@@ -108,11 +110,11 @@
 
 /* ── Data rows (one per student grade) ──────────────────────────────────── */
 
-.dataRow td {
+.dataRow td, :is(tr).dataRow td {
   border-top: 1px solid color-mix(in srgb, var(--card-border) 45%, transparent);
 }
 
-.rowEven td {
+.rowEven td, :is(tr).rowEven td {
   background: color-mix(in srgb, var(--field-background) 95%, var(--accent) 5%);
 }
 
@@ -149,7 +151,7 @@
 
 /* ── Detail / preview disclosure rows ───────────────────────────────────── */
 
-.detailCell {
+.detailCell, :is(td, th).detailCell {
   /* No padding of its own - the inner .draftExpand (page.module.css, shared
      with MessageDraftsTab) already supplies matching padding, so this cell
      doesn't double it up. */
@@ -159,11 +161,11 @@
 }
 
 @media (max-width: 700px) {
-  .table {
+  .table, :is(table).table {
     min-width: 480px;
   }
 
-  .colActions {
+  .colActions, :is(td, th).colActions {
     width: 130px;
   }
 }

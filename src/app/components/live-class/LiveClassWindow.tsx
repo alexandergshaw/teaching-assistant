@@ -16,6 +16,9 @@
 // window (unmounting it) never touches the session: the parent simply stops
 // rendering <LiveClassWindow>, while useLiveClassSession keeps running.
 
+import IconButton from "@mui/material/IconButton";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
 import SessionSetupPanel from "./SessionSetupPanel";
@@ -41,7 +44,7 @@ interface LiveClassWindowProps {
 
 export default function LiveClassWindow({ session, position, onHeaderMouseDown, onClose }: LiveClassWindowProps) {
   return (
-    <div
+    <Box
       className={styles.selectionChatWindow}
       style={{
         left: position.x,
@@ -52,22 +55,22 @@ export default function LiveClassWindow({ session, position, onHeaderMouseDown, 
       role="dialog"
       aria-label="Live Class"
     >
-      <div className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
-        <div className={styles.selectionChatHeaderLeft}>
+      <Box className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
+        <Box className={styles.selectionChatHeaderLeft}>
           <LiveClassIcon />
-          <span>Live Class</span>
-          {session.isLiveOrEnding && <span aria-hidden className={styles.liveRecordingDot} />}
-        </div>
-        <button className={styles.selectionChatClose} onClick={onClose} aria-label="Close">
+          <Box component="span">Live Class</Box>
+          {session.isLiveOrEnding && <Box component="span" aria-hidden className={styles.liveRecordingDot} />}
+        </Box>
+        <IconButton type="submit" className={styles.selectionChatClose} onClick={onClose} aria-label="Close">
           ×
-        </button>
-      </div>
+        </IconButton>
+      </Box>
 
       {/* Scroll region is internal to the window (H7) - the same
           flex:1/overflow-y:auto region AiChatWindow's message list uses. */}
-      <div className={styles.selectionChatMessages}>
-        {session.fatalError && <p className={styles.error}>{session.fatalError} The session has ended.</p>}
-        {session.endNote && <p className={styles.fieldHint}>{session.endNote}</p>}
+      <Box className={styles.selectionChatMessages}>
+        {session.fatalError && <Typography component="p" variant="inherit" className={styles.error}>{session.fatalError} The session has ended.</Typography>}
+        {session.endNote && <Typography component="p" variant="inherit" className={styles.fieldHint}>{session.endNote}</Typography>}
 
         {/* D2 - available BOTH during a live session and after class ends
             (hasSessionLog stays true once a session has started, until the
@@ -76,11 +79,11 @@ export default function LiveClassWindow({ session, position, onHeaderMouseDown, 
             phase-conditional content below rather than inside either
             branch. */}
         {session.hasSessionLog && (
-          <div className={styles.ghActions} style={{ justifyContent: "flex-end" }}>
+          <Box className={styles.ghActions} style={{ justifyContent: "flex-end" }}>
             <Button size="small" variant="outlined" onClick={session.downloadLog}>
               Download log (.txt)
             </Button>
-          </div>
+          </Box>
         )}
 
         {!session.isLiveOrEnding && (
@@ -120,8 +123,8 @@ export default function LiveClassWindow({ session, position, onHeaderMouseDown, 
             />
           </>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

@@ -6,6 +6,8 @@
 // and shows the outcome inline on the row - see that route for the run-time
 // decisions (AC2-AC4) this component only needs to render.
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useRef, useState } from "react";
 import type { WorkflowDef } from "@/lib/workflows/types";
 import { manualRunEligibility, type ManualRunKind } from "@/lib/automation-manual-run";
@@ -83,8 +85,8 @@ export function AutomationRunNow({ kind, id, workflowId, workflows, isWorkflowHe
   const disabled = !eligibility.eligible || busy;
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "flex-start", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
-      <button
+    <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "flex-start", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
+      <Button
         type="button"
         className={styles.linkButton}
         disabled={disabled}
@@ -93,27 +95,27 @@ export function AutomationRunNow({ kind, id, workflowId, workflows, isWorkflowHe
         onClick={() => void handleClick()}
       >
         {busy ? "Running…" : "Run now"}
-      </button>
+      </Button>
 
       {state.kind === "result" && (
         <>
-          <span className={`${styles.ghBadge} ${resultBadge(state.status).class}`}>{resultBadge(state.status).text}</span>
+          <Box component="span" className={`${styles.ghBadge} ${resultBadge(state.status).class}`}>{resultBadge(state.status).text}</Box>
           {state.status !== "ok" && state.message && (
-            <span className={styles.fieldHint} style={{ margin: 0, maxWidth: 240, whiteSpace: "normal" }}>
+            <Box component="span" className={styles.fieldHint} style={{ margin: 0, maxWidth: 240, whiteSpace: "normal" }}>
               {state.message}
-            </span>
+            </Box>
           )}
         </>
       )}
 
       {state.kind === "failed" && (
         <>
-          <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Could not run</span>
-          <span className={styles.fieldHint} style={{ margin: 0, maxWidth: 240, whiteSpace: "normal" }}>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Could not run</Box>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0, maxWidth: 240, whiteSpace: "normal" }}>
             {state.message}
-          </span>
+          </Box>
         </>
       )}
-    </div>
+    </Box>
   );
 }

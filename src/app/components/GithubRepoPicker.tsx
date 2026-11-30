@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
@@ -107,14 +109,14 @@ export default function GithubRepoPicker({
 
   if (state === "unconfigured") {
     return (
-      <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: 0 }}>
-        GitHub isn&apos;t configured. Set the <code>GITHUB_TOKEN</code> environment variable to enable repository features.
-      </p>
+      <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: 0 }}>
+        GitHub isn&apos;t configured. Set the <Box component="code">GITHUB_TOKEN</Box> environment variable to enable repository features.
+      </Typography>
     );
   }
 
   return (
-    <div>
+    <Box>
       <Autocomplete
         freeSolo
         options={repos.map((r) => r.fullName)}
@@ -137,11 +139,11 @@ export default function GithubRepoPicker({
           />
         )}
       />
-      {state === "error" && error && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--danger)", marginTop: "var(--space-1)" }}>{error}</p>}
+      {state === "error" && error && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--danger)", marginTop: "var(--space-1)" }}>{error}</Typography>}
 
       {onBranchChange && value.trim() && (
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
-          <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>Branch</span>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+          <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>Branch</Box>
           <Typeahead
             options={branches.map((b, i) => ({ value: b, label: i === 0 ? b + " (default)" : b }))}
             value={branch ?? ""}
@@ -150,8 +152,8 @@ export default function GithubRepoPicker({
             disabled={disabled || branchState !== "ready"}
             loading={branchState === "loading"}
           />
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

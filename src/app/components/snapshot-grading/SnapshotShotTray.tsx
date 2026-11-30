@@ -11,6 +11,9 @@
 // reveals a shared "Set role" row; picking from it calls setRole and closes
 // the row.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useRef, useState, type KeyboardEvent } from "react";
 import IconButton from "@mui/material/IconButton";
 // No @mui/icons-material in this repo (discussion-icons.tsx's own header:
@@ -21,6 +24,7 @@ import styles from "../../page.module.css";
 import { useRemoveFocusRefs } from "../assessment-shared/useRemoveFocusRefs";
 import { SNAPSHOT_ROLES, SNAPSHOT_ROLE_LABELS, groupShotsByRole, shotTileLabel, type SnapshotRole, type SnapshotShot } from "./snapshot-shot";
 import tray from "./SnapshotGrading.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 export interface SnapshotShotTrayProps {
   shots: SnapshotShot[];
@@ -45,9 +49,9 @@ export default function SnapshotShotTray({ shots, onRemove, onSetRole, onSetNote
 
   if (shots.length === 0) {
     return (
-      <div ref={containerRef} tabIndex={-1} className={tray.trayEmpty}>
-        <p className={styles.fieldHint}>No shots yet. Snap the shared screen, or paste or drop an image.</p>
-      </div>
+      <Box ref={containerRef} tabIndex={-1} className={tray.trayEmpty}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No shots yet. Snap the shared screen, or paste or drop an image.</Typography>
+      </Box>
     );
   }
 
@@ -64,19 +68,19 @@ export default function SnapshotShotTray({ shots, onRemove, onSetRole, onSetNote
   };
 
   return (
-    <div ref={containerRef} tabIndex={-1} className={tray.trayContainer}>
+    <Box ref={containerRef} tabIndex={-1} className={tray.trayContainer}>
       {SNAPSHOT_ROLES.map((role) => {
         const roleShots = grouped[role];
         if (roleShots.length === 0) return null;
         return (
-          <div key={role} className={tray.roleGroup}>
-            <h3 className={tray.roleHeading}>{`${SNAPSHOT_ROLE_LABELS[role].toUpperCase()} (${roleShots.length})`}</h3>
-            <div role="group" aria-label={`${SNAPSHOT_ROLE_LABELS[role]} shots`} className={tray.tileGrid}>
+          <Box key={role} className={tray.roleGroup}>
+            <Typography component="h3" variant="h6" className={tray.roleHeading}>{`${SNAPSHOT_ROLE_LABELS[role].toUpperCase()} (${roleShots.length})`}</Typography>
+            <Box role="group" aria-label={`${SNAPSHOT_ROLE_LABELS[role]} shots`} className={tray.tileGrid}>
               {roleShots.map((shot, index) => {
                 const selected = shot.id === selectedId;
                 const tabbable = index === 0;
                 return (
-                  <button
+                  <Button
                     key={shot.id}
                     type="button"
                     ref={(el) => {
@@ -90,20 +94,20 @@ export default function SnapshotShotTray({ shots, onRemove, onSetRole, onSetNote
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={shot.previewUrl} alt="" aria-hidden="true" className={tray.tileImg} />
-                    <span className={tray.visuallyHidden}>{shotTileLabel(shot, index + 1, roleShots.length)}</span>
-                    <span aria-hidden="true" className={tray.tileMeta}>
+                    <Box component="span" className={tray.visuallyHidden}>{shotTileLabel(shot, index + 1, roleShots.length)}</Box>
+                    <Box component="span" aria-hidden="true" className={tray.tileMeta}>
                       {`${index + 1}/${roleShots.length}`}
-                    </span>
-                  </button>
+                    </Box>
+                  </Button>
                 );
               })}
-            </div>
+            </Box>
 
             {roleShots.some((s) => s.id === selectedId) && (
-              <div className={tray.actionRow}>
-                <span className={styles.ghMeta}>Set role:</span>
+              <Box className={tray.actionRow}>
+                <Box component="span" className={styles.ghMeta}>Set role:</Box>
                 {SNAPSHOT_ROLES.map((r) => (
-                  <button
+                  <Button
                     key={r}
                     type="button"
                     className={tray.roleChoice}
@@ -112,10 +116,10 @@ export default function SnapshotShotTray({ shots, onRemove, onSetRole, onSetNote
                     }}
                   >
                     {SNAPSHOT_ROLE_LABELS[r]}
-                  </button>
+                  </Button>
                 ))}
                 {role === "other" && (
-                  <input
+                  <AppInput
                     type="text"
                     aria-label="Note for this shot"
                     placeholder="What is this?"
@@ -155,11 +159,11 @@ export default function SnapshotShotTray({ shots, onRemove, onSetRole, onSetNote
                 >
                   <CloseIcon />
                 </IconButton>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         );
       })}
-    </div>
+    </Box>
   );
 }

@@ -70,6 +70,7 @@
 // checkpoints checkbox), so a `{open && ...}` guard here would be the exact
 // regression D3 warns about: a control that never mounts never writes its
 // persisted default.
+import Box from "@mui/material/Box";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -201,7 +202,7 @@ export function GenerateFromSelectionSection({
 
   return (
     <BulkBarGroup group={groupById("generate")} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         {offersDeck && (
           <TextField
             select
@@ -296,16 +297,16 @@ export function GenerateFromSelectionSection({
             header comment's reasoning for why `setNote` alone (ContentTab.tsx,
             outside this sticky header) is not enough. */}
         {generationError && (
-          <span role="status" aria-live="polite" className={styles.bulkError}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkError}>
             {generationError}
-          </span>
+          </Box>
         )}
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Creates a new text version from the selected items and/or modules and saves it to this course&apos;s
           generated content. Generating never writes to Canvas by itself - some kinds can be posted afterward as a
           separate, explicit step.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

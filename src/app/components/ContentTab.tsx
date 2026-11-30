@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Button from "@mui/material/Button";
 import {
@@ -601,13 +604,13 @@ export default function ContentTab({
     view === "modules" || view === "assignments" || view === "quizzes" || view === "pages" || view === "files";
 
   return (
-    <div
+    <Box
       className={styles.card}
       // Focus-restoration fallback of last resort (see this file's own refs
       // block above) - outlives every view switch and both PageEditorModal
       // and CourseCopyModal, so it is only ever reached when a nearer
       // candidate is unavailable.
-      ref={(el) => {
+      ref={(el: HTMLDivElement | null) => {
         cardFallbackRef.current = el;
       }}
       // tabIndex={-1} is required for the .focus() call above to do anything
@@ -622,10 +625,10 @@ export default function ContentTab({
     >
 
       {view !== "version-control" && (
-        <div className={styles.field}>
-          <label>Institution</label>
+        <Box className={styles.field}>
+          <FormLabel>Institution</FormLabel>
           <InstitutionSwitcher metric="both" />
-        </div>
+        </Box>
       )}
 
       {/*
@@ -682,21 +685,21 @@ export default function ContentTab({
           )}
 
           {courseTab && view !== "modules" && loaded && (
-            <div
+            <Box
               className={styles.resultsHeader}
               // Focus-restoration fallback (this file's own refs block
               // above) - the nearer of this file's two candidates; see that
               // comment for why it doubles as the fallback for PagesView's
               // openers too.
-              ref={(el) => {
+              ref={(el: HTMLDivElement | null) => {
                 resultsHeaderFallbackRef.current = el;
               }}
               tabIndex={-1}
             >
-              <h2>{courseName || "Course content"}</h2>
-              <div className={styles.ccBar} style={{ padding: 0 }}>
-                <div className={styles.ccBarGroup}>
-                  <span className={styles.ccBarLabel}>Course copy</span>
+              <Typography component="h2" variant="h5">{courseName || "Course content"}</Typography>
+              <Box className={styles.ccBar} style={{ padding: 0 }}>
+                <Box className={styles.ccBarGroup}>
+                  <Box component="span" className={styles.ccBarLabel}>Course copy</Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -721,9 +724,9 @@ export default function ContentTab({
                   >
                     Import from…
                   </Button>
-                </div>
+                </Box>
 
-                <span className={styles.ccBarDivider} aria-hidden="true" />
+                <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
                 <Button
                   variant="outlined"
@@ -732,11 +735,11 @@ export default function ContentTab({
                   disabled={busy || refreshing}
                   title="Reload this course's content"
                 >
-                  {refreshing && <span className={styles.spinner} aria-hidden="true" />}
+                  {refreshing && <Box component="span" className={styles.spinner} aria-hidden="true" />}
                   {refreshing ? "Refreshing…" : "Refresh"}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {courseTab && copyMode && courseId && (
@@ -756,31 +759,31 @@ export default function ContentTab({
           )}
 
           {note && (
-            <p
+            <Typography component="p" variant="inherit"
               ref={noteRef}
               role={note.kind === "error" ? "alert" : "status"}
               aria-live="polite"
               className={note.kind === "error" ? styles.error : styles.fieldHint}
             >
               {note.text}
-            </p>
+            </Typography>
           )}
 
           {courseTab && loadState.status === "loading" && (
-            <div className={styles.loadingState} role="status" aria-live="polite">
-              <span className={styles.spinner} aria-hidden="true" />
-              <div>
-                <p className={styles.loadingTitle}>Loading course content…</p>
-              </div>
-            </div>
+            <Box className={styles.loadingState} role="status" aria-live="polite">
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <Box>
+                <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading course content…</Typography>
+              </Box>
+            </Box>
           )}
 
           {courseTab && !loaded && loadState.status !== "loading" && (
-            <p className={styles.emptyState}>
+            <Typography component="p" variant="inherit" className={styles.emptyState}>
               {liveSelectionNeedsInstitution
                 ? describeLiveSelectionNeedsInstitution()
                 : `Load a course above to work with its ${view}.`}
-            </p>
+            </Typography>
           )}
 
           {view === "inbox" ? (
@@ -900,6 +903,6 @@ export default function ContentTab({
           fallbackFocusRefs={[resultsHeaderFallbackRef, cardFallbackRef]}
         />
       )}
-    </div>
+    </Box>
   );
 }

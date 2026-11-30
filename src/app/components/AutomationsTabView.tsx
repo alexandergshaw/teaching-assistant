@@ -228,9 +228,9 @@ export default function AutomationsTabView({ onOpenWorkflow }: AutomationsTabVie
       ) : (
         <>
           {toggleError && (
-            <p className={styles.error} style={{ marginBottom: 16 }}>
+            <Typography component="p" variant="inherit" className={styles.error} style={{ marginBottom: 16 }}>
               {toggleError}
-            </p>
+            </Typography>
           )}
           <AutomationsPanel
             workflows={workflows}

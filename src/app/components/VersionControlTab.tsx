@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useState } from "react";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -125,21 +128,21 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
 
   if (orgsState === "unconfigured") {
     return (
-      <div className={styles.form}>
-        <p style={{ color: "var(--text-secondary)" }}>
-          GitHub isn&apos;t configured. Set the <code>GITHUB_TOKEN</code> environment variable (a token that owns the
+      <Box className={styles.form}>
+        <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)" }}>
+          GitHub isn&apos;t configured. Set the <Box component="code">GITHUB_TOKEN</Box> environment variable (a token that owns the
           target organizations) to use Version Control Integration.
-        </p>
-      </div>
+        </Typography>
+      </Box>
     );
   }
 
   return (
-    <div className={styles.form}>
+    <Box className={styles.form}>
       <Tabs value={subTab} aria-label="Version control sections" variant="scrollable" scrollButtons="auto" sx={{ ...subtabSx, mb: "var(--space-1)" }}>
         {VC_SUB_TABS.map(([key, label]) => (
           <Tab key={key} component="a" href={viewHref(key)} value={key}
-            label={<span className={styles.tabLabelWrap}>{label}{key === "repos" && vcAttention > 0 && <span className={styles.navBadge}>{vcAttention}</span>}</span>}
+            label={<Box component="span" className={styles.tabLabelWrap}>{label}{key === "repos" && vcAttention > 0 && <Box component="span" className={styles.navBadge}>{vcAttention}</Box>}</Box>}
             id={`vc-tab-${key}`} aria-controls={`vc-panel-${key}`}
             onKeyDown={(event) => { if (event.key === " ") { event.preventDefault(); event.currentTarget.click(); } }}
             onClick={(event) => {
@@ -150,12 +153,12 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
         ))}
       </Tabs>
 
-      <div role="tabpanel" id="vc-panel-orgs" aria-labelledby="vc-tab-orgs" hidden={subTab !== "orgs"}
+      <Box role="tabpanel" id="vc-panel-orgs" aria-labelledby="vc-tab-orgs" hidden={subTab !== "orgs"}
         className={subTab === "orgs" ? styles.form : undefined}>
         {subTab === "orgs" && (
         <>
-          <div className={styles.field}>
-            <label>Organization</label>
+          <Box className={styles.field}>
+            <FormLabel>Organization</FormLabel>
             <Typeahead
               options={orgs.map((o) => ({ value: o, label: o }))}
               value={selectedOrg}
@@ -168,25 +171,25 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
               loading={orgsState === "loading"}
               noOptionsText="No organizations"
             />
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Student repo assignment moved to the Workflows tab - run the &quot;Student Repo Assignment&quot; workflow.
-            </p>
-          </div>
+            </Typography>
+          </Box>
           {selectedOrg && <OrgManagementPanel org={selectedOrg} repos={repos} onReposChanged={() => setOrgReposNonce((n) => n + 1)} />}
         </>
         )}
-      </div>
+      </Box>
 
-      <div role="tabpanel" id="vc-panel-repos" aria-labelledby="vc-tab-repos" hidden={subTab !== "repos"}>
+      <Box role="tabpanel" id="vc-panel-repos" aria-labelledby="vc-tab-repos" hidden={subTab !== "repos"}>
         {subTab === "repos" && <RepoDetail />}
-      </div>
+      </Box>
 
       {/* Keep BulkRepoActionsPanel mounted to preserve state across tab switches */}
-      <div role="tabpanel" id="vc-panel-bulk" aria-labelledby="vc-tab-bulk" hidden={subTab !== "bulk"}>
+      <Box role="tabpanel" id="vc-panel-bulk" aria-labelledby="vc-tab-bulk" hidden={subTab !== "bulk"}>
         {/* Bulk actions must offer every repo the token can see - personal and
         collaborator repos included - not just the selected org + templates. */}
         <BulkRepoActionsPanel repos={[...new Set([...myRepos, ...mergedRepos].map((r) => r.fullName))].sort()} active={subTab === "bulk"} />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

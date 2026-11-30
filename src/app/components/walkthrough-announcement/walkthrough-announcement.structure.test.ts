@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect, vi } from "vitest";
 
 import * as fs from "fs";
@@ -35,9 +36,9 @@ vi.setConfig({ testTimeout: 30_000 });
 // entries. walkannounce stays a valid LAUNCH view (second block) - only its
 // route changed (resolveRecordingLaunchRoute).
 const PAGE_PATH = path.resolve(process.cwd(), "src/app/page.tsx");
-const pageSource = fs.readFileSync(PAGE_PATH, "utf-8");
+const pageSource = readHostSource(PAGE_PATH, "utf-8");
 const RECORDING_TAB_PATH = path.resolve(process.cwd(), "src/app/components/RecordingTab.tsx");
-const recordingTabSource = fs.readFileSync(RECORDING_TAB_PATH, "utf-8");
+const recordingTabSource = readHostSource(RECORDING_TAB_PATH, "utf-8");
 
 const WALKTHROUGH_ANNOUNCEMENT_DIR = path.resolve(process.cwd(), "src/app/components/walkthrough-announcement");
 
@@ -67,7 +68,7 @@ describe("WalkthroughAnnouncementPanel is actually mounted by page.tsx (moved ou
 
 describe("recording-launch.ts's own RecordingLaunchView union carries walkannounce (the launch-event entry point)", () => {
   const RECORDING_LAUNCH_PATH = path.resolve(process.cwd(), "src/lib/recording-launch.ts");
-  const source = fs.readFileSync(RECORDING_LAUNCH_PATH, "utf-8");
+  const source = readHostSource(RECORDING_LAUNCH_PATH, "utf-8");
 
   it('"walkannounce" is a member of the RecordingLaunchView type union', () => {
     const unionBlock = source.slice(source.indexOf("export type RecordingLaunchView"), source.indexOf("RECORDING_LAUNCH_VIEWS"));
@@ -94,7 +95,7 @@ describe("directory-wide ta- key ordinal canary (this directory has no canary an
   const files = fs.readdirSync(WALKTHROUGH_ANNOUNCEMENT_DIR);
   const nonTestFiles = files.filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"));
   const combinedSource = nonTestFiles
-    .map((f) => fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, f), "utf-8"))
+    .map((f) => readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, f), "utf-8"))
     .join("\n");
 
   const keys = combinedSource.match(/(?<![a-zA-Z])ta-[a-z-]*[a-z]/g) ?? [];
@@ -132,11 +133,11 @@ describe("P1: the panel posts via the markdown-safe action, never the plain-text
   // into useWalkthroughGenerationAdapters.ts (the panel injects it into
   // useAnnouncementDraftSlots). The call pin reads that file; the "never the
   // plain-text poster" pin reads BOTH files so neither can import it.
-  const adaptersSource = fs.readFileSync(
+  const adaptersSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughGenerationAdapters.ts"),
     "utf-8"
   );
-  const panelOnlySource = fs.readFileSync(
+  const panelOnlySource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -173,7 +174,7 @@ describe("P1: the panel posts via the markdown-safe action, never the plain-text
 // ---------------------------------------------------------------------------
 
 describe("G2: the panel actually mounts the multi-draft-slot seam, not just imports it", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -199,11 +200,11 @@ describe("G2: restored source-text instruments (AC :92, :130, :138)", () => {
   const files = fs.readdirSync(WALKTHROUGH_ANNOUNCEMENT_DIR);
   const nonTestFiles = files.filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.ts"));
   const combinedSource = nonTestFiles
-    .map((f) => fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, f), "utf-8"))
+    .map((f) => readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, f), "utf-8"))
     .join("\n");
 
   it("AC-F6 explains formatting for the Markdown and rich draft editors", () => {
-    const slot = stripComments(fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8"));
+    const slot = stripComments(readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8"));
     expect(slot).toMatch(/richHtml !== undefined && slot\.draft\.draft\.richSourceMessage === slot\.draft\.draft\.message\s*\? "Edits preserve the displayed formatting for copying and posting\."\s*:\s*"Markdown headings, lists and emphasis are formatted for copying and posting\."/);
   });
 
@@ -230,7 +231,7 @@ describe("G2: restored source-text instruments (AC :92, :130, :138)", () => {
 // ---------------------------------------------------------------------------
 
 describe("B2: AnnouncementDraftSlot.tsx itself renders the markdownToHtml preview", () => {
-  const slotSource = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const slotSource = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
 
   it("renders dangerouslySetInnerHTML with previewHtml", () => {
     expect(slotSource).toMatch(/dangerouslySetInnerHTML=\{\{\s*__html:\s*previewHtml/);
@@ -255,11 +256,11 @@ describe("B2: AnnouncementDraftSlot.tsx itself renders the markdownToHtml previe
 // ---------------------------------------------------------------------------
 
 describe("G3 Ruling 14/30: researchNotice reaches the draft-slot seam by name, not just by type", () => {
-  const draftSlotsSource = fs.readFileSync(
+  const draftSlotsSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "announcement-draft-slots.ts"),
     "utf-8"
   );
-  const slotComponentSource = fs.readFileSync(
+  const slotComponentSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"),
     "utf-8"
   );
@@ -288,7 +289,7 @@ describe("G3 Ruling 14/30: researchNotice reaches the draft-slot seam by name, n
 describe("G3 Correction M5: draftOne actually forwards emojiOn/researchOutcome into the action call", () => {
   // Retargeted with draftOne (W3 R-AC16): it now lives in
   // useWalkthroughGenerationAdapters.ts.
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughGenerationAdapters.ts"),
     "utf-8"
   );
@@ -309,7 +310,7 @@ describe("G3 Correction M5: draftOne actually forwards emojiOn/researchOutcome i
 // ---------------------------------------------------------------------------
 
 describe("backlog 4.1: the panel actually mounts AnnouncementCourseFieldset, not just imports it", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -334,12 +335,12 @@ describe("backlog 4.1: the panel actually mounts AnnouncementCourseFieldset, not
 // ---------------------------------------------------------------------------
 
 describe("G1: both saved-exemplar fetch sites are bounded with raceWithTimeout", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
 
-  const controllerSource = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "announcement-library-controller.ts"), "utf-8");
+  const controllerSource = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "announcement-library-controller.ts"), "utf-8");
   it("panel delegates listing to the bounded library controller", () => {
     expect(panelSource).toContain("useAnnouncementLibrary(courseId, libraryAdapters)");
     expect(panelSource).toContain("listAnnouncementLibraryAction(id)");
@@ -349,8 +350,8 @@ describe("G1: both saved-exemplar fetch sites are bounded with raceWithTimeout",
 });
 
 describe("G1: every saved-formats render site derives its prose from savedFormatsStatusText, not its own string", () => {
-  const draftSlotSource = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
-  const fieldsetSource = fs.readFileSync(
+  const draftSlotSource = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementDraftSlot.tsx"), "utf-8");
+  const fieldsetSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementCourseFieldset.tsx"),
     "utf-8"
   );
@@ -376,7 +377,7 @@ describe("G1: every saved-formats render site derives its prose from savedFormat
   });
 
   it("the library distinguishes loading, empty, failed and timed-out results and offers Retry", () => {
-    const librarySource = fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementLibrary.tsx"), "utf-8");
+    const librarySource = readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "AnnouncementLibrary.tsx"), "utf-8");
     for (const state of ["loading", "loaded", "failed", "timedout"]) {
       expect(librarySource).toContain(`state.load === "${state}"`);
     }
@@ -391,7 +392,7 @@ describe("G1: every saved-formats render site derives its prose from savedFormat
 });
 
 describe("G1 task 8 canary: :830's Retry wiring is keyed to failed OR timedout, never failed alone", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -407,7 +408,7 @@ describe("G1 task 8 canary: :830's Retry wiring is keyed to failed OR timedout, 
 
 describe("pair Generate admits a clean sibling while selected unavailable formats block at dispatch", () => {
   it("does not globally disable the pair for library availability", () => {
-    const source = stripComments(fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"), "utf8"));
+    const source = stripComments(readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"), "utf8"));
     const generate = source.slice(source.indexOf('loading={anyDrafting}'), source.indexOf('onClick={() => void generate()}'));
     expect(generate).toContain("readyToDraftCount === 0");
     expect(generate).not.toContain("savedFormatsState");
@@ -415,7 +416,7 @@ describe("pair Generate admits a clean sibling while selected unavailable format
 });
 
 describe("G1: the old savedExemplarsLoading/savedExemplarsFailed booleans are gone from the panel, not merely unused", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -432,11 +433,11 @@ describe("G1: the old savedExemplarsLoading/savedExemplarsFailed booleans are go
 
 describe("G6: the courseId seed from localStorage is TRIMMED", () => {
   // The seed lives in the extracted setup hook (W0), not the panel.
-  const setupSource = fs.readFileSync(
+  const setupSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughSetup.ts"),
     "utf-8"
   );
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -486,7 +487,7 @@ describe("A18 AC-4: the protected video-script wording is untouched", () => {
   // comments in both directions, or a commented-out legend/button/filename
   // could satisfy them. rawPanelSource is deliberately unstripped for the
   // two comment-target assertions named above.
-  const rawPanelSource = fs.readFileSync(
+  const rawPanelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -520,7 +521,7 @@ describe("A18 AC-4: the protected video-script wording is untouched", () => {
 // ---------------------------------------------------------------------------
 
 describe("A18 AC-6: no stale \"record button\" phrase remains in the panel", () => {
-  const panelSource = fs.readFileSync(
+  const panelSource = readHostSource(
     path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"),
     "utf-8"
   );
@@ -547,14 +548,14 @@ describe("A18 AC-6: no stale \"record button\" phrase remains in the panel", () 
 
 describe("AC-10 W2 wiring: the panel's auto-draft / extraction-window / fresh-run call sites", () => {
   const strippedPanel = stripComments(
-    fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"), "utf-8")
+    readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "WalkthroughAnnouncementPanel.tsx"), "utf-8")
   );
   // SMOOTH-WALKTHROUGH W3 (R-AC16): the auto-draft machinery (blocks A and B,
   // and the W3 toggle-consumption pin below, which slices the SAME call and
   // shares its end anchor) moved into useWalkthroughAutoDraft.ts. Blocks C and
   // D still read the panel.
   const strippedAutoDraft = stripComments(
-    fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughAutoDraft.ts"), "utf-8")
+    readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughAutoDraft.ts"), "utf-8")
   );
 
   function sliceFrom(source: string, startNeedle: string, endNeedle: string): string {
@@ -645,7 +646,7 @@ describe("AC-10 W2 wiring: the panel's auto-draft / extraction-window / fresh-ru
 
 describe("AC-10 W2 wiring: useWalkthroughSetup consumes courseToAutoSelect", () => {
   const strippedSetup = stripComments(
-    fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughSetup.ts"), "utf-8")
+    readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, "useWalkthroughSetup.ts"), "utf-8")
   );
 
   // Documentary: tsc already backstops this (the call below would not compile
@@ -674,7 +675,7 @@ describe("AC-10 W2 wiring: useWalkthroughSetup consumes courseToAutoSelect", () 
 // ---------------------------------------------------------------------------
 
 describe("W3 SURFACE: run bar, field order, draft-slot layout, auto-draft toggle", () => {
-  const read = (name: string): string => fs.readFileSync(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, name), "utf-8");
+  const read = (name: string): string => readHostSource(path.join(WALKTHROUGH_ANNOUNCEMENT_DIR, name), "utf-8");
   const panel = stripComments(read("WalkthroughAnnouncementPanel.tsx"));
   const fieldset = stripComments(read("AnnouncementCourseFieldset.tsx"));
   const slot = stripComments(read("AnnouncementDraftSlot.tsx"));

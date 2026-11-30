@@ -10,21 +10,21 @@ const results = read("GradingResults.tsx");
 const context = read("grading-results/GradingResultsContext.tsx");
 
 function composerContainsOnlyInput(source: string): boolean {
-  const start = source.indexOf("<div className={chatStyles.stickyComposer}>");
+  const start = source.indexOf("<Box className={chatStyles.stickyComposer}>");
   if (start < 0) return false;
-  const dock = source.slice(start, source.indexOf("</div>", start));
+  const dock = source.slice(start, source.indexOf("</Box>", start));
   return dock.includes("<ChatComposer") && !/<(?:LedgerNotice|RecordingSplitConfirm|GradingProgress|ChatRepositoryEvidence|ChatRepositoryMappings|ChatFileRolePreview)\b/.test(dock);
 }
 
 describe("responsive grading chat presentation wiring", () => {
   it("keeps every intake surface in flow, with only the input inside the dock", () => {
     expect(composerContainsOnlyInput(panel)).toBe(true);
-    const dock = panel.indexOf("<div className={chatStyles.stickyComposer}>");
+    const dock = panel.indexOf("<Box className={chatStyles.stickyComposer}>");
     for (const name of ["LedgerNotice", "RecordingSplitConfirm", "GradingProgress"]) {
       expect(panel.indexOf("<" + name)).toBeGreaterThan(-1);
       expect(panel.indexOf("<" + name)).toBeLessThan(dock);
     }
-    expect(composerContainsOnlyInput('<div className={chatStyles.stickyComposer}><LedgerNotice /><ChatComposer /></div>')).toBe(false);
+    expect(composerContainsOnlyInput('<Box className={chatStyles.stickyComposer}><LedgerNotice /><ChatComposer /></div>')).toBe(false);
   });
 
   it("keeps MUI setup disclosure in the user's chosen state when grading starts", () => {
@@ -43,7 +43,7 @@ describe("responsive grading chat presentation wiring", () => {
   });
 
   it("keeps the composer in normal flow whenever results are present", () => {
-    expect(panel).toMatch(/\{hasRows && driver\.run && \([\s\S]*?<div className=\{chatStyles\.stream\}>/);
+    expect(panel).toMatch(/\{hasRows && driver\.run && \([\s\S]*?<Box className=\{chatStyles\.stream\}>/);
     expect(panel.indexOf("chatStyles.stream")).toBeLessThan(panel.indexOf("chatStyles.stickyComposer"));
     expect(css).toMatch(/\.stream\s*~\s*\.stickyComposer\s*\{\s*position:\s*static\s*;/);
   });
@@ -55,8 +55,9 @@ describe("responsive grading chat presentation wiring", () => {
     expect(results).toContain("<ResultsTableHeaderRow");
     expect(panel.slice(panel.indexOf("<GradingResults"), panel.indexOf("<RunDiagnostics"))).toContain("compactContext");
     expect(context).toContain("return compactContext ? (");
-    expect(context).toContain("<summary>Grading context</summary>");
-    expect(context).not.toMatch(/<details[^>]*\bopen[=\s>]/);
+    expect(context).toContain('summary={<>Grading context</>}');
+    expect(context).toContain("<AppDisclosure");
+    expect(context).not.toMatch(/<AppDisclosure[^>]*\b(?:expanded|defaultExpanded)[=\s>]/);
     for (const path of ["GradingTab.tsx", "GithubGradingPanel.tsx", "LiveFeedPanel.tsx"]) expect(read(path)).not.toContain("compactContext");
   });
 });

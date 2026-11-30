@@ -31,6 +31,7 @@
 // see RELEASE_DATE_UNPERSISTED's own comment in bulkBarGroupCatalog.ts. This
 // row therefore has nothing to read from or write to localStorage;
 // `releaseDate` is plain hook state.
+import Box from "@mui/material/Box";
 import { Button, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -69,7 +70,7 @@ export function ScheduledReleaseSection({
 
   return (
     <BulkBarGroup group={RELEASE_GROUP} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         <TextField
           type="datetime-local"
           size="small"
@@ -90,15 +91,15 @@ export function ScheduledReleaseSection({
           {reviewBusy ? "Building plan…" : "Review release plan"}
         </Button>
         {dateInvalid && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             {dateValidation?.reason}
-          </span>
+          </Box>
         )}
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Applies to every selected module and item. Committing unpublishes them from Canvas immediately - students lose access right away, not
           at the release instant - and they regain visibility only once the release fires, within roughly 15 minutes of the requested time.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

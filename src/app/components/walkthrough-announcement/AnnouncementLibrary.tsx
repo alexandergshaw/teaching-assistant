@@ -1,4 +1,6 @@
 "use client";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Button, TextField, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import styles from "../../page.module.css";
@@ -28,37 +30,37 @@ export default function AnnouncementLibrary({ controller, state, enabled, canAdd
   async function remove(id: string) {
     if (await controller.remove(id)) { onRemoved(id); setArmed(null); addButton.current?.focus(); }
   }
-  return <fieldset className={controls.section}>
-    <legend className={controls.sectionLegend}>Previous announcements</legend>
+  return <Box component="fieldset" className={controls.section}>
+    <Box component="legend" className={controls.sectionLegend}>Previous announcements</Box>
     <Dialog open={departure.confirming} onClose={departure.stay} aria-labelledby="announcement-library-departure-title">
       <DialogTitle id="announcement-library-departure-title">Leave unsaved announcements?</DialogTitle>
       <DialogContent>Unsaved or unconfirmed changes may be lost. Stay to save or retry, or discard your local changes.</DialogContent>
       <DialogActions><Button onClick={departure.stay}>Stay</Button><Button onClick={departure.discard}>Discard changes</Button></DialogActions>
     </Dialog>
-    <p>Paste a previous announcement below. Once it says Saved, choose Use for weekly overview or Use for midweek reminder. Use for both is available when neither announcement has a chosen format or draft. Existing draft text stays in place; regenerate to apply a new format.</p>
-    <p>Each announcement: at most 16,000 characters and 32 KiB of text. Labels: at most 120 characters.</p>
-    {!enabled ? <p>Select a course and sign in to edit its library.</p> : <>
-      <div role="status" aria-live="polite">
+    <Typography component="p" variant="inherit">Paste a previous announcement below. Once it says Saved, choose Use for weekly overview or Use for midweek reminder. Use for both is available when neither announcement has a chosen format or draft. Existing draft text stays in place; regenerate to apply a new format.</Typography>
+    <Typography component="p" variant="inherit">Each announcement: at most 16,000 characters and 32 KiB of text. Labels: at most 120 characters.</Typography>
+    {!enabled ? <Typography component="p" variant="inherit">Select a course and sign in to edit its library.</Typography> : <>
+      <Box role="status" aria-live="polite">
         {state.load === "loading" && "Loading announcements..."}
         {state.load === "loaded" && state.cards.length === 0 && "Preparing a field for your announcement."}
         {state.load === "failed" && "Could not load announcements."}
         {state.load === "timedout" && "Loading is taking longer than expected."}
-      </div>
+      </Box>
       {(state.load === "failed" || state.load === "timedout") && <Button size="small" variant="outlined" type="button" onClick={() => void controller.load()}>Retry loading announcements</Button>}
       <Button size="small" variant="outlined" type="button" ref={addButton} onClick={add}>Add previous announcement</Button>
       <Button component="label" size="small" variant="outlined">Import TXT or MD files<input hidden type="file" accept=".txt,.md,text/plain,text/markdown" multiple onChange={e => { void importFiles(e.target.files); e.target.value = ""; }} /></Button>
-      {importErrors.map((error, index) => <p role="alert" key={index}>{error}</p>)}
-      {[...state.cards].sort((a, b) => Number(!!b.local) - Number(!!a.local)).map((card, index) => <section className={`${styles.card} ${styles.form}`} key={card.id} aria-label={`Announcement ${index + 1}`}>
-        <p className={styles.fieldHint}>Paste previous announcement {index + 1}</p>
+      {importErrors.map((error, index) => <Typography component="p" variant="inherit" role="alert" key={index}>{error}</Typography>)}
+      {[...state.cards].sort((a, b) => Number(!!b.local) - Number(!!a.local)).map((card, index) => <Box component="section" className={`${styles.card} ${styles.form}`} key={card.id} aria-label={`Announcement ${index + 1}`}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Paste previous announcement {index + 1}</Typography>
         <PreviousAnnouncementEditor label={`Paste previous announcement ${index + 1}`} value={card.exemplarText} disabled={card.deleting}
           inputRef={node => { if (node) bodyInputs.current.set(card.id, node); else bodyInputs.current.delete(card.id); }}
           onChange={value => controller.edit(card.id, "exemplarText", value)} />
         <TextField fullWidth size="small" id={`library-label-${card.id}`} label={`Previous announcement ${index + 1} label (optional)`}
           value={card.label} disabled={card.deleting} onChange={e => controller.edit(card.id, "label", e.target.value)} />
-        <p role="status" aria-live="polite">{card.deleting ? "Removing..." : card.status}</p>
-        {card.error && <p role="alert">{card.error}</p>}
+        <Typography component="p" variant="inherit" role="status" aria-live="polite">{card.deleting ? "Removing..." : card.status}</Typography>
+        {card.error && <Typography component="p" variant="inherit" role="alert">{card.error}</Typography>}
         {card.status === "Could not save" && <Button size="small" variant="outlined" type="button" disabled={card.deleting} onClick={() => void controller.retry(card.id)}>Retry saving announcement {index + 1}</Button>}
-        {onUseTemplate && card.acknowledged && <div className={styles.ghActions}>
+        {onUseTemplate && card.acknowledged && <Box className={styles.ghActions}>
           {onUseBoth && <Button size="small" variant="contained" type="button" aria-label={`Use announcement ${index + 1} for available announcements`} disabled={card.status !== "Saved" || card.deleting} onClick={() => {
             const entry = card.acknowledged; if (entry) onUseBoth({ kind: "saved", exemplarId: entry.id, label: entry.label || "Untitled announcement", outline: entry.outline });
           }}>Use for both announcements</Button>}
@@ -68,16 +70,16 @@ export default function AnnouncementLibrary({ controller, state, enabled, canAdd
           <Button size="small" variant="outlined" type="button" aria-label={`Use announcement ${index + 1} for midweek reminder`} disabled={card.status !== "Saved" || card.deleting} onClick={() => {
             const entry = card.acknowledged; if (entry) onUseTemplate({ kind: "saved", exemplarId: entry.id, label: entry.label || "Untitled announcement", outline: entry.outline }, "midweek");
           }}>{midweekTemplateId === card.id ? "Selected for midweek reminder" : "Use for midweek reminder"}</Button>
-        </div>}
+        </Box>}
         {showAddDraft && <Button size="small" variant="outlined" type="button" aria-label={`Add a draft from this announcement ${index + 1}`} disabled={!canAddDraft || card.status !== "Saved" || card.deleting} onClick={() => {
           const entry = card.acknowledged; if (entry) addDraft({ kind: "saved", exemplarId: entry.id, label: entry.label || "Untitled announcement", outline: entry.outline });
         }}>Add a draft from this</Button>}
         {armed === card.id ? <>
-          <p>Remove this announcement from your saved library?</p>
+          <Typography component="p" variant="inherit">Remove this announcement from your saved library?</Typography>
           <Button size="small" variant="outlined" type="button" disabled={card.deleting} onClick={() => void remove(card.id)}>Confirm remove announcement {index + 1}</Button>
           <Button size="small" variant="outlined" type="button" disabled={card.deleting} onClick={() => setArmed(null)}>Cancel removal</Button>
         </> : <Button size="small" variant="outlined" type="button" disabled={card.deleting} onClick={() => setArmed(card.id)}>Remove announcement {index + 1}</Button>}
-      </section>)}
+      </Box>)}
     </>}
-  </fieldset>;
+  </Box>;
 }

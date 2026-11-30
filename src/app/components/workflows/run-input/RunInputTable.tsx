@@ -14,6 +14,9 @@
 // action - all via the SAME `setState` functional updater RunInputPrompt.tsx
 // passes down, exactly the way RuntimeFieldInputUploads already threads a
 // single `setFiles` updater through RuntimeFieldInput's own sibling split.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import { Fragment, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { TextField, Checkbox } from "@mui/material";
 import { runSubmissionCodeAction } from "@/app/actions";
@@ -24,6 +27,7 @@ import type { RunInputColumn } from "./run-input-types";
 import { RunInputRowDetail } from "./RunInputRowDetail";
 import { describeRunInputRow } from "./run-input-row-label";
 import styles from "../../../page.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 export interface RunInputTableProps {
   columns: RunInputColumn[];
@@ -56,18 +60,18 @@ export function RunInputTable({
   const hasDetail = rowDetail !== undefined;
 
   return (
-    <div style={{ maxHeight: "min(65vh, 720px)", overflow: "auto", marginTop: "var(--space-2)" }}>
-      <table
+    <Box style={{ maxHeight: "min(65vh, 720px)", overflow: "auto", marginTop: "var(--space-2)" }}>
+      <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }}
         style={{
           width: "100%",
           borderCollapse: "collapse",
           fontSize: "var(--font-size-sm)",
         }}
       >
-        <thead>
-          <tr>
+        <MuiTableHead>
+          <MuiTableRow>
             {selectable && (
-              <th
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   textAlign: "center",
@@ -98,7 +102,7 @@ export function RunInputTable({
                   }}
                   slotProps={{ input: { "aria-label": "Select all visible rows" } }}
                 />
-              </th>
+              </MuiTableCell>
             )}
             {columns.map((col) => {
               const isSorted = sort?.key === col.key;
@@ -122,7 +126,7 @@ export function RunInputTable({
                 }));
               };
               return (
-                <th
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                   key={col.key}
                   scope="col"
                   aria-sort={ariaSort}
@@ -141,7 +145,7 @@ export function RunInputTable({
                   {col.link ? (
                     col.label
                   ) : (
-                    <button
+                    <Button
                       type="button"
                       onClick={onSort}
                       title="Sort by this column"
@@ -160,17 +164,17 @@ export function RunInputTable({
                     >
                       {col.label}
                       {isSorted && (
-                        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)" }}>
+                        <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)" }}>
                           {sort!.dir === "asc" ? "(asc)" : "(desc)"}
-                        </span>
+                        </Box>
                       )}
-                    </button>
+                    </Button>
                   )}
-                </th>
+                </MuiTableCell>
               );
             })}
             {hasDetail && (
-              <th
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   textAlign: "center",
@@ -184,11 +188,11 @@ export function RunInputTable({
                   zIndex: 1,
                 }}
               >
-              </th>
+              </MuiTableCell>
             )}
-          </tr>
-        </thead>
-        <tbody>
+          </MuiTableRow>
+        </MuiTableHead>
+        <MuiTableBody>
           {tableDisplay.map(({ row, index: rowIndex }) => {
             const detail = details[rowIndex];
             const colSpan = (selectable ? 1 : 0) + columns.length + (hasDetail ? 1 : 0);
@@ -280,7 +284,7 @@ export function RunInputTable({
 
             return (
               <Fragment key={rowIndex}>
-                <tr
+                <MuiTableRow
                   className={`${styles.workflowTableRow} ${
                     selectable
                       ? rowSelected
@@ -290,7 +294,7 @@ export function RunInputTable({
                   }`}
                 >
                   {selectable && (
-                    <td
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                       style={{
                         borderBottom: "1px solid var(--field-border)",
                         padding: "var(--space-2) var(--space-2)",
@@ -308,10 +312,10 @@ export function RunInputTable({
                         }}
                         slotProps={{ input: { "aria-label": `Include ${describeRunInputRow(columns, row, rowIndex)}` } }}
                       />
-                    </td>
+                    </MuiTableCell>
                   )}
                   {columns.map((col) => (
-                    <td
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                       key={col.key}
                       style={{
                         borderBottom: "1px solid var(--field-border)",
@@ -321,9 +325,9 @@ export function RunInputTable({
                     >
                       {col.link ? (
                         row[col.key] ? (
-                          <a href={row[col.key]} target="_blank" rel="noreferrer" className={styles.linkButton}>
+                          <Link href={row[col.key]} target="_blank" rel="noreferrer" className={styles.linkButton}>
                             View
-                          </a>
+                          </Link>
                         ) : null
                       ) : col.editable ? (
                         <TextField
@@ -359,14 +363,14 @@ export function RunInputTable({
                         row[col.key] ?? ""
                       )}
                       {tableHasGrade && col.key === "grade" && (
-                        <div style={{ marginTop: "var(--space-1)" }}>
+                        <Box style={{ marginTop: "var(--space-1)" }}>
                           <GradeBadge row={row} />
-                        </div>
+                        </Box>
                       )}
-                    </td>
+                    </MuiTableCell>
                   ))}
                   {hasDetail && (
-                    <td
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                       style={{
                         borderBottom: "1px solid var(--field-border)",
                         padding: "var(--space-2) var(--space-2)",
@@ -375,7 +379,7 @@ export function RunInputTable({
                       }}
                     >
                       {rowDirty && (
-                        <button
+                        <Button type="submit"
                           className={styles.linkButton}
                           style={{ marginRight: "var(--space-2)" }}
                           title="Restore this row's original values"
@@ -387,14 +391,14 @@ export function RunInputTable({
                           }}
                         >
                           Reset
-                        </button>
+                        </Button>
                       )}
-                      <button className={styles.linkButton} onClick={onToggleDetail}>
+                      <Button type="submit" className={styles.linkButton} onClick={onToggleDetail}>
                         {detail?.open ? "Hide" : "Preview"}
-                      </button>
-                    </td>
+                      </Button>
+                    </MuiTableCell>
                   )}
-                </tr>
+                </MuiTableRow>
                 {hasDetail && (
                   <RunInputRowDetail
                     colSpan={colSpan}
@@ -406,8 +410,8 @@ export function RunInputTable({
               </Fragment>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+        </MuiTableBody>
+      </MuiTable>
+    </Box>
   );
 }

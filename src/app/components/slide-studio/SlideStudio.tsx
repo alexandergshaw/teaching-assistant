@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import styles from "@/app/page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import SegmentedToggle from "../ui/SegmentedToggle";
@@ -20,12 +22,12 @@ export default function SlideStudio() {
   const { mode, setMode, busy } = deckMode;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Narrate a PowerPoint</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Narrate a PowerPoint</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Upload a deck, let AI draft what you would say on each slide, then generate audio - or audio and video - of the walkthrough.
-        </p>
+        </Typography>
         <SegmentedToggle
           label="Narration mode"
           options={[
@@ -35,13 +37,13 @@ export default function SlideStudio() {
           value={mode}
           onChange={setMode}
         />
-      </div>
+      </Box>
 
       {busy === "extracting" && (
-        <p role="status" aria-live="polite" className={controls.loadingLine}>
-          <span className={styles.spinner} aria-hidden="true" />
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
           Reading deck…
-        </p>
+        </Typography>
       )}
 
       {mode === "deck" && (
@@ -57,6 +59,6 @@ export default function SlideStudio() {
       <VoiceCloneSection voiceCloning={voiceCloning} voiceReady={deckMode.voiceReady} />
 
       <StockVoiceSection voiceCloning={voiceCloning} voiceReady={deckMode.voiceReady} />
-    </div>
+    </Box>
   );
 }

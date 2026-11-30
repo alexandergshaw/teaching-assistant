@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // RG-SEARCH-STICKY Wave A (docs/repo-grades-wave-a-sticky-shell-test-notes.md):
 // source/CSS-text pins for the sticky working-header shell. Nothing renders
 // under vitest, so these prove the MECHANISM is present, not that it sticks on
@@ -9,7 +10,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
-const read = (name: string): string => readFileSync(join(__dirname, name), "utf8");
+const read = (name: string): string => name === "index.tsx" ? readFileSync(join(__dirname, name), "utf8") : readHostSource(join(__dirname, name), "utf8");
 
 function withoutCssComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -268,7 +269,7 @@ describe("REPO-PAGE-OVERHAUL W4: Grading settings and status disclosure", () => 
     expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/display:\s*grid/);
     expect(ruleBlock(CSS, ".stickyWorkingHeader")).toMatch(/align-items:\s*end/);
     expect(HEADER).not.toMatch(/>Search</);
-    expect(W_INDEX).toMatch(/<span className=\{styles\.headerInputLabel\}>Target branch<\/span>/);
+    expect(W_INDEX).toMatch(/<Box component="span" className=\{styles\.headerInputLabel\}>Target branch<\/Box>/);
     expect(W_INDEX).not.toMatch(/>Target branch \(merged to\)</);
     expect(HEADER).toContain('"aria-label": "Search students or repositories to grade"');
     expect(HEADER).toContain('placeholder="Search repos or students"');

@@ -8,6 +8,8 @@
 // forwards changes, so the persistence (AC7 item 38) and the actual
 // filter/sort/CSV logic (course-tasks-view.ts) stay out of a component this
 // codebase's vitest setup can never execute.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useId, useState } from "react";
 import TextField from "@mui/material/TextField";
 import Select from "@mui/material/Select";
@@ -155,7 +157,7 @@ export default function TasksToolbar({
 
   return (
     <>
-      <div className={styles.toolbar}>
+      <Box className={styles.toolbar}>
         {/* S15: the accessible name used to be the placeholder alone, which
             vanishes the instant the user types anything - an explicit
             aria-label keeps naming the field regardless of its value. */}
@@ -210,9 +212,9 @@ export default function TasksToolbar({
           label="Outstanding only"
         />
 
-        <div className={styles.toolbarDivider} />
+        <Box className={styles.toolbarDivider} />
 
-        <div className={styles.toolbarGroup}>
+        <Box className={styles.toolbarGroup}>
           {/* B5: the visible "Sort" caption becomes the Select's real
               InputLabel (associated via labelId) instead of a plain <span>
               associated with nothing - "the visible <span> labels should
@@ -263,12 +265,12 @@ export default function TasksToolbar({
               {"▼"}
             </ToggleButton>
           </ToggleButtonGroup>
-        </div>
+        </Box>
 
-        <div className={styles.toolbarDivider} />
+        <Box className={styles.toolbarDivider} />
 
-        <div className={styles.toolbarGroup}>
-          <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>Density</span>
+        <Box className={styles.toolbarGroup}>
+          <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>Density</Box>
           <ToggleButtonGroup
             size="small"
             exclusive
@@ -285,7 +287,7 @@ export default function TasksToolbar({
               Comfortable
             </ToggleButton>
           </ToggleButtonGroup>
-        </div>
+        </Box>
 
         <FormControlLabel
           control={
@@ -298,7 +300,7 @@ export default function TasksToolbar({
           label="Highlight outstanding"
         />
 
-        <div className={styles.toolbarDivider} />
+        <Box className={styles.toolbarDivider} />
 
         <Button variant="text" size="small" onClick={(e) => setColumnsAnchor(e.currentTarget)}>
           Columns
@@ -316,13 +318,13 @@ export default function TasksToolbar({
           onClose={() => setColumnsAnchor(null)}
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         >
-          <div className={styles.columnList} style={{ padding: "var(--space-1) var(--space-2)" }} aria-label="Choose visible columns">
-            <button type="button" className={styles.taskRow} onClick={onShowAllColumns}>
+          <Box className={styles.columnList} style={{ padding: "var(--space-1) var(--space-2)" }} aria-label="Choose visible columns">
+            <Button type="button" className={styles.taskRow} onClick={onShowAllColumns}>
               <ListItemText primary="Show all columns" />
-            </button>
+            </Button>
             {groups.map((group) => (
-              <div key={group.id}>
-                <div className={styles.groupHeading}>{group.label}</div>
+              <Box key={group.id}>
+                <Box className={styles.groupHeading}>{group.label}</Box>
                 {tasks
                   .filter((t) => t.group === group.id)
                   .map((task) => (
@@ -336,12 +338,12 @@ export default function TasksToolbar({
                           onChange={() => onToggleColumn(task.id)}
                         />
                       }
-                      label={<span className={styles.taskRowLabel}>{task.label}</span>}
+                      label={<Box component="span" className={styles.taskRowLabel}>{task.label}</Box>}
                     />
                   ))}
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
         </Popover>
 
         {/* SHOULD 8: matches CoursesTable.tsx's own Refresh button exactly -
@@ -367,7 +369,7 @@ export default function TasksToolbar({
           onClose={() => setHelpAnchor(null)}
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         >
-          <div
+          <Box
             style={{
               padding: "var(--space-3)",
               maxWidth: 320,
@@ -378,18 +380,18 @@ export default function TasksToolbar({
             }}
           >
             <strong>Keyboard shortcuts</strong>
-            <span>Arrow keys / Home / End / Page Up / Page Down - move around the grid</span>
-            <span>Enter or Space - cycle a cell&apos;s status</span>
-            <span>
+            <Box component="span">Arrow keys / Home / End / Page Up / Page Down - move around the grid</Box>
+            <Box component="span">Enter or Space - cycle a cell&apos;s status</Box>
+            <Box component="span">
               <StatusGlyph status="done" /> d done &middot; <StatusGlyph status="open" /> o open &middot;{" "}
               <StatusGlyph status="blocked" /> n blocked &middot; <StatusGlyph status="na" /> a n/a
-            </span>
-            <span>F2 or right-click - open a cell&apos;s status/note menu</span>
-            <span>Escape - close the menu</span>
-            <span>Ctrl+D - fill the cell&apos;s value down its column</span>
-          </div>
+            </Box>
+            <Box component="span">F2 or right-click - open a cell&apos;s status/note menu</Box>
+            <Box component="span">Escape - close the menu</Box>
+            <Box component="span">Ctrl+D - fill the cell&apos;s value down its column</Box>
+          </Box>
         </Popover>
-      </div>
+      </Box>
 
       {/* AC-E item 225: a filtered table must never look identical to an
           unfiltered one - a column filter can otherwise sit off-screen
@@ -412,13 +414,13 @@ export default function TasksToolbar({
         onClearAll={onClearAllFilters}
       />
 
-      <div className={styles.summaryBar}>
-        <span className={styles.summaryFigure}>{summaryText}</span>
+      <Box className={styles.summaryBar}>
+        <Box component="span" className={styles.summaryFigure}>{summaryText}</Box>
         {/* BLOCKER 2: visible counterpart of the tab's srOnly announcement
             region - see this prop's own doc comment above. */}
-        {statusText && <span className={styles.bulkStatusLine}>{statusText}</span>}
-      </div>
-      {periodCaption && <p className={styles.periodCaption}>{periodCaption}</p>}
+        {statusText && <Box component="span" className={styles.bulkStatusLine}>{statusText}</Box>}
+      </Box>
+      {periodCaption && <Typography component="p" variant="inherit" className={styles.periodCaption}>{periodCaption}</Typography>}
     </>
   );
 }

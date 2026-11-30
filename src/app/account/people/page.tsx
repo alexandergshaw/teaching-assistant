@@ -9,7 +9,9 @@
 // copy only: it fetches, maps the fetched shape onto that module's input
 // type, and hands the result to AccountPeopleList (the client component that
 // owns confirmation dialogs, busy state and per-row feedback).
-import Link from "next/link";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { requireAppOwner, OWNER_ONLY_MESSAGE } from "@/lib/supabase/auth";
 import { listAccountPeople } from "@/lib/supabase/app-users-directory";
 import { countEffectiveOwners } from "@/lib/supabase/app-users";
@@ -38,18 +40,18 @@ function AccountPeopleDenied() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Accounts</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Accounts</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Managing accounts is limited to the workspace owner, so this page is not available to
             you. Nothing is wrong with your account.
-          </p>
-          <p className={styles.help}>
-            <Link href="/account">Back to your account settings</Link>
-          </p>
-        </section>
-      </main>
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.help}>
+            <AppRouterLink href="/account">Back to your account settings</AppRouterLink>
+          </Typography>
+        </Box>
+      </Box>
     </>
   );
 }
@@ -149,19 +151,19 @@ export default async function AccountPeoplePage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Accounts</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Accounts</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Everyone who has signed in to this workspace. Approving an account gives it the same
             access to connected services that you have.
-          </p>
+          </Typography>
           {/* The C1b limitation note - a persistent, low-emphasis note, not a
               dismissible banner: the case it describes (two email addresses
               differing only in case) is permanent until the underlying
               uniqueness constraint changes, so hiding it once would hide it
               from the one person who can act on it. */}
-          <p className={styles.tip}>
+          <Typography component="p" variant="inherit" className={styles.tip}>
             This list is built from account records, and a missing one now usually fixes itself
             the next time that person uses the app again. The one case that does not fix itself is
             two people whose email addresses differ only in upper or lower case - the second one to
@@ -170,17 +172,17 @@ export default async function AccountPeoplePage() {
             they signed up, has tried again, and still is not on this list, search your database
             logs for a warning starting &quot;handle_new_auth_user: could not create app_users
             row&quot; - it names the exact account id and the database error.
-          </p>
+          </Typography>
           {rows === null ? (
-            <p role="alert" className={styles.error}>
+            <Typography component="p" variant="inherit" role="alert" className={styles.error}>
               The account list could not be loaded. This does not affect anyone&apos;s existing
               access.
-            </p>
+            </Typography>
           ) : (
             <AccountPeopleList rows={rows} />
           )}
-        </section>
-      </main>
+        </Box>
+      </Box>
     </>
   );
 }

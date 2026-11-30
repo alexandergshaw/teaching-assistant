@@ -9,6 +9,8 @@
 // deliberately does not reimplement any decision course-tasks.ts/
 // course-tasks-view.ts already makes (filtering, sorting, progress, CSV,
 // catalog resolution) - see those modules for the actual logic.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useId, useMemo, useState } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -601,10 +603,10 @@ export default function TasksTab({ view }: TasksTabProps) {
           panel role and its aria-labelledby went with them rather than being
           left pointing at ids that no longer render. `tabIndex={-1}` stays:
           it is what lets the grid's own focus handling target this wrapper. */}
-      <div tabIndex={-1}>
-        <div role="status" aria-live="polite" className={styles.srOnly}>
+      <Box tabIndex={-1}>
+        <Box role="status" aria-live="polite" className={styles.srOnly}>
           {announcement}
-        </div>
+        </Box>
         {/* AC5 item 18: a SEPARATE assertive region for reorder activity -
             reorder is rapid and a stale queued "polite" announcement would
             mislead, which is exactly why this is not folded into the region
@@ -613,9 +615,9 @@ export default function TasksTab({ view }: TasksTabProps) {
             explicit `aria-live="assertive"` was contradictory markup) - the
             bare `aria-live="assertive"` alone is what actually governs how
             this region is announced. */}
-        <div aria-live="assertive" className={styles.srOnly}>
+        <Box aria-live="assertive" className={styles.srOnly}>
           {reorderAnnouncement}
-        </div>
+        </Box>
 
         {/* BLOCKER 3/4: errorBannerText tells a hard failure ("state" ===
             "error", possibly zero cached courses) apart from a SILENT
@@ -625,12 +627,12 @@ export default function TasksTab({ view }: TasksTabProps) {
             instructor whose load failed was told nothing at all by a screen
             reader; the tab simply looked like it had no courses). */}
         {errorText && (
-          <div className={styles.errorBanner} role="alert">
-            <span>{errorText}</span>
+          <Box className={styles.errorBanner} role="alert">
+            <Box component="span">{errorText}</Box>
             <Button size="small" onClick={() => void reload()}>
               Retry
             </Button>
-          </div>
+          </Box>
         )}
 
         {/* AC8: the app's existing spinner idiom (.loadingState + .spinner +
@@ -638,12 +640,12 @@ export default function TasksTab({ view }: TasksTabProps) {
             the same pattern used elsewhere in the app for a surface's
             loading state, so every tab reads identically while data loads. */}
         {data.state === "loading" && (
-          <div className={pageStyles.loadingState} role="status" aria-live="polite">
-            <span className={pageStyles.spinner} aria-hidden="true" />
-            <div>
-              <p className={pageStyles.loadingTitle}>Loading tasks…</p>
-            </div>
-          </div>
+          <Box className={pageStyles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={pageStyles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={pageStyles.loadingTitle}>Loading tasks…</Typography>
+            </Box>
+          </Box>
         )}
 
         {/* BLOCKER 3: gated on state === "idle" (shouldShowEmptyState), not
@@ -651,9 +653,9 @@ export default function TasksTab({ view }: TasksTabProps) {
             exact sentence, telling an instructor whose network blipped that
             their account has no courses at all. */}
         {shouldShowEmptyState(data.state, data.courses.length) && (
-          <p className={styles.emptyState}>
+          <Typography component="p" variant="inherit" className={styles.emptyState}>
             No courses yet. Add one on the Courses tab, and it will show up here automatically.
-          </p>
+          </Typography>
         )}
 
         {shouldShowMainContent(data.state, data.courses.length) && (
@@ -744,7 +746,7 @@ export default function TasksTab({ view }: TasksTabProps) {
             />
           </>
         )}
-      </div>
+      </Box>
 
       <ManageTasksDialog
         open={manageOpen}
@@ -785,7 +787,7 @@ export default function TasksTab({ view }: TasksTabProps) {
         <Dialog open onClose={cancelBulk} aria-describedby={bulkConfirmDescId}>
           <DialogTitle>Confirm bulk update</DialogTitle>
           <DialogContent>
-            <p id={bulkConfirmDescId}>{pendingBulk.message}</p>
+            <Typography component="p" variant="inherit" id={bulkConfirmDescId}>{pendingBulk.message}</Typography>
           </DialogContent>
           <DialogActions>
             <Button onClick={cancelBulk}>Cancel</Button>

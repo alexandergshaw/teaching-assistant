@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import * as fs from "fs";
 import * as path from "path";
 import { accumulateDroppedFrames } from "./module-deck-dispatch";
 
@@ -18,7 +18,7 @@ import { accumulateDroppedFrames } from "./module-deck-dispatch";
 // was confirmed green again. See this task's own report for the list.
 
 const PANEL_PATH = path.resolve(process.cwd(), "src/app/components/module-deck-capture/ModuleDeckCapturePanel.tsx");
-const source = fs.readFileSync(PANEL_PATH, "utf-8");
+const source = readHostSource(PANEL_PATH, "utf-8");
 // A stripped copy for assertions about what is actually RENDERED to the
 // user (e.g. "never mentions a token count") - this file's own `//` doc
 // comments legitimately discuss tokens/dollars while explaining why the

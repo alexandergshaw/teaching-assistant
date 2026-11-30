@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useId, useState, useTransition } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { loadRepoGradesStartupPreview } from "./startup-preview-client";
@@ -64,7 +66,7 @@ export function RepoGradesStartupPreview({ accountId, courseId }: { accountId: s
     <Accordion>
       <AccordionSummary id={summaryId} aria-controls={panelId}>Startup plan preview</AccordionSummary>
       <AccordionDetails>
-        <p>Read-only preview of the saved repository sources and grading history for this class.</p>
+        <Typography component="p" variant="inherit">Read-only preview of the saved repository sources and grading history for this class.</Typography>
         <Button type="button" variant="outlined" size="small" aria-disabled={pending} onClick={loadPreview}>Preview startup plan</Button>
         <RepoGradesLoadingStatus label={pending ? "Checking GitHub discovery and grading history…" : null}
           settledLabel={result ? previewMessage(result) : undefined} />
@@ -86,7 +88,7 @@ export function RepoGradesStartupPreview({ accountId, courseId }: { accountId: s
                     <TableCell component="th" scope="row">{repo}</TableCell>
                     <TableCell>{folder}</TableCell>
                     <TableCell>{sourceRef}</TableCell>
-                    <TableCell><code>{commit}</code></TableCell>
+                    <TableCell><Box component="code">{commit}</Box></TableCell>
                     <TableCell><StartupStatusChip {...historyStatus(state)} /></TableCell>
                   </TableRow>
                 ))}

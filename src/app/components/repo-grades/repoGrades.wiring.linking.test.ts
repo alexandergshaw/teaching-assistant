@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Repo Grades view - wiring guards for the two NEWEST waves on this surface,
 // split out of repoGrades.wiring.test.ts once that file crossed the 1000-line
 // ceiling in src/file-size-ceiling.structure.test.ts (A5 added three describe
@@ -26,17 +27,16 @@
 // repoGrades.wiring.test.ts's copy ever changes, this one must change with
 // it.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
 const GRID_PATH = join(process.cwd(), "src/app/components/repo-grades/RepoGradesGrid.tsx");
-const gridSource = readFileSync(GRID_PATH, "utf8");
+const gridSource = readHostSource(GRID_PATH, "utf8");
 const INDEX_PATH = join(process.cwd(), "src/app/components/repo-grades/index.tsx");
-const indexSource = readFileSync(INDEX_PATH, "utf8");
+const indexSource = readHostSource(INDEX_PATH, "utf8");
 // A5 - the disclosure sentence for the row link's branch approximation
 // (Ruling A5-9) lives here, not in RepoGradesGrid.tsx or index.tsx.
 const CONTROLS_PATH = join(process.cwd(), "src/app/components/repo-grades/RepoGradesControls.tsx");
-const controlsSource = readFileSync(CONTROLS_PATH, "utf8");
+const controlsSource = readHostSource(CONTROLS_PATH, "utf8");
 
 /**
  * Starting at `openBraceIdx` (which must point at a `{`), walks forward
@@ -95,7 +95,7 @@ describe("repo grading omits student binding controls", () => {
 });
 
 const LINK_PANEL_PATH = join(process.cwd(), "src/app/components/repo-grades/LinkUsernamesPanel.tsx");
-const linkPanelSource = readFileSync(LINK_PANEL_PATH, "utf8");
+const linkPanelSource = readHostSource(LINK_PANEL_PATH, "utf8");
 
 describe("canary: LinkUsernamesPanel.tsx actually owns the empty-state sentence the banner test above assumes it owns", () => {
   it("LinkUsernamesPanel.tsx contains the exact sentence, proving the banner's non-duplication above is not vacuously true against a file that never had that sentence to begin with", () => {
@@ -229,11 +229,11 @@ describe("RepoGradesGridProps.selectedFolder is REQUIRED, and index.tsx actually
 // The folder picker moved from RepoGradesControls.tsx into the sticky-header leaf
 // RepoGradesFolderPicker.tsx; its always-on disclosure sentence then moved out
 // of the sticky strip into index.tsx, beside RepoGradesFolderHint.
-const folderPickerSource = readFileSync(
+const folderPickerSource = readHostSource(
   join(process.cwd(), "src/app/components/repo-grades/RepoGradesFolderPicker.tsx"),
   "utf8"
 );
-const indexSourceForHint = readFileSync(join(process.cwd(), "src/app/components/repo-grades/index.tsx"), "utf8");
+const indexSourceForHint = readHostSource(join(process.cwd(), "src/app/components/repo-grades/index.tsx"), "utf8");
 const HINT = "Links open the branch recorded when the repos were scanned.";
 
 describe("index.tsx states the branch approximation, only while a specific folder is selected (Ruling A5-9)", () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { CanvasPageSummary } from "@/lib/canvas-modules";
 import styles from "../../page.module.css";
 import { formatWhen } from "./utils";
@@ -38,11 +40,11 @@ export function PagesView({
   // view says otherwise. Distinguished from a real empty course below.
   const newPageGate = gateOperation(ctx, "courseWrite");
   return (
-    <div className={styles.form}>
-      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))" }}>
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+    <Box className={styles.form}>
+      <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           {ctx.source === "export" ? "Pages aren't available from a stored export" : `${pages.length} page${pages.length === 1 ? "" : "s"}`}
-        </p>
+        </Typography>
         <Button
           variant="outlined"
           size="small"
@@ -57,7 +59,7 @@ export function PagesView({
         >
           New page
         </Button>
-      </div>
+      </Box>
 
       {ctx.source === "export" ? (
         // Honest per entry 263 check 4: a cartridge's manifest lists items
@@ -65,23 +67,23 @@ export function PagesView({
         // API does - `pages` is always `[]` for this source (see
         // src/lib/lms-export-source/types.ts), so this is never "zero pages
         // were found," it is "this source cannot answer that question."
-        <p className={styles.emptyState} id="pages-new-page-reason">
+        <Typography component="p" variant="inherit" className={styles.emptyState} id="pages-new-page-reason">
           Pages aren&apos;t available from a stored export - a cartridge has no standalone page list, only items
           inside modules (some of which may themselves be pages - see the Modules tab). {newPageGate.reason}
-        </p>
+        </Typography>
       ) : (
         pages.length === 0 && (
-          <p className={styles.emptyState} id={!newPageGate.allowed ? "pages-new-page-reason" : undefined}>
+          <Typography component="p" variant="inherit" className={styles.emptyState} id={!newPageGate.allowed ? "pages-new-page-reason" : undefined}>
             This course has no pages yet.
             {!newPageGate.allowed ? ` ${newPageGate.reason}` : ""}
-          </p>
+          </Typography>
         )
       )}
 
       {pages.map((p) => (
-        <div key={p.url} className={styles.syllabusSectionCard}>
-          <div className={styles.syllabusSectionTopRow}>
-            <h3 className={styles.lessonSlideTitle}>{p.title}</h3>
+        <Box key={p.url} className={styles.syllabusSectionCard}>
+          <Box className={styles.syllabusSectionTopRow}>
+            <Typography component="h3" variant="h6" className={styles.lessonSlideTitle}>{p.title}</Typography>
             <Button
               variant="outlined"
               size="small"
@@ -92,14 +94,14 @@ export function PagesView({
             >
               Edit
             </Button>
-          </div>
-          <p className={styles.fieldHint}>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {[p.published ? "Published" : "Unpublished", p.updatedAt ? `Updated ${formatWhen(p.updatedAt)}` : ""]
               .filter(Boolean)
               .join(" · ")}
-          </p>
-        </div>
+          </Typography>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }

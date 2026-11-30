@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // A16 wave 3 (docs/a16-wave3-scope.md revision 1, section 13.2): AST wiring
 // guards over the control-path claims section 7.4 makes, plus the
 // declaration/binding claims section 9 makes. Parsed with the TypeScript
@@ -15,7 +16,6 @@
 // attribute rule and a duplicate-element rule guard the mount; and three
 // rules are tightened to match scope revision 1's exact wording.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
@@ -27,7 +27,7 @@ type SF = import("typescript").SourceFile;
 type Block = import("typescript").Block;
 type JsxTag = import("typescript").JsxOpeningElement | import("typescript").JsxSelfClosingElement;
 function read(rel: string): string {
-  return readFileSync(join(process.cwd(), rel), "utf8");
+  return readHostSource(join(process.cwd(), rel), "utf8");
 }
 
 const BULK_HOOK_SOURCE = read("src/app/components/repo-grades/useRepoGradesBulkGrade.ts");
@@ -510,7 +510,7 @@ function settingsPathFromTrendsWrapper(wrapper: Node): import("typescript").JsxE
   node = skipParens(bin);
   if (!ts.isJsxExpression(node.parent)) return null;
   const section = node.parent.parent;
-  if (!ts.isJsxElement(section) || section.openingElement.tagName.getText() !== "Box") return null;
+  if (!ts.isJsxElement(section) || section.openingElement.tagName.getText() !== "section") return null;
   const outer = section.parent;
   if (!ts.isBinaryExpression(outer) || outer.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken || outer.right !== section
       || !ts.isParenthesizedExpression(outer.left) || outer.left.expression.getText() !== "course && cellDraft || trendsEntry") return null;
@@ -594,7 +594,7 @@ const A6_GATE = `trendsEntry && (<div>${A6_MOUNT}</div>)`;
 function trendsFixture(gate: string, name = "AccountRepoGradesTab", entry = A6_ACCOUNT_ENTRY, accordion = "<Accordion>"): string {
   return `${entry} function ${name}() {
     return (<>${accordion}<AccordionSummary>Grading settings</AccordionSummary><AccordionDetails>
-      {(course && cellDraft || trendsEntry) && <Box component="section">{${gate}}</Box>}
+      {(course && cellDraft || trendsEntry) && <section>{${gate}}</section>}
     </AccordionDetails></Accordion></>);
   }`;
 }

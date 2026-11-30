@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useRef, useState } from "react";
 import {
   generateLecturePlansAction,
@@ -50,6 +53,7 @@ import {
   buildLecturePlansZip,
   computeLecturePlansZipBaseName,
 } from "./lecture-planning-file-utils";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 const ZIP_FILE_KEY = "lecture-planning-zip";
 const INTRO_TEMPLATE_KEY = "lecture-planning-intro-template";
@@ -552,19 +556,19 @@ export default function LecturePlanningTab() {
 
   return (
     <>
-      <div className={styles.header}>
-        <h2>Lecture Planning</h2>
-        <p>
+      <Box className={styles.header}>
+        <Typography component="h2" variant="h5">Lecture Planning</Typography>
+        <Typography component="p" variant="inherit">
           Upload a zip of your template course repository to generate lecture materials — slide
           decks, module intros, and assignment instructions ready to teach from. Choose{" "}
           <strong>All assignments</strong> below to get one module per assignment, or{" "}
           <strong>Single assignment</strong> for just one. (The Course Engine provider instead
           produces one finished course package rather than per-assignment previews.)
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="lectureDuration">Lecture Duration (minutes)</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="lectureDuration">Lecture Duration (minutes)</FormLabel>
         <TextField
           id="lectureDuration"
           type="number"
@@ -574,12 +578,12 @@ export default function LecturePlanningTab() {
           placeholder="e.g. 50"
           sx={{ width: 160 }}
         />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="repoZip">Course Repository (.zip)</label>
-        <div className={styles.fileField}>
-          <input
+      <Box className={styles.field}>
+        <FormLabel htmlFor="repoZip">Course Repository (.zip)</FormLabel>
+        <Box className={styles.fileField}>
+          <AppInput
             id="repoZip"
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
@@ -587,7 +591,7 @@ export default function LecturePlanningTab() {
             onChange={(e) => handleFileChange(e.target.files?.[0] ?? null, ZIP_FILE_KEY, setZipFile)}
           />
           {zipFile && (
-            <p className={styles.savedFileNote}>
+            <Typography component="p" variant="inherit" className={styles.savedFileNote}>
               Saved: <strong>{zipFile.name}</strong>
               <Button
                 type="button"
@@ -597,20 +601,20 @@ export default function LecturePlanningTab() {
               >
                 Remove
               </Button>
-            </p>
+            </Typography>
           )}
-          <p>
+          <Typography component="p" variant="inherit">
             Upload a zip of your template repository. The zip must contain an{" "}
-            <code>assignments</code> folder (or similar) with one subfolder per assignment.
+            <Box component="code">assignments</Box> folder (or similar) with one subfolder per assignment.
             Each subfolder should include the README, any unit tests, and assignment source files.
             Maximum upload size for now: ~{formatMB(maxFileBytesForWireBudget())} zip. Larger course
             repositories are not yet supported in a single upload.
-          </p>
-          <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "var(--space-2) 0 var(--space-1)" }}>
+          </Typography>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "var(--space-2) 0 var(--space-1)" }}>
             or load one of your GitHub repositories:
-          </p>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
-            <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+          </Typography>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
+            <Box style={{ flex: "1 1 220px", minWidth: 0 }}>
               <GithubRepoPicker
                 value={githubRepo}
                 onChange={setGithubRepo}
@@ -619,7 +623,7 @@ export default function LecturePlanningTab() {
                 onBranchChange={setGithubBranch}
                 describedById={githubError ? "githubRepoError" : undefined}
               />
-            </div>
+            </Box>
             <Button
               variant="contained"
               size="small"
@@ -628,19 +632,19 @@ export default function LecturePlanningTab() {
             >
               {githubLoading ? "Loading…" : "Load from GitHub"}
             </Button>
-          </div>
+          </Box>
           {githubError && (
-            <p id="githubRepoError" className={styles.error} role="alert">
+            <Typography component="p" variant="inherit" id="githubRepoError" className={styles.error} role="alert">
               {githubError}
-            </p>
+            </Typography>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="introTemplate">Module Intro Template (.docx, optional)</label>
-        <div className={styles.fileField}>
-          <input
+      <Box className={styles.field}>
+        <FormLabel htmlFor="introTemplate">Module Intro Template (.docx, optional)</FormLabel>
+        <Box className={styles.fileField}>
+          <AppInput
             id="introTemplate"
             type="file"
             accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -648,7 +652,7 @@ export default function LecturePlanningTab() {
             onChange={(e) => handleFileChange(e.target.files?.[0] ?? null, INTRO_TEMPLATE_KEY, setIntroTemplateFile)}
           />
           {introTemplateFile && (
-            <p className={styles.savedFileNote}>
+            <Typography component="p" variant="inherit" className={styles.savedFileNote}>
               Saved: <strong>{introTemplateFile.name}</strong>
               <Button
                 type="button"
@@ -658,19 +662,19 @@ export default function LecturePlanningTab() {
               >
                 Remove
               </Button>
-            </p>
+            </Typography>
           )}
-          <p>
+          <Typography component="p" variant="inherit">
             Optional. Upload a .docx whose structure, headings, and formatting the generated
             module intro documents must follow exactly. Leave empty to use the default layout.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="instructionsTemplate">Assignment Instructions Template (.docx, optional)</label>
-        <div className={styles.fileField}>
-          <input
+      <Box className={styles.field}>
+        <FormLabel htmlFor="instructionsTemplate">Assignment Instructions Template (.docx, optional)</FormLabel>
+        <Box className={styles.fileField}>
+          <AppInput
             id="instructionsTemplate"
             type="file"
             accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -678,7 +682,7 @@ export default function LecturePlanningTab() {
             onChange={(e) => handleFileChange(e.target.files?.[0] ?? null, INSTRUCTIONS_TEMPLATE_KEY, setInstructionsTemplateFile)}
           />
           {instructionsTemplateFile && (
-            <p className={styles.savedFileNote}>
+            <Typography component="p" variant="inherit" className={styles.savedFileNote}>
               Saved: <strong>{instructionsTemplateFile.name}</strong>
               <Button
                 type="button"
@@ -688,18 +692,18 @@ export default function LecturePlanningTab() {
               >
                 Remove
               </Button>
-            </p>
+            </Typography>
           )}
-          <p>
+          <Typography component="p" variant="inherit">
             Optional. Upload a .docx whose structure, headings, and formatting the generated
             assignment instruction documents must follow exactly. Leave empty to use the default layout.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <label id="scopeGroupLabel">Scope</label>
-        <div role="group" aria-labelledby="scopeGroupLabel" style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
+      <Box className={styles.field}>
+        <FormLabel id="scopeGroupLabel">Scope</FormLabel>
+        <Box role="group" aria-labelledby="scopeGroupLabel" style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
           {(["all", "single"] as const).map((opt) => (
             <Button
               key={opt}
@@ -712,17 +716,17 @@ export default function LecturePlanningTab() {
               {opt === "all" ? "All assignments" : "Single assignment"}
             </Button>
           ))}
-        </div>
+        </Box>
         {scope === "single" && (
-          <div style={{ marginTop: "var(--space-2)" }}>
+          <Box style={{ marginTop: "var(--space-2)" }}>
             {!zipFile ? (
-              <p className={styles.fieldHint}>Select a course zip above to choose an assignment.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Select a course zip above to choose an assignment.</Typography>
             ) : foldersLoading ? (
-              <p className={styles.fieldHint} role="status" aria-live="polite">Reading assignments…</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Reading assignments…</Typography>
             ) : foldersError ? (
-              <p className={styles.error} role="alert">
+              <Typography component="p" variant="inherit" className={styles.error} role="alert">
                 {foldersError}
-              </p>
+              </Typography>
             ) : folders.length > 0 ? (
               <TextField
                 select
@@ -739,16 +743,16 @@ export default function LecturePlanningTab() {
                 ))}
               </TextField>
             ) : (
-              <p className={styles.fieldHint}>No assignments found in the zip.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>No assignments found in the zip.</Typography>
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {error && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           {error}
-        </p>
+        </Typography>
       )}
 
       <Button
@@ -761,28 +765,28 @@ export default function LecturePlanningTab() {
       </Button>
 
       {generateArmed && (
-        <p role="alert" className={styles.error} style={{ marginTop: "var(--space-1)" }}>
+        <Typography component="p" variant="inherit" role="alert" className={styles.error} style={{ marginTop: "var(--space-1)" }}>
           {generateConfirmMessage(plans.length)}
-        </p>
+        </Typography>
       )}
 
       {status === "loading" && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <div className={styles.spinner} />
-          <div>
-            <p className={styles.loadingTitle}>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box className={styles.spinner} />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>
               {scope === "single" ? "Generating this module…" : "Generating your lecture plans…"}
-            </p>
-            <p className={styles.loadingText}>
+            </Typography>
+            <Typography component="p" variant="inherit" className={styles.loadingText}>
               This can take several minutes for a large course repository. Keep this tab open — closing it or
               navigating away cancels the request and you will lose the result.
-            </p>
-          </div>
-        </div>
+            </Typography>
+          </Box>
+        </Box>
       )}
 
       {status === "done" && plans.length === 0 && courseEngineMaterials && (
-        <div
+        <Box
           style={{
             marginTop: "var(--space-2)",
             padding: "var(--space-3) var(--space-4)",
@@ -791,9 +795,9 @@ export default function LecturePlanningTab() {
             border: "1px solid var(--field-border)",
           }}
         >
-          <p style={{ margin: "0 0 var(--space-2)", color: "var(--text-primary)" }}>
+          <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-2)", color: "var(--text-primary)" }}>
             {courseEngineDoneMessage(courseEngineMaterials.fileName)}
-          </p>
+          </Typography>
           <Button
             variant="outlined"
             size="small"
@@ -807,15 +811,15 @@ export default function LecturePlanningTab() {
           >
             Download again
           </Button>
-        </div>
+        </Box>
       )}
 
       {plans.length > 0 && (
-        <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-5)", marginTop: "var(--space-2)" }}>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-3)" }}>
-            <p style={{ margin: 0, fontWeight: 600, color: "var(--text-primary)" }}>
+        <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-5)", marginTop: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-3)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: 0, fontWeight: 600, color: "var(--text-primary)" }}>
               Generated {plans.length} lecture plan{plans.length !== 1 ? "s" : ""}
-            </p>
+            </Typography>
             <Button
               variant="contained"
               size="small"
@@ -824,13 +828,13 @@ export default function LecturePlanningTab() {
             >
               {isDownloading ? "Building ZIP…" : "Download All as ZIP"}
             </Button>
-          </div>
+          </Box>
 
           {(() => {
             const failed = plans.filter((p) => p.slidesFailed);
             if (failed.length === 0) return null;
             return (
-              <div
+              <Box
                 role="alert"
                 style={{
                   padding: "var(--space-3) var(--space-4)",
@@ -847,7 +851,7 @@ export default function LecturePlanningTab() {
                 {failed.length !== 1 ? "their decks are empty placeholders" : "its deck is an empty placeholder"}. Use{" "}
                 <strong>Regenerate</strong> on {failed.length !== 1 ? "each" : "the"} affected card to try again — transient model errors
                 usually clear on a retry.
-              </div>
+              </Box>
             );
           })()}
 
@@ -859,7 +863,7 @@ export default function LecturePlanningTab() {
             onSelect={setSelectedIndex}
             onRegenerateClick={handleRegenerateClick}
           />
-        </div>
+        </Box>
       )}
 
       {selectedIndex !== null && plans[selectedIndex] && (

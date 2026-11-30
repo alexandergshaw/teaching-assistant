@@ -86,6 +86,7 @@
 // `<details>` hides its content without unmounting it, so `<BulkBarGroup>`
 // always renders `children` unconditionally - only the native `open`
 // attribute (mirrored from `groupOpen`'s result) controls visibility.
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -154,7 +155,7 @@ export function DownloadSelectionSection({
 
   return (
     <BulkBarGroup group={groupById("download")} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         <Button
           variant="outlined"
           size="small"
@@ -192,15 +193,15 @@ export function DownloadSelectionSection({
           {busy === "zip" ? "Preparing files…" : "Files (.zip)"}
         </Button>
         {[...ids.entries()].map(([reason, id]) => (
-          <span key={id} id={id} className={styles.bulkHint}>
+          <Box component="span" key={id} id={id} className={styles.bulkHint}>
             {reason}
-          </span>
+          </Box>
         ))}
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Downloads to your device as a course export or a zip of just the selected modules and items. Nothing is
           written to Canvas, to Supabase Storage, or to the course tile.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

@@ -1,12 +1,16 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { safeNextPath } from "@/lib/access";
 import AuthCard, { AuthAlert, nextLinkSuffix } from "../AuthCard";
 import styles from "../login.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 const UNAVAILABLE_MESSAGE = "Something went wrong reaching the account service. Try again in a moment.";
 
@@ -71,9 +75,9 @@ export default function ForgotPasswordPage() {
         title="Check your email"
         subtitle={`If there is an account for ${email}, we have sent a code to reset the password.`}
         footnote={
-          <Link href={`/login/reset?${resetParams.toString()}`} className={styles.linkButton}>
+          <AppRouterLink href={`/login/reset?${resetParams.toString()}`} className={styles.linkButton}>
             Enter the code
-          </Link>
+          </AppRouterLink>
         }
       />
     );
@@ -84,17 +88,17 @@ export default function ForgotPasswordPage() {
       title="Forgot password"
       subtitle="Enter your email and, if there is an account for it, we will send a code to reset your password."
       footnote={
-        <Link href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+        <AppRouterLink href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
           Back to sign in
-        </Link>
+        </AppRouterLink>
       }
     >
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="forgot-email">
+      <Box component="form" className={styles.form} onSubmit={handleSubmit}>
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="forgot-email">
             Email
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="forgot-email"
             type="email"
             autoComplete="email"
@@ -104,14 +108,14 @@ export default function ForgotPasswordPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
+        </Box>
 
         <AuthAlert message={error} />
 
-        <button className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
           {submitting ? "Sending…" : "Send reset code"}
-        </button>
-      </form>
+        </Button>
+      </Box>
     </AuthCard>
   );
 }

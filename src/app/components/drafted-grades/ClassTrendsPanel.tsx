@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import { List, ListItem } from "@mui/material";
 import { useMemo, useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -151,23 +153,23 @@ export default function ClassTrendsPanel({
         {expanded ? "Hide trends" : `Trends (${report.areas.length})`}
       </Button>
       {expanded && (
-        <div className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
-          <div className={styles.fieldHint} style={{ margin: 0, fontWeight: 600 }}>
+        <Box className={styles.draftExpand} style={{ gridColumn: "1 / -1", marginTop: "var(--space-1)" }}>
+          <Box className={styles.fieldHint} style={{ margin: 0, fontWeight: 600 }}>
             Counted trends, per rubric area
-          </div>
+          </Box>
           {report.areas.length === 0 ? (
-            <span className={styles.fieldHint}>No graded results to summarize yet.</span>
+            <Box component="span" className={styles.fieldHint}>No graded results to summarize yet.</Box>
           ) : (
             <>
-              <ul
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }}
                 style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
               >
                 {report.areas.map((area: AreaTrend) => (
-                  <li key={area.area} className={styles.draftFeedback} style={{ margin: 0 }}>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={area.area} className={styles.draftFeedback} style={{ margin: 0 }}>
                     {area.summary}
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
               <ClassTrendsStudentListPanel
                 instructorAttribution={report.instructorAttribution}
                 unavailableReason={identity.kind === "unavailable" ? identity.reason : undefined}
@@ -175,58 +177,58 @@ export default function ClassTrendsPanel({
             </>
           )}
 
-          <div style={{ marginTop: "var(--space-2)" }}>
+          <Box style={{ marginTop: "var(--space-2)" }}>
             {insight.status === "idle" && (
               <Button size="small" variant="outlined" onClick={requestInsight}>
                 Get AI reading (optional)
               </Button>
             )}
             {insight.status === "loading" && (
-              <span className={styles.fieldHint} role="status" aria-live="polite">
+              <Box component="span" className={styles.fieldHint} role="status" aria-live="polite">
                 Reading the submissions graded so far for concept-level patterns...
-              </span>
+              </Box>
             )}
             {insight.status === "error" && (
               <>
-                <div className={styles.error} style={{ margin: "0 0 var(--space-1)" }}>
+                <Box className={styles.error} style={{ margin: "0 0 var(--space-1)" }}>
                   {insight.message}
-                </div>
+                </Box>
                 <Button size="small" variant="outlined" onClick={requestInsight}>
                   Try again
                 </Button>
               </>
             )}
             {insight.status === "done" && (
-              <div>
-                <div className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
+              <Box>
+                <Box className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", fontWeight: 600 }}>
                   AI reading of the submissions graded so far - a model&apos;s inference, not a counted fact
-                </div>
+                </Box>
                 {insight.observations.length === 0 ? (
-                  <span className={styles.fieldHint}>No clear concept-level pattern was found.</span>
+                  <Box component="span" className={styles.fieldHint}>No clear concept-level pattern was found.</Box>
                 ) : (
-                  <ul
+                  <List component="ul" disablePadding sx={{ listStyle: "revert" }}
                     style={{ margin: 0, paddingLeft: "var(--space-4)", display: "grid", gap: "var(--space-1)" }}
                   >
                     {insight.observations.map((obs, idx) => (
-                      <li key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>
+                      <ListItem disablePadding sx={{ display: "list-item" }} key={idx} className={styles.draftFeedback} style={{ margin: 0 }}>
                         <strong>{obs.concept}:</strong> {obs.reading}
-                      </li>
+                      </ListItem>
                     ))}
-                  </ul>
+                  </List>
                 )}
                 <Button size="small" variant="text" onClick={requestInsight} style={{ marginTop: "var(--space-1)" }}>
                   Ask again
                 </Button>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           <ClassTrendsDraftPanel
             report={report}
             observations={insight.status === "done" ? insight.observations : []}
             assignmentName={entry.assignmentName}
           />
-        </div>
+        </Box>
       )}
     </>
   );

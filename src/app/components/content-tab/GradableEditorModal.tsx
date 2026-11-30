@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import {
@@ -193,26 +196,26 @@ export function GradableEditorModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(560px, 94vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Edit {kind.toLowerCase()}</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={closeModal}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Edit {kind.toLowerCase()}</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={closeModal}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ minHeight: 0, overflowY: "auto", display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 , alignContent: "start"}}>
+        <Box style={{ minHeight: 0, overflowY: "auto", display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 , alignContent: "start"}}>
         {loading ? (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Loading…</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading…</Typography>
+            </Box>
+          </Box>
         ) : loadError ? (
-          <p className={styles.error}>{loadError}</p>
+          <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>
         ) : (
           <>
-            <div className={styles.field}>
+            <Box className={styles.field}>
               <TextField
                 id="gradable-title"
                 type="text"
@@ -222,10 +225,10 @@ export function GradableEditorModal({
                 onChange={(e) => setTitle(e.target.value)}
                 label="Title"
               />
-            </div>
+            </Box>
 
-            <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
-              <div className={styles.field} style={{ minWidth: 0 }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
+              <Box className={styles.field} style={{ minWidth: 0 }}>
                 <TextField
                   id="gradable-due"
                   type="datetime-local"
@@ -241,9 +244,9 @@ export function GradableEditorModal({
                     Clear due date
                   </Button>
                 )}
-              </div>
+              </Box>
               {showPoints && (
-                <div className={styles.field} style={{ width: "140px" }}>
+                <Box className={styles.field} style={{ width: "140px" }}>
                   <TextField
                     id="gradable-points"
                     type="number"
@@ -253,10 +256,10 @@ export function GradableEditorModal({
                     onChange={(e) => setPoints(e.target.value)}
                     label="Points"
                   />
-                </div>
+                </Box>
               )}
               {kind === "Assignment" && (
-                <div className={styles.field} style={{ width: "180px" }}>
+                <Box className={styles.field} style={{ width: "180px" }}>
                   <TextField
                     id="gradable-submission-type"
                     select
@@ -272,14 +275,14 @@ export function GradableEditorModal({
                     <MenuItem value="on_paper">On paper</MenuItem>
                     <MenuItem value="none">No submission</MenuItem>
                   </TextField>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className={styles.field}>
-              <label>Description</label>
+            <Box className={styles.field}>
+              <FormLabel>Description</FormLabel>
               <HtmlEditor value={description} onChange={setDescription} minHeight={isQuiz ? 160 : 220} ariaLabel="Description" />
-            </div>
+            </Box>
 
             {isQuiz && item.contentId != null && (
               <QuizQuestionsEditor
@@ -290,13 +293,13 @@ export function GradableEditorModal({
               />
             )}
 
-            <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button variant="contained" size="small" onClick={handleSave} disabled={busy || !title.trim()}>
                 {saving ? "Saving…" : "Save to Canvas"}
               </Button>
-            </div>
+            </Box>
 
-            <div
+            <Box
               style={{
                 display: "grid",
                 gap: "var(--space-2)",
@@ -309,9 +312,9 @@ export function GradableEditorModal({
                 justifyContent: "start",
               }}
             >
-              <span className={styles.fieldHint} style={{ margin: 0 }}>
+              <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
                 Change type to:
-              </span>
+              </Box>
               <TextField
                 select
                 size="small"
@@ -341,16 +344,16 @@ export function GradableEditorModal({
               >
                 {changing ? "Changing…" : confirmChange ? "Confirm: recreate & delete original" : "Change type"}
               </Button>
-            </div>
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            </Box>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               Recreates this as the new type with these fields and deletes the original. Submissions and
               grades do not carry over.
-            </p>
+            </Typography>
 
-            {note && <p className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</p>}
+            {note && <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</Typography>}
           </>
         )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

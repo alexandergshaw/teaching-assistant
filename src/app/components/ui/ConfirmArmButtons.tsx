@@ -6,6 +6,7 @@
 // variant, colour and handler change in place (the GradingTableRow.tsx:
 // 143-147 trick) so focus survives arming - two literal JSX branches for the
 // SAME logical button, not a remount.
+import Box from "@mui/material/Box";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -87,7 +88,7 @@ export default function ConfirmArmButtons({
   const label = armed ? (loading && loadingLabel ? loadingLabel : confirmLabel) : idleLabel;
 
   return (
-    <span
+    <Box component="span"
       className={styles.ghActions}
       onKeyDown={(event) => {
         if (event.key === "Escape" && armed) handleCancel();
@@ -113,6 +114,6 @@ export default function ConfirmArmButtons({
           Cancel
         </Button>
       )}
-    </span>
+    </Box>
   );
 }

@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Source-text guard for the "Use Canvas discussion checkpoints" checkbox
 // (step-10 fixer round, frozen contract) - vitest here is node-env and
 // renders no component (this file's own sibling header comments state the
@@ -18,16 +19,15 @@
 // has been bitten by over-specified string assertions twice already, most
 // recently in this same feature area.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 import { BULK_BAR_GROUPS } from "./bulkBarGroups";
 
 const SECTION_PATH = join(process.cwd(), "src/app/components/content-tab/modules/GenerateFromSelectionSection.tsx");
 const DOWNLOAD_PATH = join(process.cwd(), "src/app/components/content-tab/modules/DownloadSelectionSection.tsx");
 const ASK_AI_PATH = join(process.cwd(), "src/app/components/content-tab/modules/AskAiSelectionSection.tsx");
-const source = readFileSync(SECTION_PATH, "utf8");
-const downloadSource = readFileSync(DOWNLOAD_PATH, "utf8");
-const askAiSource = readFileSync(ASK_AI_PATH, "utf8");
+const source = readHostSource(SECTION_PATH, "utf8");
+const downloadSource = readHostSource(DOWNLOAD_PATH, "utf8");
+const askAiSource = readHostSource(ASK_AI_PATH, "utf8");
 
 /** Source with line/block comments stripped, so a name mentioned only in
  * prose (e.g. this very file's own header, or either section file's own

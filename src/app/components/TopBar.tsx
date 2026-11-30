@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import MuiLink from "@mui/material/Link";
@@ -119,9 +122,9 @@ function InstitutionsSection({
   };
 
   return (
-    <div className={styles.menuSection}>
-      <span className={styles.menuLabel}>Institutions</span>
-      <div className={styles.instAddRow}>
+    <Box className={styles.menuSection}>
+      <Box component="span" className={styles.menuLabel}>Institutions</Box>
+      <Box className={styles.instAddRow}>
         <TextField
           size="small"
           placeholder="Add acronym (e.g. MCC)"
@@ -158,20 +161,20 @@ function InstitutionsSection({
         >
           Add
         </Button>
-      </div>
-      {removeError && <span className={styles.menuError}>{removeError}</span>}
+      </Box>
+      {removeError && <Box component="span" className={styles.menuError}>{removeError}</Box>}
       {institutions.length === 0 ? (
-        <span className={styles.menuHint}>
+        <Box component="span" className={styles.menuHint}>
           None yet. Add a school acronym to use the Live Feed and Communications tabs.
-        </span>
+        </Box>
       ) : (
-        <ul className={styles.instList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.instList}>
           {institutions.map((code) => {
             const st = statuses[code];
             return (
-              <li key={code} className={styles.instItem}>
-                <span className={styles.instCode}>{code}</span>
-                <span
+              <ListItem disablePadding sx={{ display: "list-item" }} key={code} className={styles.instItem}>
+                <Box component="span" className={styles.instCode}>{code}</Box>
+                <Box component="span"
                   className={styles.instStatus}
                   title={
                     st
@@ -180,7 +183,7 @@ function InstitutionsSection({
                   }
                 >
                   {st ? (st.canvasConfigured ? "Ready" : "Set env") : "…"}
-                </span>
+                </Box>
                 <IconButton
                   size="small"
                   aria-label={`Remove ${code}`}
@@ -190,12 +193,12 @@ function InstitutionsSection({
                 >
                   ×
                 </IconButton>
-              </li>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -254,11 +257,11 @@ function AccessibilityPill() {
     >
       <AccessIcon color={color} />
       {scanning && issues === 0 ? (
-        <span style={{ color: "var(--text-secondary)" }}>…</span>
+        <Box component="span" style={{ color: "var(--text-secondary)" }}>…</Box>
       ) : issues > 0 ? (
-        <span style={{ color: textColor }}>{issues}</span>
+        <Box component="span" style={{ color: textColor }}>{issues}</Box>
       ) : (
-        <span style={{ color: "var(--success-ink)" }}>OK</span>
+        <Box component="span" style={{ color: "var(--success-ink)" }}>OK</Box>
       )}
     </Button>
   );
@@ -266,7 +269,7 @@ function AccessibilityPill() {
 
 function LogoMark() {
   return (
-    <span className={styles.mark} aria-hidden="true">
+    <Box component="span" className={styles.mark} aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path
           d="M12 3 1.5 8 12 13l8.5-4.05V14"
@@ -283,7 +286,7 @@ function LogoMark() {
           strokeLinejoin="round"
         />
       </svg>
-    </span>
+    </Box>
   );
 }
 
@@ -319,35 +322,35 @@ function AppearanceSection() {
   const { preference, setPreference } = useThemePreference();
 
   return (
-    <div className={styles.menuSection}>
-      <span className={styles.menuLabel}>Appearance</span>
-      <div className={styles.themeRow}>
-        <button
+    <Box className={styles.menuSection}>
+      <Box component="span" className={styles.menuLabel}>Appearance</Box>
+      <Box className={styles.themeRow}>
+        <Button
           type="button"
           className={`${styles.themeOption} ${preference === "light" ? styles.themeOptionActive : ""}`}
           onClick={() => setPreference("light")}
           aria-pressed={preference === "light"}
         >
           Light
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className={`${styles.themeOption} ${preference === "dark" ? styles.themeOptionActive : ""}`}
           onClick={() => setPreference("dark")}
           aria-pressed={preference === "dark"}
         >
           Dark
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className={`${styles.themeOption} ${preference === "system" ? styles.themeOptionActive : ""}`}
           onClick={() => setPreference("system")}
           aria-pressed={preference === "system"}
         >
           System
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Box>
+    </Box>
   );
 }
 
@@ -375,7 +378,7 @@ function SettingsMenu({ guardKbUnsavedEdits }: { guardKbUnsavedEdits: (code: str
   }, [open]);
 
   return (
-    <div className={styles.settings} ref={ref}>
+    <Box className={styles.settings} ref={ref}>
       <Button
         variant="outlined"
         size="small"
@@ -418,11 +421,11 @@ function SettingsMenu({ guardKbUnsavedEdits }: { guardKbUnsavedEdits: (code: str
         Settings
       </Button>
       {open && (
-        <div className={styles.menu} role="menu">
-          <div className={styles.menuSection}>
-            <span className={styles.menuLabel}>LLM provider</span>
+        <Box className={styles.menu} role="menu">
+          <Box className={styles.menuSection}>
+            <Box component="span" className={styles.menuLabel}>LLM provider</Box>
             <ProviderToggle />
-          </div>
+          </Box>
           <AppearanceSection />
           <InstitutionsSection open={open} guardKbUnsavedEdits={guardKbUnsavedEdits} />
           <MuiLink component={NextLink} underline="none" href="/knowledge" onNavigate={(event) => guardRecordingRouteNavigation("/knowledge", event)}
@@ -469,9 +472,9 @@ function SettingsMenu({ guardKbUnsavedEdits }: { guardKbUnsavedEdits: (code: str
               Accounts
             </MuiLink>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -513,12 +516,12 @@ export default function TopBar({ guardKbUnsavedEdits = ALWAYS_ALLOW, onSelectCou
 
   return (
     <>
-      <header className={styles.bar}>
+      <Box component="header" className={styles.bar}>
         <MuiLink component={NextLink} underline="none" href="/" onNavigate={(event) => guardRecordingRouteNavigation("/", event)} className={styles.brand}>
           <LogoMark />
-          <span className={styles.name}>Teaching Assistant</span>
+          <Box component="span" className={styles.name}>Teaching Assistant</Box>
         </MuiLink>
-        <nav className={styles.actions}>
+        <Box component="nav" className={styles.actions}>
           {institutions.length > 0 && <InstitutionSwitcher metric="both" />}
           <AccessibilityPill />
           <SettingsMenu guardKbUnsavedEdits={guardKbUnsavedEdits} />
@@ -552,8 +555,8 @@ export default function TopBar({ guardKbUnsavedEdits = ALWAYS_ALLOW, onSelectCou
               Sign out
             </Button>
           )}
-        </nav>
-      </header>
+        </Box>
+      </Box>
       {/* Directly below the header on every route that renders TopBar, so it
           reads as part of the app's chrome rather than a per-page feature.
           Renders nothing of its own when there is nothing to say - see

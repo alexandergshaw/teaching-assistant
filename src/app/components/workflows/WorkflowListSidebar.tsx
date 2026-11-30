@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import { Button, TextField } from "@mui/material";
 import type { WorkflowDef } from "@/lib/workflows/types";
@@ -114,8 +116,8 @@ export function WorkflowListSidebar({
   const [folderPicker, setFolderPicker] = useState<{ id: string; anchor: HTMLElement } | null>(null);
 
   return (
-    <div style={{ width: 220, display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-      <div style={{ fontWeight: 600, fontSize: "var(--font-size-md)", marginBottom: "var(--space-1)" }}>Workflows</div>
+    <Box style={{ width: 220, display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ fontWeight: 600, fontSize: "var(--font-size-md)", marginBottom: "var(--space-1)" }}>Workflows</Box>
       <TextField
         size="small"
         value={workflowSearch}
@@ -134,21 +136,21 @@ export function WorkflowListSidebar({
           below, which instead go `aria-disabled` + a no-op click handler so
           they stay reachable by keyboard and screen reader. */}
       {runningWorkflow && (
-        <p className={styles.fieldHint} role="status" style={{ margin: "0 0 var(--space-1)", fontStyle: "italic" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" style={{ margin: "0 0 var(--space-1)", fontStyle: "italic" }}>
           Switching workflows is locked while one is running.
-        </p>
+        </Typography>
       )}
 
       {groups.length === 0 && !workflowSearch && (
-        <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", padding: "var(--space-1) var(--space-2)" }}>
+        <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", padding: "var(--space-1) var(--space-2)" }}>
           No workflows available.
-        </div>
+        </Box>
       )}
 
       {groups.length === 0 && workflowSearch && (
-        <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", padding: "var(--space-1) var(--space-2)" }}>
+        <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", padding: "var(--space-1) var(--space-2)" }}>
           No workflows match your search.
-        </div>
+        </Box>
       )}
 
       <FolderPicker
@@ -164,10 +166,10 @@ export function WorkflowListSidebar({
       />
 
       {groups.map((group) => (
-        <div key={group.title}>
+        <Box key={group.title}>
           {group.title && (
-            <div style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-            <button
+            <Box style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+            <Button
               type="button"
               onClick={() => toggleGroup(group.title)}
               style={{
@@ -195,7 +197,7 @@ export function WorkflowListSidebar({
                 justifyContent: "start",
               }}
             >
-              <span
+              <Box component="span"
                 style={{
                   display: "inline-block",
                   width: "6px",
@@ -213,9 +215,9 @@ export function WorkflowListSidebar({
                 >
                   <path d="M1 2L3 4L5 2" stroke="currentColor" strokeWidth="0.75" />
                 </svg>
-              </span>
+              </Box>
               {group.title}
-            </button>
+            </Button>
             {existingFolders.includes(group.title) && (
               <FolderActionsMenu
                 folder={group.title}
@@ -226,13 +228,13 @@ export function WorkflowListSidebar({
                 onRemove={() => persistFolders(removeFolder(folders, group.title))}
               />
             )}
-            </div>
+            </Box>
           )}
 
 
           {!collapsedGroups.has(group.title) &&
             group.workflows.map((w) => (
-              <div
+              <Box
                 key={w.id}
                 onMouseEnter={() => setHoveredWorkflowId(w.id)}
                 onMouseLeave={() =>
@@ -240,7 +242,7 @@ export function WorkflowListSidebar({
                 }
                 style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", marginBottom: "var(--space-1)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}
               >
-                <button
+                <Button
                   type="button"
                   aria-disabled={runningWorkflow}
                   title={runningWorkflow ? "Switching workflows is locked while one is running" : undefined}
@@ -268,7 +270,7 @@ export function WorkflowListSidebar({
                     justifyContent: "start",
                   }}
                 >
-                  <span
+                  <Box component="span"
                     style={{
                       minWidth: 0,
                       overflow: "hidden",
@@ -277,14 +279,14 @@ export function WorkflowListSidebar({
                     }}
                   >
                     {w.name}{w.preset ? " (preset)" : ""}
-                  </span>
+                  </Box>
                   {(() => {
                     const a = automationByWorkflow.get(w.id);
                     if (!a || (!a.scheduled && !a.triggered)) return null;
                     return (
-                      <span className={styles.ghBadges} style={{ minWidth: 0 }}>
+                      <Box component="span" className={styles.ghBadges} style={{ minWidth: 0 }}>
                         {a.scheduled && (
-                          <span
+                          <Box component="span"
                             className={styles.ghDot}
                             style={{ color: "var(--accent)" }}
                             title="Scheduled"
@@ -292,20 +294,20 @@ export function WorkflowListSidebar({
                           />
                         )}
                         {a.triggered && (
-                          <span
+                          <Box component="span"
                             className={styles.ghDot}
                             style={{ color: "var(--success)" }}
                             title="Has triggers"
                             aria-label="Has triggers"
                           />
                         )}
-                      </span>
+                      </Box>
                     );
                   })()}
-                </button>
+                </Button>
 
                 {(w.id === selectedWorkflowId || w.id === hoveredWorkflowId) && (
-                  <button
+                  <Button
                     type="button"
                     onClick={(e) => setFolderPicker({ id: w.id, anchor: e.currentTarget })}
                     className={styles.ghBadge}
@@ -314,11 +316,11 @@ export function WorkflowListSidebar({
                     aria-label={`Put ${w.name} in a folder`}
                   >
                     Folder
-                  </button>
+                  </Button>
                 )}
 
                 {(w.id === selectedWorkflowId || w.id === hoveredWorkflowId) && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       if (runningWorkflow) return;
@@ -336,11 +338,11 @@ export function WorkflowListSidebar({
                     aria-label={runningWorkflow ? `Run ${w.name} - another workflow is running` : `Run ${w.name}`}
                   >
                     Run
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Box>
             ))}
-        </div>
+        </Box>
       ))}
 
       <Button
@@ -356,6 +358,6 @@ export function WorkflowListSidebar({
       >
         New workflow
       </Button>
-    </div>
+    </Box>
   );
 }

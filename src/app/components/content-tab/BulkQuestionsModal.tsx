@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import type { RefObject } from "react";
 import styles from "../../page.module.css";
@@ -35,19 +37,19 @@ export function BulkQuestionsModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(760px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Questions for new quizzes</h3>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Questions for new quizzes</Typography>
           <Button variant="outlined" size="small" className={styles.previewCloseButton} onClick={onClose}>
             Done
           </Button>
-        </div>
-        <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
           These questions are written into every quiz created by &quot;Add to each&quot;. They are not saved
           until you run Add.
-        </p>
-        <div style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
+        </Typography>
+        <Box style={{ minHeight: 0, overflowY: "auto", minWidth: 0 }}>
           <DraftQuizQuestions questions={questions} setQuestions={setQuestions} />
-        </div>
+        </Box>
     </ModalShell>
   );
 }

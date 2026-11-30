@@ -37,6 +37,8 @@
 // renders before that pass has run once; it is cleared the moment `canvas`
 // is set (a matched row never carries a stale outcome).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Button, IconButton, ListItemText, Menu, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
@@ -199,7 +201,7 @@ export default function MessageThreadRowActions({
 
   return (
     <>
-      <div className={`${styles.ghActions} ${panelStyles.rowActions}`}>
+      <Box className={`${styles.ghActions} ${panelStyles.rowActions}`}>
         <Button
           size="small"
           variant="outlined"
@@ -258,7 +260,7 @@ export default function MessageThreadRowActions({
           idleAriaLabel={`Redraft the reply to ${row.student}`}
           confirmAriaLabel={`Confirm redraft for the reply to ${row.student}`}
         />
-        <div className={panelStyles.hoverReveal}>
+        <Box className={panelStyles.hoverReveal}>
           <IconButton
             size="small"
             aria-disabled={isFirst || reorderDisabled}
@@ -279,7 +281,7 @@ export default function MessageThreadRowActions({
           >
             <ArrowDownIcon />
           </IconButton>
-        </div>
+        </Box>
         <IconButton
           size="small"
           ref={(el) => registerRemoveRef(row.id, el)}
@@ -303,37 +305,37 @@ export default function MessageThreadRowActions({
           <MenuItem onClick={handleToggleHandledFromMenu}>{row.handledAt !== undefined ? "Clear handled" : "Mark as handled"}</MenuItem>
           <MenuItem onClick={handleRemoveFromMenu} sx={{ color: "var(--danger)" }} aria-describedby={removeArmed ? removeConsequenceId : undefined}>
             {removeArmed ? (
-              <ListItemText primary="Confirm removal" secondary={<span id={removeConsequenceId}>{removeConsequenceText}</span>} />
+              <ListItemText primary="Confirm removal" secondary={<Box component="span" id={removeConsequenceId}>{removeConsequenceText}</Box>} />
             ) : (
               "Remove"
             )}
           </MenuItem>
           {removeArmed && <MenuItem onClick={() => setArmed(null)}>Cancel</MenuItem>}
         </Menu>
-      </div>
+      </Box>
       {sendArmed && (
-        <p id={sendConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+        <Typography component="p" variant="inherit" id={sendConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
           {`This sends the reply to ${row.student} in Canvas. It cannot be undone.`}
-        </p>
+        </Typography>
       )}
       {redraftArmed && (
-        <p id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+        <Typography component="p" variant="inherit" id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
           This replaces the current reply with a freshly drafted one.
-        </p>
+        </Typography>
       )}
       {row.sendError && (
         <>
-          <p className={styles.fieldHint}>{row.sendError}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{row.sendError}</Typography>
           <Button size="small" variant="outlined" loading={sending} onClick={() => onCheckSent(row.id)}>
             Check
           </Button>
         </>
       )}
       {row.matchOutcome === "none" && (
-        <p className={styles.fieldHint}>Not found in your Canvas inbox - copy the reply and send it there yourself.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Not found in your Canvas inbox - copy the reply and send it there yourself.</Typography>
       )}
       {row.matchOutcome === "ambiguous" && (
-        <p className={styles.fieldHint}>More than one Canvas conversation matches this subject and student - reply in Canvas.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>More than one Canvas conversation matches this subject and student - reply in Canvas.</Typography>
       )}
     </>
   );

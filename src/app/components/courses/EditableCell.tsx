@@ -3,12 +3,15 @@
 // A single click-to-edit table cell. Reuses the same TextField-based editors
 // the tiles used (text/multiline/number/date), and the same save/cancel
 // affordances - just laid out as a table cell instead of a card tile.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export type EditableCellKind = "text" | "multiline" | "number" | "date" | "select";
 
@@ -72,8 +75,8 @@ export default function EditableCell({
 
   if (editing) {
     return (
-      <td data-cell-editing="true" style={{ minWidth: 180 }}>
-        <div className={styles.tileEditor}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 180 }}>
+        <Box className={styles.tileEditor}>
           <TextField
             size="small"
             fullWidth
@@ -96,25 +99,25 @@ export default function EditableCell({
               <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
             ))}
           </TextField>
-          {hint && <p className={styles.fieldHint}>{hint}</p>}
-          <div className={styles.tileEditorActions}>
+          {hint && <Typography component="p" variant="inherit" className={styles.fieldHint}>{hint}</Typography>}
+          <Box className={styles.tileEditorActions}>
             <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button variant="text" size="small" disabled={saving} onClick={cancel}>
               Cancel
             </Button>
-          </div>
-        </div>
-      </td>
+          </Box>
+        </Box>
+      </MuiTableCell>
     );
   }
 
   return (
-    <td onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
-      {display ?? (rawValue ? <span className={styles.courseResourceValue}>{rawValue}</span> : <span className={styles.courseResourceEmpty}>{emptyLabel}</span>)}
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
+      {display ?? (rawValue ? <Box component="span" className={styles.courseResourceValue}>{rawValue}</Box> : <Box component="span" className={styles.courseResourceEmpty}>{emptyLabel}</Box>)}
       {actions}
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

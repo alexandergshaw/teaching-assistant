@@ -18,6 +18,10 @@
 // it (addAreaError) is a SEPARATE prop from confirmedRubricAreasError (the
 // parse action's own error) - the two must never be conflated.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useState } from "react";
 import { TextField, Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -60,45 +64,45 @@ export default function ConfirmedRubricAreasEditor({
 
   if (confirmedRubricAreasError) {
     return (
-      <div>
-        <p role="alert">{confirmedRubricAreasError}</p>
+      <Box>
+        <Typography component="p" variant="inherit" role="alert">{confirmedRubricAreasError}</Typography>
         <Button variant="outlined" size="small" onClick={onRetryParse}>
           Retry reading the rubric
         </Button>
-      </div>
+      </Box>
     );
   }
 
   if (confirmedRubricAreas === null) {
-    return <p className={styles.fieldHint}>Reading the rubric...</p>;
+    return <Typography component="p" variant="inherit" className={styles.fieldHint}>Reading the rubric...</Typography>;
   }
 
   return (
-    <div>
-      <p className={styles.fieldHint}>
+    <Box>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Rubric areas to grade (editable before grading) - confirm this list matches what you actually want
         scored. A screenshot cannot always be parsed reliably, so review it here rather than trusting the
         parse.
-      </p>
+      </Typography>
       {confirmedRubricAreas.length === 0 ? (
-        <p className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
           No rubric areas were recognized from the rubric text - add one below, or grade with the model
           choosing its own areas.
-        </p>
+        </Typography>
       ) : (
-        <ul>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }}>
           {confirmedRubricAreas.map((area, index) => (
-            <li key={`${area.name}-${index}`}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={`${area.name}-${index}`}>
               {area.points != null ? `${area.name} (out of ${area.points})` : area.name}{" "}
               <Button variant="text" size="small" onClick={() => onRemove(index)}>
                 Remove
               </Button>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      {addAreaError && <p role="alert">{addAreaError}</p>}
-      <div className={styles.ghActions}>
+      {addAreaError && <Typography component="p" variant="inherit" role="alert">{addAreaError}</Typography>}
+      <Box className={styles.ghActions}>
         <TextField
           label="Area name"
           value={newName}
@@ -116,7 +120,7 @@ export default function ConfirmedRubricAreasEditor({
         <Button variant="outlined" size="small" onClick={handleAdd}>
           Add area
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

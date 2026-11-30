@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, List, ListItem } from "@mui/material";
 import Button from "@mui/material/Button";
@@ -71,9 +73,9 @@ export function useFeedbackCopy(version: string, isAvailable?: () => boolean, so
 
 export function CopyStatus({ copied, failed, compact = false }: { copied: boolean; failed: boolean; compact?: boolean }) {
   return (
-    <p role="status" style={compact && !failed ? visuallyHidden : undefined}>
+    <Typography component="p" variant="inherit" role="status" style={compact && !failed ? visuallyHidden : undefined}>
       {copied ? "Copied" : failed ? "Could not copy to the clipboard. Select the feedback text to copy it manually." : ""}
-    </p>
+    </Typography>
   );
 }
 
@@ -92,7 +94,7 @@ export function FeedbackDisclosure({ title, label, expanded, onExpand, children,
       slotProps={{ transition: { timeout: 0 } }}
       sx={compact ? { width: "100%", bgcolor: "transparent", "&::before": { display: "none" } } : undefined}>
       <AccordionSummary id={`${id}-summary`} aria-controls={`${id}-content`} aria-label={label ?? title}
-        expandIcon={<span className={styles.feedbackChevron} aria-hidden="true" />}
+        expandIcon={<Box component="span" className={styles.feedbackChevron} aria-hidden="true" />}
         sx={compact ? { pl: 0, pr: 0.5, minHeight: 28, "& .MuiAccordionSummary-content": { my: 0 } } : undefined}>
         {title}
       </AccordionSummary>
@@ -154,14 +156,14 @@ export function RepoResultFeedback({ repo, folder, source, feedback, rubric, hid
             {rubric.map((area, index) => (
               <ListItem sx={{ display: "list-item" }} key={index}>
                 {area.area} {area.score || "Score unavailable"}
-                {area.comment && <p className={styles.feedbackText}>{area.comment}</p>}
+                {area.comment && <Typography component="p" variant="inherit" className={styles.feedbackText}>{area.comment}</Typography>}
               </ListItem>
             ))}
           </List>
         )}
         {feedback.overall && (
           <>
-            <p className={styles.feedbackText}>{feedback.overall}</p>
+            <Typography component="p" variant="inherit" className={styles.feedbackText}>{feedback.overall}</Typography>
             {studentCopyText(feedback.overall) && <Button type="button" size="small" aria-label={`Copy overall ${target}`}
               onClick={() => void copy("overall", studentCopyText(formatFeedback(feedback.overall)), "overall")}>
               {copiedKey === "overall" ? "Copied" : "Copy overall feedback"}
@@ -169,14 +171,14 @@ export function RepoResultFeedback({ repo, folder, source, feedback, rubric, hid
           </>
         )}
         {FEEDBACK_FIELDS.map((field) => feedback[field] && (
-          <div key={field}>
-            <p>{FEEDBACK_FIELD_META[field].fieldLabel}</p>
-            <p className={styles.feedbackText}>{feedback[field]}</p>
+          <Box key={field}>
+            <Typography component="p" variant="inherit">{FEEDBACK_FIELD_META[field].fieldLabel}</Typography>
+            <Typography component="p" variant="inherit" className={styles.feedbackText}>{feedback[field]}</Typography>
             {studentCopyText(feedback[field]) && <Button type="button" size="small" aria-label={`Copy ${FEEDBACK_FIELD_META[field].descriptorLower} from ${target}`}
               onClick={() => void copy(field, studentCopyText(formatFeedback(feedback[field])), field)}>
               {copiedKey === field ? "Copied" : `Copy ${FEEDBACK_FIELD_META[field].fieldLabel}`}
             </Button>}
-          </div>
+          </Box>
         ))}
       </FeedbackDisclosure>
       {hasComment && <CopyStatus copied={copiedKey !== null} failed={failed} />}
@@ -237,17 +239,17 @@ function LocalFeedback({ repo, folder, edit, onScoreChange, onFeedbackChange, is
   const label = folder || "Repository root";
 
   return (
-    <div className={styles.feedback}>
+    <Box className={styles.feedback}>
       <TextField label="Score" size="small" value={edit.score}
         slotProps={{ htmlInput: { "aria-label": `${label} score for ${repo}`, inputMode: "decimal" } }}
         onChange={(event) => onScoreChange(event.target.value)} />
       {edit.generatedScore !== null && (
-        <p>{edit.score === edit.generatedScore && edit.comment === edit.generatedComment
+        <Typography component="p" variant="inherit">{edit.score === edit.generatedScore && edit.comment === edit.generatedComment
           ? "Generated result in this browser"
-          : "Instructor draft based on a generated result"}</p>
+          : "Instructor draft based on a generated result"}</Typography>
       )}
-      {edit.generatedScore === null && <p>Browser draft</p>}
-      {feedback.overall !== "" && <p className={styles.feedbackText}>{feedback.overall}</p>}
+      {edit.generatedScore === null && <Typography component="p" variant="inherit">Browser draft</Typography>}
+      {feedback.overall !== "" && <Typography component="p" variant="inherit" className={styles.feedbackText}>{feedback.overall}</Typography>}
       <RowFeedbackBoxes
         student={repo}
         namePrefix={label}
@@ -271,12 +273,12 @@ function LocalFeedback({ repo, folder, edit, onScoreChange, onFeedbackChange, is
           {edit.rubricAreas.map((area, index) => (
             <ListItem sx={{ display: "list-item" }} key={index}>
               {area.area} {area.score}
-              <p className={styles.feedbackText}>{area.comment}</p>
+              <Typography component="p" variant="inherit" className={styles.feedbackText}>{area.comment}</Typography>
             </ListItem>
           ))}
         </List>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -331,8 +333,8 @@ function RetainedDraft({ accountId, courseId, repo, folder, result, label, isAva
     setExpandedField(field);
   };
   return (
-    <section className={styles.feedback} aria-label={`${label} draft for ${repo}`}>
-      <p>Edits here belong to this retained result. Your current grading draft is separate.</p>
+    <Box component="section" className={styles.feedback} aria-label={`${label} draft for ${repo}`}>
+      <Typography component="p" variant="inherit">Edits here belong to this retained result. Your current grading draft is separate.</Typography>
       <TextField label="Score" size="small" value={score}
         slotProps={{ htmlInput: { "aria-label": `${label} score for ${repo}`, inputMode: "decimal" } }}
         onChange={(event) => change("score", event.target.value)} />
@@ -353,18 +355,18 @@ function RetainedDraft({ accountId, courseId, repo, folder, result, label, isAva
           onChange={changeFeedback} onClose={() => setExpandedField(null)} restoreFocusRef={expandTrigger} />
       )}
       <FeedbackDisclosure title="Original generated feedback">
-        <p>Original generated score {source.generatedScore ?? source.score}</p>
-        <p className={styles.feedbackText}>{source.comment}</p>
+        <Typography component="p" variant="inherit">Original generated score {source.generatedScore ?? source.score}</Typography>
+        <Typography component="p" variant="inherit" className={styles.feedbackText}>{source.comment}</Typography>
         {FEEDBACK_FIELDS.map((field) => source[field] && (
-          <div key={field}>
-            <p>{FEEDBACK_FIELD_META[field].fieldLabel}</p>
-            <p className={styles.feedbackText}>{source[field]}</p>
-          </div>
+          <Box key={field}>
+            <Typography component="p" variant="inherit">{FEEDBACK_FIELD_META[field].fieldLabel}</Typography>
+            <Typography component="p" variant="inherit" className={styles.feedbackText}>{source[field]}</Typography>
+          </Box>
         ))}
         {source.rubricAreas.length > 0 && <List dense>{source.rubricAreas.map((area, index) => (
-          <ListItem sx={{ display: "list-item" }} key={index}>{area.area} {area.score}<p className={styles.feedbackText}>{area.comment}</p></ListItem>
+          <ListItem sx={{ display: "list-item" }} key={index}>{area.area} {area.score}<Typography component="p" variant="inherit" className={styles.feedbackText}>{area.comment}</Typography></ListItem>
         ))}</List>}
       </FeedbackDisclosure>
-    </section>
+    </Box>
   );
 }

@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useRef, useState } from "react";
 import {
   generateRubricFromRepoAction,
@@ -55,9 +59,9 @@ const QUEUE_KEY = "ta-github-grading-queue";
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 function TestStatusCell({ test }: { test: TestState }) {
-  if (test.status === "idle") return <span style={{ color: "var(--text-muted)", fontSize: "var(--font-size-sm)" }}>—</span>;
+  if (test.status === "idle") return <Box component="span" style={{ color: "var(--text-muted)", fontSize: "var(--font-size-sm)" }}>—</Box>;
   if (test.status === "error")
-    return <span style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>{test.message ?? "Error"}</span>;
+    return <Box component="span" style={{ color: "var(--danger)", fontSize: "var(--font-size-sm)" }}>{test.message ?? "Error"}</Box>;
   const ok = test.conclusion === "success";
   const failed = test.conclusion === "failure" || test.conclusion === "timed_out";
   // Dot uses --success (fine as a small graphical indicator); the TEXT next
@@ -70,18 +74,18 @@ function TestStatusCell({ test }: { test: TestState }) {
   const s = test.summary;
   const counts = s ? ` ${s.passed}/${s.tests}${s.skipped ? ` (+${s.skipped} skipped)` : ""}` : "";
   return (
-    <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)" }}>
-      <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "var(--radius-round)", background: dotColor }} />
+    <Box component="span" style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-sm)" }}>
+      <Box component="span" aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "var(--radius-round)", background: dotColor }} />
       <strong style={{ color: textColor, fontVariantNumeric: "tabular-nums" }}>
         {base}
         {counts}
       </strong>
       {test.htmlUrl && (
-        <a href={test.htmlUrl} target="_blank" rel="noreferrer">
+        <Link href={test.htmlUrl} target="_blank" rel="noreferrer">
           view
-        </a>
+        </Link>
       )}
-    </span>
+    </Box>
   );
 }
 
@@ -483,16 +487,16 @@ export default function GithubGradingPanel() {
 
   return (
     <>
-      <p style={{ marginTop: 0, color: "var(--text-secondary)", lineHeight: "var(--line-normal)" }}>
+      <Typography component="p" variant="inherit" style={{ marginTop: 0, color: "var(--text-secondary)", lineHeight: "var(--line-normal)" }}>
         Queue students&apos; repositories, grade them all against one rubric, and run each repo&apos;s unit tests
-        via GitHub Actions. Running tests needs a <code>workflow_dispatch</code> workflow in each repo.
-      </p>
+        via GitHub Actions. Running tests needs a <Box component="code">workflow_dispatch</Box> workflow in each repo.
+      </Typography>
 
       {/* Add to queue */}
-      <div className={styles.field}>
-        <label>Add a student repository</label>
+      <Box className={styles.field}>
+        <FormLabel>Add a student repository</FormLabel>
         <GithubRepoPicker value={pickRepo} onChange={setPickRepo} branch={pickBranch} onBranchChange={setPickBranch} disabled={!!busy} />
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", marginTop: "var(--space-2)", alignContent: "start" }}>
           <TextField
             size="small"
             value={pickLabel}
@@ -509,14 +513,14 @@ export default function GithubGradingPanel() {
           <Button type="button" variant="contained" size="small" onClick={addToQueue} disabled={!pickRepo.trim()}>
             Add to queue
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {orgs.length > 0 && (
-        <div className={styles.field}>
-          <label>Or import every repo from an organization</label>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
-            <div style={{ flex: "1 1 200px" }}>
+        <Box className={styles.field}>
+          <FormLabel>Or import every repo from an organization</FormLabel>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+            <Box style={{ flex: "1 1 200px" }}>
               <Typeahead
                 options={orgs.map((o) => ({ value: o, label: o }))}
                 value={selectedOrg}
@@ -524,7 +528,7 @@ export default function GithubGradingPanel() {
                 placeholder="Choose an organization…"
                 disabled={importing}
               />
-            </div>
+            </Box>
             <TextField
               size="small"
               value={orgPrefix}
@@ -542,41 +546,41 @@ export default function GithubGradingPanel() {
             <Button type="button" variant="contained" size="small" onClick={importFromOrg} disabled={importing || !selectedOrg}>
               {importing ? "Importing…" : "Import"}
             </Button>
-          </div>
-          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "var(--space-1) 0 0" }}>
-            With a prefix, the student label is taken from the rest of the repo name (e.g. <code>lab1-jsmith</code> → <code>jsmith</code>).
-          </p>
-          {importNote && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--success-ink)", marginTop: "var(--space-1)" }}>{importNote}</p>}
-        </div>
+          </Box>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "var(--space-1) 0 0" }}>
+            With a prefix, the student label is taken from the rest of the repo name (e.g. <Box component="code">lab1-jsmith</Box> → <Box component="code">jsmith</Box>).
+          </Typography>
+          {importNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--success-ink)", marginTop: "var(--space-1)" }}>{importNote}</Typography>}
+        </Box>
       )}
 
       {/* Queue table */}
       {queue.length > 0 && (
-        <div className={styles.field}>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", alignContent: "start" }}>
-            <label style={{ margin: 0 }}>Queue ({queue.length})</label>
+        <Box className={styles.field}>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", alignContent: "start" }}>
+            <FormLabel style={{ margin: 0 }}>Queue ({queue.length})</FormLabel>
             <Button type="button" variant="contained" size="small" onClick={runAllTests}>
               Run all tests
             </Button>
-          </div>
-          <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", marginTop: "var(--space-1)" }}>
+          </Box>
+          <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", marginTop: "var(--space-1)" }}>
             {queue.map((row, i) => (
-              <div
+              <Box
                 key={row.id}
                 style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-2) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", alignContent: "start" }}
               >
-                <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                  <div style={{ fontSize: "var(--font-size-md)", fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <Box style={{ flex: "1 1 200px", minWidth: 0 }}>
+                  <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 600, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {row.label || row.repoRef}
-                  </div>
-                  <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  </Box>
+                  <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {row.repoRef}
                     {row.branch ? ` @ ${row.branch}` : ""}
-                  </div>
-                </div>
-                <div style={{ flex: "0 0 auto" }}>
+                  </Box>
+                </Box>
+                <Box style={{ flex: "0 0 auto" }}>
                   <TestStatusCell test={row.test} />
-                </div>
+                </Box>
                 <Button
                   type="button"
                   variant="outlined"
@@ -596,10 +600,10 @@ export default function GithubGradingPanel() {
                 >
                   Remove
                 </Button>
-              </div>
+              </Box>
             ))}
-          </div>
-          <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+          </Box>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
             Workflow file to run (optional, applies to all):{" "}
             <TextField
               size="small"
@@ -608,14 +612,14 @@ export default function GithubGradingPanel() {
               onChange={(e) => setWorkflowFile(e.target.value)}
               sx={{ width: 240 }}
             />
-          </p>
+          </Typography>
 
-          <div style={{ marginTop: "var(--space-2)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-soft)" }}>
-            <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "0 0 var(--space-1)" }}>
-              No <code>workflow_dispatch</code> workflow yet? Push a standard one (runs tests + uploads a JUnit
-              report) into every queued repo. Needs the token&apos;s <code>workflow</code> scope.
-            </p>
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+          <Box style={{ marginTop: "var(--space-2)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--border-soft)" }}>
+            <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "0 0 var(--space-1)" }}>
+              No <Box component="code">workflow_dispatch</Box> workflow yet? Push a standard one (runs tests + uploads a JUnit
+              report) into every queued repo. Needs the token&apos;s <Box component="code">workflow</Box> scope.
+            </Typography>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 select
                 size="small"
@@ -640,17 +644,17 @@ export default function GithubGradingPanel() {
               <Button type="button" variant="contained" size="small" onClick={setupAll} disabled={busy === "setup"}>
                 {busy === "setup" ? "Adding…" : "Add test workflow to all repos"}
               </Button>
-            </div>
-            {setupNote && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--success-ink)", marginTop: "var(--space-1)" }}>{setupNote}</p>}
-          </div>
-        </div>
+            </Box>
+            {setupNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--success-ink)", marginTop: "var(--space-1)" }}>{setupNote}</Typography>}
+          </Box>
+        </Box>
       )}
 
       {/* AC A: one common folder scopes grading for the whole queue. */}
-      <div className={styles.field}>
-        <label>Grading folder (applies to every repo in the queue)</label>
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
-          <div style={{ flex: "1 1 240px" }}>
+      <Box className={styles.field}>
+        <FormLabel>Grading folder (applies to every repo in the queue)</FormLabel>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
+          <Box style={{ flex: "1 1 240px" }}>
             <Autocomplete
               freeSolo
               options={folderOptions}
@@ -661,7 +665,7 @@ export default function GithubGradingPanel() {
               )}
               disabled={!!busy}
             />
-          </div>
+          </Box>
           <Button
             type="button"
             variant="outlined"
@@ -672,12 +676,12 @@ export default function GithubGradingPanel() {
           >
             {folderScanning ? "Scanning…" : "Scan folders"}
           </Button>
-        </div>
-        <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+        </Box>
+        <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
           {describeGradingFolder(normalizeGradingFolder(gradingFolder))}
-        </p>
-        {folderScanNote && <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{folderScanNote}</p>}
-      </div>
+        </Typography>
+        {folderScanNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{folderScanNote}</Typography>}
+      </Box>
 
       {/* AC B: pull instructions/rubric from a live Canvas assignment or a
           saved course export - split into LmsAssignmentPullSection.tsx /
@@ -712,8 +716,8 @@ export default function GithubGradingPanel() {
       />
 
       {/* Rubric */}
-      <div className={styles.field}>
-        <label>Assignment instructions (optional)</label>
+      <Box className={styles.field}>
+        <FormLabel>Assignment instructions (optional)</FormLabel>
         <TextField
           multiline
           minRows={3}
@@ -722,18 +726,18 @@ export default function GithubGradingPanel() {
           onChange={(e) => setInstructions(e.target.value)}
           placeholder="What the assignment asked for. Used to focus the rubric and grading."
         />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Reference repo for the rubric (optional)</label>
+      <Box className={styles.field}>
+        <FormLabel>Reference repo for the rubric (optional)</FormLabel>
         <GithubRepoPicker value={rubricRepo} onChange={setRubricRepo} branch={rubricBranch} onBranchChange={setRubricBranch} disabled={!!busy} />
         <Button type="button" variant="contained" size="small" sx={{ mt: 1 }} onClick={genRubric} disabled={!!busy || !rubricRepo.trim()}>
           {busy === "rubric" ? "Generating rubric…" : "Generate rubric from reference code"}
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Rubric (generated or pasted; auto-generated from the first repo if blank)</label>
+      <Box className={styles.field}>
+        <FormLabel>Rubric (generated or pasted; auto-generated from the first repo if blank)</FormLabel>
         <TextField
           multiline
           minRows={8}
@@ -743,12 +747,12 @@ export default function GithubGradingPanel() {
           placeholder="Leave blank to auto-generate at grading time."
           sx={{ fontFamily: "monospace" }}
         />
-      </div>
+      </Box>
 
       <Button type="button" variant="contained" size="small" onClick={gradeAll} disabled={!!busy || queue.length === 0}>
         {busy === "grade" ? (
           <>
-            <span className={styles.btnSpinner} aria-hidden="true" />
+            <Box component="span" className={styles.btnSpinner} aria-hidden="true" />
             Grading {queue.length} repo{queue.length === 1 ? "" : "s"}…
           </>
         ) : (
@@ -757,27 +761,27 @@ export default function GithubGradingPanel() {
       </Button>
 
       {busy === "grade" && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <div>
-            <p className={styles.loadingTitle}>Grading In Progress</p>
-            <p className={styles.loadingText}>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading In Progress</Typography>
+            <Typography component="p" variant="inherit" className={styles.loadingText}>
               Grading {queue.length} repositor{queue.length === 1 ? "y" : "ies"} against the rubric. This can take a
               moment while each repo is fetched and reviewed.
-            </p>
-          </div>
-        </div>
+            </Typography>
+          </Box>
+        </Box>
       )}
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
 
       {run && (run.results.length > 0 || noSubmissionRepos.length > 0 || undeterminedRepos.length > 0) && (
-        <div style={{ marginTop: "var(--space-4)" }}>
+        <Box style={{ marginTop: "var(--space-4)" }}>
           {/* AC A5: ties the scope description to what THIS run actually
               covered, even if the folder box above has since been edited. */}
-          <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "0 0 var(--space-2)" }}>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "0 0 var(--space-2)" }}>
             {describeGradingFolder(normalizeGradingFolder(lastGradedFolder ?? ""))}
-          </p>
+          </Typography>
           {/* FIX 2 (entry 370): repos that had nothing student-authored to
               grade this run, so they were skipped before any LLM call and
               have no row below. Rendered as its own warning-styled notice -
@@ -790,7 +794,7 @@ export default function GithubGradingPanel() {
             const notice = describeGithubGradingNoSubmission(noSubmissionRepos);
             if (!notice) return null;
             return (
-              <div
+              <Box
                 role="status"
                 style={{
                   margin: "0 0 var(--space-2)",
@@ -800,8 +804,8 @@ export default function GithubGradingPanel() {
                   borderRadius: "var(--radius-sm)",
                 }}
               >
-                <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--warning-ink)" }}>{notice}</p>
-              </div>
+                <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--warning-ink)" }}>{notice}</Typography>
+              </Box>
             );
           })()}
           {/* gradeReposAction's other split: repos where files WERE found but
@@ -818,7 +822,7 @@ export default function GithubGradingPanel() {
             const notice = describeGithubGradingUndetermined(undeterminedRepos);
             if (!notice) return null;
             return (
-              <div
+              <Box
                 role="status"
                 style={{
                   margin: "0 0 var(--space-2)",
@@ -828,8 +832,8 @@ export default function GithubGradingPanel() {
                   borderRadius: "var(--radius-sm)",
                 }}
               >
-                <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--warning-ink)" }}>{notice}</p>
-              </div>
+                <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--warning-ink)" }}>{notice}</Typography>
+              </Box>
             );
           })()}
           {/* C2: named separately, never merged - see describeGithubGradingTruncation.
@@ -838,18 +842,18 @@ export default function GithubGradingPanel() {
             const notice = describeGithubGradingTruncation(run.results, truncatedRepos);
             if (!notice) return null;
             return (
-              <div style={{ margin: "0 0 var(--space-2)" }}>
+              <Box style={{ margin: "0 0 var(--space-2)" }}>
                 {notice.ingestMessage && (
-                  <p role="status" className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
+                  <Typography component="p" variant="inherit" role="status" className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
                     {notice.ingestMessage}
-                  </p>
+                  </Typography>
                 )}
                 {notice.submissionMessage && (
-                  <p role="status" className={styles.fieldHint} style={{ margin: 0 }}>
+                  <Typography component="p" variant="inherit" role="status" className={styles.fieldHint} style={{ margin: 0 }}>
                     {notice.submissionMessage}
-                  </p>
+                  </Typography>
                 )}
-              </div>
+              </Box>
             );
           })()}
           {run.results.length > 0 && (
@@ -882,14 +886,14 @@ export default function GithubGradingPanel() {
                 // may act on stale scores elsewhere believing they just
                 // produced them.
                 runIsRestored && gradedAt ? (
-                  <p role="status" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2)" }}>
+                  <Typography component="p" variant="inherit" role="status" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2)" }}>
                     {describeRestoredGithubGradingRun(gradedAt)}
-                  </p>
+                  </Typography>
                 ) : undefined
               }
             />
           )}
-        </div>
+        </Box>
       )}
 
       {selectedPreview && (

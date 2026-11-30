@@ -10,7 +10,8 @@
 // module); ResizeObserver is a DOM API, not an import. Controls share one 34px
 // band; non-controls (banner, folder notices, grade-set chips/status) render on
 // full-width trailing lines (.headerFullRow, order: 1) after the controls.
-import { InputBase } from "@mui/material";
+import Box from "@mui/material/Box";
+import { FormLabel, InputBase } from "@mui/material";
 import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./repo-grades.module.css";
 
@@ -62,25 +63,25 @@ export default function RepoGradesStickyHeader({ searchQuery, onSearchChange, gr
   }, [hasHeader]);
 
   return (
-    <div className={styles.stickyShell} ref={shellRef} role="region" aria-label="Repository gradebook" tabIndex={0}>
+    <Box className={styles.stickyShell} ref={shellRef} role="region" aria-label="Repository gradebook" tabIndex={0}>
       {hasHeader && (
-        <div className={styles.stickyWorkingHeader} ref={headerRef}>
+        <Box className={styles.stickyWorkingHeader} ref={headerRef}>
           {statusBanner && (
-            <div className={styles.headerFullRow}>
+            <Box className={styles.headerFullRow}>
               {statusBanner}
-            </div>
+            </Box>
           )}
           {folderControl}
           {rescanControl && (
-            <div className={styles.headerAction}>
+            <Box className={styles.headerAction}>
               {rescanControl}
-            </div>
+            </Box>
           )}
-          {progressControl && <div className={styles.headerAction}>{progressControl}</div>}
-          {attentionControl && <div className={styles.headerAction}>{attentionControl}</div>}
+          {progressControl && <Box className={styles.headerAction}>{progressControl}</Box>}
+          {attentionControl && <Box className={styles.headerAction}>{attentionControl}</Box>}
           {gradeSetControl}
           {targetBranchControl}
-          <label className={styles.headerField}>
+          <FormLabel className={styles.headerField}>
             <InputBase
               type="search"
               fullWidth
@@ -90,10 +91,10 @@ export default function RepoGradesStickyHeader({ searchQuery, onSearchChange, gr
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
             />
-          </label>
-        </div>
+          </FormLabel>
+        </Box>
       )}
       {children}
-    </div>
+    </Box>
   );
 }

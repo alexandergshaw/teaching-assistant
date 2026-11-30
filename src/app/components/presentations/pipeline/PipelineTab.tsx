@@ -36,6 +36,9 @@
 // and whether the model stays on-Frame / the review findings are genuinely
 // adversarial. See docs/pres-2-s6-plan.md section 8 / RES-S6-B/C/F.
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Button, Card, CardContent, Divider, MenuItem, TextField, Typography } from "@mui/material";
 import TabHeader from "../../TabHeader";
@@ -86,6 +89,7 @@ import { chooseRawTemplate, pipelineTemplateFailureCategory, resolveTemplateForD
 import { PipelineSlideEditor } from "./pipeline-slide-editor";
 import PipelineRepositoryPanel from "./PipelineRepositoryPanel";
 import { isObjectiveRevisionCurrent, makeObjectiveDraft, objectiveGenerationResult, recordPipelineDiagnostic, selectedObjectiveTexts, validateHomework, type ObjectiveDraft } from "./pipeline-objectives";
+import { AppCheckbox } from "@/app/components/ui/AppFormField";
 
 const PIPELINE_URL = "/api/presentations/pipeline";
 const PIPELINE_STATE_KEY = "ta-pres-pipeline-state";
@@ -553,7 +557,7 @@ export default function PipelineTab() {
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {fillDialog}
       <TabHeader
         eyebrow="Presentations"
@@ -561,12 +565,12 @@ export default function PipelineTab() {
         subtitle="Work through the pipeline stages, edit the results, or run to the end. Some stages become available after their prerequisites are complete."
       />
 
-      <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <Button variant="contained" onClick={handleRunToEnd} disabled={busy} sx={{ textTransform: "none" }}>
           {runningToEnd ? "Running to end..." : "Run to end"}
         </Button>
         {runningStage && <Typography variant="body2">Running: {STAGE_LABELS[runningStage]}</Typography>}
-      </div>
+      </Box>
 
       <PipelineStepper state={pipelineState} activeStage={activeStage} onSelectStage={setActiveStage} />
       {pipelineError && <Alert severity="warning" role="status">{pipelineError}</Alert>}
@@ -578,7 +582,7 @@ export default function PipelineTab() {
           <Divider />
 
           {activeStage === "sources" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <SourcesEditor
                 text={contextText}
                 onTextChange={(value) => { if (value !== contextText) setPipelineState(invalidateContextDependents); setContextText(value); }}
@@ -594,11 +598,11 @@ export default function PipelineTab() {
               {objectiveError && <Alert severity="error">{objectiveError}</Alert>}
               {objectiveDrafts.length > 0 && <>
                 <Typography variant="caption" color="text.secondary">Generated suggestions. Select and edit the objectives to apply.</Typography>
-                {objectiveDrafts.map((draft, index) => <div key={draft.id} style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
-                  <input aria-label={`Use objective ${index + 1}`} type="checkbox" checked={draft.selected} onChange={(event) => setObjectiveDrafts((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, selected: event.target.checked } : item))} />
+                {objectiveDrafts.map((draft, index) => <Box key={draft.id} style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
+                  <AppCheckbox aria-label={`Use objective ${index + 1}`} type="checkbox" checked={draft.selected} onChange={(event) => setObjectiveDrafts((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, selected: event.target.checked } : item))} />
                   <TextField fullWidth size="small" label={`Objective ${index + 1}`} value={draft.text} onChange={(event) => setObjectiveDrafts((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, text: event.target.value } : item))} />
                   <Button onClick={() => setObjectiveDrafts((items) => items.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button>
-                </div>)}
+                </Box>)}
                 <Button variant="contained" onClick={applyObjectives} disabled={objectiveBusy || busy} sx={{ justifySelf: "start" }}>Apply selected</Button>
               </>}
               {appliedObjectives.length > 0 && <Button variant="outlined" onClick={clearObjectives} disabled={objectiveBusy || busy} sx={{ justifySelf: "start" }}>Clear applied objectives</Button>}
@@ -610,11 +614,11 @@ export default function PipelineTab() {
               >
                 Commit sources
               </Button>
-            </div>
+            </Box>
           )}
 
           {activeStage === "outline" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <TextField
                 label="Outline (markdown)"
                 multiline
@@ -633,11 +637,11 @@ export default function PipelineTab() {
               >
                 Generate outline
               </Button>
-            </div>
+            </Box>
           )}
 
           {activeStage === "activities" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <TextField
                 label="Activity ideas (one per line)"
                 multiline
@@ -660,11 +664,11 @@ export default function PipelineTab() {
               >
                 Generate activities
               </Button>
-            </div>
+            </Box>
           )}
 
           {activeStage === "frame" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <FrameEditor
                 // Remounts (re-seeding the draft) whenever the COMMITTED
                 // frame changes underneath - e.g. "Suggest a frame via AI"
@@ -682,13 +686,13 @@ export default function PipelineTab() {
               >
                 Suggest a frame via AI
               </Button>
-            </div>
+            </Box>
           )}
 
           {activeStage === "plan" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               {(pipelineState.plan.artifact?.entries ?? []).map((entry, idx) => (
-                <div key={idx} style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto auto", justifyContent: "start" }}>
+                <Box key={idx} style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto auto", justifyContent: "start" }}>
                   <TextField
                     select
                     label="Role"
@@ -719,9 +723,9 @@ export default function PipelineTab() {
                   <Button size="small" onClick={() => removePlanEntry(idx)} sx={{ textTransform: "none" }}>
                     Remove
                   </Button>
-                </div>
+                </Box>
               ))}
-              <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 <Button size="small" variant="outlined" onClick={() => addPlanEntry("content")} sx={{ textTransform: "none" }}>
                   Add content slide
                 </Button>
@@ -731,12 +735,12 @@ export default function PipelineTab() {
                 <Button size="small" variant="outlined" onClick={() => addPlanEntry("answer")} sx={{ textTransform: "none" }}>
                   Add answer
                 </Button>
-              </div>
-              <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              </Box>
+              <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 <Button variant="outlined" onClick={() => runOneStage("plan")} disabled={busy} sx={{ textTransform: "none" }}>
                   Generate plan
                 </Button>
-              </div>
+              </Box>
               {pipelineState.plan.artifact && (
                 <ReviewFindings
                   ranComplete
@@ -747,11 +751,11 @@ export default function PipelineTab() {
                   }))}
                 />
               )}
-            </div>
+            </Box>
           )}
 
           {activeStage === "deck" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <PipelineSlideEditor state={pipelineState} setState={setPipelineState} templateSelected={templateChoice.kind !== "own"} disabled={busy || downloading} onSaved={(invalidated) => recordPipelineDiagnostic("pipeline_slide_save", "success", 0, 1, invalidated)} />
               <Divider />
               <PipelineTemplatePicker
@@ -771,7 +775,7 @@ export default function PipelineTab() {
                   A template is selected, so the deck is not downloaded automatically. Use Download .pptx to apply it.
                 </Alert>
               )}
-              <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 <Button variant="outlined" onClick={() => runOneStage("deck")} disabled={busy} sx={{ textTransform: "none" }}>
                   Generate deck
                 </Button>
@@ -783,7 +787,7 @@ export default function PipelineTab() {
                 >
                   {downloading ? "Preparing .pptx..." : "Download .pptx"}
                 </Button>
-              </div>
+              </Box>
               {templateChoice.kind === "library" && pipelineState.deck.status === "done" && pipelineState.deck.artifact && <ExplicitRoleAwareTemplateFill libraryId={templateChoice.libraryId} sourceFileId={templateChoice.sourceFileId} title={pipelineState.deck.artifact.presentationTitle} slides={pipelineState.deck.artifact.slides} disabled={busy || downloading || sourcesDirty || templateResolutionPending} onStart={startRoleDownload} onEnd={finishRoleDownload} isCurrent={roleDownloadCurrent} />}
               {downloadError && <Alert severity="error">{downloadError}</Alert>}
               {pipelineState.deck.status === "stale" && <Alert severity="warning">Inputs changed. Existing slides are kept for review; regenerate the deck before downloading.</Alert>}
@@ -817,7 +821,7 @@ export default function PipelineTab() {
                   </Button>
                   <Divider />
                   <Typography variant="subtitle2">Apply a change to the whole deck</Typography>
-                  <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+                  <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
                     <TextField
                       label="Instruction"
                       size="small"
@@ -833,15 +837,15 @@ export default function PipelineTab() {
                     >
                       {askBusy ? "Applying..." : "Apply"}
                     </Button>
-                  </div>
+                  </Box>
                   {askOutcome && <Alert severity={askOutcome.severity}>{askOutcome.text}</Alert>}
                 </>
               )}
-            </div>
+            </Box>
           )}
 
           {activeStage === "standard" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <Button
                 variant="outlined"
                 onClick={() => runOneStage("standard")}
@@ -858,11 +862,11 @@ export default function PipelineTab() {
                   message: v.detail,
                 }))}
               />
-            </div>
+            </Box>
           )}
 
           {(activeStage === "reviewInfoFlow" || activeStage === "reviewVisual") && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <Button
                 variant="outlined"
                 onClick={() => runOneStage(activeStage)}
@@ -879,11 +883,11 @@ export default function PipelineTab() {
                   message: f.message,
                 }))}
               />
-            </div>
+            </Box>
           )}
 
           {activeStage === "polish" && (
-            <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <Button
                 variant="outlined"
                 onClick={() => runOneStage("polish")}
@@ -899,20 +903,20 @@ export default function PipelineTab() {
                 </Alert>
               )}
               {pipelineState.polish.artifact && pipelineState.polish.artifact.changes.length > 0 && (
-                <ul>
+                <List component="ul" disablePadding sx={{ listStyle: "revert" }}>
                   {pipelineState.polish.artifact.changes.map((change, idx) => (
-                    <li key={idx}>
+                    <ListItem disablePadding sx={{ display: "list-item" }} key={idx}>
                       {change.slideIndex >= 0 ? `Slide ${change.slideIndex + 1}: ` : ""}
                       {change.detail}
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               )}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
-    </div>
+    </Box>
   );
 }

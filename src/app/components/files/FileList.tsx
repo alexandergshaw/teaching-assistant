@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Button, Checkbox } from "@mui/material";
 import type { RecordingFile } from "@/lib/recording-files";
 import { groupRecordingFiles } from "@/lib/recording-file-groups";
@@ -54,20 +55,20 @@ export function FileList({
 }: FileListProps) {
   if (files.length === 0) {
     return (
-      <div className={styles.emptyState}>
+      <Box className={styles.emptyState}>
         No files yet. Record one on the Recording tab or upload files here.
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div
-      ref={(el) => listRef(el)}
+    <Box
+      ref={(el: HTMLDivElement | null) => listRef(el)}
       tabIndex={-1}
       className={styles.libTable}
     >
-      <div className={styles.libHead}>
-        <div style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box className={styles.libHead}>
+        <Box style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           <Checkbox
             size="small"
             checked={allShownSelected}
@@ -75,20 +76,20 @@ export function FileList({
             disabled={shown.length === 0}
             aria-label="Select all files"
           />
-        </div>
-        <div>Kind</div>
-        <div>Type</div>
-        <div>Name</div>
-        <div>Length</div>
-        <div>Size</div>
-        <div>Added</div>
-        <div>Actions</div>
-      </div>
+        </Box>
+        <Box>Kind</Box>
+        <Box>Type</Box>
+        <Box>Name</Box>
+        <Box>Length</Box>
+        <Box>Size</Box>
+        <Box>Added</Box>
+        <Box>Actions</Box>
+      </Box>
 
       {shown.length === 0 ? (
-        <div className={filesStyles.noMatchState}>
+        <Box className={filesStyles.noMatchState}>
           No files match your search.
-        </div>
+        </Box>
       ) : groupBy === "grouped" ? (
         <>
           {(() => {
@@ -96,16 +97,16 @@ export function FileList({
             return (
               <>
                 {grouped.groups.map((group) => (
-                  <div key={group.key}>
-                    <div className={filesStyles.groupHeader}>
-                      <div style={{ minWidth: 0 }}>
-                        <div className={filesStyles.groupHeaderName}>
+                  <Box key={group.key}>
+                    <Box className={filesStyles.groupHeader}>
+                      <Box style={{ minWidth: 0 }}>
+                        <Box className={filesStyles.groupHeaderName}>
                           {group.workflowName || "Workflow run"}
-                        </div>
-                        <div className={filesStyles.groupHeaderMeta}>
+                        </Box>
+                        <Box className={filesStyles.groupHeaderMeta}>
                           {group.files.length} file{group.files.length === 1 ? "" : "s"} {formatRelative(group.newest)}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       {group.workflowId && onOpenWorkflow && (
                         <Button
                           size="small"
@@ -115,21 +116,21 @@ export function FileList({
                           Open workflow
                         </Button>
                       )}
-                    </div>
+                    </Box>
                     {group.files.map((file) => (
                       <FileRow key={file.id} file={file} {...fileRowProps} />
                     ))}
-                  </div>
+                  </Box>
                 ))}
                 {grouped.ungrouped.length > 0 && (
-                  <div>
-                    <div className={filesStyles.otherFilesHeader}>
+                  <Box>
+                    <Box className={filesStyles.otherFilesHeader}>
                       Other files
-                    </div>
+                    </Box>
                     {grouped.ungrouped.map((file) => (
                       <FileRow key={file.id} file={file} {...fileRowProps} />
                     ))}
-                  </div>
+                  </Box>
                 )}
               </>
             );
@@ -140,6 +141,6 @@ export function FileList({
           <FileRow key={file.id} file={file} {...fileRowProps} />
         ))
       )}
-    </div>
+    </Box>
   );
 }

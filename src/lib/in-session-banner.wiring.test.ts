@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { materialHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
 
 // InSessionBanner.tsx is a React component - vitest here is node-env and
@@ -16,10 +17,10 @@ import { describe, it, expect } from "vitest";
 // corresponding line in InSessionBanner.tsx was temporarily reverted/broken,
 // this file was re-run and confirmed red, then the source was restored and
 // this file re-run and confirmed green again.
-const SOURCE = readFileSync(
+const SOURCE = materialHostSource(readFileSync(
   path.resolve(process.cwd(), "src/app/components/InSessionBanner.tsx"),
   "utf-8"
-);
+)).replaceAll("\r\n", "\n");
 
 describe("InSessionBanner - B1: the localStorage read cannot white-screen the app", () => {
   it("wraps the localStorage.getItem call for the open/closed preference in its own try/catch, not left unwrapped in the useState initializer", () => {

@@ -13,17 +13,19 @@
 // The four near-identical output panels (error/compileOutput/stdout/stderr)
 // the original inline JSX repeated verbatim are collapsed into one
 // CodeOutputBlock below - same markup, written once.
+import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
 import { Button } from "@mui/material";
 import { isTextLikeSubmissionFile, decodeSubmissionFileText } from "./run-input-file-preview";
 import type { RunInputDetailEntry } from "./run-input-prompt-state";
 import styles from "../../../page.module.css";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
 
 function CodeOutputBlock({ label, text }: { label: string; text: string }) {
   return (
-    <div style={{ marginBottom: "var(--space-2)" }}>
-      <div style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)", marginBottom: "var(--space-1)" }}>{label}</div>
-      <pre
+    <Box style={{ marginBottom: "var(--space-2)" }}>
+      <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)", marginBottom: "var(--space-1)" }}>{label}</Box>
+      <Box component="pre"
         style={{
           fontFamily: "monospace",
           fontSize: "var(--font-size-sm)",
@@ -38,8 +40,8 @@ function CodeOutputBlock({ label, text }: { label: string; text: string }) {
         }}
       >
         {text}
-      </pre>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -57,8 +59,8 @@ export interface RunInputRowDetailProps {
 export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCode }: RunInputRowDetailProps) {
   if (!detail?.open) return null;
   return (
-    <tr>
-      <td
+    <MuiTableRow>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
         colSpan={colSpan}
         className={styles.workflowDetailCell}
         style={{
@@ -67,14 +69,14 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
         }}
       >
         {detail.status === "loading" && (
-          <div className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</div>
+          <Box className={styles.fieldHint} role="status" aria-live="polite">Loading submission…</Box>
         )}
         {detail.status === "error" && (
-          <div style={{ color: "var(--danger)" }}>{detail.error}</div>
+          <Box style={{ color: "var(--danger)" }}>{detail.error}</Box>
         )}
         {detail.status === "done" && detail.detail && (
-          <div>
-            <div
+          <Box>
+            <Box
               style={{
                 maxHeight: 300,
                 overflow: "auto",
@@ -87,17 +89,17 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
               }}
             >
               <DetailSectionsView text={detail.detail.text} />
-            </div>
+            </Box>
             {detail.detail.files && detail.detail.files.length > 0 && (
-              <div>
+              <Box>
                 {detail.detail.files.map((file) => {
                   const content = isTextLikeSubmissionFile(file.name, file.mimeType)
                     ? decodeSubmissionFileText(file.base64)
                     : "(binary file - download via SpeedGrader)";
                   return (
-                    <div key={file.name} className={styles.workflowCard} style={{ marginTop: "var(--space-2)" }}>
-                      <div style={{ fontWeight: "bold", marginBottom: "var(--space-1)" }}>{file.name}</div>
-                      <pre
+                    <Box key={file.name} className={styles.workflowCard} style={{ marginTop: "var(--space-2)" }}>
+                      <Box style={{ fontWeight: "bold", marginBottom: "var(--space-1)" }}>{file.name}</Box>
+                      <Box component="pre"
                         style={{
                           fontFamily: "monospace",
                           fontSize: "var(--font-size-sm)",
@@ -108,8 +110,8 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
                         }}
                       >
                         {content}
-                      </pre>
-                    </div>
+                      </Box>
+                    </Box>
                   );
                 })}
                 <Button
@@ -122,10 +124,10 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
                   {detail.run?.status === "running" ? "Running…" : detail.run?.result ? "Run again" : "Run code"}
                 </Button>
                 {detail.run?.result && (
-                  <div className={styles.workflowCard} style={{ marginTop: "var(--space-3)" }}>
-                    <div style={{ fontWeight: "bold", marginBottom: "var(--space-2)" }}>
+                  <Box className={styles.workflowCard} style={{ marginTop: "var(--space-3)" }}>
+                    <Box style={{ fontWeight: "bold", marginBottom: "var(--space-2)" }}>
                       {detail.run.result.language} - {detail.run.result.ran ? `ran (exit ${detail.run.result.exitCode})` : `failed${detail.run.result.exitCode !== null ? ` (exit ${detail.run.result.exitCode})` : ""}`}
-                    </div>
+                    </Box>
                     {detail.run.result.error && (
                       <CodeOutputBlock label="Error" text={detail.run.result.error} />
                     )}
@@ -138,24 +140,24 @@ export function RunInputRowDetail({ colSpan, detail, DetailSectionsView, onRunCo
                     {detail.run.result.stderr && (
                       <CodeOutputBlock label="Stderr" text={detail.run.result.stderr} />
                     )}
-                  </div>
+                  </Box>
                 )}
                 {detail.run?.result === null && detail.run?.status === "done" && (
                   detail.run.error ? (
-                    <div style={{ marginTop: "var(--space-3)", color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
+                    <Box style={{ marginTop: "var(--space-3)", color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
                       Run failed: {detail.run.error}
-                    </div>
+                    </Box>
                   ) : (
-                    <div style={{ marginTop: "var(--space-3)", color: "var(--hint-text)", fontSize: "var(--font-size-md)" }}>
+                    <Box style={{ marginTop: "var(--space-3)", color: "var(--hint-text)", fontSize: "var(--font-size-md)" }}>
                       No runnable code detected.
-                    </div>
+                    </Box>
                   )
                 )}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         )}
-      </td>
-    </tr>
+      </MuiTableCell>
+    </MuiTableRow>
   );
 }

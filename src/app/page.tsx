@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
 import { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon, NavTabLabel } from "./components/home/HomeIcons";
@@ -475,9 +476,9 @@ export default function Home() {
       <WorkflowScheduleWatcher onRunScheduled={handleWorkflowScheduled} />
       <WorkflowTriggerWatcher onRunScheduled={handleWorkflowScheduled} />
       <RepoGradesStartup>
-      <main className={styles.page}>
-      <div
-        ref={(el) => {
+      <Box component="main" className={styles.page}>
+      <Box
+        ref={(el: HTMLDivElement | null) => {
           previewFallbackRef.current = el;
         }}
         // tabIndex={-1} is required for the fallback-restoration .focus()
@@ -780,7 +781,7 @@ export default function Home() {
         )}
 
         {discussionsVisited && (
-          <div style={{ display: discussionsVisible ? undefined : "none" }}>
+          <Box style={{ display: discussionsVisible ? undefined : "none" }}>
             <TabShell
               eyebrow="Tools"
               title="Discussions"
@@ -788,19 +789,19 @@ export default function Home() {
             >
               <DiscussionsTool />
             </TabShell>
-          </div>
+          </Box>
         )}
 
         {pptTemplatesVisited && (
-          <div style={{ display: pptTemplatesVisible ? undefined : "none" }}>
+          <Box style={{ display: pptTemplatesVisible ? undefined : "none" }}>
             <TabShell><PowerPointTemplates onUseInSlideDeckCreation={() => setPresentationsView("slide-deck")} active={pptTemplatesVisible} /></TabShell>
-          </div>
+          </Box>
         )}
 
         {autoBuildVisited && (
-          <div style={{ display: autoBuildVisible ? undefined : "none" }}>
+          <Box style={{ display: autoBuildVisible ? undefined : "none" }}>
             <WorkflowsTab autoBuild />
-          </div>
+          </Box>
         )}
 
         {/* Kept mounted at all times so an in-progress recording survives switching
@@ -824,7 +825,7 @@ export default function Home() {
             Tools > Announcements > From a recording (record-an-announcement was
             re-parented out of Recording's strip). It needs this tab's recorder,
             takes and library, so a second mount would fork live capture state. */}
-        <div
+        <Box
           style={{
             display:
               activeTab === "manual" && toolsSection === "manual" && (manualView === "recording" || announcementsRecordingShown)
@@ -840,7 +841,7 @@ export default function Home() {
             navigationError={nav.recordingView.error}
             retryNavigation={nav.recordingView.retry}
           />
-        </div>
+        </Box>
 
         {/* GRADING-CHAT wave 1 (docs/grading-chat-architecture.md section 7):
             a sixth Grading destination, holding an in-flight continuous grading
@@ -851,7 +852,7 @@ export default function Home() {
             "grading"` ternary (that would drop the whole session on
             navigation). Do not move this into that ternary - see this file's
             own I-chat-mount guard in topLevelTabs.wiring.test.ts. */}
-        <div
+        <Box
           style={{
             display:
               activeTab === "manual" && toolsSection === "manual" && manualView === "grading" && gradingView === "chat"
@@ -860,7 +861,7 @@ export default function Home() {
           }}
         >
           <GradingChatPanel copiedKey={copiedKey} onCopy={handleCopy} onOpenPreview={handleOpenPreview} />
-        </div>
+        </Box>
 
         {/* ANNOUNCEMENTS-TAB wave A-W2 (T4): the announcement-from-a-walkthrough
             capture panel MOVED here from RecordingTab. It holds a live screen
@@ -869,7 +870,7 @@ export default function Home() {
             conditional render - a conditional mount would drop a running
             capture the moment the user switched tabs. The "From a walkthrough"
             chip only reveals it. */}
-        <div
+        <Box
           style={{
             display:
               activeTab === "manual" && toolsSection === "manual" && manualView === "announcements" && announcementsView === "walkthrough"
@@ -880,7 +881,7 @@ export default function Home() {
           <WalkthroughAnnouncementPanel
             active={activeTab === "manual" && toolsSection === "manual" && manualView === "announcements" && announcementsView === "walkthrough"}
           />
-        </div>
+        </Box>
 
         {activeTab === "files" && (
           <>
@@ -932,7 +933,7 @@ export default function Home() {
           </TabShell>
         )}
 
-      </div>
+      </Box>
 
       {lesson.lessonPlanPreview && (
         <LessonPlanPreview
@@ -964,7 +965,7 @@ export default function Home() {
           fallbackFocusRefs={[resultsSectionFallbackRef, previewFallbackRef]}
         />
       )}
-      </main>
+      </Box>
       </RepoGradesStartup>
     </>
   );

@@ -45,6 +45,8 @@
 //      resting row - genuinely does vary in whether it renders at all, and
 //      only ever changes in response to the user's OWN click on the delete
 //      item inside the (already-open) menu, never from a tree checkbox.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -97,7 +99,7 @@ export default function KnowledgeBulkBar({
   // slot occupies the same space whether this returns an empty div or the
   // full resting row below.
   if (selectedCount === 0) {
-    return <div className={kbStyles.kbBulkSlot} />;
+    return <Box className={kbStyles.kbBulkSlot} />;
   }
 
   // Handles the delete menu item's two-click arm/confirm (K10, unchanged
@@ -122,11 +124,11 @@ export default function KnowledgeBulkBar({
   const statusText = kbBulkBarStatusText(bulkDelete.busy, bulkDelete.outcomeNote, bulkDelete.armed, bulkDelete.inclusiveCount);
 
   return (
-    <div className={kbStyles.kbBulkSlot}>
-      <div className={kbStyles.kbBulkSlotRow}>
-        <span className={kbStyles.kbBulkCount}>
+    <Box className={kbStyles.kbBulkSlot}>
+      <Box className={kbStyles.kbBulkSlotRow}>
+        <Box component="span" className={kbStyles.kbBulkCount}>
           {selectedCount} page{selectedCount === 1 ? "" : "s"} selected
-        </span>
+        </Box>
         <Button variant="contained" size="small" onClick={onAskAi} sx={{ height: CONTROL_HEIGHT, whiteSpace: "nowrap" }}>
           Ask AI
         </Button>
@@ -138,14 +140,14 @@ export default function KnowledgeBulkBar({
           onClick={(e) => setMenuAnchor(e.currentTarget)}
           sx={{ height: CONTROL_HEIGHT, width: CONTROL_HEIGHT, flexShrink: 0 }}
         >
-          <span aria-hidden="true" className={kbStyles.kbBulkOverflowGlyph}>
+          <Box component="span" aria-hidden="true" className={kbStyles.kbBulkOverflowGlyph}>
             ⋯
-          </span>
+          </Box>
         </IconButton>
         <Button variant="outlined" size="small" onClick={onClear} sx={{ height: CONTROL_HEIGHT, flexShrink: 0 }}>
           Clear
         </Button>
-      </div>
+      </Box>
 
       {/* K2's overlay treatment, reused for exactly this one piece (see this
           file's header comment, point 2): a zero-height anchor plus an
@@ -156,13 +158,13 @@ export default function KnowledgeBulkBar({
           single place that decides which of busy/outcome/armed wins if more
           than one were ever true, so there is only ever one such element in
           the DOM, not several gated separately. */}
-      <div className={kbStyles.kbOverlayAnchor}>
+      <Box className={kbStyles.kbOverlayAnchor}>
         {statusText && (
-          <span role="status" aria-live="polite" className={`${styles.fieldHint} ${kbStyles.kbOverlayCard}`}>
+          <Box component="span" role="status" aria-live="polite" className={`${styles.fieldHint} ${kbStyles.kbOverlayCard}`}>
             {statusText}
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
       <Menu anchorEl={menuAnchor} open={menuOpen} onClose={closeMenu} slotProps={{ list: { "aria-label": "More bulk actions" } }}>
         {/* B5/K6: names the selection by title (including pages inside a
@@ -171,11 +173,11 @@ export default function KnowledgeBulkBar({
             modules bulk bar's own count-only header. Show all/fewer stays a
             real control (not closeMenu()'d by its own click) so expanding the
             list does not also dismiss the menu that reveals it. */}
-        <div className={kbStyles.kbMenuSection}>
-          <span className={kbStyles.kbBulkLabel}>Selected</span>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box className={kbStyles.kbMenuSection}>
+          <Box component="span" className={kbStyles.kbBulkLabel}>Selected</Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             {selectionDescription.text}
-          </p>
+          </Typography>
           {selectionDescription.overflowCount > 0 && !showAllSelected && (
             <Button size="small" onClick={() => onShowAllSelectedChange(true)}>
               Show all
@@ -186,7 +188,7 @@ export default function KnowledgeBulkBar({
               Show fewer
             </Button>
           )}
-        </div>
+        </Box>
 
         {/* K7: Ask AI's own consequence tag - the button itself stays outside
             as the primary action (so it cannot also live inside this menu),
@@ -195,10 +197,10 @@ export default function KnowledgeBulkBar({
             informational row, not a MenuItem, gives it exactly that, at the
             same always-visible-text standard the clickable ones below get
             via ListItemText's secondary slot. */}
-        <div className={kbStyles.kbMenuSection}>
-          <span className={kbStyles.kbBulkLabel}>Ask AI</span>
-          <span className={kbStyles.kbConsequenceTag}>{kbBulkActionConsequenceTag("read-only")}</span>
-        </div>
+        <Box className={kbStyles.kbMenuSection}>
+          <Box component="span" className={kbStyles.kbBulkLabel}>Ask AI</Box>
+          <Box component="span" className={kbStyles.kbConsequenceTag}>{kbBulkActionConsequenceTag("read-only")}</Box>
+        </Box>
 
         <MenuItem
           disabled={!bodiesReady}
@@ -218,13 +220,13 @@ export default function KnowledgeBulkBar({
             text to the model - state it once, here, and make it match what
             each button ACTUALLY sends (K1): Ask AI is the only one of the
             three whose server-side path also includes attachments. */}
-        <div className={kbStyles.kbMenuSection}>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box className={kbStyles.kbMenuSection}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Selected pages are sent to the model as context. Ask AI also includes any attached files; Start recording
             sends page text only, and may omit a page if the selection is too large for the context
             budget.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
         {/* K10: bulk delete - armed exactly like the modules bulk bar's own
             deletes (selectionSignature/isConfirmArmed, useKbBulkActions.ts),
@@ -243,6 +245,6 @@ export default function KnowledgeBulkBar({
           </MenuItem>
         )}
       </Menu>
-    </div>
+    </Box>
   );
 }

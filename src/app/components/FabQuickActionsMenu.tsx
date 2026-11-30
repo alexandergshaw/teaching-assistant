@@ -55,6 +55,7 @@
 // its own labelled tab strip - see AiChatFab.tsx's own comment on
 // handleOpenRecordingTools for why a plain navigate was chosen over a
 // nested submenu.
+import Box from "@mui/material/Box";
 import { forwardRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import Fab from "@mui/material/Fab";
@@ -218,14 +219,14 @@ const FabQuickActionsMenu = forwardRef<HTMLButtonElement, FabQuickActionsMenuPro
         {/* Two stacked decorative glyphs cross-fade and quarter-turn on the
             single `open` boolean (sparkle out, X in). The accessible name stays
             the static "Quick actions"; aria-expanded carries the state. */}
-        <span style={FAB_ICON_STACK_STYLE}>
-          <span style={fabIconLayerStyle(open, "sparkle")}>
+        <Box component="span" style={FAB_ICON_STACK_STYLE}>
+          <Box component="span" style={fabIconLayerStyle(open, "sparkle")}>
             <MenuTriggerIcon />
-          </span>
-          <span style={fabIconLayerStyle(open, "close")}>
+          </Box>
+          <Box component="span" style={fabIconLayerStyle(open, "close")}>
             <FabCloseIcon />
-          </span>
-        </span>
+          </Box>
+        </Box>
       </Fab>
       {/* keepMounted deliberately left unset - see this file's own header
           for why the default (false) is load-bearing; do not add it. */}
@@ -272,7 +273,7 @@ const FabQuickActionsMenu = forwardRef<HTMLButtonElement, FabQuickActionsMenuPro
           // four entries that are never disabled.
           return (
             <Tooltip key={action.key} title={action.disabledReason}>
-              <span>{menuItem}</span>
+              <Box component="span">{menuItem}</Box>
             </Tooltip>
           );
         })}

@@ -26,6 +26,7 @@
 // no component is ever rendered by a test - nothing in this file is
 // exercised by any test, which is exactly why it must contain no logic worth
 // testing.
+import Typography from "@mui/material/Typography";
 import styles from "../../page.module.css";
 import gridStyles from "./repo-grades.module.css";
 
@@ -70,70 +71,70 @@ export default function RepoGradesStatusBanners({
   return (
     <>
       {!hasCourse && !coursesLoading && (
-        <p className={styles.emptyState}>Choose a course tile above to list its repos.</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>Choose a course tile above to list its repos.</Typography>
       )}
 
       {hasCourse && canvasGateBlockedReason && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           {canvasGateBlockedReason}
-        </p>
+        </Typography>
       )}
 
       {hasCourse && missingOrg && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           &quot;{courseName}&quot; has no GitHub org set, so its repos cannot be listed - set one on the course tile
           first.
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !missingOrg && scanError && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           {scanError}
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !canvasGateBlockedReason && rosterLoading && (
-        <p className={styles.fieldHint} role="status" aria-live="polite">
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
           Loading the Canvas roster…
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !canvasGateBlockedReason && rosterError && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           Roster: {rosterError}
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !canvasGateBlockedReason && assignmentsLoading && (
-        <p className={styles.fieldHint} role="status" aria-live="polite">
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
           Loading the course&apos;s Canvas assignments…
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !canvasGateBlockedReason && assignmentsError && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           Assignments: {assignmentsError}
-        </p>
+        </Typography>
       )}
 
       {hasCourse && !canvasGateBlockedReason && !assignmentsLoading && !assignmentsError && assignmentsEmpty && (
-        <p className={styles.fieldHint} role="status">
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status">
           &quot;{courseName}&quot; has no Canvas assignments yet, so the assignment picker has nothing to offer -
           add one in Canvas, then reload.
-        </p>
+        </Typography>
       )}
 
       {scanTruncated && (
-        <p className={gridStyles.banner} role="status">
+        <Typography component="p" variant="inherit" className={gridStyles.banner} role="status">
           This org has at least as many repos as this scan&apos;s listing limit - the repos below may be an incomplete
           list, not the full org.
-        </p>
+        </Typography>
       )}
 
       {rateLimitMessage && (
-        <p className={gridStyles.banner} role="status">
+        <Typography component="p" variant="inherit" className={gridStyles.banner} role="status">
           {rateLimitMessage}
-        </p>
+        </Typography>
       )}
     </>
   );
@@ -156,12 +157,12 @@ export function RepoGradesFolderHint({
 }) {
   if (missing === 0 && scanErrors === 0) return null;
   return (
-    <p className={styles.fieldHint}>
+    <Typography component="p" variant="inherit" className={styles.fieldHint}>
       {shown} repo{shown === 1 ? "" : "s"} shown with a &quot;{folder}
       &quot; folder
       {missing > 0 ? `; ${missing} repo${missing === 1 ? "" : "s"} do not have it` : ""}
       {scanErrors > 0 ? `; ${scanErrors} repo${scanErrors === 1 ? "" : "s"} could not be scanned` : ""}
       .
-    </p>
+    </Typography>
   );
 }

@@ -21,6 +21,7 @@
 // `<div>`s stay in ModulesView.tsx; only the inner `.bulkBarHead` content
 // moved. `styles.bulkBarHead` itself is not one of that test's anchors, so
 // there was nothing to keep in sync there.
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import styles from "../../../page.module.css";
 import { selectItemsButtonLabel } from "./moduleItemSelection";
@@ -50,8 +51,8 @@ export interface BulkBarHeadProps {
 
 export function BulkBarHead({ moduleCount, itemCount, busy, onClear }: BulkBarHeadProps) {
   return (
-    <div className={styles.bulkBarHead}>
-      <span className={styles.bulkCount}>
+    <Box className={styles.bulkBarHead}>
+      <Box component="span" className={styles.bulkCount}>
         {[
           moduleCount > 0 ? `${moduleCount} module${moduleCount === 1 ? "" : "s"}` : "",
           itemCount > 0 ? `${itemCount} item${itemCount === 1 ? "" : "s"}` : "",
@@ -59,7 +60,7 @@ export function BulkBarHead({ moduleCount, itemCount, busy, onClear }: BulkBarHe
           .filter(Boolean)
           .join(", ")}{" "}
         selected
-      </span>
+      </Box>
       {/* Step-10 finding 2 (AC8): thirteen item-level bulk actions below
           silently ignore a module-only selection - this does not rewire
           them (that is its own chunk, per the AC's own non-goal), it only
@@ -69,23 +70,23 @@ export function BulkBarHead({ moduleCount, itemCount, busy, onClear }: BulkBarHe
           label) rather than a re-spelled literal, so the two strings can
           never drift apart (D2's "AC8 vs AC7" row). */}
       {moduleCount > 0 && itemCount === 0 && (
-        <span className={styles.bulkFieldLabel}>
+        <Box component="span" className={styles.bulkFieldLabel}>
           Item actions below need items selected - use &quot;{selectItemsButtonLabel("none")}&quot; on a module to
           select its items.
-        </span>
+        </Box>
       )}
       {/* Step-10 finding 4: ONE bar-level live region replacing up to eight
           duplicate per-group "Working..." announcements for the same shared
           `opBusy` flag - full decision and rationale on BulkBarGroup.tsx's
           `announceBusy` prop. */}
       {busy && (
-        <span role="status" aria-live="polite" className={styles.bulkFieldLabel}>
+        <Box component="span" role="status" aria-live="polite" className={styles.bulkFieldLabel}>
           Working…
-        </span>
+        </Box>
       )}
       <Button variant="outlined" size="small" onClick={onClear}>
         Clear
       </Button>
-    </div>
+    </Box>
   );
 }

@@ -5,6 +5,9 @@
 // Common Resources library) and wires the data/save/import hooks into
 // CoursesTable. The table itself, per-row cells, and the row-detail editors
 // live under src/app/components/courses/.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useEffect, useRef, useState } from "react";
 import type { Course } from "@/lib/supabase/courses";
 import { resolveFocusedCourse } from "@/lib/in-session-banner-display";
@@ -290,42 +293,42 @@ export default function CoursesTab({ onNavigate, focusCourseId = null, onFocusHa
         subtitle="Keep everything for a course in one place — its codebases, syllabus, textbook, organization, and Canvas link."
       />
 
-      {error && !formState && <p className={styles.error}>{error}</p>}
+      {error && !formState && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
 
       {/* AC8's per-course report - which courses synced, which were skipped
           (and why - missing term dates surfaces here as well as inline per
           row, AC9), and which errored, without one bad course hiding the
           rest of the term's results. */}
       {calendarSyncResult && !formState && (
-        <div className={styles.syllabusSectionCard} style={{ marginBottom: "var(--space-4)" }}>
-          <p className={styles.syllabusSectionHeading}>
+        <Box className={styles.syllabusSectionCard} style={{ marginBottom: "var(--space-4)" }}>
+          <Typography component="p" variant="inherit" className={styles.syllabusSectionHeading}>
             Calendar sync - {calendarSyncResult.calendarName}
-          </p>
-          <div className={tableStyles.stackXs}>
+          </Typography>
+          <Box className={tableStyles.stackXs}>
             {calendarSyncResult.perCourse.map((c) => (
-              <div key={c.courseId} style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "flex-start", gap: "var(--space-2)", alignContent: "start" }}>
-                <span
+              <Box key={c.courseId} style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "flex-start", gap: "var(--space-2)", alignContent: "start" }}>
+                <Box component="span"
                   className={`${styles.ghBadge} ${
                     c.outcome === "synced" ? styles.ghBadgeSuccess : c.outcome === "error" ? styles.ghBadgeDanger : styles.ghBadgeNeutral
                   }`}
                 >
                   {c.outcome === "synced" ? "Synced" : c.outcome === "error" ? "Error" : "Skipped"}
-                </span>
-                <span className={tableStyles.courseNameStrong}>{c.courseName}</span>
-                <span className={styles.fieldHint}>
+                </Box>
+                <Box component="span" className={tableStyles.courseNameStrong}>{c.courseName}</Box>
+                <Box component="span" className={styles.fieldHint}>
                   {c.outcome === "synced"
                     ? `${c.created} created, ${c.updated} updated, ${c.deleted} deleted`
                     : c.outcome === "error"
                       ? c.error
                       : c.notes.join("; ")}
-                </span>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-          <button type="button" className={styles.linkButton} onClick={() => setCalendarSyncResult(null)}>
+          </Box>
+          <Button type="button" className={styles.linkButton} onClick={() => setCalendarSyncResult(null)}>
             Dismiss
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
 
       {/* The add/edit form opens above the table - the table (and its own

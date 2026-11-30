@@ -13,6 +13,11 @@
 // wrong answer being waved into the score via a one-click bulk accept, and
 // showing no evidence would make that click uninformed.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Button from "@mui/material/Button";
 import { SNAPSHOT_ROLE_LABELS } from "./snapshot-shot";
 import type { PendingRoleSuggestion } from "./snapshot-role-suggestion";
 import styles from "../../page.module.css";
@@ -27,21 +32,21 @@ export default function SnapshotRoleSuggestions({ suggestions, onAcceptAll }: Sn
   if (suggestions.length === 0) return null;
 
   return (
-    <div className={tray.suggestionsBox} aria-label="Suggested shot roles, from the read pass">
-      <p className={styles.fieldHint}>
+    <Box className={tray.suggestionsBox} aria-label="Suggested shot roles, from the read pass">
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         {`The read pass suggests a role for ${suggestions.length} shot${suggestions.length === 1 ? "" : "s"}. Nothing changes until you accept.`}
-      </p>
-      <ul className={tray.suggestionsList}>
+      </Typography>
+      <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={tray.suggestionsList}>
         {suggestions.map((s) => (
-          <li key={s.shotId} className={tray.suggestionItem}>
-            <span className={tray.suggestionRole}>{`Suggested: ${SNAPSHOT_ROLE_LABELS[s.suggestedRole]}`}</span>
-            <span className={tray.suggestionBasis}>{s.basis}</span>
-          </li>
+          <ListItem disablePadding sx={{ display: "list-item" }} key={s.shotId} className={tray.suggestionItem}>
+            <Box component="span" className={tray.suggestionRole}>{`Suggested: ${SNAPSHOT_ROLE_LABELS[s.suggestedRole]}`}</Box>
+            <Box component="span" className={tray.suggestionBasis}>{s.basis}</Box>
+          </ListItem>
         ))}
-      </ul>
-      <button type="button" className={tray.roleChoice} onClick={onAcceptAll}>
+      </List>
+      <Button type="button" className={tray.roleChoice} onClick={onAcceptAll}>
         {`Accept all ${suggestions.length} suggested role${suggestions.length === 1 ? "" : "s"}`}
-      </button>
-    </div>
+      </Button>
+    </Box>
   );
 }

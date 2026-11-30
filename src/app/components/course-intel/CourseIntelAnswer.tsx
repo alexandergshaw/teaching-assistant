@@ -13,6 +13,10 @@
 // verified by reading, exactly like the aesthetics-pass acceptance criteria
 // already states for this whole codebase.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { markdownToHtml } from "@/lib/markdown";
 import type { ConcernSignalKind } from "@/lib/course-intel/types";
 import type { ResolvedCourseIntelAnswer } from "./useCourseIntel";
@@ -95,19 +99,19 @@ export interface CourseIntelAnswerProps {
  */
 export default function CourseIntelAnswer({ asking, statusText, askError, askRefusal, answer }: CourseIntelAnswerProps) {
   return (
-    <div role="status" aria-live="polite" aria-atomic="false" className={styles.status}>
-      {asking && <span className={pageStyles.fieldHint}>{statusText}</span>}
+    <Box role="status" aria-live="polite" aria-atomic="false" className={styles.status}>
+      {asking && <Box component="span" className={pageStyles.fieldHint}>{statusText}</Box>}
 
       {!asking && askError && (
-        <p className={pageStyles.error} role="alert">
+        <Typography component="p" variant="inherit" className={pageStyles.error} role="alert">
           {askError}
-        </p>
+        </Typography>
       )}
 
-      {!asking && !askError && askRefusal && <p className={pageStyles.fieldHint}>{askRefusal}</p>}
+      {!asking && !askError && askRefusal && <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>{askRefusal}</Typography>}
 
       {!asking && !askError && !askRefusal && answer && (
-        <div className={styles.answerBlock}>
+        <Box className={styles.answerBlock}>
           {/* D20e: THE MODE LINE. Rendered above the prose, always, whenever
               this answer was not built from a live LMS - and it carries WHICH
               of the three unavailable states applies plus what that means for
@@ -128,7 +132,7 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               server-side by describeLmsConnection, so the browser and the
               server can never disagree about which state applied. */}
           {answer.connectionNote && (
-            <p className={`${pageStyles.fieldHint} ${styles.modeLine}`}>{answer.connectionNote}</p>
+            <Typography component="p" variant="inherit" className={`${pageStyles.fieldHint} ${styles.modeLine}`}>{answer.connectionNote}</Typography>
           )}
 
           {/* D24e: THE COVERAGE BLOCK. Rendered WHENEVER there is an answer,
@@ -144,26 +148,26 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               superlative in that case, but an instruction is not a guarantee
               and this is rendered from typed server data either way. */}
           {answer.coverageLines.length > 0 && (
-            <div className={styles.coverageBlock}>
-              <p className={pageStyles.ghMeta}>
+            <Box className={styles.coverageBlock}>
+              <Typography component="p" variant="inherit" className={pageStyles.ghMeta}>
                 {answer.courses.length > 1
                   ? `This answer covers ${answer.courses.length} courses:`
                   : "This answer covers:"}
-              </p>
-              <ul className={styles.omissionsList}>
+              </Typography>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.omissionsList}>
                 {answer.coverageLines.map((line, i) => (
-                  <li key={i} className={pageStyles.fieldHint}>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={i} className={pageStyles.fieldHint}>
                     {line}
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
               {!answer.coverageComplete && (
-                <p className={pageStyles.fieldHint}>
+                <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
                   These courses were not all read the same way, so they cannot be ranked against each other. Treat any
                   comparison as covering only the courses listed above with the same source.
-                </p>
+                </Typography>
               )}
-            </div>
+            </Box>
           )}
           {/* markdownToHtml, never markdown-lite (S13) - this text quotes or
               summarises student-authored content, and this function is the
@@ -171,52 +175,52 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               allowlists link schemes. answer.answerMarkdown already has every
               "S<index>" marker resolved to a real, disambiguated display name
               by useCourseIntel.ts - the model itself never saw a name. */}
-          <div className={styles.answerProse} dangerouslySetInnerHTML={{ __html: markdownToHtml(answer.answerMarkdown) }} />
+          <Box className={styles.answerProse} dangerouslySetInnerHTML={{ __html: markdownToHtml(answer.answerMarkdown) }} />
 
           {answer.showConcernStrip &&
             (answer.concernRows.length > 0 ? (
               <>
-                <div className={styles.signalStrip}>
+                <Box className={styles.signalStrip}>
                   {answer.concernRows.map((row) => (
-                    <div key={row.studentIndex} className={styles.signalRow}>
+                    <Box key={row.studentIndex} className={styles.signalRow}>
                       {/* The course is ALREADY IN `displayName` when the
                           answer spans more than one (useCourseIntel.ts's
                           buildNameByIndex appends it there, because the prose
                           above has no column to put it in). A second chip here
                           would print it twice on every row. */}
-                      <span className={styles.signalName}>{row.displayName}</span>
-                      <div className={styles.signalBadges}>
+                      <Box component="span" className={styles.signalName}>{row.displayName}</Box>
+                      <Box className={styles.signalBadges}>
                         {/* Real text nodes, never colour or an icon alone
                             (D15) - each badge's own label string already
                             names the fact ("3 of 7 assignments missing"),
                             never re-derived from `.value` here. */}
                         {row.signals.map((signal, i) => (
-                          <span key={i} className={`${pageStyles.ghBadge} ${signalBadgeClass(signal.kind)}`}>
+                          <Box component="span" key={i} className={`${pageStyles.ghBadge} ${signalBadgeClass(signal.kind)}`}>
                             {signal.label}
-                          </span>
+                          </Box>
                         ))}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
-                <p className={pageStyles.fieldHint}>
+                </Box>
+                <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
                   {answer.courses.length > 1
                     ? "These figures were computed from each course's own records, as listed above, not from the AI's own judgment."
                     : answer.connection.state === "live"
                       ? "These figures come straight from Canvas grades and submissions, not from the AI's own judgment."
                       : "These figures were computed from the work you recorded for this course, not from the AI's own judgment."}{" "}
                   This is not a diagnosis - it never explains why a number looks the way it does.
-                </p>
+                </Typography>
               </>
             ) : (
               // D15's exact empty-case prose, no strip, no list.
-              <p className={pageStyles.fieldHint}>
+              <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
                 {answer.courses.length > 1
                   ? "No student in the courses listed above currently shows a concern signal - missing or late work, a low course score, or an ungraded backlog."
                   : answer.connection.state === "live"
                     ? "Based on the available Canvas data, no student in this course currently shows a concern signal - missing or late work, a low course score, or an ungraded backlog."
                     : "Based on the work you recorded for this course, no student currently shows a concern signal. This checked only what is recorded here, not an LMS gradebook."}
-              </p>
+              </Typography>
             ))}
 
           {/* AC6/D6: what was left out is stated, never silently dropped.
@@ -226,13 +230,13 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               this component has no branch that could render one kind and
               forget the other. It only renders them; it never composes one. */}
           {answer.notes.length > 0 && (
-            <ul className={styles.omissionsList}>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.omissionsList}>
               {answer.notes.map((note, i) => (
-                <li key={i} className={pageStyles.fieldHint}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={i} className={pageStyles.fieldHint}>
                   {note}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
 
           {/* D1's receipt, made visible. The model was told to explain every
@@ -240,15 +244,15 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               and this says so outright rather than leaving a shorter list to
               look entirely normal. */}
           {answer.unexplainedStudentIndices.length > 0 && (
-            <p className={pageStyles.fieldHint}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
               The AI did not write about every student listed above. Their figures are still shown here.
-            </p>
+            </Typography>
           )}
 
           {answer.persistError && (
-            <p className={pageStyles.fieldHint}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>
               This answer is on screen but was not saved to your history: {answer.persistError}
-            </p>
+            </Typography>
           )}
 
           {/* D2/D9: every answer is rebuilt from Canvas fresh, per question -
@@ -256,13 +260,13 @@ export default function CourseIntelAnswer({ asking, statusText, askError, askRef
               (see useCourseIntel.ts's own header). Stating that plainly here
               is what makes the absence of a "generated N minutes ago" badge
               a deliberate choice rather than an omission. */}
-          <span className={pageStyles.ghMeta}>
+          <Box component="span" className={pageStyles.ghMeta}>
             {answer.connection.state === "live"
               ? "Canvas data gathered fresh for this question - nothing here is cached."
               : "Built fresh for this question from each course's own source - nothing here is cached."}
-          </span>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

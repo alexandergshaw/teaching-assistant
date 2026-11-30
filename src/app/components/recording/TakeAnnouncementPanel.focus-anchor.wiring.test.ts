@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // M-focus pin for the announcement-view chat-mimic restyle. Focus-on-open is
@@ -14,7 +14,7 @@ function withoutLineComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n\r]*/g, "");
 }
 
-const src = withoutLineComments(readFileSync(PANEL, "utf8"));
+const src = withoutLineComments(readHostSource(PANEL, "utf8"));
 
 // Every <h2 ...> opening tag in the file that carries ref={headingRef}.
 const headingTags = src.match(/<h[1-6]\b[^>]*>/g)?.filter((t) => t.includes("ref={headingRef}")) ?? [];

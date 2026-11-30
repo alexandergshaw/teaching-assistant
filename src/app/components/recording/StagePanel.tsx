@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
@@ -11,6 +13,7 @@ import { fmt } from "./types";
 import type { Take } from "./types";
 import type { UseAnnotationsReturn } from "./useAnnotations";
 import { SCREEN_AUDIO_NOT_GRANTED_NOTICE } from "./useRecorder";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 interface StagePanelProps {
   videoRef: React.MutableRefObject<HTMLVideoElement | null>;
@@ -238,12 +241,12 @@ export default function StagePanel({
   }, [recState, latestTake]);
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Stage</h2>
-      </div>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Stage</Typography>
+      </Box>
       {prompterOn && script && (
-        <div
+        <Box
           style={{
             maxHeight: 180,
             overflowY: "auto",
@@ -270,7 +273,7 @@ export default function StagePanel({
           }}
         >
           {script}
-        </div>
+        </Box>
       )}
       {/* AC15c/focus-ring-acceptance-criteria AC3b: this box paints its dark
           fill as an INLINE style, which a CSS sweep structurally cannot see.
@@ -280,7 +283,7 @@ export default function StagePanel({
           ring reset below is no longer optional the way it once was. Set once
           on this container rather than per button - custom properties
           inherit. */}
-      <div style={{ position: "relative", borderRadius: "var(--radius-md)", overflow: "hidden", background: "var(--navy)", "--focus-ring-color": "var(--focus-ring-on-navy)" } as React.CSSProperties}>
+      <Box style={{ position: "relative", borderRadius: "var(--radius-md)", overflow: "hidden", background: "var(--navy)", "--focus-ring-color": "var(--focus-ring-on-navy)" } as React.CSSProperties}>
         <video
           ref={videoRef}
           autoPlay
@@ -326,15 +329,15 @@ export default function StagePanel({
             before AC14 showed the canvas instead of the raw video). Ref
             callback identity is unaffected - this only toggles a CSS
             display, the div itself stays mounted throughout. */}
-        <div
-          ref={(el) => attachPipelineCanvas(el)}
+        <Box
+          ref={(el: HTMLDivElement | null) => attachPipelineCanvas(el)}
           style={{ display: source === "screen" && hasStream ? "block" : "none", width: "100%", minHeight: 200, background: "var(--navy)" }}
         />
         {source === "screen" && !hasStream && (
-          <div style={{ width: "100%", minHeight: 200, background: "var(--navy)" }} />
+          <Box style={{ width: "100%", minHeight: 200, background: "var(--navy)" }} />
         )}
         {source === "audio" && hasStream && (
-          <div style={{
+          <Box style={{
             display: "grid",
             alignItems: "center",
             justifyContent: "center",
@@ -344,11 +347,11 @@ export default function StagePanel({
             padding: "var(--space-5)",
             textAlign: "center",
           }}>
-            <div>
-              <div style={{ fontSize: "var(--font-size-xl)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--on-navy)" }}>Audio-only recording</div>
-              <div className={styles.ghMeta}>The microphone level meter below shows your signal.</div>
-            </div>
-          </div>
+            <Box>
+              <Box style={{ fontSize: "var(--font-size-xl)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--on-navy)" }}>Audio-only recording</Box>
+              <Box className={styles.ghMeta}>The microphone level meter below shows your signal.</Box>
+            </Box>
+          </Box>
         )}
         <canvas
           ref={overlayCanvasRef}
@@ -368,7 +371,7 @@ export default function StagePanel({
           }}
         />
         {countdown !== null && (
-          <div style={{ position: "absolute", inset: 0, display: "grid", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--navy) 45%, transparent)", pointerEvents: "none" }}>
+          <Box style={{ position: "absolute", inset: 0, display: "grid", alignItems: "center", justifyContent: "center", background: "color-mix(in srgb, var(--navy) 45%, transparent)", pointerEvents: "none" }}>
             {/* Reported gap (see this group's report): the 3-2-1 countdown
                 numeral is a deliberately huge, glance-from-across-the-room
                 display size (6rem/96px) with no home in the closed 8-value
@@ -381,17 +384,17 @@ export default function StagePanel({
                 fontWeight 800 is outside the 400/500/600/700 set for the
                 same reason - reported alongside it rather than weakened to
                 700, which would also read as a regression on this control. */}
-            <span style={{ fontSize: "6rem", fontWeight: 800, color: "var(--on-navy)", textShadow: "0 4px 24px color-mix(in srgb, var(--navy) 50%, transparent)" }}>{countdown}</span>
-          </div>
+            <Box component="span" style={{ fontSize: "6rem", fontWeight: 800, color: "var(--on-navy)", textShadow: "0 4px 24px color-mix(in srgb, var(--navy) 50%, transparent)" }}>{countdown}</Box>
+          </Box>
         )}
         {cardNotice && (
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "grid", alignItems: "center", justifyContent: "center", padding: "var(--space-2) var(--space-4)", background: "color-mix(in srgb, var(--navy) 72%, transparent)", pointerEvents: "none" }}>
-            <span style={{ color: "var(--on-navy)", fontWeight: 600, fontSize: "var(--font-size-lg)" }}>
+          <Box style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "grid", alignItems: "center", justifyContent: "center", padding: "var(--space-2) var(--space-4)", background: "color-mix(in srgb, var(--navy) 72%, transparent)", pointerEvents: "none" }}>
+            <Box component="span" style={{ color: "var(--on-navy)", fontWeight: 600, fontSize: "var(--font-size-lg)" }}>
               {cardNotice.kind === "title"
                 ? `Title card is recording - your video starts in ${cardNotice.secondsLeft}…`
                 : `Adding the closing card (${cardNotice.secondsLeft}s)…`}
-            </span>
-          </div>
+            </Box>
+          </Box>
         )}
         {/* AC15c: the most recently finished take's actions, inline on the
             stage instead of sending the user to scroll the takes list. Only
@@ -400,7 +403,7 @@ export default function StagePanel({
             this one since a take is only added once recState is back to
             "idle"), and only when a take exists at all. */}
         {latestTake && recState === "idle" && !finishing && countdown === null && (
-          <div
+          <Box
             style={{
               position: "absolute",
               left: 0,
@@ -427,9 +430,9 @@ export default function StagePanel({
                 buttons, since a re-render of the buttons would no longer be
                 announced either way - keeping the split avoids re-litigating
                 that scope if a live region is ever reintroduced here.) */}
-            <span style={{ color: "var(--on-navy)", fontWeight: 600, fontSize: "var(--font-size-lg)" }}>
+            <Box component="span" style={{ color: "var(--on-navy)", fontWeight: 600, fontSize: "var(--font-size-lg)" }}>
               {`${latestTake.name} saved -`}
-            </span>
+            </Box>
             {/* CC6: a button is never REMOVED while busy - these two stay
                 mounted and become a disabled control with the reason
                 attached (title), the same "state why, do not just grey out"
@@ -459,21 +462,21 @@ export default function StagePanel({
               Draft announcement
             </Button>
             {latestTakeBusyReason && (
-              <span style={{ color: "var(--on-navy)", fontSize: "var(--font-size-md)" }}>{latestTakeBusyReason}</span>
+              <Box component="span" style={{ color: "var(--on-navy)", fontSize: "var(--font-size-md)" }}>{latestTakeBusyReason}</Box>
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {source === "screen" && pipEnabled && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`Bubble: ${BUBBLE_SHAPE_LABEL[bubbleShape]}, ${BUBBLE_SIZE_LABEL[bubbleSize]}, ${BUBBLE_CORNER_LABEL[pipCorner]}. The preview shows exactly what is recorded.`}
-        </p>
+        </Typography>
       )}
 
       {hasStream && tool !== "off" && (
         <>
-          <div className={styles.ghActions}>
+          <Box className={styles.ghActions}>
             {/* CC1/CC4: while a tool is active, Done is the screen's primary
                 and the tool choice is a track, not three primaries fighting
                 for the same weight. */}
@@ -508,12 +511,12 @@ export default function StagePanel({
             >
               Clear
             </Button>
-          </div>
+          </Box>
           {/* CC3: a row holds fields OR buttons, never both - the colour
               input and pen-size select are fields and get their own
               .adaptRow under the tool/Done/Undo/Clear button row. */}
-          <div className={styles.adaptRow}>
-            <input
+          <Box className={styles.adaptRow}>
+            <AppInput
               type="color"
               value={penColor}
               onChange={(e) => setPenColor(e.target.value)}
@@ -539,12 +542,12 @@ export default function StagePanel({
               <MenuItem value={4}>Medium</MenuItem>
               <MenuItem value={8}>Thick</MenuItem>
             </TextField>
-          </div>
+          </Box>
         </>
       )}
 
       {hasStream && tool === "off" && (
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           <Button
             variant="outlined"
             size="small"
@@ -566,23 +569,23 @@ export default function StagePanel({
           >
             Erase
           </Button>
-        </div>
+        </Box>
       )}
 
       {/* S8/AC28 item 2: visually hidden - the visible state is the REC/
           PAUSED badge and elapsed timer below, which stay aria-hidden/plain
           text so this is the only copy a screen reader hears, and only on a
           state transition rather than every second. */}
-      <span
+      <Box component="span"
         role="status"
         aria-live="polite"
         style={visuallyHidden}
       >
         {stageAnnouncement}
-      </span>
+      </Box>
 
-      <div className={styles.ghActions}>
-        <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           {recState !== "idle" && (
             <>
               {/* CC7: REC/PAUSED stop borrowing .navBadge and use the shared
@@ -592,32 +595,32 @@ export default function StagePanel({
                   a screen reader hears, on transition only.
                   .recIndicatorPaused is a MODIFIER on top of .recIndicator,
                   not a replacement class. */}
-              <span
+              <Box component="span"
                 className={`${controls.recIndicator}${recState === "paused" ? ` ${controls.recIndicatorPaused}` : ""}`}
                 aria-hidden="true"
               >
                 {recState === "recording" ? "Recording" : "Paused"}
-              </span>
+              </Box>
               {/* AM11/brief: an elapsed-time readout in tabular figures so the
                   digits do not jitter as they change - font-variant-numeric
                   was missing before. fontWeight 700 is reserved for h1/h2 and
                   the tracked-uppercase label idiom; this is neither, so 600
                   (the next weight down) replaces it. */}
-              <span
+              <Box component="span"
                 className={styles.ghMetaMono}
                 aria-hidden="true"
                 style={{ fontSize: "var(--font-size-2xl)", fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}
               >
                 {fmt(elapsed)}
-              </span>
-              {autoStopMin !== "0" && <span className={styles.ghMeta}>/ {autoStopMin} min</span>}
-              <span className={styles.ghMeta}>
+              </Box>
+              {autoStopMin !== "0" && <Box component="span" className={styles.ghMeta}>/ {autoStopMin} min</Box>}
+              <Box component="span" className={styles.ghMeta}>
                 {(bytes / 1048576).toFixed(1)} MB
-              </span>
+              </Box>
             </>
           )}
-          <span className={styles.ghMeta}>Shortcuts: R record - P pause - M mute</span>
-        </div>
+          <Box component="span" className={styles.ghMeta}>Shortcuts: R record - P pause - M mute</Box>
+        </Box>
 
         {hasStream && hasAudio && (
           // CC1: Mute is one Button with a stable label, never "Unmute" -
@@ -636,8 +639,8 @@ export default function StagePanel({
             Mute
           </Button>
         )}
-        <span className={styles.ghMeta}>Mic level</span>
-        <div
+        <Box component="span" className={styles.ghMeta}>Mic level</Box>
+        <Box
           title="Live microphone input level"
           style={{
             height: 8,
@@ -647,7 +650,7 @@ export default function StagePanel({
             overflow: "hidden",
           }}
         >
-          <div
+          <Box
             style={{
               width: `${Math.round(level * 100)}%`,
               height: "100%",
@@ -656,16 +659,16 @@ export default function StagePanel({
               transition: "width 0.05s ease",
             }}
           />
-        </div>
+        </Box>
         {hasStream && !hasAudio && (
-          <span className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>No mic on this stream</span>
+          <Box component="span" className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>No mic on this stream</Box>
         )}
-        {!hasStream && <span className={styles.ghMeta}>Start the preview to test your mic</span>}
+        {!hasStream && <Box component="span" className={styles.ghMeta}>Start the preview to test your mic</Box>}
         {source === "screen" && screenAudioNotice && (
           <>
-            <span className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>
+            <Box component="span" className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>
               {screenAudioNotice}
-            </span>
+            </Box>
             {/* F2/N7: "Share again" re-runs getDisplayMedia via startPreview,
                 whose first act is stopEverything() - reachable here whenever
                 the notice matched, including mid-recording, where it silently
@@ -690,13 +693,13 @@ export default function StagePanel({
             needs to notice and may need to re-record), so it renders as the
             shared notice card rather than plain warning-toned prose. */}
         {audioMixNotice && (
-          <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
             {audioMixNotice}
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         {/* CC1: Start preview before a stream, Record once there is one,
             Stop while recording (primary, never color="error" - stopping is
             not destructive), Resume while paused - the one legal spelling of
@@ -773,7 +776,7 @@ export default function StagePanel({
             </Button>
           </>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

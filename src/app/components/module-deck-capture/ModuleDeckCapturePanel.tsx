@@ -1,4 +1,6 @@
 "use client";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { RecordingAccountBoundary, useRecordingAccountStorage } from "@/context/RecordingAccountStorage";
 
 // Manual > Recording > "Module walkthrough" - the assembly panel for
@@ -665,15 +667,15 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
   const throttledCaptureStatus = useThrottledLiveSentence(captureStatusSentence);
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Slide Deck Generation</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Slide Deck Generation</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Share your screen and scroll through a module - the app reads what is visible and turns it into a lecture
           slide deck using the template you pick below. The deck&apos;s slide count comes from the template, not from
           how long you record.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {/* CC11: one consolidated notices slot, the first child after the
           header - the five paragraphs that used to be scattered through the
@@ -689,24 +691,24 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
           individual notices, mirroring DiscussionRepliesPanel.tsx's own
           CC11 wrapper. */}
       {(startError || droppedFramesTotal > 0 || frameEncodeNotice || notices.length > 0) && (
-        <div role="status" aria-live="polite" className={styles.field}>
-          {startError && <p className={`${controls.notice} ${controls.noticeDanger}`}>{startError}</p>}
+        <Box role="status" aria-live="polite" className={styles.field}>
+          {startError && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{startError}</Typography>}
           {droppedFramesTotal > 0 && (
-            <p className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>
               {droppedFramesTotal} frame{droppedFramesTotal === 1 ? "" : "s"} scrolled past faster than they could be
               read and were dropped. Scroll back over that section to catch it.
-            </p>
+            </Typography>
           )}
-          {frameEncodeNotice && <p className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</p>}
+          {frameEncodeNotice && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</Typography>}
           {notices.map((n) => (
-            <p key={n.id} className={n.kind === "danger" ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
+            <Typography component="p" variant="inherit" key={n.id} className={n.kind === "danger" ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
               {n.text}{" "}
-              <button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
+              <Button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
                 Dismiss
-              </button>
-            </p>
+              </Button>
+            </Typography>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* CC8: directly under the header (notices above are the only thing
@@ -742,20 +744,20 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
         // directly under the template picker's own row, inside the Deck
         // fieldset, instead of under the Context textarea.
         templateHint={
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             This template always produces {resolvedSlideCount} slide{resolvedSlideCount === 1 ? "" : "s"}, regardless
             of how long you record.
-          </p>
+          </Typography>
         }
       />
 
       {/* AM-L: nothing about a capture survives a reload - stated plainly,
           before the record button. */}
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         A capture in progress does not survive a reload or a closed tab: anything not yet read off the screen, and any
         vision call already in flight, is lost.
-      </p>
-      <p className={styles.fieldHint}>{scrollSafety.message}</p>
+      </Typography>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>{scrollSafety.message}</Typography>
 
       {/* CC1: the run row - the last thing in the settings block, immediately
           followed by the status area. Exactly one of these three is
@@ -763,7 +765,7 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
           no material yet, Generate deck once material exists and capture has
           stopped. The probe button below is always outlined - it is never
           the screen's primary. */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button variant={variantFor(capturing || !hasMaterial)} color="primary" size="small" onClick={handleStartStop}>
           {capturing ? "Stop capture" : "Start capture"}
         </Button>
@@ -781,18 +783,18 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
         >
           {generating ? "Generating…" : "Generate deck"}
         </Button>
-      </div>
-      {!generateGate.ok && <p className={styles.fieldHint}>{generateGate.reason}</p>}
-      <p className={styles.fieldHint}>
+      </Box>
+      {!generateGate.ok && <Typography component="p" variant="inherit" className={styles.fieldHint}>{generateGate.reason}</Typography>}
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         You can also stop from your browser&apos;s sharing bar. Run the legibility probe first if you are unsure your
         text will be readable - a failed probe means the deck would be built from unreadable frames.
-      </p>
+      </Typography>
 
       {/* CC12/CC13: only the <video> stays hidden from assistive tech - the
           status column next to it is real content and must reach it. The
           visible sentence is unchanged (CC16); the throttled hidden region
           beside it announces the same information at most once every 5s. */}
-      <div className={controls.statusRow}>
+      <Box className={controls.statusRow}>
         <video
           ref={previewRef}
           className={capturing ? controls.previewVideo : `${controls.previewVideo} ${controls.previewVideoHidden}`}
@@ -802,51 +804,51 @@ function ModuleDeckCaptureSession({ active }: { active: boolean }) {
           playsInline
         />
         {capturing && (
-          <div className={controls.statusText}>
-            <span>{fmt(elapsedSec)}</span>
-            <span>{legibleBlockCount === 0 ? "Capturing - nothing read yet." : `${legibleBlockCount} block${legibleBlockCount === 1 ? "" : "s"} read so far.`}</span>
-            {extracting && <span>Reading the screen…</span>}
-            {pendingFrames > 0 && <span>Catching up - scroll a little slower.</span>}
-          </div>
+          <Box className={controls.statusText}>
+            <Box component="span">{fmt(elapsedSec)}</Box>
+            <Box component="span">{legibleBlockCount === 0 ? "Capturing - nothing read yet." : `${legibleBlockCount} block${legibleBlockCount === 1 ? "" : "s"} read so far.`}</Box>
+            {extracting && <Box component="span">Reading the screen…</Box>}
+            {pendingFrames > 0 && <Box component="span">Catching up - scroll a little slower.</Box>}
+          </Box>
         )}
-      </div>
+      </Box>
       {stalled && (
-        <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
           Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second
           window while you scroll.
-        </p>
+        </Typography>
       )}
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {throttledCaptureStatus}
-      </span>
+      </Box>
 
       {logStartedAt && (
         // AC5/AM-K: frames and calls only - never a token count, never a
         // currency figure.
-        <p className={styles.fieldHint}>{runCost.message}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{runCost.message}</Typography>
       )}
       {generateError && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
           {generateError}
-        </p>
+        </Typography>
       )}
       {savedArtifact && (
         <>
-          <p className={styles.fieldHint} role="status">
+          <Typography component="p" variant="inherit" className={styles.fieldHint} role="status">
             Saved as version {savedArtifact.version} to {selectedCourse?.name ?? "the course"}&apos;s generated
             content. There is no preview on this panel - open it from the Modules tab, or download it below.
-          </p>
+          </Typography>
           {pptxAvailable && (
-            <div className={styles.ghActions}>
+            <Box className={styles.ghActions}>
               <Button variant="outlined" size="small" onClick={() => void handleDownloadDeck()}>
                 Download .pptx
               </Button>
-            </div>
+            </Box>
           )}
         </>
       )}
 
       {probeOpen && <LegibilityProbeModal onClose={() => setProbeOpen(false)} restoreFocusRef={probeButtonRef} />}
-    </div>
+    </Box>
   );
 }

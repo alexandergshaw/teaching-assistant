@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import Button from "@mui/material/Button";
@@ -84,7 +88,7 @@ const SEV_RANK: Record<Severity, number> = { error: 0, warning: 1, suggestion: 2
 
 function Dot({ color }: { color: string }) {
   return (
-    <span
+    <Box component="span"
       aria-hidden="true"
       style={{ display: "inline-block", width: 9, height: 9, borderRadius: "50%", background: color, flexShrink: 0 }}
     />
@@ -322,7 +326,7 @@ export default function AccessibilityCenter() {
 
   return (
     <>
-      <div
+      <Box
         onClick={close}
         style={{
           position: "fixed",
@@ -336,23 +340,23 @@ export default function AccessibilityCenter() {
         }}
         aria-hidden="true"
       />
-      <aside style={panel} role="dialog" aria-modal="true" aria-label="Accessibility Center" tabIndex={-1} ref={containerRef}>
+      <Box component="aside" style={panel} role="dialog" aria-modal="true" aria-label="Accessibility Center" tabIndex={-1} ref={containerRef}>
         {/* Header */}
-        <div style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)" }}>
-            <div style={{ minWidth: 0 }}>
+        <Box style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--field-border)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)" }}>
+            <Box style={{ minWidth: 0 }}>
               {/* AC7: a top-level panel's title is --font-size-xl. */}
-              <h2 style={{ margin: 0, fontSize: "var(--font-size-xl)", fontWeight: 700, color: "var(--text-primary)" }}>Accessibility</h2>
+              <Typography component="h2" variant="h5" style={{ margin: 0, fontSize: "var(--font-size-xl)", fontWeight: 700, color: "var(--text-primary)" }}>Accessibility</Typography>
               {a11y.hasCourse && courseLabel && (
-                <div
+                <Box
                   title={courseLabel}
                   style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", marginTop: "var(--space-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}
                 >
                   {courseLabel}
-                </div>
+                </Box>
               )}
-            </div>
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+            </Box>
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
               <Button
                 variant="outlined"
                 size="small"
@@ -387,22 +391,22 @@ export default function AccessibilityCenter() {
               >
                 Close
               </Button>
-            </div>
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginTop: "var(--space-2)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
-            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
+            </Box>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginTop: "var(--space-2)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+            <Box component="span" style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.error.color} /> {a11y.errorCount} errors
-            </span>
-            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
+            </Box>
+            <Box component="span" style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.warning.color} /> {a11y.warningCount} warnings
-            </span>
-            <span style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
+            </Box>
+            <Box component="span" style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)" }}>
               <Dot color={SEVERITY.suggestion.color} /> {a11y.suggestionCount} suggestions
-            </span>
-          </div>
+            </Box>
+          </Box>
 
           {bulkItems.length > 0 && (
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--field-border)" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginTop: "var(--space-3)", paddingTop: "var(--space-2)", borderTop: "1px solid var(--field-border)" }}>
               <FormControlLabel
                 control={<Checkbox checked={allSelected} onChange={toggleSelectAll} size="small" aria-label="Select all fixable items" />}
                 label={selectedCount > 0 ? `${selectedCount} selected` : `Select all (${bulkItems.length})`}
@@ -418,24 +422,24 @@ export default function AccessibilityCenter() {
               >
                 {fixing ? `Fixing ${fixing.done}/${fixing.total}…` : "Fix selected without preview"}
               </Button>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Body */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "var(--space-3)" }}>
+        <Box style={{ flex: 1, overflowY: "auto", padding: "var(--space-3)" }}>
           {!a11y.hasCourse ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+            <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
               Open a course under LMS Integration to scan it for accessibility issues.
-            </p>
+            </Typography>
           ) : a11y.status === "scanning" && flagged.length === 0 ? (
-            <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Scanning the course…</p>
+            <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Scanning the course…</Typography>
           ) : a11y.status === "error" ? (
-            <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)" }}>{a11y.error ?? "Scan failed."}</p>
+            <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)" }}>{a11y.error ?? "Scan failed."}</Typography>
           ) : flagged.length === 0 ? (
-            <p style={{ color: "var(--success-ink)", fontSize: "var(--font-size-md)", fontWeight: 600 }}>
+            <Typography component="p" variant="inherit" style={{ color: "var(--success-ink)", fontSize: "var(--font-size-md)", fontWeight: 600 }}>
               No accessibility issues found in this course.
-            </p>
+            </Typography>
           ) : (
             flagged.map((item) => (
               <ItemBlock
@@ -447,8 +451,8 @@ export default function AccessibilityCenter() {
               />
             ))
           )}
-        </div>
-      </aside>
+        </Box>
+      </Box>
 
       {fixTarget && fixTarget.type === "file" && fixTarget.issue.ruleId === "office-image-alt" ? (
         <OfficeAltEditor
@@ -524,8 +528,8 @@ function ItemBlock({
   const remediable = isRemediable(item.type) || item.type === "file";
   const issues = [...item.issues].sort((a, b) => SEV_RANK[a.severity] - SEV_RANK[b.severity]);
   return (
-    <div style={{ marginBottom: "var(--space-3)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
-      <div style={{ padding: "var(--space-2) var(--space-3)", background: "var(--surface-subtle)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
+    <Box style={{ marginBottom: "var(--space-3)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
+      <Box style={{ padding: "var(--space-2) var(--space-3)", background: "var(--surface-subtle)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
         {onToggleSelect && (
           <Checkbox
             checked={!!selected}
@@ -535,31 +539,31 @@ function ItemBlock({
             sx={{ marginTop: "var(--space-1)", flexShrink: 0 }}
           />
         )}
-        <div style={{ minWidth: 0 }}>
+        <Box style={{ minWidth: 0 }}>
           {/* AM5: the tracked-uppercase micro-label idiom, pinned exactly -
               --font-size-2xs / weight 700 / letter-spacing 0.06em / --text-secondary. */}
-          <div style={{ fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
+          <Box style={{ fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
             {TYPE_LABEL[item.type]}
-          </div>
-          <div style={{ fontSize: "var(--font-size-md)", fontWeight: 600, color: "var(--text-primary)", wordBreak: "break-word" }}>{item.title}</div>
-        </div>
-      </div>
-      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          </Box>
+          <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 600, color: "var(--text-primary)", wordBreak: "break-word" }}>{item.title}</Box>
+        </Box>
+      </Box>
+      <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {issues.map((issue, i) => (
-          <li
+          <ListItem disablePadding sx={{ display: "list-item" }}
             key={i}
             style={{ padding: "var(--space-2) var(--space-3)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}
           >
-            <span style={{ marginTop: "var(--space-1)" }}>
+            <Box component="span" style={{ marginTop: "var(--space-1)" }}>
               <Dot color={SEVERITY[issue.severity].color} />
-            </span>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-primary)" }}>{issue.message}</div>
-              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginTop: "var(--space-1)" }}>
+            </Box>
+            <Box style={{ minWidth: 0, flex: 1 }}>
+              <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-primary)" }}>{issue.message}</Box>
+              <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)", marginTop: "var(--space-1)" }}>
                 {SEVERITY[issue.severity].label}
                 {issue.wcag ? ` · WCAG ${issue.wcag}` : ""}
-              </div>
-            </div>
+              </Box>
+            </Box>
             {remediable && issue.fixKind !== "flag" && (
               <Button
                 variant="outlined"
@@ -571,9 +575,9 @@ function ItemBlock({
                 Fix
               </Button>
             )}
-          </li>
+          </ListItem>
         ))}
-      </ul>
-    </div>
+      </List>
+    </Box>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { TextField, MenuItem, FormControlLabel, Checkbox } from "@mui/material";
 import {
   TECHNICAL_APTITUDES,
@@ -30,7 +32,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
     TECHNICAL_APTITUDES.find((a) => a.value === spec.assignment.aptitude)?.hint ?? "";
 
   const heading = (text: string) => (
-    <h4
+    <Typography component="h4" variant="subtitle1"
       style={{
         margin: "var(--space-2) 0 0",
         fontSize: "var(--font-size-2xs)",
@@ -41,11 +43,11 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
       }}
     >
       {text}
-    </h4>
+    </Typography>
   );
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         select
         label="Course type"
@@ -64,7 +66,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
       </TextField>
 
       {heading("Case study")}
-      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -84,7 +86,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           onChange={(e) => set("caseStudyWindow", e.target.value)}
           helperText="e.g. the past 30 days"
         />
-      </div>
+      </Box>
 
       {heading("Discussion board post")}
       <TextField
@@ -98,7 +100,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
         onChange={(e) => setDiscussion({ prompt: e.target.value })}
         helperText="Blank asks students to respond to the week's case study."
       />
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           label="Minimum words"
           size="small"
@@ -126,7 +128,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           value={spec.discussion.points}
           onChange={(e) => setDiscussion({ points: Math.max(0, Number(e.target.value) || 0) })}
         />
-      </div>
+      </Box>
 
       {heading("Hands-on assignment")}
       <TextField
@@ -139,7 +141,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
         value={spec.assignment.goal}
         onChange={(e) => setAssignment({ goal: e.target.value })}
       />
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Technical aptitude"
@@ -176,8 +178,8 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           value={spec.assignment.points}
           onChange={(e) => setAssignment({ points: Math.max(0, Number(e.target.value) || 0) })}
         />
-      </div>
-      <div style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
+      </Box>
+      <Box style={{ display: "grid", gap: "var(--space-4)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -200,10 +202,10 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           onChange={(e) => setAssignment({ projectDescription: e.target.value })}
           helperText="What the weekly increments add up to by the end of the term."
         />
-      </div>
+      </Box>
 
       {heading("Quiz")}
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           label="Questions"
           size="small"
@@ -222,7 +224,7 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           value={spec.quiz.pointsEach}
           onChange={(e) => setQuiz({ pointsEach: Math.max(0, Number(e.target.value) || 0) })}
         />
-      </div>
+      </Box>
       <TextField
         select
         label="Question kinds"
@@ -247,6 +249,6 @@ export default function ClassSessionSpecEditor({ spec, disabled, onChange }: Cla
           </MenuItem>
         ))}
       </TextField>
-    </div>
+    </Box>
   );
 }

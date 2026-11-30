@@ -15,6 +15,7 @@
 // item 14's "refreshed when the hub opens - not on a timer, and never on
 // every render": no polling interval, no re-fetch on prop changes.
 
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 import { getCronHeartbeatAction } from "@/app/actions/cron-heartbeat";
 import { classifyCronHeartbeat, type CronHeartbeatStatus as HeartbeatStatus } from "@/lib/cron-heartbeat";
@@ -69,9 +70,9 @@ export function CronHeartbeatStatus() {
     case "healthy":
     case "never":
       return (
-        <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)" }}>
           {status.message}
-        </p>
+        </Typography>
       );
 
     // `late`: a visible warning, but not yet an emergency - reuses the exact
@@ -83,9 +84,9 @@ export function CronHeartbeatStatus() {
     // visible.
     case "late":
       return (
-        <p role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", color: "var(--warning-ink)" }}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: "0 0 var(--space-1)", color: "var(--warning-ink)" }}>
           {status.message}
-        </p>
+        </Typography>
       );
 
     // `failing`: the tick is arriving on schedule and throwing every time -
@@ -105,9 +106,9 @@ export function CronHeartbeatStatus() {
     case "failing":
     case "stalled":
       return (
-        <p role="alert" className={styles.error} style={{ margin: "0 0 var(--space-1)" }}>
+        <Typography component="p" variant="inherit" role="alert" className={styles.error} style={{ margin: "0 0 var(--space-1)" }}>
           {status.message}
-        </p>
+        </Typography>
       );
 
     default: {

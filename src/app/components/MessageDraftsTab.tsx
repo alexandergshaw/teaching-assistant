@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import { Button, TextField } from "@mui/material";
 import TabHeader from "./TabHeader";
@@ -301,25 +303,25 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
       />
 
       {note && (
-        <div className={note.kind === "error" ? styles.error : styles.fieldHint}>
+        <Box className={note.kind === "error" ? styles.error : styles.fieldHint}>
           {note.text}
-        </div>
+        </Box>
       )}
 
       {status === "loading" && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <div className={styles.spinner} />
-          <div className={styles.loadingTitle}>Loading drafted messages…</div>
-        </div>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box className={styles.spinner} />
+          <Box className={styles.loadingTitle}>Loading drafted messages…</Box>
+        </Box>
       )}
 
       {status === "error" && (
-        <div className={styles.error}>{error || "Failed to load drafted messages"}</div>
+        <Box className={styles.error}>{error || "Failed to load drafted messages"}</Box>
       )}
 
       {status === "ready" && drafts !== null && (
         <>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-4)" }}>
             <Button
               variant="outlined"
               size="small"
@@ -327,49 +329,49 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
             >
               Refresh
             </Button>
-          </div>
+          </Box>
 
           {drafts.length === 0 ? (
-            <div className={styles.emptyState}>No drafted messages yet. Run a workflow that ends in Save a message draft and they will appear here.</div>
+            <Box className={styles.emptyState}>No drafted messages yet. Run a workflow that ends in Save a message draft and they will appear here.</Box>
           ) : (
-            <div className={styles.draftList}>
+            <Box className={styles.draftList}>
               {drafts.map((draft) => {
                 const armedAction = armedActionFor(draft);
                 const recipients = describeMessageDraftRecipients(draft.payload, courseIndex);
                 const subject = resolveMessageDraftSubject(draft.payload, draft.summary);
                 return (
-                <div key={draft.id} className={styles.draftSection}>
-                  <div className={styles.draftSectionHead}>
-                    <div>
-                      <div className={styles.draftSectionTitle}>
+                <Box key={draft.id} className={styles.draftSection}>
+                  <Box className={styles.draftSectionHead}>
+                    <Box>
+                      <Box className={styles.draftSectionTitle}>
                         {draft.summary || (draft.payload.kind === "reply" ? "Drafted reply" : draft.payload.kind === "message" ? "Drafted message" : "Drafted announcement")}
-                      </div>
-                      <div className={styles.draftSectionMeta}>
+                      </Box>
+                      <Box className={styles.draftSectionMeta}>
                         {formatDateTime(draft.createdAt)} · {draft.payload.kind === "reply"
                           ? `reply to conversation ${draft.payload.conversationId ?? "?"}`
                           : draft.payload.kind === "message"
                           ? `message to ${draft.payload.recipientName || "student"}${draft.payload.recipientEmail ? ` (${draft.payload.recipientEmail})` : ""}`
                           : `announcement${draft.payload.title ? `: ${draft.payload.title}` : ""}`}
-                      </div>
+                      </Box>
                       {/* B1: names who this reaches even before any send
                           button is touched - not only inside the confirm
                           banner - and B3: shows the subject a student
                           actually sees, without needing to click Edit. */}
-                      <div className={styles.draftSectionMeta}>
+                      <Box className={styles.draftSectionMeta}>
                         Reaches {recipients.text} · Subject: {subject}
-                      </div>
+                      </Box>
                       {draft.workflowId && draft.workflowName && onOpenWorkflow && (
-                        <button
+                        <Button
                           type="button"
                           className={styles.linkButton}
                           style={{ marginTop: "var(--space-1)" }}
                           onClick={() => onOpenWorkflow(draft.workflowId!)}
                         >
                           From workflow: {draft.workflowName}
-                        </button>
+                        </Button>
                       )}
-                    </div>
-                    <div className={styles.draftSectionActions}>
+                    </Box>
+                    <Box className={styles.draftSectionActions}>
                       {editingId === draft.id ? (
                         <>
                           <Button
@@ -439,10 +441,10 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           </Button>
                         </>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div style={{ padding: "var(--space-2) var(--space-4)" }}>
+                  <Box style={{ padding: "var(--space-2) var(--space-4)" }}>
                     {editingId === draft.id ? (
                       <>
                         {/* B3: shown for every kind now, not only
@@ -467,16 +469,16 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                         />}
                       </>
                     ) : (
-                      draft.payload.bodyFormat === "html" ? <div className={styles.draftFeedback} dangerouslySetInnerHTML={{ __html: sanitizeRecordingAnnouncementHtml(draft.payload.body) }} /> : <p className={styles.draftFeedback}>{draft.payload.body}</p>
+                      draft.payload.bodyFormat === "html" ? <Box className={styles.draftFeedback} dangerouslySetInnerHTML={{ __html: sanitizeRecordingAnnouncementHtml(draft.payload.body) }} /> : <Typography component="p" variant="inherit" className={styles.draftFeedback}>{draft.payload.body}</Typography>
                     )}
 
                     {draft.payload.context && (
                       <>
-                        <div className={styles.fieldHint} style={{ margin: 0, marginTop: "var(--space-3)" }}>
+                        <Box className={styles.fieldHint} style={{ margin: 0, marginTop: "var(--space-3)" }}>
                           Original thread
-                        </div>
+                        </Box>
                         {expanded.has(draft.id) ? (
-                          <p className={styles.draftFeedback}>{draft.payload.context}</p>
+                          <Typography component="p" variant="inherit" className={styles.draftFeedback}>{draft.payload.context}</Typography>
                         ) : null}
                         <Button
                           size="small"
@@ -496,9 +498,9 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                         kbWarnBanner/kbWarnActions shell (its own delete
                         confirmation) rather than inventing a second one. */}
                     {armedAction && (
-                      <div className={styles.kbWarnBanner} role="alertdialog" aria-label={armedConfirmLabel(armedAction)} style={{ marginTop: "var(--space-3)" }}>
-                        <span>{armedBannerText(draft, armedAction)}</span>
-                        <div className={styles.kbWarnActions}>
+                      <Box className={styles.kbWarnBanner} role="alertdialog" aria-label={armedConfirmLabel(armedAction)} style={{ marginTop: "var(--space-3)" }}>
+                        <Box component="span">{armedBannerText(draft, armedAction)}</Box>
+                        <Box className={styles.kbWarnActions}>
                           <Button
                             size="small"
                             variant="contained"
@@ -511,14 +513,14 @@ export default function MessageDraftsTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                           <Button size="small" disabled={busy === draft.id} onClick={() => setArmedFor(null)}>
                             Cancel
                           </Button>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
         </>
       )}

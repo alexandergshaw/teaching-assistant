@@ -1,10 +1,13 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import React from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "@/app/page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import type { UseVoiceCloningReturn } from "./useVoiceCloning";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 interface StockVoiceSectionProps {
   voiceCloning: UseVoiceCloningReturn;
@@ -27,18 +30,18 @@ export function StockVoiceSection({
   } = voiceCloning;
 
   return (
-    <details className={styles.adaptDisclosure}>
-      <summary>Use a ready-made voice</summary>
-      <div className={`${styles.adaptDisclosureBody} ${controls.stack}`}>
-        <p className={styles.fieldHint}>
+    <AppDisclosure className={styles.adaptDisclosure} summary={<>Use a ready-made voice</>}>
+
+      <Box className={`${styles.adaptDisclosureBody} ${controls.stack}`}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No cloning on your plan? Pick a ready-made ElevenLabs voice - captions, video narration, and deck narration all work with it.
-        </p>
+        </Typography>
         {/* CC1: reordered load -> pick -> use (Browse voices, then Voice, then
             Use this voice). Each is its own row: CC3 forbids mixing a field
             and a button in one row, and this isn't one of the three named
             fieldRowButton sites. */}
         {!stockVoices && (
-          <div className={styles.ghActions}>
+          <Box className={styles.ghActions}>
             <Button
               variant="text"
               size="small"
@@ -49,9 +52,9 @@ export function StockVoiceSection({
             >
               Browse voices
             </Button>
-          </div>
+          </Box>
         )}
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <TextField
             select
             label="Voice"
@@ -68,8 +71,8 @@ export function StockVoiceSection({
               </MenuItem>
             ))}
           </TextField>
-        </div>
-        <div className={styles.ghActions}>
+        </Box>
+        <Box className={styles.ghActions}>
           <Button
             variant="outlined"
             size="small"
@@ -80,17 +83,17 @@ export function StockVoiceSection({
           >
             Use this voice
           </Button>
-        </div>
+        </Box>
         {!stockVoices && voiceReady && (
-          <p className={styles.fieldHint}>Browse voices first - Use this voice stays off until a voice is loaded.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>Browse voices first - Use this voice stays off until a voice is loaded.</Typography>
         )}
-        {!voiceReady && <p className={styles.fieldHint}>Requires ELEVENLABS_API_KEY.</p>}
+        {!voiceReady && <Typography component="p" variant="inherit" className={styles.fieldHint}>Requires ELEVENLABS_API_KEY.</Typography>}
         {cloneError && (
-          <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
             {cloneError}
-          </p>
+          </Typography>
         )}
-      </div>
-    </details>
+      </Box>
+    </AppDisclosure>
   );
 }

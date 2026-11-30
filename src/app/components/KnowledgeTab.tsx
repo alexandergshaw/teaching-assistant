@@ -45,6 +45,10 @@
 // cannot see), the small compositions that coordinate between hooks
 // (switchInstitution, selectPage, openSearchHit), and rendering.
 
+import IconButton from "@mui/material/IconButton";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -85,6 +89,7 @@ import { openRecordingTool } from "@/lib/recording-launch";
 import { takeKnowledgeReturnPageId } from "@/lib/knowledge-return";
 import styles from "../page.module.css";
 import kbStyles from "./KnowledgeTab.module.css";
+import { AppTextarea } from "@/app/components/ui/AppFormField";
 
 interface KnowledgeTabProps {
   /** Registered institution acronyms - from page.tsx's useKbInstitutionSelection() call. */
@@ -458,7 +463,7 @@ export default function KnowledgeTab({
   // (error + hint, rendered below the row rather than as another flex item
   // inside it).
   const addInstitutionRow = (
-    <div className={styles.kbAddInstitution}>
+    <Box className={styles.kbAddInstitution}>
       <TextField
         size="small"
         placeholder="Add institution (e.g. MCC)"
@@ -478,17 +483,17 @@ export default function KnowledgeTab({
       <Button variant="outlined" size="small" onClick={addInstitution} disabled={!newAcronym.trim()}>
         + Add
       </Button>
-    </div>
+    </Box>
   );
   const addInstitutionFeedback = (
     <>
-      {addInstitutionError && <p className={styles.error}>{addInstitutionError}</p>}
+      {addInstitutionError && <Typography component="p" variant="inherit" className={styles.error}>{addInstitutionError}</Typography>}
       {/* AC4: adding an acronym only registers it in the browser - it grants
           no Canvas access on its own. */}
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Registering an acronym here does not grant Canvas access - that still needs the institution&rsquo;s
         server-side env vars, configured separately.
-      </p>
+      </Typography>
     </>
   );
 
@@ -501,11 +506,11 @@ export default function KnowledgeTab({
           title="Knowledge Base"
           subtitle="Policies, rules, and deadlines to track per institution."
         />
-        <div className={styles.kbEmpty}>
-          <p className={styles.fieldHint}>No institutions yet. Add one below to start a knowledge base for it.</p>
+        <Box className={styles.kbEmpty}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No institutions yet. Add one below to start a knowledge base for it.</Typography>
           {addInstitutionRow}
           {addInstitutionFeedback}
-        </div>
+        </Box>
       </TabShell>
     );
   }
@@ -523,11 +528,11 @@ export default function KnowledgeTab({
 
       {/* This tab's own institution picker (AC1) - independent of the header's
           InstitutionSwitcher; see the module comment at the top of this file. */}
-      <div className={styles.kbInstitutionPicker}>
-        <div className={styles.lessonInnerTabs} role="radiogroup" aria-label="Knowledge base institution">
+      <Box className={styles.kbInstitutionPicker}>
+        <Box className={styles.lessonInnerTabs} role="radiogroup" aria-label="Knowledge base institution">
           {institutions.map((code) => (
-            <span key={code} className={kbStyles.institutionPill}>
-              <button
+            <Box component="span" key={code} className={kbStyles.institutionPill}>
+              <Button
                 type="button"
                 role="radio"
                 aria-checked={code === active}
@@ -535,8 +540,8 @@ export default function KnowledgeTab({
                 onClick={() => switchInstitution(code)}
               >
                 {code}
-              </button>
-              <button
+              </Button>
+              <IconButton
                 type="button"
                 className={kbStyles.removeInstitutionButton}
                 aria-label={`Remove ${code}`}
@@ -545,14 +550,14 @@ export default function KnowledgeTab({
                 onClick={() => void removeInstitution(code)}
               >
                 ×
-              </button>
-            </span>
+              </IconButton>
+            </Box>
           ))}
-        </div>
+        </Box>
         {addInstitutionRow}
-      </div>
+      </Box>
       {addInstitutionFeedback}
-      {removeInstitutionError && <p className={styles.error}>{removeInstitutionError}</p>}
+      {removeInstitutionError && <Typography component="p" variant="inherit" className={styles.error}>{removeInstitutionError}</Typography>}
 
       {/* K8: this used to be a bare <p>, with no role at all, while the
           loading text a few lines below correctly carried role="status"
@@ -560,14 +565,14 @@ export default function KnowledgeTab({
           the more urgent of the two. role="alert" is an implicit assertive
           live region - no aria-live attribute needed alongside it. */}
       {actionError && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           {actionError}
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.kbLayout}>
+      <Box className={styles.kbLayout}>
         {/* Left pane: search, toolbar, tree */}
-        <div className={styles.kbTreePane}>
+        <Box className={styles.kbTreePane}>
           <KnowledgeSearchPanel
             active={active}
             search={search}
@@ -579,7 +584,7 @@ export default function KnowledgeTab({
             onOpenHit={openSearchHit}
           />
 
-          <div className={styles.kbTreeToolbar}>
+          <Box className={styles.kbTreeToolbar}>
             <Button
               size="small"
               variant="outlined"
@@ -596,10 +601,10 @@ export default function KnowledgeTab({
             >
               + Sub-page
             </Button>
-          </div>
+          </Box>
 
           {selectedPage && (
-            <div className={styles.kbTreeToolbar}>
+            <Box className={styles.kbTreeToolbar}>
               <Button size="small" onClick={startRename} disabled={controlsDisabled}>
                 Rename
               </Button>
@@ -625,7 +630,7 @@ export default function KnowledgeTab({
               >
                 Delete
               </Button>
-            </div>
+            </Box>
           )}
 
           {selectedPage && pages && (
@@ -643,9 +648,9 @@ export default function KnowledgeTab({
               normal flow, so opening it (or the bulk bar below also being
               open at the same time) could shift tree rows under the
               cursor. */}
-          <div className={kbStyles.kbOverlayAnchor}>
+          <Box className={kbStyles.kbOverlayAnchor}>
             {deleteTargetPage && (
-              <div
+              <Box
                 ref={deleteBannerRef}
                 className={`${styles.kbWarnBanner} ${kbStyles.kbOverlayCard}`}
                 role="alertdialog"
@@ -653,31 +658,31 @@ export default function KnowledgeTab({
                 aria-label="Confirm delete page"
                 tabIndex={-1}
               >
-                <span>
+                <Box component="span">
                   Delete &ldquo;{deleteTargetPage.title.trim() || "Untitled page"}&rdquo;
                   {deleteDescendantCount > 0
                     ? ` and its ${deleteDescendantCount} sub-page${deleteDescendantCount === 1 ? "" : "s"}`
                     : ""}
                   ? This cannot be undone.
-                </span>
-                <div className={styles.kbWarnActions}>
+                </Box>
+                <Box className={styles.kbWarnActions}>
                   <Button size="small" color="error" variant="contained" onClick={() => void confirmDeleteRequest()}>
                     Delete
                   </Button>
                   <Button size="small" onClick={() => setDeleteTarget(null)}>
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {/* Select-all over the currently visible pages (S3) - shown
               whenever there is at least one page, independent of whether
               anything is selected yet (matches FilesView.tsx's own
               "Select all" placement above its bulk bar). */}
           {pages && pages.length > 0 && (
-            <div className={styles.kbTreeToolbar} style={{ flexDirection: "column", alignItems: "flex-start", gap: "var(--space-1)" }}>
+            <Box className={styles.kbTreeToolbar} style={{ flexDirection: "column", alignItems: "flex-start", gap: "var(--space-1)" }}>
               <FormControlLabel
                 className={styles.fieldHint}
                 style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", margin: 0 }}
@@ -705,10 +710,10 @@ export default function KnowledgeTab({
                   merges/unmerges the pages currently ON SCREEN
                   (visiblePageIds), never a page sitting inside a collapsed
                   branch. Stated once, plainly, rather than left implicit. */}
-              <span className={styles.fieldHint} style={{ margin: 0 }}>
+              <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
                 Selects only the pages currently shown - a page inside a collapsed section is not affected.
-              </span>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Bulk action bar (S6) - aesthetics/UX pass redesign. UNLIKE the
@@ -735,8 +740,8 @@ export default function KnowledgeTab({
             bulkDelete={bulkDelete}
           />
 
-          {loadState === "loading" && <p className={styles.fieldHint} role="status" aria-live="polite">Loading {active} pages…</p>}
-          {loadState === "error" && <p className={styles.error}>{loadError}</p>}
+          {loadState === "loading" && <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Loading {active} pages…</Typography>}
+          {loadState === "error" && <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>}
 
           {loadState === "idle" && (
             <PageTreeView
@@ -754,10 +759,10 @@ export default function KnowledgeTab({
               onRenameCancel={cancelRename}
             />
           )}
-        </div>
+        </Box>
 
         {/* Right pane: selected page */}
-        <div className={styles.kbDetailPane}>
+        <Box className={styles.kbDetailPane}>
           {/* Ask AI: mounted ONCE, outside both selection branches, so a page
               switch never resets it. Always scoped to the whole active
               institution. */}
@@ -780,38 +785,38 @@ export default function KnowledgeTab({
                   onSelectPage={openSearchHit}
                 />
               )}
-              <div className={styles.kbDetailEmpty}>
-                <p style={{ margin: 0 }}>
+              <Box className={styles.kbDetailEmpty}>
+                <Typography component="p" variant="inherit" style={{ margin: 0 }}>
                   {tree.length === 0
                     ? "This institution has no pages yet. Add one to start recording policies and deadlines."
                     : "Select a page from the tree to view it."}
-                </p>
-              </div>
+                </Typography>
+              </Box>
             </>
           ) : (
             <>
               {breadcrumb.length > 1 && (
-                <div className={styles.kbBreadcrumb}>
+                <Box className={styles.kbBreadcrumb}>
                   {breadcrumb.map((p, i) => (
-                    <span key={p.id}>
-                      {i > 0 && <span aria-hidden="true"> / </span>}
+                    <Box component="span" key={p.id}>
+                      {i > 0 && <Box component="span" aria-hidden="true"> / </Box>}
                       {i === breadcrumb.length - 1 ? (
-                        <span>{p.title.trim() || "Untitled page"}</span>
+                        <Box component="span">{p.title.trim() || "Untitled page"}</Box>
                       ) : (
-                        <button type="button" onClick={() => selectPage(p.id)}>
+                        <Button type="button" onClick={() => selectPage(p.id)}>
                           {p.title.trim() || "Untitled page"}
-                        </button>
+                        </Button>
                       )}
-                    </span>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
 
-              <div className={styles.kbTitleRow}>
-                <h2 className={styles.kbTitle}>
+              <Box className={styles.kbTitleRow}>
+                <Typography component="h2" variant="h5" className={styles.kbTitle}>
                   {isEditing ? draftTitle.trim() || "Untitled page" : selectedPage.title.trim() || "Untitled page"}
-                </h2>
-                <div className={styles.kbActions}>
+                </Typography>
+                <Box className={styles.kbActions}>
                   {isEditing ? (
                     <>
                       <Button size="small" variant="contained" onClick={() => void saveEdit(selectedId, refresh)} disabled={pendingAction === "save"}>
@@ -826,10 +831,10 @@ export default function KnowledgeTab({
                       Edit
                     </Button>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              {!bodyPending && <p className={styles.kbMeta}>Last edited {formatRelative(selectedPage.updatedAt)}</p>}
+              {!bodyPending && <Typography component="p" variant="inherit" className={styles.kbMeta}>Last edited {formatRelative(selectedPage.updatedAt)}</Typography>}
 
               {/* Placed HIGH - directly under the page meta, above tags,
                   attachments and the body - not at the bottom of the pane.
@@ -858,15 +863,15 @@ export default function KnowledgeTab({
               )}
 
               {isEditing ? (
-                <div className={styles.field}>
-                  <label>Title</label>
+                <Box className={styles.field}>
+                  <FormLabel>Title</FormLabel>
                   <TextField size="small" fullWidth value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} />
-                </div>
+                </Box>
               ) : null}
 
               {isEditing ? (
-                <div className={styles.field}>
-                  <label>Tags (comma separated)</label>
+                <Box className={styles.field}>
+                  <FormLabel>Tags (comma separated)</FormLabel>
                   <TextField
                     size="small"
                     fullWidth
@@ -874,18 +879,18 @@ export default function KnowledgeTab({
                     onChange={(e) => setDraftTags(e.target.value)}
                     placeholder="e.g. grading, deadlines"
                   />
-                </div>
+                </Box>
               ) : selectedPage.tags.length > 0 ? (
-                <div className={styles.kbTags}>
+                <Box className={styles.kbTags}>
                   {selectedPage.tags.map((tag) => (
-                    <span key={tag} className={styles.kbTag}>
+                    <Box component="span" key={tag} className={styles.kbTag}>
                       {tag}
-                    </span>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : null}
 
-              {saveError && <p className={styles.error}>{saveError}</p>}
+              {saveError && <Typography component="p" variant="inherit" className={styles.error}>{saveError}</Typography>}
 
               <AttachmentsPanel
                 pageId={selectedPage.id}
@@ -899,28 +904,28 @@ export default function KnowledgeTab({
               />
 
               {isEditing ? (
-                <div className={styles.field}>
-                  <label>Body (Markdown)</label>
-                  <textarea
+                <Box className={styles.field}>
+                  <FormLabel>Body (Markdown)</FormLabel>
+                  <AppTextarea
                     ref={bodyTextareaRef}
                     className={styles.kbEditTextarea}
                     value={draftBody}
                     onChange={(e) => setDraftBody(e.target.value)}
                     placeholder="Write this page's policy, rule, or deadline in Markdown…"
                   />
-                </div>
+                </Box>
               ) : bodyPending ? (
-                <p className={styles.fieldHint} role="status" aria-live="polite">Loading content…</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Loading content…</Typography>
               ) : selectedPage.body.trim() ? (
                 <PageBody body={selectedPage.body} attachments={attachments} />
               ) : (
-                <p className={styles.kbBodyEmpty}>This page has no content yet. Click Edit to add some.</p>
+                <Typography component="p" variant="inherit" className={styles.kbBodyEmpty}>This page has no content yet. Click Edit to add some.</Typography>
               )}
 
             </>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </TabShell>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
 import type { CanvasModule } from "@/lib/canvas-modules";
 import styles from "../../../page.module.css";
 import { gateOperation, type ContentSourceContext } from "../contentSourceGating";
@@ -32,7 +33,7 @@ export interface NewAssignmentGateProps {
 export function NewAssignmentGate({ ctx, courseUrl, acronym, modules, busy, newAssignmentForm }: NewAssignmentGateProps) {
   const panelGate = gateOperation(ctx, "courseWrite");
   if (!panelGate.allowed) {
-    return <p className={styles.fieldHint}>{panelGate.reason}</p>;
+    return <Typography component="p" variant="inherit" className={styles.fieldHint}>{panelGate.reason}</Typography>;
   }
   return (
     <NewAssignmentPanel

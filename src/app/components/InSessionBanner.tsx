@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { listCourseHubAction } from "../actions";
@@ -37,11 +41,11 @@ const RETRY_DELAY_MS = 1500;
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
-    <span className={`${styles.chevron} ${open ? styles.chevronOpen : styles.chevronClosed}`}>
+    <Box component="span" className={`${styles.chevron} ${open ? styles.chevronOpen : styles.chevronClosed}`}>
       <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M1.5 3.5 5 7l3.5-3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-    </span>
+    </Box>
   );
 }
 
@@ -386,19 +390,19 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
       // bannerRef stays on THIS element too, so the ResizeObserver mirror
       // above measures the unavailable row's real height exactly the same
       // way it measures the normal banner.
-      <section
+      <Box component="section"
         ref={bannerRef}
         className={styles.banner}
         aria-label="Courses this term and upcoming dates"
         aria-live="polite"
       >
-        <div className={styles.unavailableRow}>
-          <span className={styles.unavailableText}>Course dates unavailable</span>
-          <button type="button" className={styles.retryButton} onClick={handleManualRetry}>
+        <Box className={styles.unavailableRow}>
+          <Box component="span" className={styles.unavailableText}>Course dates unavailable</Box>
+          <Button type="button" className={styles.retryButton} onClick={handleManualRetry}>
             Retry
-          </button>
-        </div>
-      </section>
+          </Button>
+        </Box>
+      </Box>
     );
   }
 
@@ -426,13 +430,13 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
     // never hear either happen. Not aria-atomic, deliberately: only the text
     // that actually changed should be announced, not the entire strip
     // re-read on every count change.
-    <section
+    <Box component="section"
       ref={bannerRef}
       className={styles.banner}
       aria-label="Courses this term and upcoming dates"
       aria-live="polite"
     >
-      <button
+      <Button
         type="button"
         className={styles.toggle}
         onClick={toggle}
@@ -463,44 +467,44 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
             otherwise widen the gap between words beyond .labelSegment's
             intended 8px gap. Do NOT "simplify" any of this back to a plain
             {" "} - that is exactly what reopens the bug this idiom fixes. */}
-        <span className={styles.label}>
+        <Box component="span" className={styles.label}>
           {inSession.length > 0 && (
-            <span className={styles.labelSegment}>
+            <Box component="span" className={styles.labelSegment}>
               Teaching this term
-              <span className={styles.srOnly}>{"\u00A0"}</span>
-              <span className={styles.count}>
+              <Box component="span" className={styles.srOnly}>{"\u00A0"}</Box>
+              <Box component="span" className={styles.count}>
                 {inSession.length}
-                <span className={styles.srOnly}>{"\u00A0courses"}</span>
-              </span>
-            </span>
+                <Box component="span" className={styles.srOnly}>{"\u00A0courses"}</Box>
+              </Box>
+            </Box>
           )}
-          {inSession.length > 0 && summary && <span className={styles.srOnly}>{"\u00A0"}</span>}
+          {inSession.length > 0 && summary && <Box component="span" className={styles.srOnly}>{"\u00A0"}</Box>}
           {summary && (
-            <span className={styles.labelSegment}>
+            <Box component="span" className={styles.labelSegment}>
               Next
-              <span className={styles.srOnly}>{"\u00A0"}</span>
-              <span className={styles.dueSummary}>
-                <span className={styles.dueSummaryText}>
+              <Box component="span" className={styles.srOnly}>{"\u00A0"}</Box>
+              <Box component="span" className={styles.dueSummary}>
+                <Box component="span" className={styles.dueSummaryText}>
                   {summary.label} {"·"} {summary.dateText}
                   {summary.moreCount > 0 ? ` · +${summary.moreCount} more` : ""}
-                </span>
-              </span>
-            </span>
+                </Box>
+              </Box>
+            </Box>
           )}
-        </span>
-      </button>
+        </Box>
+      </Button>
       {/* Visually-hidden, announced through the section's own aria-live
           region above - see handleUpcomingSelect's own comment (B10). */}
-      <span className={styles.srOnly}>{staleClickNotice}</span>
-      <div className={`${styles.contentWrap} ${open ? styles.contentWrapOpen : ""}`}>
-        <div className={styles.contentInner}>
+      <Box component="span" className={styles.srOnly}>{staleClickNotice}</Box>
+      <Box className={`${styles.contentWrap} ${open ? styles.contentWrapOpen : ""}`}>
+        <Box className={styles.contentInner}>
           {/* stripWrap carries the id aria-controls resolves to (it must
               stay ONE element containing everything the toggle discloses).
               It no longer anchors an absolutely-positioned fade - that
               affordance (.stripFade) is retired along with the
               horizontal-scrolling design it signalled; see .strip's own
               comment in the CSS module for the overflow redesign. */}
-          <div id="in-session-banner-content" className={styles.stripWrap}>
+          <Box id="in-session-banner-content" className={styles.stripWrap}>
             {/* Upcoming dates FIRST, then courses (B5) - unchanged by this
                 pass. What changed is how overflow is handled: .strip (CSS
                 module) used to be flex-wrap: nowrap; overflow-x: auto, one
@@ -534,13 +538,13 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                 and clip (unlike hidden) creates no scroll container for a
                 stray Tab to offset - a concern that if anything matters MORE
                 now that the expanded panel can be taller than before. */}
-            <div className={styles.strip}>
+            <Box className={styles.strip}>
               {upcoming.length > 0 && (
                 <>
-                  <span className={styles.zoneLabel} aria-hidden="true">
+                  <Box component="span" className={styles.zoneLabel} aria-hidden="true">
                     Due
-                  </span>
-                  <ul className={styles.upcomingList} role="list" aria-label="Upcoming dates">
+                  </Box>
+                  <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.upcomingList} role="list" aria-label="Upcoming dates">
                     {upcoming.map((entry) => {
                       const urgency = upcomingEntryUrgency(entry, now);
                       const dateText = formatUpcomingDate(entry.date, entry.time, now);
@@ -550,11 +554,11 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                       // (screen readers) carried the untruncated text.
                       const fullText = `${entry.courseName} — ${entry.label} — ${dateText}`;
                       return (
-                        <li
+                        <ListItem disablePadding sx={{ display: "list-item" }}
                           key={`${entry.courseId}-${entry.kind}-${entry.date}-${entry.time ?? ""}-${entry.label}-${entry.sourceId ?? ""}`}
                           role="listitem"
                         >
-                          <button
+                          <Button
                             type="button"
                             className={styles.upcomingItem}
                             title={fullText}
@@ -590,7 +594,7 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                                 as a sibling, in the button's own shared
                                 inline formatting context, avoids that
                                 entirely. */}
-                            <span className={styles.upcomingDate}>
+                            <Box component="span" className={styles.upcomingDate}>
                               {/* The urgency dot (B9) is a non-colour mark,
                                   never the only signal - it is layered on
                                   top of position (dates lead the strip,
@@ -604,7 +608,7 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                                   future date - only "overdue" and "dueToday"
                                   carry one. */}
                               {urgency !== "upcoming" && (
-                                <span
+                                <Box component="span"
                                   aria-hidden="true"
                                   className={`${styles.urgencyDot} ${
                                     urgency === "overdue" ? styles.urgencyDotOverdue : styles.urgencyDotToday
@@ -613,26 +617,26 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                               )}
                               {urgency === "overdue" ? "Overdue · " : ""}
                               {dateText}
-                            </span>
-                            <span className={styles.upcomingLabel}>{" "}{entry.label}</span>
+                            </Box>
+                            <Box component="span" className={styles.upcomingLabel}>{" "}{entry.label}</Box>
                             {" "}
-                            <span className={styles.upcomingCourseName}>{entry.courseName}</span>
-                          </button>
-                        </li>
+                            <Box component="span" className={styles.upcomingCourseName}>{entry.courseName}</Box>
+                          </Button>
+                        </ListItem>
                       );
                     })}
-                  </ul>
+                  </List>
                 </>
               )}
               {inSession.length > 0 && upcoming.length > 0 && (
-                <span className={styles.divider} aria-hidden="true" />
+                <Box component="span" className={styles.divider} aria-hidden="true" />
               )}
               {inSession.length > 0 && (
                 <>
-                  <span className={styles.zoneLabel} aria-hidden="true">
+                  <Box component="span" className={styles.zoneLabel} aria-hidden="true">
                     Term
-                  </span>
-                  <ul className={styles.courseList} role="list" aria-label="Courses teaching this term">
+                  </Box>
+                  <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.courseList} role="list" aria-label="Courses teaching this term">
                     {inSession.map((course) => (
                       // role="listitem" alongside the <ul>'s role="list": both
                       // lists are display: flex, which blockifies the <li>
@@ -641,23 +645,23 @@ export default function InSessionBanner({ onSelectCourse }: InSessionBannerProps
                       // even with role="list" already set on the <ul> (the
                       // TaskAttachmentsDialog.tsx precedent this follows sets
                       // both for the same reason).
-                      <li key={course.id} role="listitem">
-                        <button
+                      <ListItem disablePadding sx={{ display: "list-item" }} key={course.id} role="listitem">
+                        <Button
                           type="button"
                           className={styles.courseChip}
                           onClick={() => handleSelect(course)}
                         >
                           {course.name}
-                        </button>
-                      </li>
+                        </Button>
+                      </ListItem>
                     ))}
-                  </ul>
+                  </List>
                 </>
               )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

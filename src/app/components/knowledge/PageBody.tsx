@@ -11,6 +11,8 @@
 // docstring for why baking one into saved markdown would break permanently
 // and silently once it expired.
 
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import { useEffect, useState } from "react";
 import {
   classifyAttachmentKind,
@@ -38,10 +40,10 @@ export default function PageBody({ body, attachments }: PageBodyProps) {
   const list = attachments ?? [];
 
   return (
-    <div className={styles.kbBody}>
+    <Box className={styles.kbBody}>
       {segments.map((segment, i) =>
         segment.type === "markdown" ? (
-          <div key={i} dangerouslySetInnerHTML={{ __html: markdownToHtml(segment.text) }} />
+          <Box key={i} dangerouslySetInnerHTML={{ __html: markdownToHtml(segment.text) }} />
         ) : (
           <EmbedBlock
             key={`${segment.attachmentId}-${i}`}
@@ -51,7 +53,7 @@ export default function PageBody({ body, attachments }: PageBodyProps) {
           />
         )
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -87,11 +89,11 @@ function EmbedBlock({
 
   if (!attachment) {
     return (
-      <div className={kbStyles.embedBroken}>
+      <Box className={kbStyles.embedBroken}>
         {attachmentsLoaded
           ? `Attachment "${label}" is no longer available - it may have been removed.`
           : "Loading attachment…"}
-      </div>
+      </Box>
     );
   }
 
@@ -100,7 +102,7 @@ function EmbedBlock({
 
   if (kind === "image") {
     return (
-      <figure className={kbStyles.embedImage}>
+      <Box component="figure" className={kbStyles.embedImage}>
         {resolved.status === "ready" ? (
           // Plain img: the source is a short-lived signed Storage URL,
           // which next/image cannot fetch or optimize without a configured
@@ -108,32 +110,32 @@ function EmbedBlock({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={resolved.url} alt={caption} />
         ) : resolved.status === "error" ? (
-          <div className={kbStyles.embedError}>
+          <Box className={kbStyles.embedError}>
             Could not load &ldquo;{attachment.fileName}&rdquo;: {resolved.message}
-          </div>
+          </Box>
         ) : (
-          <div className={kbStyles.embedLoading}>Loading {attachment.fileName}…</div>
+          <Box className={kbStyles.embedLoading}>Loading {attachment.fileName}…</Box>
         )}
-        <figcaption className={kbStyles.embedCaption}>{caption}</figcaption>
-      </figure>
+        <Box component="figcaption" className={kbStyles.embedCaption}>{caption}</Box>
+      </Box>
     );
   }
 
   return (
-    <div className={kbStyles.embedCard}>
-      <div className={kbStyles.embedCardInfo}>
-        <span className={kbStyles.embedCardName}>{caption}</span>
-        <span className={kbStyles.embedCardMeta}>{formatByteSize(attachment.sizeBytes)}</span>
-      </div>
+    <Box className={kbStyles.embedCard}>
+      <Box className={kbStyles.embedCardInfo}>
+        <Box component="span" className={kbStyles.embedCardName}>{caption}</Box>
+        <Box component="span" className={kbStyles.embedCardMeta}>{formatByteSize(attachment.sizeBytes)}</Box>
+      </Box>
       {resolved.status === "ready" ? (
-        <a className={kbStyles.embedCardLink} href={resolved.url} target="_blank" rel="noreferrer">
+        <Link className={kbStyles.embedCardLink} href={resolved.url} target="_blank" rel="noreferrer">
           Open
-        </a>
+        </Link>
       ) : resolved.status === "error" ? (
-        <span className={kbStyles.embedError}>{resolved.message}</span>
+        <Box component="span" className={kbStyles.embedError}>{resolved.message}</Box>
       ) : (
-        <span className={kbStyles.embedCardMeta}>Loading…</span>
+        <Box component="span" className={kbStyles.embedCardMeta}>Loading…</Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useState, type RefObject } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -7,6 +10,7 @@ import { updateGradingDraftPayloadAction } from "../../actions";
 import type { GradingDraftPayload } from "@/lib/grading-drafts";
 import { replaceAreaComment } from "@/lib/grading-draft-edit";
 import { ModalShell } from "../ui/ModalShell";
+import { AppTextarea } from "@/app/components/ui/AppFormField";
 
 export type CommentEditModalProps = {
   studentName: string;
@@ -108,35 +112,35 @@ export default function CommentEditModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <p className={styles.previewMeta}>Student: {studentName}</p>
-            <h3>{areaName}</h3>
-            <p className={styles.previewMeta}>{draftSummary}</p>
-          </div>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>Student: {studentName}</Typography>
+            <Typography component="h3" variant="h6">{areaName}</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>{draftSummary}</Typography>
+          </Box>
           {/* handleClose already refuses while saving; this makes the control
               LOOK the way it behaves, and matches the textarea, Cancel, Keep
               editing, Discard and Save, which were all already disabled here. */}
-          <button type="button" className={styles.previewCloseButton} onClick={handleClose} disabled={saving}>
+          <Button type="button" className={styles.previewCloseButton} onClick={handleClose} disabled={saving}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
-          <p className={styles.previewMeta}>Preview</p>
-          <pre
+        <Box style={{ padding: "var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>Preview</Typography>
+          <Box component="pre"
             className={styles.previewContent}
             style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}
           >
             {initialComment}
-          </pre>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ padding: "var(--space-4)" }}>
-          <label htmlFor="comment-edit" className={styles.previewMeta}>
+        <Box style={{ padding: "var(--space-4)" }}>
+          <FormLabel htmlFor="comment-edit" className={styles.previewMeta}>
             Edit
-          </label>
-          <textarea
+          </FormLabel>
+          <AppTextarea
             id="comment-edit"
             value={comment}
             onChange={(e) => {
@@ -155,20 +159,20 @@ export default function CommentEditModal({
             }}
             disabled={saving}
           />
-        </div>
+        </Box>
 
         {error && (
-          <div style={{ padding: "var(--space-4)", borderTop: "1px solid var(--danger-border)", backgroundColor: "var(--danger-surface)" }}>
-            <p style={{ margin: 0, color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
+          <Box style={{ padding: "var(--space-4)", borderTop: "1px solid var(--danger-border)", backgroundColor: "var(--danger-surface)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: 0, color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
               {error}
-            </p>
-          </div>
+            </Typography>
+          </Box>
         )}
 
         {discardConfirm && (
-          <div style={{ padding: "var(--space-4)", borderTop: "1px solid var(--warning-border)", backgroundColor: "var(--warning-surface)" }}>
-            <p style={{ margin: "0 0 var(--space-2) 0", fontSize: "var(--font-size-md)" }}>Discard changes?</p>
-            <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)" }}>
+          <Box style={{ padding: "var(--space-4)", borderTop: "1px solid var(--warning-border)", backgroundColor: "var(--warning-surface)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-2) 0", fontSize: "var(--font-size-md)" }}>Discard changes?</Typography>
+            <Box style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)" }}>
               <Button
                 size="small"
                 variant="outlined"
@@ -185,11 +189,11 @@ export default function CommentEditModal({
               >
                 Discard
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
-        <div style={{ padding: "var(--space-4)", display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)", justifyContent: "end", borderTop: "1px solid var(--border-soft)" }}>
+        <Box style={{ padding: "var(--space-4)", display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: "var(--space-2)", justifyContent: "end", borderTop: "1px solid var(--border-soft)" }}>
           <Button
             variant="outlined"
             size="small"
@@ -206,7 +210,7 @@ export default function CommentEditModal({
           >
             {saving ? "Saving…" : "Save"}
           </Button>
-        </div>
+        </Box>
     </ModalShell>
   );
 }

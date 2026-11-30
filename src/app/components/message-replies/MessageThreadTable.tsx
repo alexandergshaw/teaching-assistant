@@ -17,6 +17,8 @@
 // panel (see MessageThreadRow.tsx's own header on why - its React.memo only
 // bites when every row updater keeps the same identity across renders).
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 import tableStyles from "../workflows/AutomationsTable.module.css";
 import panelStyles from "../recording/DiscussionRepliesPanel.module.css";
@@ -24,6 +26,7 @@ import controls from "../recording/RecordingControls.module.css";
 import MessageThreadRow, { MESSAGE_TABLE_COLUMN_COUNT } from "./MessageThreadRow";
 import type { MessageThreadRow as MessageThreadRowData } from "./message-serialization";
 import type { MessageSort } from "./message-capture";
+import { Table as MuiTable, Box as MuiTableBox, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 function sortAriaValue(active: boolean, ascending: boolean): "ascending" | "descending" | "none" {
   if (!active) return "none";
@@ -114,45 +117,45 @@ export default function MessageThreadTable({
       : "No threads match the current filter.";
 
   return (
-    <div className={tableStyles.scroller}>
-      <table className={tableStyles.table}>
-        <caption className={panelStyles.tableCaption}>Captured student message threads and drafted replies</caption>
-        <thead>
-          <tr>
-            <th scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
-              <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
+    <Box className={tableStyles.scroller}>
+      <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
+        <MuiTableBox component="caption" className={panelStyles.tableCaption}>Captured student message threads and drafted replies</MuiTableBox>
+        <MuiTableHead>
+          <MuiTableRow>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
+              <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
                 First
                 <SortGlyph asc={sort !== "first-desc"} active={sort === "first-asc" || sort === "first-desc"} />
-              </button>
-            </th>
-            <th scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
-              <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
+              </Button>
+            </MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
+              <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
                 Last
                 <SortGlyph asc={sort !== "last-desc"} active={sort === "last-asc" || sort === "last-desc"} />
-              </button>
-            </th>
-            <th scope="col" aria-sort={sortAriaValue(sort === "subject-asc" || sort === "subject-desc", sort === "subject-asc")}>
-              <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "subject-asc", "subject-desc"))}>
+              </Button>
+            </MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "subject-asc" || sort === "subject-desc", sort === "subject-asc")}>
+              <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "subject-asc", "subject-desc"))}>
                 Subject
                 <SortGlyph asc={sort !== "subject-desc"} active={sort === "subject-asc" || sort === "subject-desc"} />
-              </button>
-            </th>
-            <th scope="col">Status</th>
-            <th scope="col" className={controls.rowActionsHeader}>
+              </Button>
+            </MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
               Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            </MuiTableCell>
+          </MuiTableRow>
+        </MuiTableHead>
+        <MuiTableBody>
           {rows.length === 0 ? (
-            <tr>
-              <td colSpan={MESSAGE_TABLE_COLUMN_COUNT} className={panelStyles.filterEmptyCell}>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={MESSAGE_TABLE_COLUMN_COUNT} className={panelStyles.filterEmptyCell}>
                 {emptyMessage}{" "}
-                <button type="button" className={styles.linkButton} onClick={onClearFilters}>
+                <Button type="button" className={styles.linkButton} onClick={onClearFilters}>
                   Clear
-                </button>
-              </td>
-            </tr>
+                </Button>
+              </MuiTableCell>
+            </MuiTableRow>
           ) : (
             rows.map((row, i) => (
               <MessageThreadRow
@@ -181,8 +184,8 @@ export default function MessageThreadTable({
               />
             ))
           )}
-        </tbody>
-      </table>
-    </div>
+        </MuiTableBody>
+      </MuiTable>
+    </Box>
   );
 }

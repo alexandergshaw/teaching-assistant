@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 
 import React, { useLayoutEffect, useRef, useState } from "react";
@@ -103,9 +105,9 @@ export function CaptionsList({
   const cardSeconds = gatherRecordingContext(localStorage).cardSeconds;
 
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Edit captions</legend>
-      <div className={styles.adaptRow}>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Edit captions</Box>
+      <Box className={styles.adaptRow}>
         <TextField
           type="number"
           size="small"
@@ -134,14 +136,14 @@ export function CaptionsList({
             Shift all +{cardSeconds}s (title card)
           </Button>
         )}
-      </div>
+      </Box>
       {cardSeconds > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           This video was recorded with a title card - if captions look early, shift them right by the card length.
-        </p>
+        </Typography>
       )}
 
-      <div
+      <Box
         ref={listContainerRef}
         tabIndex={-1}
         className={controls.stack}
@@ -150,16 +152,16 @@ export function CaptionsList({
           const consequenceId = `cue-remove-consequence-${i}`;
           const armed = armedCueIndex === i;
           return (
-            <div
+            <Box
               key={i}
               role="group"
               aria-label={`Cue ${i + 1}, ${fmtTimeMs(c.start)} to ${fmtTimeMs(c.end)}`}
               className={controls.itemCard}
             >
-              <div className={styles.adaptRow}>
-                <span className={styles.ghMetaMono} style={{ minWidth: "max-content" }}>
+              <Box className={styles.adaptRow}>
+                <Box component="span" className={styles.ghMetaMono} style={{ minWidth: "max-content" }}>
                   {fmtTimeMs(c.start)}-{fmtTimeMs(c.end)}
-                </span>
+                </Box>
                 <TextField
                   size="small"
                   label="Start"
@@ -258,7 +260,7 @@ export function CaptionsList({
                   <MenuItem value="middle">Middle</MenuItem>
                   <MenuItem value="top">Top</MenuItem>
                 </TextField>
-              </div>
+              </Box>
 
               <TextField
                 size="small"
@@ -267,7 +269,7 @@ export function CaptionsList({
                 onChange={(e) => onUpdateCaption(i, e.target.value)}
               />
 
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button
                   variant="text"
                   size="small"
@@ -285,7 +287,7 @@ export function CaptionsList({
                     className={controls.playerAudio}
                   />
                 )}
-                <span className={controls.pushEnd}>
+                <Box component="span" className={controls.pushEnd}>
                   <ConfirmArmButtons
                     armed={armed}
                     idleLabel="Remove"
@@ -307,30 +309,30 @@ export function CaptionsList({
                       else removeButtonRefs.current.delete(i);
                     }}
                   />
-                </span>
-              </div>
+                </Box>
+              </Box>
               {armed && (
-                <p id={consequenceId} role="status" aria-live="polite" className={controls.consequence}>
+                <Typography component="p" variant="inherit" id={consequenceId} role="status" aria-live="polite" className={controls.consequence}>
                   This removes the cue. It cannot be undone.
-                </p>
+                </Typography>
               )}
-            </div>
+            </Box>
           );
         })}
-      </div>
+      </Box>
 
       <Button variant="outlined" size="small" onClick={handleAddCaption}>
         Add caption at playhead
       </Button>
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button variant={variantFor(hasCaptions)} size="small" onClick={onDownloadVtt}>
           Download .vtt
         </Button>
         <Button variant="text" size="small" onClick={onCopyCaptions}>
           Copy captions
         </Button>
-      </div>
-    </fieldset>
+      </Box>
+    </Box>
   );
 }

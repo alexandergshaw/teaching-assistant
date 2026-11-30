@@ -39,6 +39,8 @@
 // `disabled` prop through WorkflowScopeControl, StepOverviewRow,
 // ScheduleEditForm and TriggerEditForm individually.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Fragment, type ReactNode } from "react";
 import { Button } from "@mui/material";
 import WorkflowBuilder from "../WorkflowBuilder";
@@ -180,13 +182,13 @@ interface WorkflowPanelProps {
  * TriggerEditForm's many internal controls. */
 function LockableSection({ locked, reason, children }: { locked: boolean; reason: string; children: ReactNode }) {
   return (
-    <div style={{ padding: "var(--space-2) 0 var(--space-1)" }}>
+    <Box style={{ padding: "var(--space-2) 0 var(--space-1)" }}>
       {locked && (
-        <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0", fontStyle: "italic" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0", fontStyle: "italic" }}>
           {reason}
-        </p>
+        </Typography>
       )}
-      <fieldset
+      <Box component="fieldset"
         disabled={locked}
         style={{
           border: "none",
@@ -197,8 +199,8 @@ function LockableSection({ locked, reason, children }: { locked: boolean; reason
         }}
       >
         {children}
-      </fieldset>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -334,11 +336,11 @@ export function WorkflowPanel({
       {/* Shared header - name/description/scope badge used to be rendered
           once by Build (description) and once by Run (name + description +
           scope badge); now rendered exactly once (AC2). */}
-      <div style={{ marginBottom: "var(--space-3)" }}>
-        <h2 style={{ fontSize: "var(--font-size-lg)", margin: "0 0 var(--space-1) 0" }}>{selectedDef.name}</h2>
+      <Box style={{ marginBottom: "var(--space-3)" }}>
+        <Typography component="h2" variant="h5" style={{ fontSize: "var(--font-size-lg)", margin: "0 0 var(--space-1) 0" }}>{selectedDef.name}</Typography>
         {selectedDef.description && <WorkflowDescription description={selectedDef.description} />}
         {describeWorkflowScope(selectedDef.scope) && (
-          <div className={styles.ghBadge} style={{ display: "inline-block", fontSize: "var(--font-size-md)", padding: "var(--space-1) var(--space-2)" }}>
+          <Box className={styles.ghBadge} style={{ display: "inline-block", fontSize: "var(--font-size-md)", padding: "var(--space-1) var(--space-2)" }}>
             {/* B3(c): a "*" scope used to read "all Canvas courses" with no
                 count - resolved here from the SAME option lists the run form
                 already loaded (fieldOptions, below), so the badge answers
@@ -348,11 +350,11 @@ export function WorkflowPanel({
               hubCourseCount: fieldOptions.hubCourses?.length ?? null,
               lmsCourseCount: fieldOptions.lmsCourseOptions?.length ?? null,
             })}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      {expandedError && <p className={styles.error}>{expandedError}</p>}
+      {expandedError && <Typography component="p" variant="inherit" className={styles.error}>{expandedError}</Typography>}
 
       {/* Steps / configure - collapsed by default (AC2); force-open while
           editing so WorkflowBuilder is never hidden. */}
@@ -370,24 +372,24 @@ export function WorkflowPanel({
       {stepsUiOpen && (
         <LockableSection locked={editingLocked} reason="Editing steps is locked while this workflow is running.">
           {selectedDef.preset && selectedDef.presetOverride?.diverged && (
-            <p className={styles.error} style={{ marginBottom: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.error} style={{ marginBottom: "var(--space-2)" }}>
               This workflow has diverged from its preset: steps were added,
               removed, or reordered, so it now has its own step list and will
               NOT automatically pick up new preset steps. Reset to shipped to
               discard your edits and return to the current preset.
-            </p>
+            </Typography>
           )}
           {selectedDef.preset && selectedDef.presetOverride && !selectedDef.presetOverride.diverged && (
-            <p className={styles.fieldHint} style={{ marginBottom: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginBottom: "var(--space-2)" }}>
               This preset has been customized - your changes merge with any
               future preset updates automatically.
-            </p>
+            </Typography>
           )}
           {selectedDef.preset && !selectedDef.presetOverride && (
-            <p className={styles.fieldHint} style={{ marginBottom: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginBottom: "var(--space-2)" }}>
               This is a preset - editing scope or steps below saves your
               changes directly to it, for you only.
-            </p>
+            </Typography>
           )}
           <WorkflowScopeControl
             scope={selectedDef.scope ?? {}}
@@ -400,12 +402,12 @@ export function WorkflowPanel({
           />
 
           {!editing && (
-            <div className={styles.fieldHint}>
-              <div style={{ margin: "var(--space-2) 0" }}>
+            <Box className={styles.fieldHint}>
+              <Box style={{ margin: "var(--space-2) 0" }}>
                 Turn a step off to skip it in your own runs - this only
                 affects you; the workflow itself (and other users) is
                 unchanged.
-              </div>
+              </Box>
               {expanded.steps.map((step, i) => {
                 const stepDef = getStepDefinition(step.type);
                 const topIndex = expanded.topIndices[i];
@@ -430,10 +432,10 @@ export function WorkflowPanel({
                   />
                 );
               })}
-            </div>
+            </Box>
           )}
 
-          <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button size="small" variant="outlined" onClick={() => setEditing(true)}>
               Edit
             </Button>
@@ -503,7 +505,7 @@ export function WorkflowPanel({
                 {deleteArmed ? "Confirm reset" : "Reset to shipped"}
               </Button>
             )}
-          </div>
+          </Box>
 
           {editing && (
             <WorkflowBuilder
@@ -557,7 +559,7 @@ export function WorkflowPanel({
           down as `afterPrimary` so they land right after the primary column
           and before the deferred secondary tabs - reaching Run never costs
           a scroll past settings most runs never touch. */}
-      <div style={{ marginTop: "var(--space-4)" }}>
+      <Box style={{ marginTop: "var(--space-4)" }}>
         <RunFormFields
           fields={visibleRuntimeFields}
           values={values}
@@ -567,9 +569,9 @@ export function WorkflowPanel({
           scope={selectedDef.scope}
           afterPrimary={
             <>
-              {validationError && <p className={styles.error}>{validationError}</p>}
+              {validationError && <Typography component="p" variant="inherit" className={styles.error}>{validationError}</Typography>}
 
-              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button
                   variant="contained"
                   onClick={onRunClick}
@@ -579,11 +581,11 @@ export function WorkflowPanel({
                   {running ? "Running…" : "Run"}
                 </Button>
                 {allStepsDisabled && (
-                  <span className={styles.fieldHint} style={{ color: "var(--danger)" }}>
+                  <Box component="span" className={styles.fieldHint} style={{ color: "var(--danger)" }}>
                     Enable at least one step.
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
               {/* Run Progress: the main column keeps every step's full
                   OUTPUT (progress text, errors, summaries, pause/input
@@ -594,11 +596,11 @@ export function WorkflowPanel({
                   See WorkflowPanel.module.css's .runProgressLayout for the
                   two-column/stacked-on-narrow layout rationale. */}
               {runState.length > 0 && (
-                <div className={panelStyles.runProgressLayout}>
-                <div className={panelStyles.runProgressMain}>
-                  <h2 style={{ fontSize: "var(--font-size-lg)", marginBottom: "var(--space-4)" }}>Run Progress</h2>
+                <Box className={panelStyles.runProgressLayout}>
+                <Box className={panelStyles.runProgressMain}>
+                  <Typography component="h2" variant="h5" style={{ fontSize: "var(--font-size-lg)", marginBottom: "var(--space-4)" }}>Run Progress</Typography>
                   {(runState.some((grp) => grp.institution !== null) || isCourseFanoutRun) && (
-                    <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-3) 0" }}>
+                    <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-3) 0" }}>
                       {/* C1: a course fan-out already reports only SETTLED
                           courses via countOkCourses (courseStatus is set
                           once a course actually finishes - see attended-
@@ -610,7 +612,7 @@ export function WorkflowPanel({
                       {isCourseFanoutRun
                         ? `${countOkCourses(runState)}/${runState.length} courses ok`
                         : describeInstitutionFanoutProgress(runState)}
-                    </p>
+                    </Typography>
                   )}
                   {/* B4: EVERY run gets a reachable stop, not only a course
                       fan-out. "Stop after this course" (below) stays
@@ -620,7 +622,7 @@ export function WorkflowPanel({
                       control an instructor running against the wrong single
                       course previously had no way to reach at all. */}
                   {running && (
-                    <div style={{ marginBottom: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                    <Box style={{ marginBottom: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                       {isCourseFanoutRun && (
                         <Button size="small" variant="outlined" onClick={onStopAfterCourse} disabled={stopRequested}>
                           {stopRequested ? "Stopping after this course…" : "Stop after this course"}
@@ -639,27 +641,27 @@ export function WorkflowPanel({
                       >
                         {abortRequested ? "Stopping…" : "Abort run"}
                       </Button>
-                    </div>
+                    </Box>
                   )}
                   {!running && abortRequested && (
-                    <p role="status" className={styles.error} style={{ margin: "0 0 var(--space-3) 0" }}>
+                    <Typography component="p" variant="inherit" role="status" className={styles.error} style={{ margin: "0 0 var(--space-3) 0" }}>
                       Stopped before finishing - steps already completed were
                       left as they were (not undone); every step after the
                       stop was skipped, not run. This run&apos;s record shows
                       it was stopped.
-                    </p>
+                    </Typography>
                   )}
                   {runState.map((group, g) => (
                     <Fragment key={group.courseId ?? group.institution ?? g}>
                       {group.institution && !group.courseId && (
-                        <h3 style={{ fontSize: "var(--font-size-md)", fontWeight: 600, margin: g === 0 ? "0 0 var(--space-1) 0" : "var(--space-5) 0 var(--space-1) 0", color: "var(--hint-text)" }}>
+                        <Typography component="h3" variant="h6" style={{ fontSize: "var(--font-size-md)", fontWeight: 600, margin: g === 0 ? "0 0 var(--space-1) 0" : "var(--space-5) 0 var(--space-1) 0", color: "var(--hint-text)" }}>
                           {group.institution}
-                        </h3>
+                        </Typography>
                       )}
                       {group.courseId && (
-                        <h3 style={{ fontSize: "var(--font-size-md)", fontWeight: 600, margin: g === 0 ? "0 0 var(--space-1) 0" : "var(--space-5) 0 var(--space-1) 0", color: "var(--hint-text)" }}>
+                        <Typography component="h3" variant="h6" style={{ fontSize: "var(--font-size-md)", fontWeight: 600, margin: g === 0 ? "0 0 var(--space-1) 0" : "var(--space-5) 0 var(--space-1) 0", color: "var(--hint-text)" }}>
                           Course {g + 1} of {runState.length}: {composedGroupLabel(group.courseName ?? "", group.institution)}
-                        </h3>
+                        </Typography>
                       )}
                       {group.steps.map((state, i) => {
                         const stepDef = getStepDefinition(expanded.steps[i]?.type ?? "");
@@ -673,9 +675,9 @@ export function WorkflowPanel({
                             summary={state.summary ? <SummaryView summary={state.summary} /> : undefined}
                           >
                             {runPause && runPause.groupIndex === g && runPause.stepIndex === i && (
-                              <div style={{ marginTop: "var(--space-3)" }}>
-                                <p className={styles.fieldHint}>{runPause.message}</p>
-                                <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                              <Box style={{ marginTop: "var(--space-3)" }}>
+                                <Typography component="p" variant="inherit" className={styles.fieldHint}>{runPause.message}</Typography>
+                                <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                                   <Button
                                     size="small"
                                     variant="contained"
@@ -694,8 +696,8 @@ export function WorkflowPanel({
                                   >
                                     Cancel run
                                   </Button>
-                                </div>
-                              </div>
+                                </Box>
+                              </Box>
                             )}
 
                             {runInput && runInput.groupIndex === g && runInput.stepIndex === i && (
@@ -722,14 +724,14 @@ export function WorkflowPanel({
                   ))}
 
                   {!running && isCourseFanoutRun && (
-                    <div style={{ marginTop: "var(--space-5)" }}>
+                    <Box style={{ marginTop: "var(--space-5)" }}>
                       {runState.map((group, g) => {
                         const status = group.courseStatus ?? "skipped";
                         const badgeClass =
                           status === "ok" ? styles.ghBadgeSuccess : status === "failed" ? styles.ghBadgeDanger : styles.ghBadgeNeutral;
                         const label = status === "ok" ? "OK" : status === "failed" ? "Failed" : "Skipped";
                         return (
-                          <div
+                          <Box
                             key={group.courseId ?? g}
                             style={{
                               display: "grid",
@@ -741,12 +743,12 @@ export function WorkflowPanel({
                               gridAutoColumns: "minmax(0, max-content)",
                             }}
                           >
-                            <span>{group.courseName}</span>
-                            <span className={`${styles.ghBadge} ${badgeClass}`}>{label}</span>
-                          </div>
+                            <Box component="span">{group.courseName}</Box>
+                            <Box component="span" className={`${styles.ghBadge} ${badgeClass}`}>{label}</Box>
+                          </Box>
                         );
                       })}
-                      <p className={styles.fieldHint} style={{ marginTop: "var(--space-3)", fontWeight: 600 }}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-3)", fontWeight: 600 }}>
                         {buildCourseFanoutSummary(
                           runState.map((group) => ({
                             courseId: group.courseId ?? "",
@@ -754,18 +756,18 @@ export function WorkflowPanel({
                             status: group.courseStatus ?? "skipped",
                           }))
                         )}
-                      </p>
-                    </div>
+                      </Typography>
+                    </Box>
                   )}
-                </div>
+                </Box>
 
                 <RunProgressSidebar groups={runState} stepNames={stepDisplayNames} waitingFor={waitingFor} />
-                </div>
+                </Box>
               )}
             </>
           }
         />
-      </div>
+      </Box>
 
       {/* Run history - collapsed by default, placed after the run form
           (rather than beside Steps, before it) so it never pushes the run
@@ -779,13 +781,13 @@ export function WorkflowPanel({
         Run history
       </DisclosureToggle>
       {runHistoryOpen && (
-        <div style={{ padding: "var(--space-2) 0 var(--space-1)" }}>
+        <Box style={{ padding: "var(--space-2) 0 var(--space-1)" }}>
           <AutomationRunsSection
             workflowId={selectedDef.id}
             workflowName={selectedDef.name}
             emptyMessage="This workflow has not been run yet."
           />
-        </div>
+        </Box>
       )}
 
       {/* Schedule & trigger - collapsed by default (AC2), summarized so the

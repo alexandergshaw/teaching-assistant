@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import { MenuItem, TextField } from "@mui/material";
 import {
   type WorkflowStepConfig,
@@ -39,10 +41,10 @@ function DanglingOutputRows({
   }
 
   return (
-    <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
-      <div style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+    <Box style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+      <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
         Wire outputs from skipped steps:
-      </div>
+      </Box>
       {dangling.map((d) => (
         <DanglingOutputRow
           key={d.key}
@@ -58,7 +60,7 @@ function DanglingOutputRows({
           onRemapChange={(binding) => onRemapChange(remapEntryKey(include.remap, d), binding)}
         />
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -149,11 +151,11 @@ function DanglingOutputRow({
         : "runtime";
 
   return (
-    <div style={{ marginBottom: "var(--space-3)" }}>
-      <div style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
-        <label style={{ minWidth: "200px", fontSize: "var(--font-size-md)" }}>
+    <Box style={{ marginBottom: "var(--space-3)" }}>
+      <Box style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
+        <FormLabel style={{ minWidth: "200px", fontSize: "var(--font-size-md)" }}>
           Source step {danglingOutput.droppedIndex + 1}&apos;s&nbsp;{danglingOutput.outputLabel} comes from
-        </label>
+        </FormLabel>
         <TextField
           select
           size="small"
@@ -188,8 +190,8 @@ function DanglingOutputRow({
             onChange={(v) => onRemapChange({ source: "literal", value: v })}
           />
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

@@ -13,6 +13,8 @@
 // owns the top-level dispatch (the multi-select pre-check and every other
 // field-type family) and calls into EntityFieldInput for exactly the types
 // handled here.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { MenuItem, TextField, Checkbox, FormControlLabel, Autocomplete } from "@mui/material";
 import { ALL_SCOPE } from "@/lib/workflows/scope";
 import CoursePicker from "../CoursePicker";
@@ -132,45 +134,45 @@ export function EntityFieldInput({
     // for what reads as one text box. Kept as a heading span, matching this
     // field's behavior before this change.
     return (
-      <div key={field.fieldKey} className={styles.field}>
-        <span className={styles.fieldHint}>{field.label}</span>
+      <Box key={field.fieldKey} className={styles.field}>
+        <Box component="span" className={styles.fieldHint}>{field.label}</Box>
         <GithubRepoPicker
           value={value}
           onChange={onChange}
         />
-      </div>
+      </Box>
     );
   } else if (field.type === "lmsCourse") {
     if (!activeInstitution) {
       return (
-        <div key={field.fieldKey} className={styles.field}>
-          <p className={styles.fieldHint}>
+        <Box key={field.fieldKey} className={styles.field}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Pick an institution in the top bar first.
-          </p>
+          </Typography>
           {field.help && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               {field.help}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       );
     }
     // Same "no id to point at" reasoning as "repo" above - CoursePicker is
     // a shared, general-purpose component with its own internal Typeahead.
     return (
-      <div key={field.fieldKey} className={styles.field}>
-        <span className={styles.fieldHint}>{field.label}</span>
+      <Box key={field.fieldKey} className={styles.field}>
+        <Box component="span" className={styles.fieldHint}>{field.label}</Box>
         <CoursePicker
           activeInstitution={activeInstitution}
           courseUrl={value}
           onSelect={onChange}
         />
         {field.help && (
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             {field.help}
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
     );
   } else if (field.type === "hubCourse") {
     return (
@@ -239,16 +241,16 @@ export function EntityFieldInput({
   } else if (field.type === "lmsCourseList") {
     if (!activeInstitution) {
       return (
-        <div key={field.fieldKey} className={styles.field}>
-          <p className={styles.fieldHint}>
+        <Box key={field.fieldKey} className={styles.field}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Pick an institution in the top bar first.
-          </p>
+          </Typography>
           {field.help && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               {field.help}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       );
     }
     const isAll = value.trim() === ALL_SCOPE;

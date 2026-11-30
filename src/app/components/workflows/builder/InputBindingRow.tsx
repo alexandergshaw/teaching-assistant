@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import { MenuItem, TextField } from "@mui/material";
 import {
   type StepInputSpec,
@@ -186,11 +188,11 @@ function InputBindingRow({
             : "runtime";
 
   return (
-    <div style={{ marginBottom: "var(--space-3)" }}>
-      <div style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
-        <label style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>
+    <Box style={{ marginBottom: "var(--space-3)" }}>
+      <Box style={{ marginBottom: 0, display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "auto minmax(0, 1fr) auto", justifyContent: "start" }}>
+        <FormLabel style={{ minWidth: "120px", fontSize: "var(--font-size-md)" }}>
           {input.label}
-        </label>
+        </FormLabel>
         <TextField
           select
           size="small"
@@ -288,14 +290,14 @@ function InputBindingRow({
               }
             />
           ))}
-      </div>
+      </Box>
       {input.help && (
-        <div style={{ fontSize: "var(--font-size-xs)", opacity: 0.6, marginTop: "var(--space-1)", marginLeft: 128, maxWidth: 560 }}>
+        <Box style={{ fontSize: "var(--font-size-xs)", opacity: 0.6, marginTop: "var(--space-1)", marginLeft: 128, maxWidth: 560 }}>
           {input.help}
-        </div>
+        </Box>
       )}
       {showScopeOption && currentSource === "runtime" && (
-        <div style={{ fontSize: "var(--font-size-sm)", opacity: 0.7, marginTop: "var(--space-1)", marginLeft: 128 }}>
+        <Box style={{ fontSize: "var(--font-size-sm)", opacity: 0.7, marginTop: "var(--space-1)", marginLeft: 128 }}>
           {(() => {
             if (moduleFromScope && !isScopeable) {
               return "Taken from the workflow's scoped course.";
@@ -309,9 +311,9 @@ function InputBindingRow({
             const summary = inheritedScopeSummary(input.type, scope, picker);
             return summary ? `Set by workflow scope: ${summary}` : "Set by workflow scope";
           })()}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 

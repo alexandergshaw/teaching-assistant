@@ -27,8 +27,8 @@
 // unselectable mechanism (AccommodationsText) covers rendered TEXT NODES,
 // not attribute values. Two deliberate choices close that gap for this
 // panel's controls:
-//   1. The student picker below is a plain native <select>, not an MUI
-//      Autocomplete. Its `value` attribute (on each <option>) carries only
+//   1. The student picker uses AppSelect's single native select slot.
+//      Its `value` attribute (on each <option>) carries only
 //      the opaque Canvas user id, never the student's name - the name is
 //      the <option>'s text content, which a native <select>'s closed-state
 //      chrome and open dropdown list render as OS-level UI, not a DOM text
@@ -53,6 +53,12 @@
 // note field while it is being typed or edited, not a hidden one.
 // accommodations.wiring.test.ts asserts these are the ONLY two identity-
 // bearing `value=` sites in this file.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import FormLabel from "@mui/material/FormLabel";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import styles from "./AccommodationsPanel.module.css";
 import AccommodationsText from "./AccommodationsText";
@@ -70,6 +76,7 @@ import {
   updateAccommodationAction,
   deleteAccommodationAction,
 } from "@/app/actions";
+import { AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
 
 const COURSE_ID_KEY = "ta-accom-course-id";
 const ASSIGNMENT_ID_KEY = "ta-accom-assignment-id";
@@ -385,21 +392,21 @@ export default function AccommodationsPanel({
       }}
       contentClassName={styles.panel}
     >
-        <div className={styles.headerRow}>
-          <h2 className={styles.title}>Accommodations and extensions</h2>
-          <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
+        <Box className={styles.headerRow}>
+          <Typography component="h2" variant="h5" className={styles.title}>Accommodations and extensions</Typography>
+          <Button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
             <CloseIcon />
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.fieldLabel} htmlFor="accom-institution">Institution</label>
+        <Box className={styles.field}>
+          <FormLabel className={styles.fieldLabel} htmlFor="accom-institution">Institution</FormLabel>
           <InstitutionSelect />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.fieldLabel} htmlFor="accom-course">Course</label>
-          <select
+        <Box className={styles.field}>
+          <FormLabel className={styles.fieldLabel} htmlFor="accom-course">Course</FormLabel>
+          <AppSelect
             id="accom-course"
             className={styles.select}
             value={courseId}
@@ -413,13 +420,13 @@ export default function AccommodationsPanel({
                   {c.name}
                 </option>
               ))}
-          </select>
-          {courses.status === "error" && <p className={styles.errorLine}>{courses.message}</p>}
-        </div>
+          </AppSelect>
+          {courses.status === "error" && <Typography component="p" variant="inherit" className={styles.errorLine}>{courses.message}</Typography>}
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.fieldLabel} htmlFor="accom-assignment">Assignment</label>
-          <select
+        <Box className={styles.field}>
+          <FormLabel className={styles.fieldLabel} htmlFor="accom-assignment">Assignment</FormLabel>
+          <AppSelect
             id="accom-assignment"
             className={styles.select}
             value={assignmentId}
@@ -433,9 +440,9 @@ export default function AccommodationsPanel({
                   {a.name}
                 </option>
               ))}
-          </select>
-          {assignments.status === "error" && <p className={styles.errorLine}>{assignments.message}</p>}
-        </div>
+          </AppSelect>
+          {assignments.status === "error" && <Typography component="p" variant="inherit" className={styles.errorLine}>{assignments.message}</Typography>}
+        </Box>
 
         {/* AC-X1: the scope label is shown whenever the panel has started (or
             finished) fetching for a complete scope - loading, loaded, AND
@@ -450,22 +457,22 @@ export default function AccommodationsPanel({
           </AccommodationsText>
         )}
 
-        {selectionComplete && entries.status === "loading" && <p className={styles.statusLine}>Loading accommodations for this scope...</p>}
+        {selectionComplete && entries.status === "loading" && <Typography component="p" variant="inherit" className={styles.statusLine}>Loading accommodations for this scope...</Typography>}
 
         {/* Requirement 10: a failed fetch gets its OWN state and copy - never
             rendered as an empty list. "No students have accommodations for
             this scope" and "we could not load the list" are different
             facts. */}
         {selectionComplete && entries.status === "error" && (
-          <p className={styles.errorLine}>Could not load the accommodations list for this scope. {entries.message}</p>
+          <Typography component="p" variant="inherit" className={styles.errorLine}>Could not load the accommodations list for this scope. {entries.message}</Typography>
         )}
 
         {selectionComplete && entries.status === "loaded" && entries.items.length === 0 && (
-          <p className={styles.statusLine}>No students have accommodations or extensions recorded for this scope yet.</p>
+          <Typography component="p" variant="inherit" className={styles.statusLine}>No students have accommodations or extensions recorded for this scope yet.</Typography>
         )}
 
         {selectionComplete && entries.status === "loaded" && entries.items.length > 0 && (
-          <ul className={styles.list}>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.list}>
             {entries.items.map((entry) => {
               const resolvedName = resolveNameFromList(rosterList, entry.canvasUserId);
               const nameDisplay =
@@ -477,61 +484,61 @@ export default function AccommodationsPanel({
                       ? `Student id ${entry.canvasUserId} (no longer on the roster)`
                       : `Student id ${entry.canvasUserId} (resolving...)`;
               return (
-                <li key={entry.id} className={styles.row}>
-                  <div className={styles.rowText}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={entry.id} className={styles.row}>
+                  <Box className={styles.rowText}>
                     <AccommodationsText>{nameDisplay}</AccommodationsText>
                     {editingId === entry.id ? (
-                      <div className={styles.field}>
+                      <Box className={styles.field}>
                         {/* See this file's header: the edit textarea's value
                             necessarily carries the note text so it can be
                             edited - a known, stated exception to the
                             no-value-attribute rule, and not covered by
                             user-select:none (textareas do not honor that
                             property on their own editable content). */}
-                        <textarea
+                        <AppTextarea
                           className={styles.textarea}
                           value={editNote}
                           onChange={(e) => setEditNote(e.target.value)}
                           aria-label="Edit note"
                         />
-                        <div className={styles.formActions}>
-                          <button type="button" className={styles.secondaryButton} onClick={() => setEditingId(null)}>
+                        <Box className={styles.formActions}>
+                          <Button type="button" className={styles.secondaryButton} onClick={() => setEditingId(null)}>
                             Cancel
-                          </button>
-                          <button type="button" className={styles.primaryButton} onClick={() => handleEditSubmit(entry.id)}>
+                          </Button>
+                          <Button type="button" className={styles.primaryButton} onClick={() => handleEditSubmit(entry.id)}>
                             Save
-                          </button>
-                        </div>
-                      </div>
+                          </Button>
+                        </Box>
+                      </Box>
                     ) : (
                       entry.note && <AccommodationsText>{entry.note}</AccommodationsText>
                     )}
-                  </div>
+                  </Box>
                   {editingId !== entry.id && (
-                    <div className={styles.rowActions}>
-                      <button type="button" className={styles.iconButton} onClick={() => startEdit(entry)} aria-label="Edit note">
+                    <Box className={styles.rowActions}>
+                      <Button type="button" className={styles.iconButton} onClick={() => startEdit(entry)} aria-label="Edit note">
                         <EditIcon />
-                      </button>
-                      <button type="button" className={styles.iconButton} onClick={() => handleDelete(entry.id)} aria-label="Delete accommodation">
+                      </Button>
+                      <Button type="button" className={styles.iconButton} onClick={() => handleDelete(entry.id)} aria-label="Delete accommodation">
                         <DeleteIcon />
-                      </button>
-                    </div>
+                      </Button>
+                    </Box>
                   )}
-                </li>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         )}
 
         {selectionComplete && (
-          <form className={styles.addForm} onSubmit={handleAddSubmit}>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="accom-new-student">Student</label>
-              {/* Native <select>, deliberately not an MUI Autocomplete - see
+          <Box component="form" className={styles.addForm} onSubmit={handleAddSubmit}>
+            <Box className={styles.field}>
+              <FormLabel className={styles.fieldLabel} htmlFor="accom-new-student">Student</FormLabel>
+              {/* The Material field renders a native select - see
                   this file's header, point 1. The `value` on each option is
                   the opaque canvas id only; the student's name is the
                   option's text content, not an attribute. */}
-              <select
+              <AppSelect
                 id="accom-new-student"
                 className={styles.select}
                 value={newStudentId}
@@ -544,26 +551,26 @@ export default function AccommodationsPanel({
                     {s.name}
                   </option>
                 ))}
-              </select>
-              {roster.status === "error" && <p className={styles.errorLine}>Could not load the roster. {roster.message}</p>}
-            </div>
-            <div className={styles.field}>
-              <label className={styles.fieldLabel} htmlFor="accom-new-note">Note</label>
-              <textarea
+              </AppSelect>
+              {roster.status === "error" && <Typography component="p" variant="inherit" className={styles.errorLine}>Could not load the roster. {roster.message}</Typography>}
+            </Box>
+            <Box className={styles.field}>
+              <FormLabel className={styles.fieldLabel} htmlFor="accom-new-note">Note</FormLabel>
+              <AppTextarea
                 id="accom-new-note"
                 className={styles.textarea}
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 placeholder="e.g. 50% extended time (optional)"
               />
-            </div>
-            {addError && <p className={styles.errorLine}>{addError}</p>}
-            <div className={styles.formActions}>
-              <button type="submit" className={styles.primaryButton} disabled={saving || !newStudentId}>
+            </Box>
+            {addError && <Typography component="p" variant="inherit" className={styles.errorLine}>{addError}</Typography>}
+            <Box className={styles.formActions}>
+              <Button type="submit" className={styles.primaryButton} disabled={saving || !newStudentId}>
                 {saving ? "Saving..." : "Add"}
-              </button>
-            </div>
-          </form>
+              </Button>
+            </Box>
+          </Box>
         )}
     </ModalShell>
   );
@@ -572,14 +579,14 @@ export default function AccommodationsPanel({
 function InstitutionSelect() {
   const { institutions, active, setActive } = useInstitutionSelection();
   return (
-    <select id="accom-institution" className={styles.select} value={active} onChange={(e) => setActive(e.target.value)}>
+    <AppSelect id="accom-institution" className={styles.select} value={active} onChange={(e) => setActive(e.target.value)}>
       {institutions.length === 0 && <option value="">No institution configured</option>}
       {institutions.map((code) => (
         <option key={code} value={code}>
           {code}
         </option>
       ))}
-    </select>
+    </AppSelect>
   );
 }
 

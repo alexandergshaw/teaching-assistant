@@ -19,6 +19,8 @@
 // anything by itself - it only ever updates the settings object the caller
 // already re-arms drafting from.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { Checkbox, FormControlLabel, MenuItem, Slider, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -90,7 +92,7 @@ export default function DiscussionReplyControls({
     // (DiscussionRepliesPanel.module.css) overrides `.adaptRow`'s own
     // bottom-align so the select's top lines up with the block's, instead of
     // sinking ~30px below it.
-    <div className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
+    <Box className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
       <TextField
         select
         label="Each reply should include"
@@ -133,8 +135,8 @@ export default function DiscussionReplyControls({
           carries no gap of its own); `controls.fieldGrow`
           uses the same responsive grid sizing as the other rows in
           this cluster use on their own taller composite block. */}
-      <div className={`${controls.stack} ${controls.fieldGrow}`}>
-        <div>
+      <Box className={`${controls.stack} ${controls.fieldGrow}`}>
+        <Box>
           <FormControlLabel
             control={
               <Checkbox
@@ -155,12 +157,12 @@ export default function DiscussionReplyControls({
             // this control's uses. "the person's" is true in both registers.
             label="Open each reply with the person's first name"
           />
-          <p id={ADDRESS_BY_NAME_HINT_ID} className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" id={ADDRESS_BY_NAME_HINT_ID} className={styles.fieldHint}>
             Uses the name as captured off the screen; skips the greeting for a post where a clean first name can&apos;t
             be read.
-          </p>
-        </div>
-        <div>
+          </Typography>
+        </Box>
+        <Box>
           <FormControlLabel
             control={
               <Checkbox
@@ -172,24 +174,24 @@ export default function DiscussionReplyControls({
             }
             label="Answer the questions in each post"
           />
-          <p id={ANSWER_QUESTIONS_HINT_ID} className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" id={ANSWER_QUESTIONS_HINT_ID} className={styles.fieldHint}>
             The reply answers what the post asks or implies, in its own words. The list under the reply says which
             questions it answered; a question that needs a course fact only you have is flagged instead.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+      </Box>
 
       {/* Fixer pass finding 5: `controls.sliderBox` (RecordingControls.module
           .css, group P) replaces this file's own `panelStyles.formalitySlider`
           copy - that class is deleted from DiscussionRepliesPanel.module.css
           in the same pass. */}
-      <div className={controls.sliderBox}>
+      <Box className={controls.sliderBox}>
         {/* Same small-label idiom as the "Replying to:" span above this
             cluster (styles.ghMeta) - visible, not a floating MUI label,
             since the Slider itself has no label slot of its own. */}
-        <p id={FORMALITY_LABEL_ID} className={`${styles.ghMeta} ${panelStyles.formalityLabel}`}>
+        <Typography component="p" variant="inherit" id={FORMALITY_LABEL_ID} className={`${styles.ghMeta} ${panelStyles.formalityLabel}`}>
           Formality
-        </p>
+        </Typography>
         <Slider
           value={formalityIndex}
           min={0}
@@ -205,7 +207,7 @@ export default function DiscussionReplyControls({
             onChange({ ...composition, formality: formalityStopFromIndex(index) });
           }}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

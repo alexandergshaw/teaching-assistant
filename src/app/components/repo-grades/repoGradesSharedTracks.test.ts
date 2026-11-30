@@ -9,7 +9,7 @@ const shell = readFileSync(join(dir, "RepoGradesStickyHeader.tsx"), "utf8");
 
 describe("gradebook shared tracks", () => {
   it("keeps the table and its column tracks at narrow widths", () => {
-    expect(grid).toContain("<colgroup>");
+    expect(grid).toContain('component="colgroup"');
     expect(grid).toContain("styles.studentTrack");
     expect(css).toMatch(/table-layout:\s*fixed/);
     expect(css).not.toMatch(/\.grid\s+(?:colgroup|thead|tbody|tr|th|td)\s*\{[^}]*display:\s*(?:none|block|flex)/);

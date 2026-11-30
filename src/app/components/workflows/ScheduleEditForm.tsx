@@ -9,6 +9,8 @@
 // existing external error placement unchanged); the hub's inline editor
 // passes its live error so it renders inside the row's editor box.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, MenuItem, TextField, Checkbox, FormControlLabel } from "@mui/material";
 import { MIN_INTERVAL_MINUTES, type WorkflowSchedule, type ScheduleRepeat } from "@/lib/workflow-schedules";
 import type { ScheduleFormData } from "@/lib/workflow-form-helpers";
@@ -68,19 +70,19 @@ export function ScheduleEditForm({
   onCreate,
 }: ScheduleEditFormProps) {
   return (
-    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {editingScheduleId ? (
         <>
-          <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
+          <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
             Editing {schedules?.find((s) => s.id === editingScheduleId)?.workflowName}&apos;s schedule
-          </span>
+          </Box>
         </>
       ) : (
         <>
-          <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>Schedule {selectedDef?.name}</span>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>Schedule {selectedDef?.name}</Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Uses the run form values as they are right now. Runs start while the app is open; an overdue schedule runs on your next visit.
-          </p>
+          </Typography>
           {/* scheduleBlockingUploadFields (src/lib/workflow-schedule-blocking-fields.ts)
               covers both a statically required uploads field AND one gated by
               requiredWhen - this component has no `values` prop to resolve a
@@ -92,23 +94,23 @@ export function ScheduleEditForm({
               `f.required` alone here was the pre-fix bug: it silently missed
               a conditionally-required uploads field. */}
           {scheduleBlockingUploadFields(runtimeFields).length > 0 && (
-            <p className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
               This workflow requires a file upload at run time, which cannot be saved with a schedule - the scheduled run will stop at the form.
-            </p>
+            </Typography>
           )}
         </>
       )}
       {scheduleForm.repeat === "interval" && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           Set any interval from {MIN_INTERVAL_MINUTES} minutes up. Unattended runs are checked about every {MIN_INTERVAL_MINUTES} minutes, so that is the shortest that fires reliably.
-        </p>
+        </Typography>
       )}
       {editingScheduleId
         ? (() => {
             const editingSchedule = schedules?.find((s) => s.id === editingScheduleId);
             const editingIsHeadlessSafe = editingSchedule ? isWorkflowHeadlessSafeById(editingSchedule.workflowId) : false;
             return editingIsHeadlessSafe ? (
-              <div>
+              <Box>
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -121,18 +123,18 @@ export function ScheduleEditForm({
                   }
                   label="Run unattended in the cloud (even when the app is closed)"
                 />
-                <p className={styles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                   Unattended runs use the current run-form values and provider snapshot; interactive workflows are not eligible.
-                </p>
-              </div>
+                </Typography>
+              </Box>
             ) : (
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 This workflow pauses for input, so it can only run while the app is open.
-              </p>
+              </Typography>
             );
           })()
         : selectedHeadlessSafe ? (
-        <div>
+        <Box>
           <FormControlLabel
             control={
               <Checkbox
@@ -145,16 +147,16 @@ export function ScheduleEditForm({
             }
             label="Run unattended in the cloud (even when the app is closed)"
           />
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Unattended runs use the current run-form values and provider snapshot; interactive workflows are not eligible.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       ) : (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           This workflow pauses for input, so it can only run while the app is open.
-        </p>
+        </Typography>
       )}
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           size="small"
           label="First run"
@@ -201,7 +203,7 @@ export function ScheduleEditForm({
           </>
         )}
         {scheduleForm.repeat === "weekly" && (
-          <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             {WEEKDAY_PICKER_OPTIONS.map((opt) => (
               <FormControlLabel
                 key={opt.value}
@@ -224,7 +226,7 @@ export function ScheduleEditForm({
                 label={opt.label}
               />
             ))}
-          </div>
+          </Box>
         )}
         <TextField
           select
@@ -278,8 +280,8 @@ export function ScheduleEditForm({
             Cancel
           </Button>
         )}
-      </div>
-      {error && <p className={styles.error}>{error}</p>}
-    </div>
+      </Box>
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+    </Box>
   );
 }

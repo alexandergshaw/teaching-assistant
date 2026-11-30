@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -315,7 +319,7 @@ function AnnouncementsPanel() {
   const statusText = savedFormatsStatusText(savedFormatsState, savedExemplars.length);
 
   return (
-    <div className={styles.form}>
+    <Box className={styles.form}>
       <CoursePicker
         activeInstitution={activeInstitution}
         courseUrl={courseUrl}
@@ -324,13 +328,13 @@ function AnnouncementsPanel() {
         courseName={courseName}
       />
       {loadState.status === "loading" && (
-        <p className={styles.fieldHint} role="status" aria-live="polite">Loading announcements…</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">Loading announcements…</Typography>
       )}
 
       {courseUrl && (
-        <div className={styles.results}>
-          <div className={styles.resultsHeader}>
-            <h2>{courseName ? `Announcements - ${courseName}` : "Announcements"}</h2>
+        <Box className={styles.results}>
+          <Box className={styles.resultsHeader}>
+            <Typography component="h2" variant="h5">{courseName ? `Announcements - ${courseName}` : "Announcements"}</Typography>
             <Button
               variant="outlined"
               size="small"
@@ -339,33 +343,33 @@ function AnnouncementsPanel() {
             >
               {loadState.status === "loading" ? "Refreshing…" : "Refresh"}
             </Button>
-          </div>
+          </Box>
           {announcements.length === 0 ? (
             loadState.status === "idle" ? (
-              <p className={styles.fieldHint}>No announcements in this course yet.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>No announcements in this course yet.</Typography>
             ) : null
           ) : (
             announcements.map((a) => (
-              <div key={a.id} className={styles.syllabusSectionCard}>
-                <div className={styles.syllabusSectionTopRow}>
-                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", flex: 1 }}>
+              <Box key={a.id} className={styles.syllabusSectionCard}>
+                <Box className={styles.syllabusSectionTopRow}>
+                  <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", flex: 1 }}>
                     {!a.postedAt && a.delayedPostAt && (
-                      <span className={styles.navBadge}>Scheduled</span>
+                      <Box component="span" className={styles.navBadge}>Scheduled</Box>
                     )}
-                    <h3 className={styles.lessonSlideTitle}>{a.title}</h3>
-                  </div>
+                    <Typography component="h3" variant="h6" className={styles.lessonSlideTitle}>{a.title}</Typography>
+                  </Box>
                   {a.htmlUrl && (
-                    <a
+                    <Link
                       className={styles.downloadButton}
                       href={a.htmlUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       Open in Canvas
-                    </a>
+                    </Link>
                   )}
-                </div>
-                <p className={styles.fieldHint}>
+                </Box>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>
                   {[
                     a.author,
                     a.postedAt
@@ -376,16 +380,16 @@ function AnnouncementsPanel() {
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                </p>
-                {a.message && <p className={styles.syllabusSectionContent}>{a.message}</p>}
-              </div>
+                </Typography>
+                {a.message && <Typography component="p" variant="inherit" className={styles.syllabusSectionContent}>{a.message}</Typography>}
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       )}
 
-      <div className={styles.field}>
-        <label htmlFor="canvas-ann-draft">Draft with AI (optional)</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="canvas-ann-draft">Draft with AI (optional)</FormLabel>
         <TextField
           id="canvas-ann-draft"
           multiline
@@ -395,7 +399,7 @@ function AnnouncementsPanel() {
           value={draftPrompt}
           onChange={(e) => setDraftPrompt(e.target.value)}
         />
-        <label htmlFor="canvas-ann-template">Match a format (optional)</label>
+        <FormLabel htmlFor="canvas-ann-template">Match a format (optional)</FormLabel>
         <Select
           id="canvas-ann-template"
           size="small"
@@ -414,9 +418,9 @@ function AnnouncementsPanel() {
           ))}
         </Select>
         {choice.kind === "default" && (
-          <p className={styles.fieldHint}>{defaultOptionLabel(templateOptionSource)}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{defaultOptionLabel(templateOptionSource)}</Typography>
         )}
-        {statusText && <p className={styles.fieldHint}>{statusText}</p>}
+        {statusText && <Typography component="p" variant="inherit" className={styles.fieldHint}>{statusText}</Typography>}
         <Button
           variant="outlined"
           size="small"
@@ -426,14 +430,14 @@ function AnnouncementsPanel() {
         >
           {drafting ? "Drafting…" : "Draft with AI"}
         </Button>
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Generates a title and message you can edit below. Nothing is posted until you click Post.
           {receipt && ` ${receipt}.`}
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="canvas-ann-title">Title</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="canvas-ann-title">Title</FormLabel>
         <TextField
           id="canvas-ann-title"
           type="text"
@@ -452,10 +456,10 @@ function AnnouncementsPanel() {
             }
           }}
         />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="canvas-ann-message">Message</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="canvas-ann-message">Message</FormLabel>
         <TextField
           id="canvas-ann-message"
           multiline
@@ -465,10 +469,10 @@ function AnnouncementsPanel() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label htmlFor="canvas-ann-visible">Visible to students (optional)</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="canvas-ann-visible">Visible to students (optional)</FormLabel>
         <TextField
           id="canvas-ann-visible"
           type="datetime-local"
@@ -483,7 +487,7 @@ function AnnouncementsPanel() {
             inputLabel: { shrink: true },
           }}
         />
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Leave blank to post immediately. Pick a future date and time to schedule when students can see it.
           {visibleAt && (
             <>
@@ -493,17 +497,17 @@ function AnnouncementsPanel() {
               </Button>
             </>
           )}
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {(title.trim() || message.trim()) && (
-        <div className={styles.field}>
-          <label>Preview</label>
-          <div className={styles.announcementPreview}>
-            {title.trim() && <h3 className={styles.lessonSlideTitle}>{title}</h3>}
-            <p className={styles.syllabusSectionContent}>{message}</p>
-          </div>
-        </div>
+        <Box className={styles.field}>
+          <FormLabel>Preview</FormLabel>
+          <Box className={styles.announcementPreview}>
+            {title.trim() && <Typography component="h3" variant="h6" className={styles.lessonSlideTitle}>{title}</Typography>}
+            <Typography component="p" variant="inherit" className={styles.syllabusSectionContent}>{message}</Typography>
+          </Box>
+        </Box>
       )}
 
       <Button
@@ -522,19 +526,19 @@ function AnnouncementsPanel() {
       </Button>
 
       {postNote && (
-        <p className={postNote.kind === "error" ? styles.error : styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={postNote.kind === "error" ? styles.error : styles.fieldHint}>
           {postNote.text}
           {postNote.kind === "success" && lastPosted?.htmlUrl && (
             <>
               {" "}
-              <a href={lastPosted.htmlUrl} target="_blank" rel="noopener noreferrer">
+              <Link href={lastPosted.htmlUrl} target="_blank" rel="noopener noreferrer">
                 View in Canvas
-              </a>
+              </Link>
             </>
           )}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }
 

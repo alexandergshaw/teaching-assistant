@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import { createModuleAction } from "../../actions";
@@ -129,22 +132,22 @@ export function BulkCreateModulesModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(640px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Create modules</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Create modules</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
           Bulk-create blank modules from a name template. {"{x}"} expands to the module number,
           zero-padded to at least two digits (01, 02, … 10 … 100) so Canvas sorts them in order.
           A module already present under that exact name (ignoring case and whitespace) is
           skipped, so running this again is always safe.
-        </p>
+        </Typography>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", justifyContent: "start" }}>
-          <div className={styles.field} style={{ minWidth: 0 }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", justifyContent: "start" }}>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-count"
               label="How many"
@@ -156,8 +159,8 @@ export function BulkCreateModulesModal({
               slotProps={{ htmlInput: { min: 1 } }}
               fullWidth
             />
-          </div>
-          <div className={styles.field} style={{ minWidth: 0 }}>
+          </Box>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-template"
               label="Name template"
@@ -169,8 +172,8 @@ export function BulkCreateModulesModal({
               onKeyDown={submitOnEnter(handleApply)}
               fullWidth
             />
-          </div>
-          <div className={styles.field} style={{ minWidth: 0 }}>
+          </Box>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="bulk-create-startat"
               label="Start at"
@@ -182,15 +185,15 @@ export function BulkCreateModulesModal({
               slotProps={{ htmlInput: { min: 1 } }}
               fullWidth
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className={styles.field}>
-          <label>
+        <Box className={styles.field}>
+          <FormLabel>
             Preview
             {plan.entries.length > 0 ? ` (${plan.createCount} to create, ${plan.skipCount} already present)` : ""}
-          </label>
-          <div
+          </FormLabel>
+          <Box
             style={{
               border: "1px solid var(--field-border)",
               borderRadius: "var(--radius-sm)",
@@ -200,7 +203,7 @@ export function BulkCreateModulesModal({
             }}
           >
             {plan.entries.map((entry, i) => (
-              <div
+              <Box
                 key={entry.n}
                 style={{
                   display: "grid",
@@ -213,16 +216,16 @@ export function BulkCreateModulesModal({
                   gridAutoColumns: "minmax(0, max-content)",
                 }}
               >
-                <span style={{ fontWeight: 600 }}>{entry.name}</span>
-                <span className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
+                <Box component="span" style={{ fontWeight: 600 }}>{entry.name}</Box>
+                <Box component="span" className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
                   {entry.action === "create" ? "will create" : "already present"}
-                </span>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"
@@ -231,12 +234,12 @@ export function BulkCreateModulesModal({
           >
             {applying ? "Creating…" : `Create ${plan.createCount} module${plan.createCount === 1 ? "" : "s"}`}
           </Button>
-          <span className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
             Writes new modules to Canvas.
-          </span>
-        </div>
+          </Box>
+        </Box>
 
-        {plan.error && <p className={styles.error}>{plan.error}</p>}
+        {plan.error && <Typography component="p" variant="inherit" className={styles.error}>{plan.error}</Typography>}
     </ModalShell>
   );
 }

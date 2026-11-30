@@ -160,11 +160,11 @@ export default function RecordingHistoryTable({ store, revision, projectReady = 
   return <Box component="section" aria-labelledby={`${id}-title`} sx={{
     minWidth: 0, mt: 3, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper",
     "& > .MuiAlert-root": { mx: 2, mb: 1 },
-    "& .MuiButton-containedPrimary:not(.Mui-disabled)": {
+    "& .MuiButton-contained.MuiButton-colorPrimary:not(.Mui-disabled)": {
       color: "var(--text-on-accent)", backgroundColor: "var(--accent)",
       "&:hover, &.Mui-focusVisible": { backgroundColor: "var(--accent-hover)" },
     },
-    "& .MuiButton-textPrimary:not(.Mui-disabled)": {
+    "& .MuiButton-text.MuiButton-colorPrimary:not(.Mui-disabled)": {
       color: "var(--accent-ink)",
       "&:hover, &.Mui-focusVisible": { backgroundColor: "var(--surface-subtle)" },
     },

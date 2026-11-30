@@ -1,7 +1,9 @@
 "use client";
 
 import Box from "@mui/material/Box";
-import styles from "../../page.module.css";
+import { useState } from "react";
+import { LoadingSpinner } from "../ui/AppLoading";
+import styles from "./files.module.css";
 
 interface UploadDropZoneProps {
   uploads: Array<{ name: string; status: "uploading" | "done" | "error"; error?: string }>;
@@ -10,27 +12,47 @@ interface UploadDropZoneProps {
 }
 
 export function UploadDropZone({ uploads, onDrop, fileCount }: UploadDropZoneProps) {
+  const [dragging, setDragging] = useState(false);
+
   return (
-    <>
-      <Box onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onDrop(e.dataTransfer.files); }} className={styles.ccDrop}>
-        <Box component="span" className={styles.ccHint}>Drop files here to add them to your library.</Box>
+    <Box className={styles.uploadSection}>
+      <Box
+        className={styles.dropZone}
+        data-dragging={dragging}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          onDrop(event.dataTransfer.files);
+        }}
+      >
+        <Box component="span" className={styles.dropTitle}>Drop files here</Box>
+        <Box component="span" className={styles.dropHint}>Add files to your library.</Box>
       </Box>
 
       {uploads.length > 0 && (
-        <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box component="ul" className={styles.uploadList} aria-label="Uploads" aria-live="polite">
           {uploads.map((row, idx) => (
-            <Box component="span" key={idx} className={styles.ccHint} style={{ color: row.status === "error" ? "var(--danger)" : undefined }}>
-              {row.name}: {row.status === "uploading" ? "uploading…" : row.status === "done" ? "uploaded" : `failed (${row.error})`}
+            <Box component="li" key={idx} className={styles.uploadRow} data-status={row.status}>
+              <Box component="span">{row.name}</Box>
+              <Box component="span" className={styles.uploadStatus}>
+                {row.status === "uploading" && <LoadingSpinner />}
+                {row.status === "uploading" ? "Uploading…" : row.status === "done" ? "Uploaded" : row.error || "Upload failed"}
+              </Box>
             </Box>
           ))}
         </Box>
       )}
 
-      <Box style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
-        <Box component="span" className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
-          {fileCount} file{fileCount === 1 ? "" : "s"}
-        </Box>
+      <Box className={styles.fileCount} role="status">
+        {fileCount.toLocaleString("en-US")} file{fileCount === 1 ? "" : "s"}
       </Box>
-    </>
+    </Box>
   );
 }

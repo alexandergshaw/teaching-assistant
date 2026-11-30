@@ -128,6 +128,7 @@ export function FileRow({
             type="text"
             title={file.name}
             value={nameDrafts[file.id] ?? file.name}
+            slotProps={{ htmlInput: { "aria-label": `Rename ${file.name}` } }}
             onChange={(e) => onNameChange(file.id, e.target.value)}
             onBlur={() => void onSaveRename(file)}
             onKeyDown={(e) => {

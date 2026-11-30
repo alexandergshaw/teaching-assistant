@@ -1,6 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -30,6 +31,7 @@ import styles from "../page.module.css";
 import { FileList } from "./files/FileList";
 import type { FileRowSharedProps } from "./files/FileRow";
 import { FilterToolbar } from "./files/FilterToolbar";
+import filesStyles from "./files/files.module.css";
 // Signature-based two-click delete arming (B1): the bare boolean this tab
 // used to arm bulk delete with survived a selection change untouched, so a
 // confirm armed on 2 files could be spent on 40. This is the same mechanism
@@ -218,6 +220,16 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
   const subnavFallbackRef = useRef<HTMLElement | null>(null);
   const copyTriggerRef = useRef<HTMLElement | null>(null);
   const previewTriggerRef = useRef<HTMLElement | null>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const requestedRetry = useRef(false);
+
+  useEffect(() => {
+    if (status === "loading" || !requestedRetry.current) return;
+    requestedRetry.current = false;
+    if (filesView !== "library" || document.activeElement !== document.body) return;
+    (status === "error" ? retryRef.current : toolbarContainerRef.current)?.focus();
+  }, [filesView, status]);
+
   const handlePreviewTrigger = useCallback((el: HTMLElement) => {
     previewTriggerRef.current = el;
   }, []);
@@ -794,7 +806,15 @@ export default function FilesTab({ onOpenWorkflow }: { onOpenWorkflow?: (workflo
           )}
 
           {status === "error" && (
-            <Box className={styles.error}>{error || "Failed to load files"}</Box>
+            <Box className={filesStyles.loadError}>
+              <Box className={styles.error} role="alert">{error || "Failed to load files"}</Box>
+              <Button ref={retryRef} size="small" variant="outlined" onClick={() => {
+                requestedRetry.current = true;
+                void reload();
+              }}>
+                Retry loading files
+              </Button>
+            </Box>
           )}
 
           {status === "ready" && files !== null && (

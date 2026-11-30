@@ -76,7 +76,7 @@ export function FileList({
     <Box
       ref={(el: HTMLDivElement | null) => listRef(el)}
       tabIndex={-1}
-      className={styles.libTable}
+      className={`${styles.libTable} ${filesStyles.fileList}`}
     >
       {shown.length > FILES_PER_PAGE && (
         <TablePagination
@@ -120,19 +120,20 @@ export function FileList({
               <>
                 {grouped.groups.map((group) => (
                   <Box key={group.key}>
-                    <Box className={filesStyles.groupHeader}>
-                      <Box style={{ minWidth: 0 }}>
-                        <Box className={filesStyles.groupHeaderName}>
-                          {group.workflowName || "Workflow run"}
-                        </Box>
-                        <Box className={filesStyles.groupHeaderMeta}>
-                          {group.files.length} file{group.files.length === 1 ? "" : "s"} on this page · {formatRelative(group.newest)}
-                        </Box>
+                    <Box component="header" className={filesStyles.groupHeader}>
+                      <Box component="h3" className={filesStyles.groupHeaderName}>
+                        {group.workflowName || "Workflow run"}
+                      </Box>
+                      <Box className={filesStyles.groupHeaderMeta}>
+                        <Box component="span">{group.files.length} file{group.files.length === 1 ? "" : "s"} on this page</Box>
+                        <Box component="time" dateTime={group.newest}>{formatRelative(group.newest)}</Box>
                       </Box>
                       {group.workflowId && onOpenWorkflow && (
                         <Button
+                          className={filesStyles.groupAction}
                           size="small"
-                          variant="outlined"
+                          variant="text"
+                          aria-label={`Open workflow: ${group.workflowName || "Workflow run"}`}
                           onClick={() => onOpenWorkflow(group.workflowId!)}
                         >
                           Open workflow
@@ -146,7 +147,7 @@ export function FileList({
                 ))}
                 {grouped.ungrouped.length > 0 && (
                   <Box>
-                    <Box className={filesStyles.otherFilesHeader}>
+                    <Box component="h3" className={filesStyles.otherFilesHeader}>
                       Other files
                     </Box>
                     {grouped.ungrouped.map((file) => (

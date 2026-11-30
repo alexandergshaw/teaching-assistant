@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show a8da33c8e4c7e95e25dfec790b262e581cde89a0:qa/app-mui-8c8e39dc5d86.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show d498692416602abcb88f2a57d92791c98b126a34:qa/app-mui-17c9d7c37bed.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
+          test "$(git write-tree)" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show a8da33c8e4c7e95e25dfec790b262e581cde89a0:qa/app-mui-8c8e39dc5d86.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show d498692416602abcb88f2a57d92791c98b126a34:qa/app-mui-17c9d7c37bed.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
+          test "$(git write-tree)" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align library columns and carry measured layout checks through the dev loop"
-          test "$(git rev-parse 'HEAD^{tree}')" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align nested tab rails and verify responsive workspace layouts"
+          test "$(git rev-parse 'HEAD^{tree}')" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-8c8e39dc5d
+          git push origin HEAD:refs/heads/codex/mui-verified-17c9d7c37b

@@ -122,7 +122,7 @@
 .grid th,
 .grid td {
   padding: var(--space-2) var(--space-3);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   box-sizing: border-box;
   border-right: 1px solid var(--border-soft);
@@ -333,7 +333,7 @@
   font: inherit;
   font-weight: 600;
   line-height: 1.35;
-  text-align: left;
+  text-align: start;
   max-width: 100%;
   grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
 }

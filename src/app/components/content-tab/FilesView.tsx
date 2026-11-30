@@ -542,7 +542,7 @@ export function FilesView({
                     </Box>
                   );
                 })()}
-                <Box component="span" className={styles.ccCount} style={{ width: 78, textAlign: "right" }}>
+                <Box component="span" className={styles.ccCount} style={{ width: 78, textAlign: "end" }}>
                   {formatBytes(f.size)}
                 </Box>
                 <Button variant="outlined" size="small" onClick={(e) => void openPreview(f, e.currentTarget)}>

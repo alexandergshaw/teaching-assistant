@@ -175,7 +175,7 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-1);
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   font: inherit;
   font-size: var(--font-size-md);
   background: transparent;
@@ -199,7 +199,7 @@
   color: var(--text-secondary);
   font-size: var(--font-size-md);
   line-height: var(--line-normal);
-  text-align: center;
+  text-align: start;
   background: var(--surface-subtle);
   border-radius: var(--radius-sm);
 }

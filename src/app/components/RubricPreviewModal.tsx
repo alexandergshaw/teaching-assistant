@@ -72,30 +72,30 @@ export default function RubricPreviewModal({
             <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85em" }}>
               <MuiTableHead>
                 <MuiTableRow style={{ borderBottom: "1px solid var(--border-soft)" }}>
-                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                     style={{
                       padding: "var(--space-2)",
-                      textAlign: "left",
+                      textAlign: "start",
                       fontWeight: 600,
                       backgroundColor: "var(--surface-subtle)",
                     }}
                   >
                     Criterion
                   </MuiTableCell>
-                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                     style={{
                       padding: "var(--space-2)",
-                      textAlign: "left",
+                      textAlign: "end",
                       fontWeight: 600,
                       backgroundColor: "var(--surface-subtle)",
                     }}
                   >
                     Weight
                   </MuiTableCell>
-                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                     style={{
                       padding: "var(--space-2)",
-                      textAlign: "left",
+                      textAlign: "start",
                       fontWeight: 600,
                       backgroundColor: "var(--surface-subtle)",
                     }}
@@ -108,7 +108,7 @@ export default function RubricPreviewModal({
                 {rows.map((row, i) => (
                   <MuiTableRow key={i} style={{ borderBottom: "1px solid var(--border-soft)" }}>
                     <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ padding: "var(--space-2)", fontWeight: 500 }}>{row.area}</MuiTableCell>
-                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ padding: "var(--space-2)" }}>{row.weight}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ padding: "var(--space-2)", textAlign: "end", fontVariantNumeric: "tabular-nums" }}>{row.weight}</MuiTableCell>
                     <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ padding: "var(--space-2)" }}>
                       <Box>{row.description}</Box>
                       {row.subcategories && row.subcategories.length > 0 && (

@@ -172,7 +172,7 @@
   font-size: var(--font-size-md);
   font-weight: 700;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .historyChevron,

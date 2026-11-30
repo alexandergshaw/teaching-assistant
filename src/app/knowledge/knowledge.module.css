@@ -28,7 +28,7 @@
 /* Empty, loading and error copy is shared with ProblemsPanel. Keep the wrapper neutral so static empty states do not acquire a loading indicator. */
 .status {
   padding: var(--space-6) var(--space-4);
-  text-align: center;
+  text-align: start;
   color: var(--text-secondary);
   font-size: var(--font-size-md);
 }

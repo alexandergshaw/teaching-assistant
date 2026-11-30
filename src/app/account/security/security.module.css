@@ -69,7 +69,7 @@
 /* Empty-list state (AC8): centred, muted, one sentence saying what would be
    here. Used only where a list genuinely has nothing in it. */
 .emptyState {
-  text-align: center;
+  text-align: start;
   padding: var(--space-8) var(--space-4);
   color: var(--text-secondary);
   font-size: var(--font-size-md);

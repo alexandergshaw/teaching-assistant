@@ -190,7 +190,7 @@ function MessageThreadRowImpl({
   return (
     <>
       <MuiTableRow className={summaryRowClassName}>
-        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
           {nameParts.firstName}
           {greetingDegraded && (
             <>

@@ -70,7 +70,7 @@ export default function SlideGraphicPreview({ graphic }: { graphic: SlideGraphic
           <MuiTableHead>
             <MuiTableRow>
               {graphic.headers.map((header, i) => (
-                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" key={i}>{header}</MuiTableCell>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" key={i}>{header}</MuiTableCell>
               ))}
             </MuiTableRow>
           </MuiTableHead>

@@ -135,13 +135,13 @@ export default function ArtifactDesignTab() {
 
         <Box style={{ minWidth: 0 }}>
           {!EDITABLE_KINDS.includes(kind) ? (
-            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
+            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "start", padding: "var(--space-6) 0" }}>
               {ARTIFACT_TEMPLATE_KIND_LABELS[kind]} templates are stored but have no editable fields
               yet - discussion and quiz specs exist only as legs of a Class Session template.
               Assignment, Test, and Class Session templates are ready to build.
             </Box>
           ) : !selected ? (
-            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>
+            <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "start", padding: "var(--space-6) 0" }}>
               Select a template, or create a new one.
             </Box>
           ) : (

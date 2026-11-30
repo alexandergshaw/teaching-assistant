@@ -178,7 +178,7 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   font-size: var(--font-size-md);
   color: var(--text-primary);
@@ -236,7 +236,7 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--text-secondary);
-  text-align: right;
+  text-align: end;
 }
 
 .runProgressStepName {

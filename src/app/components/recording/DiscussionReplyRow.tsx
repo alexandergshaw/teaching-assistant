@@ -547,7 +547,7 @@ function DiscussionReplyRowImpl({
     <>
       {/* --- the header bar: First / Last / Captured / Status / Actions --- */}
       <MuiTableRow className={summaryRowClassName}>
-        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
           {nameParts.firstName}
           {/* C1c-i: the same visible-marker idiom as the "(derived)" surname
               mark below - a short visible label with a pointer `title`, plus

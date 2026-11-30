@@ -113,7 +113,7 @@ export default function TemplateSelector({
           Your templates
         </Typography>
         {custom.length === 0 ? (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "start", padding: "var(--space-4) 0" }}>
             No custom templates yet.
           </Box>
         ) : (
@@ -198,7 +198,7 @@ export default function TemplateSelector({
           nothing else in the file changes.
         </Box>
         {templateFiles.length === 0 ? (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-2)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-2)", textAlign: "start", padding: "var(--space-4) 0" }}>
             No uploaded templates yet.
           </Box>
         ) : (

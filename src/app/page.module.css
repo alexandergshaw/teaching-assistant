@@ -25,6 +25,7 @@
 }
 
 .card {
+  text-align: start;
   width: 100%;
   max-width: 100%;
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
@@ -573,7 +574,7 @@
 :is(table).generatedRubricTable th,
 :is(table).generatedRubricTable td {
   padding: var(--space-2) var(--space-3);
-  text-align: left;
+  text-align: start;
   border: 1px solid var(--field-border);
   vertical-align: top;
 }
@@ -607,10 +608,13 @@
   text-transform: none;
   letter-spacing: normal;
   background: transparent;
-  text-align: left;
+  text-align: start;
 }
 
+.generatedRubricTable th:nth-child(2), :is(table).generatedRubricTable th:nth-child(2),
 .generatedRubricTable td:nth-child(2), :is(table).generatedRubricTable td:nth-child(2) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--text-secondary);
   font-weight: 600;
@@ -656,7 +660,7 @@
 :is(table).courseScheduleTable th,
 :is(table).courseScheduleTable td {
   padding: var(--space-2) var(--space-3);
-  text-align: left;
+  text-align: start;
   border: 1px solid var(--field-border);
   vertical-align: top;
 }
@@ -1058,7 +1062,7 @@
   font-size: var(--font-size-md);
   color: var(--text-primary);
   word-break: break-word;
-  text-align: left;
+  text-align: start;
 }
 
 /* Interactive resource values (Canvas / Codebase links, syllabus download)
@@ -1962,7 +1966,7 @@ a.instFieldValue:hover {
 }
 
 .libHead > :is(:nth-child(3), :nth-child(n+5):nth-child(-n+7)) {
-  text-align: right;
+  text-align: end;
 }
 
 .libRow {
@@ -1979,7 +1983,7 @@ a.instFieldValue:hover {
 }
 
 .libNum {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
@@ -2354,7 +2358,7 @@ a.instFieldValue:hover {
      var(--space-3) both ways (12px vertical) - taller rows on a pass whose
      AC11 asks for density. 8px vertical matches the app's other tables. */
   padding: var(--space-2) var(--space-3);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   border-bottom: 1px solid color-mix(in srgb, var(--on-navy) 14%, transparent);
   color: var(--on-navy);
@@ -2673,7 +2677,7 @@ a.instFieldValue:hover {
   background: color-mix(in srgb, var(--on-navy) 5%, transparent);
   color: var(--on-navy);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -2879,9 +2883,9 @@ a.instFieldValue:hover {
 }
 
 .lfDetailEmpty {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start;
   align-items: stretch;
-  text-align: center;
+  text-align: start;
   gap: var(--space-2);
   min-height: 280px;
   padding: var(--space-6);
@@ -3070,7 +3074,7 @@ a.instFieldValue:hover {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-2);
   align-items: start;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: none;
   padding: var(--space-3) var(--space-3);
@@ -3154,7 +3158,7 @@ a.instFieldValue:hover {
 .matrix th,
 .matrix td {
   padding: var(--space-3) var(--space-2);
-  text-align: left;
+  text-align: start;
   border-bottom: 1px solid var(--field-border);
   font-size: var(--font-size-md);
   color: var(--text-primary);
@@ -3197,7 +3201,7 @@ a.instFieldValue:hover {
   font: inherit;
   font-weight: inherit;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   white-space: normal;
 }
 
@@ -4208,7 +4212,7 @@ a.instFieldValue:hover {
 .selectionChatEmpty {
   color: var(--text-muted);
   font-size: var(--font-size-md);
-  text-align: center;
+  text-align: start;
   padding: var(--space-3) 0;
   margin: 0;
 }
@@ -5135,7 +5139,7 @@ a.instFieldValue:hover {
 .chatModalEmpty {
   color: var(--text-muted);
   font-size: var(--font-size-md);
-  text-align: center;
+  text-align: start;
   padding: var(--space-3) 0;
   margin: 0;
 }
@@ -6719,7 +6723,7 @@ a.instFieldValue:hover {
   font: inherit;
   font-size: var(--font-size-md);
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -6769,7 +6773,7 @@ a.instFieldValue:hover {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   border: none;
   background: transparent;
   font: inherit;
@@ -6815,14 +6819,14 @@ a.instFieldValue:hover {
 }
 
 .kbDetailEmpty {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start;
   align-items: stretch;
   gap: var(--space-2);
   min-height: 260px;
   border: 1px dashed var(--field-border);
   border-radius: var(--radius-lg);
   color: var(--text-secondary);
-  text-align: center;
+  text-align: start;
   padding: var(--space-6);
 }
 

@@ -26,7 +26,7 @@
 .table td,
 :is(table).table th,
 :is(table).table td {
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   padding: var(--space-3);
   border-bottom: 1px solid var(--border-soft);

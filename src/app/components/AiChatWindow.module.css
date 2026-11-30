@@ -26,7 +26,7 @@
 .window .messages { overflow: visible; }
 .settings[hidden] { display: none; }
 .window .suggestions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-.suggestions button { white-space: normal; text-align: start; }
+.suggestions button { white-space: normal; text-align: start; justify-content: start; }
 .composer { min-width: 0; }
 .window .inputRow { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
 .window .pending { max-height: min(6rem, 18dvh); overflow: auto; }

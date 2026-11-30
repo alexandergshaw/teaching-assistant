@@ -106,7 +106,7 @@
 
 .periodCaption { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); color: var(--text-secondary); font-style: italic; }
 
-.emptyState, :is(td, th).emptyState { padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); font-size: var(--font-size-md); }
+.emptyState, :is(td, th).emptyState { padding: var(--space-8) var(--space-4); text-align: start; color: var(--text-secondary); font-size: var(--font-size-md); }
 
 .errorBanner {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
@@ -303,7 +303,7 @@
      supply one. */
 }
 
-.taskHeaderInner { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; align-items: stretch; gap: var(--space-1); }
+.taskHeaderInner { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; align-items: stretch; gap: var(--space-1); }
 
 .taskHeaderLabel {
   font-weight: 600;
@@ -312,14 +312,14 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-align: center;
+  text-align: start;
 }
 
 /* AC-D item 222/223: the sort-direction and filter-active indicators sit
    below the task label rather than beside it - the label already clamps to
    3 lines at its own width, and a fixed-height row here keeps every task
    header the same height whether or not it currently shows an indicator. */
-.taskHeaderIndicators { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; justify-content: center; gap: var(--space-1); min-height: 11px; color: var(--accent-ink); }
+.taskHeaderIndicators { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; justify-content: start; gap: var(--space-1); min-height: 11px; color: var(--accent-ink); }
 
 .cornerCell, :is(td, th).cornerCell {
   position: sticky;
@@ -327,7 +327,7 @@
   left: 0;
   z-index: 3;
   background: color-mix(in srgb, var(--field-background) 90%, var(--accent) 10%);
-  text-align: left;
+  text-align: start;
   padding: 0;
   font-weight: 600;
   font-size: var(--font-size-xs);
@@ -352,7 +352,7 @@
   font: inherit;
   font-weight: 600;
   font-size: var(--font-size-xs);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -371,7 +371,7 @@
   left: 0;
   z-index: 1;
   background: var(--card-background);
-  text-align: left;
+  text-align: start;
 }
 
 .identityCell, :is(td, th).identityCell {
@@ -683,7 +683,7 @@ button.rollupButton {
 .footerRow :is(td, th).progressCell {
   left: 0;
   z-index: 3;
-  text-align: left;
+  text-align: start;
 }
 
 .footerRow .progressCell, .footerRow :is(td, th).progressCell {
@@ -880,7 +880,7 @@ button.rollupButton {
   color: var(--text-primary);
   font: inherit;
   font-size: var(--font-size-sm);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

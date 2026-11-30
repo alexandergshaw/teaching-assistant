@@ -28,7 +28,7 @@ export function DisclosureToggle({
       onClick={onClick}
       aria-expanded={open}
       style={{
-        textAlign: "left",
+        textAlign: "start",
         padding: "var(--space-2) 0",
         borderRadius: 0,
         border: "none",

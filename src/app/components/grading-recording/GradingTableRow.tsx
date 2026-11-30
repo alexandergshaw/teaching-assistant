@@ -186,7 +186,7 @@ function GradingTableRowImpl({
   return (
     <>
       <MuiTableRow className={rowStyles.summaryRow}>
-        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{row.studentName}</MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row">{row.studentName}</MuiTableCell>
         <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           <Box component="span" className={`${styles.ghBadge} ${styles[matchBadge.variant]}`}>{matchBadge.label}</Box>
           {showCandidates && (

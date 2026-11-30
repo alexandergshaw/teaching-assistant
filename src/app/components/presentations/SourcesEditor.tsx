@@ -154,7 +154,7 @@ export default function SourcesEditor({
           padding: "var(--space-4)",
           border: "1px dashed var(--card-border, rgba(0,0,0,0.25))",
           borderRadius: "var(--radius-xs)",
-          textAlign: "center",
+          textAlign: "start",
           cursor: "pointer",
           gridTemplateColumns: "minmax(0, 1fr)",
         alignContent: "start"}}

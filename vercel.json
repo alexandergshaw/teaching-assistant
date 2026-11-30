@@ -1,12 +1,1 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/run-repo-grades",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/cron/run-schedules",
-      "schedule": "*/10 * * * *"
-    }
-  ]
-}
+{"crons":[{"path":"/api/cron/run-repo-grades","schedule":"* * * * *"},{"path":"/api/cron/run-schedules","schedule":"*/10 * * * *"}],"buildCommand":"node scripts/qa-probe.mjs && npm run build"}

@@ -1,0 +1,55 @@
+name: Measure narrated audio export
+on:
+  push:
+    branches: [codex/narration-export-qa-nov30]
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1523797e1bf4364faf01ac2bb73ab2f712d1aeb8
+          persist-credentials: false
+      - run: |
+          set -eu
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
+          npm install --prefix /tmp/narration-verify --no-save esbuild@0.25.12 playwright-core@1.57.0
+          node -e "require('/tmp/narration-verify/node_modules/esbuild').buildSync({entryPoints:['src/lib/narrate-video.ts'],outfile:'bundle.js',bundle:true,globalName:'lib',format:'iife'})"
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=160x90:rate=15:duration=3 -f lavfi -i sine=frequency=300:duration=3 -c:v libvpx-vp9 -c:a libopus -shortest src.webm
+          ffmpeg -loglevel error -f lavfi -i sine=frequency=1000:duration=0.7 -ar 48000 cue.wav
+          cat > check.cjs <<'TEST'
+          const {chromium}=require('/tmp/narration-verify/node_modules/playwright-core'),fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+          (async()=>{const httpd=http.createServer((q,r)=>{const v={'/bundle.js':['bundle.js','text/javascript'],'/src.webm':['src.webm','video/webm'] }[q.url];r.setHeader('Content-Type',v?v[1]:'text/html');r.end(v?fs.readFileSync(v[0]):'<script src="/bundle.js"></script>')}).listen(9123,'127.0.0.1');const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+          try{const p=await b.newPage();await p.goto('http://127.0.0.1:9123');for(const mode of ['replace','mix','invalid','cancel']){
+          const val=await p.evaluate(async({mode,voice})=>{const video=await (await fetch('/src.webm')).blob(),control=new AbortController(),audioContext=new AudioContext();await audioContext.resume();const pct=[];
+          try{const blob=await lib.renderNarratedVideo(video,[{base64:mode==='invalid'?'YmFk':voice,startSec:1}],mode==='mix'?'mix':'replace',n=>{pct.push(n);if(mode==='cancel')control.abort()},{audioContext,strict:true,signal:control.signal});
+          return {out:Array.from(new Uint8Array(await blob.arrayBuffer())),type:blob.type,pct,state:audioContext.state}}catch(e){return {err:e.message,state:audioContext.state}}},{mode,voice:fs.readFileSync('cue.wav').toString('base64')});
+          assert.equal(val.state,'closed');if(mode==='invalid'){assert.match(val.err,/decode narration clip 1/);continue}if(mode==='cancel'){assert.match(val.err,/abort/i);continue}assert.ok(val.out?.length>2000,JSON.stringify({err:val.err,len:val.out?.length}));assert.ok(val.pct.length>1);fs.writeFileSync(mode+'.out',Buffer.from(val.out));console.log(mode,val.type,val.out.length,'bytes');}
+          }finally{await b.close();httpd.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node check.cjs
+          for mode in replace mix; do
+            ffprobe -v error -show_entries stream=codec_type,width,height -of json "$mode.out" > "$mode.json"
+            ffmpeg -v error -i "$mode.out" -vn -ar 16000 -ac 1 -f s16le "$mode.pcm"
+          done
+          python3 - <<'MEASURE'
+          import array, json, math
+          for mode in ['replace','mix']:
+              streams=json.load(open(mode+'.json'))['streams']
+              assert [(s['width'],s['height']) for s in streams if s['codec_type']=='video']==[(160,90)]
+              assert any(s['codec_type']=='audio' for s in streams)
+              s=array.array('h');s.frombytes(open(mode+'.pcm','rb').read())
+              def amplitude(freq,t):
+                  data=s[int(t*16000):int(t*16000)+1600];assert len(data)==1600
+                  a=sum(x*math.cos(2*math.pi*freq*j/16000) for j,x in enumerate(data))
+                  b=sum(x*math.sin(2*math.pi*freq*j/16000) for j,x in enumerate(data))
+                  return round(2*math.hypot(a,b)/len(data))
+              cue=[amplitude(1000,t) for t in [.35,1.3,2.25]];bed=[amplitude(300,t) for t in [.35,1.3,2.25]]
+              print(mode,'samples',len(s),'cue',cue,'original',bed)
+              assert cue[1]>500 and max(cue[0],cue[2])<80
+              assert (max(bed)<80 if mode=='replace' else min(bed)>500)
+          MEASURE

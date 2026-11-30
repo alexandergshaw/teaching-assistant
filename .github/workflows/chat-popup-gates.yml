@@ -1,0 +1,92 @@
+name: Chat popup release checks
+on:
+  push:
+    branches: [codex/chat-popup-gates-nov30]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [lint, types, regression, build, focused]
+    env:
+      TZ: America/Chicago
+      VITEST_MAX_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c14570c3332d9d7c76c2ee1b7cf047975463544f
+          fetch-depth: 0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = c14570c3332d9d7c76c2ee1b7cf047975463544f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.gate == 'lint'
+        run: npm run lint
+      - if: matrix.gate == 'types'
+        run: npx --no-install tsc --noEmit
+      - if: matrix.gate == 'regression'
+        run: npm test
+      - if: matrix.gate == 'build'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-build-only
+        run: npm run build
+      - if: matrix.gate == 'focused'
+        run: npm run test:paths src/app/mui-adoption.structure.test.ts src/app/components/files/FileList.test.ts src/tools/agnostic-loop/supervisor.test.ts src/app/components/ui/AppLoading.test.ts src/app/components/ui/listGridLayout.structure.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/lib/grade/rubric-origin.test.ts src/app/actions/eleven-voice-library.test.ts src/app/actions/media-voice.guard.test.ts src/app/actions/media-voice.budget.test.ts src/app/components/lecture-videos src/lib/caption-burn.test.ts src/app/components/ui/modalAdoption.wiring.test.ts src/app/url-state.rec-view.test.ts src/lib/recording-launch.test.ts src/app/components/recording/recording-split.structure.test.ts src/file-size-ceiling.structure.test.ts src/app/components/home/navigation-initial-state.test.ts src/app/components/tabs/tab-link.wiring.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/components/message-replies/message-replies.structure.test.ts src/app/components/module-deck-capture/module-deck-capture.structure.test.ts src/app/components/snapshot-grading/snapshot-grading.structure.test.ts src/lib/rec-view-migration.test.ts src/app/url-state.vc-views.test.ts src/app/components/repo-grades/repoGradesCoursePicker.test.ts src/app/components/repo-grades/repoGradesDashboard.wiring.test.ts src/lib/courses-tab-helpers.test.ts src/lib/grades-due.test.ts src/lib/assignment-due-rule.test.ts src/lib/courses-hydration.test.ts src/app/url-state.files-view.test.ts src/app/components/tabs/topLevelTabs.wiring.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/app/components/repo-grades/useRepoGradeTargetRequests.test.ts src/app/components/repo-grades/repoGradesAssignmentSources.test.ts src/app/components/repo-grades/repoGradesRubricSource.test.ts src/lib/workflows/registry/lms-target-guard.test.ts src/lib/grade/module14-optional-artifact.test.ts src/lib/github.digest.test.ts src/lib/repo-grades-dashboard/runner.pinned.test.ts src/app/actions/repo-grades-dashboard.test.ts src/app/actions/media.budget.test.ts src/lib/pptx.theme.test.ts src/lib/pptx.typography.test.ts src/lib/decks/pptx-validate.test.ts src/app/actions/institution-branded-decks.test.ts src/app/components/institution-directory src/lib/supabase/client.test.ts src/app/actions/action-guard-coverage.test.ts src/app/actions/wholesale-auth-mock-population.structure.test.ts src/lib/presentations/repository-template-renderer.test.ts src/app/components/powerpoint-templates/wiring.test.ts src/app/components/discussions src/app/components/grading-chat src/lib/no-emojis.test.ts src/lib/repo-grades-dashboard/review-draft.test.ts src/lib/repo-grades-dashboard/ledger.test.ts src/lib/repo-grades-dashboard/admission.test.ts src/app/components/repo-grades src/app/components/repo-grades-dashboard src/app/actions/repo-grade-target-request.test.ts src/app/api/recording-branded-deck/route.test.ts src/lib/decks/recording-brand-template.test.ts src/lib/decks/office-template-fill.test.ts src/lib/zip-caps.test.ts src/lib/zip-caps.office.test.ts src/app/api/recording-exemplar-deck/route.test.ts src/app/actions/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement-facts.test.ts src/lib/lecture-recording-announcement-editor.test.ts src/lib/narrate-video.announcement-encoding.test.ts src/app/api/lecture-output/route.test.ts src/app/actions/lecture-visual-captions.test.ts src/lib/lecture-output-transport.test.ts src/tools/strip-comments-agreement.structure.test.ts src/app/components/lecture-videos/lecture-project-cloud.test.ts src/app/components/lecture-videos/lecture-project-media.test.ts src/app/components/recording/recording-account-wiring.test.ts src/lib/recording-storage-session.test.ts src/lib/voice-id.account-storage.test.ts src/app/url-state.rec-view.test.ts src/supabase-migrations.rls-coverage.structure.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/url-state.files-view.test.ts src/app/components/componentStorageKeys.structure.test.ts src/lib/canvas-client-boundary.runtime-graph.test.ts src/app/components/home/useAppNavigation.test.ts src/app/grid-layout.structure.test.ts src/lib/in-session-banner-overflow.wiring.test.ts src/app/components/CartridgeDropPanel.reorder.test.ts src/app/components/courses/page-module-css-classes.test.ts src/app/components/courses/page-module-css-orphan-classes.test.ts src/lib/recording-narration-overview.test.ts src/app/components/chat src/app/components/SelectionChatWidget.wiring.test.ts src/lib/chat
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c14570c3332d9d7c76c2ee1b7cf047975463544f
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = c14570c3332d9d7c76c2ee1b7cf047975463544f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix /tmp/chat-tools --no-save esbuild@0.25.12 playwright-core@1.57.0
+      - name: Exercise both chat contexts and responsive layouts
+        shell: bash
+        run: |
+          cat > chat-fixture.tsx <<'CHAT_FIXTURE'
+          import React,{useState} from 'react';
+          import {createRoot} from 'react-dom/client';
+          import Chat from './src/app/components/AiChatWindow';
+          import './src/app/globals.css';
+          function App(){
+           const [open,setOpen]=useState(false),[selection,setSelection]=useState(false),[rows,setRows]=useState([]),[mode,setMode]=useState('voice'),[formality,setFormality]=useState('neutral');
+           return <><button onClick={()=>{setOpen(true);setSelection(false)}}>Open fixture chat</button><button onClick={()=>{setOpen(true);setSelection(true)}}>Open fixture selection</button>{open&&<Chat title={selection?'Selected text':'AI Chatbot'} icon={<span>C</span>} messages={rows} isLoading={false} position={{x:8,y:8}} onHeaderMouseDown={()=>{}} onClose={()=>setOpen(false)} onSend={text=>setRows(old=>[...old,{role:'user',text},{role:'assistant',text:'Reply: '+text+' '+('A long demonstration sentence. '.repeat(32))}])} contextText={selection?'Selected course instructions':undefined} responseMode={selection?undefined:{value:mode,onChange:setMode,voiceDisabled:false}} formality={selection?undefined:{value:formality,onChange:setFormality}} /></>}
+          createRoot(document.getElementById('root')).render(<App/>);
+          CHAT_FIXTURE
+          cat > /tmp/check-chat.cjs <<'CHAT_TEST'
+          const esbuild=require('/tmp/chat-tools/node_modules/esbuild');
+          const {chromium}=require('/tmp/chat-tools/node_modules/playwright-core');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
+          (async()=>{
+           await esbuild.build({entryPoints:['chat-fixture.tsx'],outfile:'/tmp/chat-fixture.js',bundle:true,jsx:'automatic',loader:{'.module.css':'local-css'},define:{'process.env.NODE_ENV':'"production"'}});
+           const html='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/chat.css"><div id="root"></div><script src="/chat.js"></script>';
+           const server=http.createServer((req,res)=>{const file={'/chat.js':'/tmp/chat-fixture.js','/chat.css':'/tmp/chat-fixture.css'}[req.url];res.setHeader('content-type',file?(req.url.endsWith('css')?'text/css':'application/javascript'):'text/html');res.end(file?fs.readFileSync(file):html)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+           const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});try {
+           for(const [width,height] of [[1280,800],[360,640],[568,320]]){const page=await browser.newPage({viewport:{width,height}});await page.goto('http://127.0.0.1:'+server.address().port);
+           await page.getByText('Open fixture chat').click(); const dialog=page.getByRole('dialog');const composer=dialog.locator('textarea:visible');await composer.waitFor();assert(await composer.evaluate(el=>document.activeElement===el));const send=dialog.getByRole('button',{name:'Send',exact:true});assert(await send.isDisabled());const settings=dialog.getByRole('button',{name:/reply settings/i});await settings.click();await dialog.getByText('Just answer me',{exact:true}).click();await settings.click();
+           await composer.fill('Multiline');await composer.press('Shift+Enter');assert((await composer.inputValue()).includes('\n'));for(let i=0;i<3;i++){await composer.fill('Question '+i);await composer.press('Enter');await dialog.getByText('Question '+i,{exact:true}).waitFor()}
+           const box=await dialog.boundingBox(),editor=await composer.boundingBox(),sendBox=await send.boundingBox();console.log(JSON.stringify({width,height,box,editor,sendBox}));for(const b of [box,editor,sendBox])assert(b.x>=-1&&b.y>=-1&&b.x+b.width<=width+1&&b.y+b.height<=height+1);
+           assert(await dialog.evaluate(d=>Array.from(d.querySelectorAll('*')).some(e=>e.scrollHeight>e.clientHeight+30&&['auto','scroll'].includes(getComputedStyle(e).overflowY))));await page.screenshot({path:'chat-'+width+'.png'});await dialog.getByRole('button',{name:'Close',exact:true}).click();await page.getByText('Open fixture selection').click();await page.getByText('Selected course instructions',{exact:false}).waitFor();assert(await dialog.getByRole('button',{name:/reply settings/i}).count()===0);await page.close();}
+           }finally{await browser.close();server.close()}
+          })().catch(err=>{console.error(err);process.exit(1)});
+          CHAT_TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node /tmp/check-chat.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-responsive-screenshots
+          path: chat-*.png

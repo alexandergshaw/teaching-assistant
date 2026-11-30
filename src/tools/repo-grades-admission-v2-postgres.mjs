@@ -40,6 +40,7 @@ const preparationRetryMigrationFile = "20261106053623_repo_grade_preparation_exp
 const startupRetryMigrationFile = "20261106061811_repo_grade_startup_retry_not_started.sql";
 const policyUpdateMigrationFile = "20261106122943_repo_grade_preparation_policy_update.sql";
 const coordinatedStartupMigrationFile = "20261106150707_repo_grade_coordinated_startup.sql";
+const manualPreparationConstraintMigrationFile = "20261106232818_repo_grade_manual_preparation_constraint.sql";
 
 const automaticMigrationFile = "20261106181056_repo_grade_automatic_runs.sql";
 const automaticScheduleMigrationFile = "20261106182023_repo_grade_automatic_schedule.sql";
@@ -241,6 +242,10 @@ async function main() {
     await owner.query(`begin; ${startupRetryMigration} commit;`);
     const coordinatedStartupMigration = readFileSync(new URL(`../../supabase/migrations/${coordinatedStartupMigrationFile}`, import.meta.url), "utf8");
     await owner.query(`begin; ${coordinatedStartupMigration} commit;`);
+    const manualPreparationConstraintMigration = readFileSync(
+      new URL(`../../supabase/migrations/${manualPreparationConstraintMigrationFile}`, import.meta.url), "utf8",
+    );
+    await owner.query(`begin; ${manualPreparationConstraintMigration} commit;`);
     await runRubricPreparationCases({ owner, worker, contender, witness, waitForBlock });
     console.log("PASS: rubric preparation migration rollback, privileges and PostgreSQL transaction cases completed.");
     await runStartupRetryCases({ owner, worker });

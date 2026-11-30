@@ -111,13 +111,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
     returnDisclosure.current = document.getElementById(`${id}-disclosure-${value.row.id}`);
     setEditor(value);
   };
-  const closeEditor = () => {
-    setEditor(undefined);
-    requestAnimationFrame(() => {
-      if (openButton.current?.isConnected && !openButton.current.matches(":disabled, [aria-disabled=true]")) openButton.current?.focus();
-      else returnDisclosure.current?.focus();
-    });
-  };
+  const closeEditor = () => setEditor(undefined);
   const simpleAction = async (recordingId: string, action: () => Promise<void>) => {
     setRowErrors((value) => ({ ...value, [recordingId]: "" }));
     try { await action(); }
@@ -215,7 +209,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
       </Table>
     </TableContainer>
     <TablePagination component="div" count={total} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[pageSize]} onPageChange={(_, next) => setPage(next)} sx={{ ".MuiTablePagination-toolbar": { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", p: 0 }, ".MuiTablePagination-spacer": { display: "none" }, ".MuiTablePagination-displayedRows": { whiteSpace: "normal" } }} />
-    {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} onClose={closeEditor} onSubmit={async (value) => {
+    {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} restoreFocusRef={openButton} fallbackFocusRefs={[returnDisclosure]} onClose={closeEditor} onSubmit={async (value) => {
       if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); onRename?.(editor.row.id, value.title.trim()); setRefresh((current) => current + 1); }
       else void generate(editor.row, value.kinds, value.prompt, editor.file);
     }} />}

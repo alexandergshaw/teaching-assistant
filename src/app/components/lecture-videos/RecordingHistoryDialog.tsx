@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField, Typography } from "@mui/material";
+import { useState, type RefObject } from "react";
+import { Box, Button, Checkbox, DialogActions, DialogContent, DialogTitle, FormControlLabel, TextField, Typography } from "@mui/material";
 import type { RecordingHistoryFile, RecordingHistoryKind, RecordingHistoryRow } from "./recording-history-store";
+import { ModalShell } from "../ui/ModalShell";
 import { HISTORY_OUTPUTS } from "./recording-history-presentation";
 
 export type HistoryEditor = { row: RecordingHistoryRow; file?: RecordingHistoryFile; mode: "rename" | "generate" | "regenerate" };
 
-export default function RecordingHistoryDialog({ editor, onClose, onSubmit }: {
+export default function RecordingHistoryDialog({ editor, onClose, onSubmit, restoreFocusRef, fallbackFocusRefs }: {
   editor: HistoryEditor;
+  restoreFocusRef: RefObject<HTMLElement | null>;
+  fallbackFocusRefs: readonly RefObject<HTMLElement | null>[];
   onClose: () => void;
   onSubmit: (value: { title: string; prompt: string; kinds: RecordingHistoryKind[] }) => Promise<void>;
 }) {
@@ -27,7 +30,9 @@ export default function RecordingHistoryDialog({ editor, onClose, onSubmit }: {
     catch { setError("This action could not be completed. Your saved files are unchanged. Try again."); }
     finally { setBusy(false); }
   };
-  return <Dialog open onClose={busy ? undefined : onClose} aria-labelledby="recording-history-editor-title" fullWidth maxWidth="sm">
+  const label = rename ? "Rename recording" : regenerate ? "Regenerate file" : "Generate multiple outputs";
+  return <ModalShell label={label} onDismiss={() => { if (!busy) onClose(); }} restoreFocusRef={restoreFocusRef} fallbackFocusRefs={fallbackFocusRefs}
+    contentStyle={{ width: "min(100%, 600px)", height: "auto", maxHeight: "90dvh", padding: 0, gap: 0, gridTemplateRows: "auto minmax(0, 1fr) auto" }}>
     <DialogTitle id="recording-history-editor-title">{rename ? "Rename recording" : regenerate ? "Regenerate file" : "Generate multiple outputs"}</DialogTitle>
     <DialogContent sx={{ display: "grid", gap: 2, pt: "var(--space-3) !important" }}>
       <Typography sx={{ overflowWrap: "anywhere" }}>{editor.row.title}</Typography>
@@ -53,5 +58,5 @@ export default function RecordingHistoryDialog({ editor, onClose, onSubmit }: {
       <Button disabled={busy} onClick={onClose}>Cancel</Button>
       <Button variant="contained" disabled={busy || (rename ? !title.trim() : !regenerate && !kinds.length)} onClick={() => void submit()}>{busy ? "Saving…" : rename ? "Save name" : regenerate ? "Regenerate" : "Generate selected"}</Button>
     </DialogActions>
-  </Dialog>;
+  </ModalShell>;
 }

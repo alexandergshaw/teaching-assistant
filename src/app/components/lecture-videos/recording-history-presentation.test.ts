@@ -67,6 +67,9 @@ describe("history interaction wiring", () => {
     expect(dialog).toContain("Reuse previous instructions");
     expect(dialog).toContain("editor.file.fileName");
     expect(table).toContain("value.prompt, editor.file");
-    expect(table).toContain("openButton.current?.focus()");
+    expect(dialog).toContain("<ModalShell label={label}");
+    expect(dialog).toContain("if (!busy) onClose()");
+    expect(table).toContain("restoreFocusRef={openButton} fallbackFocusRefs={[returnDisclosure]}");
+    expect(table).not.toContain("requestAnimationFrame(");
   });
 });

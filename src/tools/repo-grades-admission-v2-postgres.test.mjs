@@ -81,3 +81,11 @@ test("preparation retry archives the terminal generation before rotating its dis
   assert.match(migration, /p_retry_generation is distinct from retry_generation[\s\S]*'retry-unavailable'[\s\S]*insert into public\.repo_grade_preparation_history[\s\S]*token = gen_random_uuid\(\)[\s\S]*insert into public\.repo_grade_preparation_reservations/);
   assert.match(migration, /grant select, insert on public\.repo_grade_preparation_history to service_role/);
 });
+
+test("the PostgreSQL harness applies the corrected manual attempt constraint before testing manual claims", () => {
+  const harness = readFileSync(executable, "utf8");
+  const filename = harness.match(/const manualPreparationConstraintMigrationFile = "([^"]+\.sql)";/)?.[1];
+  assert.match(filename ?? "", /^\d{14}_repo_grade_manual_preparation_constraint\.sql$/);
+  assert.match(harness, /const manualPreparationConstraintMigration = readFileSync\(\s*new URL\(`\.\.\/\.\.\/supabase\/migrations\/\$\{manualPreparationConstraintMigrationFile\}`/);
+  assert.match(harness, /preparationMigration\} commit;[\s\S]*await owner\.query\(`begin; \$\{manualPreparationConstraintMigration\} commit;`\)[\s\S]*await runRubricPreparationCases/);
+});

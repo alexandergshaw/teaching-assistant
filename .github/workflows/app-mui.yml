@@ -17,14 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 271d0e81074c9b21220177519af9114bf72ad231
+          ref: 48fb592dc423a8a92dabc92ac4057886814a6c4e
           fetch-depth: 0
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show b2677ea22a65ae60e2e8940ce786ca2689df391f:qa/app-mui-fd41d54e1571.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show d5fa55ac8d4b851cdb46205e310b022834d01f0b:qa/app-mui-d13aacb4be4e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "fd41d54e15718db3562d1e16bb2a37021a54e752"
+          test "$(git write-tree)" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,16 +54,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 271d0e81074c9b21220177519af9114bf72ad231
+          ref: 48fb592dc423a8a92dabc92ac4057886814a6c4e
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show b2677ea22a65ae60e2e8940ce786ca2689df391f:qa/app-mui-fd41d54e1571.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show d5fa55ac8d4b851cdb46205e310b022834d01f0b:qa/app-mui-d13aacb4be4e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "fd41d54e15718db3562d1e16bb2a37021a54e752"
+          test "$(git write-tree)" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Verify visual and loading controls throughout the agnostic loop"
-          test "$(git rev-parse 'HEAD^{tree}')" = "fd41d54e15718db3562d1e16bb2a37021a54e752"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align workspace layout and guide planning and testing with research"
+          test "$(git rev-parse 'HEAD^{tree}')" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-fd41d54e15
+          git push origin HEAD:refs/heads/codex/mui-verified-d13aacb4be

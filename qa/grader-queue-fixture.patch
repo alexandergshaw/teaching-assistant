@@ -1,0 +1,39 @@
+diff --git a/src/tools/repo-grades-admission-v2-postgres.mjs b/src/tools/repo-grades-admission-v2-postgres.mjs
+index 8e5fee14..89fa37ff 100644
+--- a/src/tools/repo-grades-admission-v2-postgres.mjs
++++ b/src/tools/repo-grades-admission-v2-postgres.mjs
+@@ -40,6 +40,7 @@ const preparationRetryMigrationFile = "20261106053623_repo_grade_preparation_exp
+ const startupRetryMigrationFile = "20261106061811_repo_grade_startup_retry_not_started.sql";
+ const policyUpdateMigrationFile = "20261106122943_repo_grade_preparation_policy_update.sql";
+ const coordinatedStartupMigrationFile = "20261106150707_repo_grade_coordinated_startup.sql";
++const manualPreparationConstraintMigrationFile = "20261106232818_repo_grade_manual_preparation_constraint.sql";
+ 
+ const automaticMigrationFile = "20261106181056_repo_grade_automatic_runs.sql";
+ const automaticScheduleMigrationFile = "20261106182023_repo_grade_automatic_schedule.sql";
+@@ -241,6 +242,10 @@ async function main() {
+     await owner.query(`begin; ${startupRetryMigration} commit;`);
+     const coordinatedStartupMigration = readFileSync(new URL(`../../supabase/migrations/${coordinatedStartupMigrationFile}`, import.meta.url), "utf8");
+     await owner.query(`begin; ${coordinatedStartupMigration} commit;`);
++    const manualPreparationConstraintMigration = readFileSync(
++      new URL(`../../supabase/migrations/${manualPreparationConstraintMigrationFile}`, import.meta.url), "utf8",
++    );
++    await owner.query(`begin; ${manualPreparationConstraintMigration} commit;`);
+     await runRubricPreparationCases({ owner, worker, contender, witness, waitForBlock });
+     console.log("PASS: rubric preparation migration rollback, privileges and PostgreSQL transaction cases completed.");
+     await runStartupRetryCases({ owner, worker });
+diff --git a/src/tools/repo-grades-admission-v2-postgres.test.mjs b/src/tools/repo-grades-admission-v2-postgres.test.mjs
+index e7dd95fd..f036c245 100644
+--- a/src/tools/repo-grades-admission-v2-postgres.test.mjs
++++ b/src/tools/repo-grades-admission-v2-postgres.test.mjs
+@@ -81,3 +81,11 @@ test("preparation retry archives the terminal generation before rotating its dis
+   assert.match(migration, /p_retry_generation is distinct from retry_generation[\s\S]*'retry-unavailable'[\s\S]*insert into public\.repo_grade_preparation_history[\s\S]*token = gen_random_uuid\(\)[\s\S]*insert into public\.repo_grade_preparation_reservations/);
+   assert.match(migration, /grant select, insert on public\.repo_grade_preparation_history to service_role/);
+ });
++
++test("the PostgreSQL harness applies the corrected manual attempt constraint before testing manual claims", () => {
++  const harness = readFileSync(executable, "utf8");
++  const filename = harness.match(/const manualPreparationConstraintMigrationFile = "([^"]+\.sql)";/)?.[1];
++  assert.match(filename ?? "", /^\d{14}_repo_grade_manual_preparation_constraint\.sql$/);
++  assert.match(harness, /const manualPreparationConstraintMigration = readFileSync\(\s*new URL\(`\.\.\/\.\.\/supabase\/migrations\/\$\{manualPreparationConstraintMigrationFile\}`/);
++  assert.match(harness, /preparationMigration\} commit;[\s\S]*await owner\.query\(`begin; \$\{manualPreparationConstraintMigration\} commit;`\)[\s\S]*await runRubricPreparationCases/);
++});

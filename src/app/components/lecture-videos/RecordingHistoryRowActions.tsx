@@ -40,11 +40,11 @@ export default function RecordingHistoryRowActions({ context, ready, busy, onGen
         {HISTORY_OUTPUTS.map(output => {
           const label = `Generate ${output.description} for ${context}`;
           return <Tooltip key={output.kind} title={label}>
-            <span><Button size="small" disabled={!ready || busy} aria-label={label} onClick={() => onGenerate([output.kind])}
+            <Box component="span"><Button size="small" disabled={!ready || busy} aria-label={label} onClick={() => onGenerate([output.kind])}
               sx={{ display: "grid", gridTemplateRows: "20px auto", justifyItems: "center", minWidth: 32, minHeight: 40,
                 px: 0.5, py: 0.25, textTransform: "none", lineHeight: 1.15, fontSize: "0.7rem", "& svg": { fontSize: 19 } }}>
               <RecordingHistoryIcon kind={output.kind} />{output.label}
-            </Button></span>
+            </Button></Box>
           </Tooltip>;
         })}
       </Box>

@@ -219,19 +219,19 @@ export default function DiscussionReplyTable({
                   header, with neither header showing as active in the
                   meantime (sortAriaValue correctly reports "none" for
                   both, since neither IS the active sort). */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
                 <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
                   First
                   <SortGlyph asc={sort !== "first-desc"} active={sort === "first-asc" || sort === "first-desc"} />
                 </Button>
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
                 <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
                   Last
                   <SortGlyph asc={sort !== "last-desc"} active={sort === "last-asc" || sort === "last-desc"} />
                 </Button>
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "captured-asc" || sort === "captured-desc", sort === "captured-asc")}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "captured-asc" || sort === "captured-desc", sort === "captured-asc")}>
                 <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "captured-asc", "captured-desc"))}>
                   Captured
                   <SortGlyph asc={sort !== "captured-desc"} active={sort === "captured-asc" || sort === "captured-desc"} />
@@ -243,10 +243,10 @@ export default function DiscussionReplyTable({
                   each already carries a stronger per-control accessible
                   name (`Post by X`, `Reply to X`) than a shared column
                   header ever gave them. */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
               {/* CC14: right-aligns to match .rowActions - RecordingControls.
                   module.css (group P) owns the shared class now. */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
                 Actions
               </MuiTableCell>
             </MuiTableRow>

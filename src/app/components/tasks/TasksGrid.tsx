@@ -625,7 +625,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   slots the body's identity/progress cells already use at
                   every row, so ArrowUp from body row 0 lands here instead of
                   nowhere (B1's fix extended to the two frozen columns). */}
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={courseAriaSort}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={courseAriaSort}>
                 <Button
                   type="button"
                   className={styles.cornerHeaderButton}
@@ -646,7 +646,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   {courseFilterActive && <FilterActiveGlyph />}
                 </Button>
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={progressAriaSort}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" rowSpan={2} scope="col" className={styles.cornerCell} aria-sort={progressAriaSort}>
                 <Button
                   type="button"
                   className={styles.cornerHeaderButton}
@@ -787,7 +787,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
                   if (isSorted) accessibleName = appendSentence(accessibleName, `Sorted ${sort.direction === "asc" ? "ascending" : "descending"}`);
 
                   return (
-                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                       key={task.id}
                       scope="col"
                       // AC7 items 30/31/33 (dragHeaderClassName, useColumnDrag.ts): dim/insertion-line/flash.
@@ -882,7 +882,7 @@ const TasksGrid = forwardRef<TasksGridHandle, TasksGridProps>(function TasksGrid
 
           <MuiTableFooter>
             <MuiTableRow className={styles.footerRow}>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" className={styles.identityCell}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="row" className={styles.identityCell}>
                 Outstanding
               </MuiTableCell>
               <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={styles.progressCell} />

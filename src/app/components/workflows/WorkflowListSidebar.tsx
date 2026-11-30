@@ -173,7 +173,7 @@ export function WorkflowListSidebar({
               type="button"
               onClick={() => toggleGroup(group.title)}
               style={{
-                textAlign: "left",
+                textAlign: "start",
                 padding: "var(--space-2)",
                 borderRadius: 0,
                 border: "none",
@@ -251,7 +251,7 @@ export function WorkflowListSidebar({
                     onSelectWorkflow(w.id);
                   }}
                   style={{
-                    textAlign: "left",
+                    textAlign: "start",
                     padding: "var(--space-2)",
                     borderRadius: "var(--radius-sm)",
                     border: "none",

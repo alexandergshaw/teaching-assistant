@@ -340,12 +340,12 @@ export default function StagePanel({
           <Box style={{
             display: "grid",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "start",
             minHeight: "200px",
             maxHeight: "48vh",
             background: "var(--navy)",
             padding: "var(--space-5)",
-            textAlign: "center",
+            textAlign: "start",
           }}>
             <Box>
               <Box style={{ fontSize: "var(--font-size-xl)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--on-navy)" }}>Audio-only recording</Box>

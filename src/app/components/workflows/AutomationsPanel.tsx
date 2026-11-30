@@ -163,7 +163,7 @@ export function AutomationsPanel({
     <MuiTableHead>
       <MuiTableRow>
         {COLUMN_ORDER.map((field) => (
-          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
             key={field}
             scope="col"
             aria-sort={ariaSortFor(field)}
@@ -174,7 +174,7 @@ export function AutomationsPanel({
             {sortIndicator(field)}
           </MuiTableCell>
         ))}
-        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
       </MuiTableRow>
     </MuiTableHead>
   );

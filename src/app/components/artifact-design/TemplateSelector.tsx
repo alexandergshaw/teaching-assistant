@@ -84,7 +84,7 @@ export default function TemplateSelector({
           Presets
         </Typography>
         {presets.length === 0 ? (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "start", padding: "var(--space-4) 0" }}>
             No built-in templates for this kind yet.
           </Box>
         ) : (
@@ -116,7 +116,7 @@ export default function TemplateSelector({
         {loading ? (
           <LoadingStatus layout="block" sx={{ mb: "var(--space-4)" }}>Loading your templates…</LoadingStatus>
         ) : custom.length === 0 ? (
-          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "start", padding: "var(--space-4) 0" }}>
             No custom templates yet.
           </Box>
         ) : (

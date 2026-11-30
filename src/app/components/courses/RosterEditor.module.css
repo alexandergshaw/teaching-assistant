@@ -12,7 +12,7 @@
    literal. */
 .rowNumberCol {
   width: 22px;
-  text-align: right;
+  text-align: end;
   color: var(--text-secondary);
 }
 

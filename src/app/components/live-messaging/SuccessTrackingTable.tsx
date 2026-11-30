@@ -113,7 +113,7 @@ export default function SuccessTrackingTable({
       ? isColumnFilterActive(controls.filters[col.filter], options)
       : false;
     return (
-      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" key={col.id} scope="col" aria-sort={ariaSort}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" key={col.id} scope="col" aria-sort={ariaSort}>
         <Box component="span" className={styles.headCell}>
           <Button
             type="button"
@@ -217,7 +217,7 @@ export default function SuccessTrackingTable({
         <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.table}>
           <MuiTableHead>
             <MuiTableRow>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">
                 <AppCheckbox
                   type="checkbox"
                   aria-label="Select all students on this page"

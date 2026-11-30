@@ -131,7 +131,7 @@ export function RunInputTable({
                   scope="col"
                   aria-sort={ariaSort}
                   style={{
-                    textAlign: "left",
+                    textAlign: "start",
                     borderBottom: "1px solid var(--field-border)",
                     padding: "var(--space-2) var(--space-2)",
                     fontWeight: "bold",

@@ -383,7 +383,7 @@ export function OfficeEditorModal({
                   size="small"
                   disabled={moveBusy}
                   onClick={() => moveTo(f.id)}
-                  sx={{ display: "block", width: "100%", textAlign: "left", marginBottom: 1 }}
+                  sx={{ display: "block", width: "100%", textAlign: "start", marginBottom: 1 }}
                 >
                   {f.title}
                 </Button>

@@ -28,56 +28,56 @@ export function SummaryView({ summary }: { summary: StepRunSummary }) {
         >
           <MuiTableHead>
             <MuiTableRow>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
                   borderBottom: "1px solid var(--field-border)",
-                  textAlign: "left",
+                  textAlign: "start",
                   fontWeight: 600,
                 }}
               >
                 Week
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
                   borderBottom: "1px solid var(--field-border)",
-                  textAlign: "left",
+                  textAlign: "start",
                   fontWeight: 600,
                 }}
               >
                 Topic
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
                   borderBottom: "1px solid var(--field-border)",
-                  textAlign: "left",
+                  textAlign: "start",
                   fontWeight: 600,
                 }}
               >
                 Summary
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
                   borderBottom: "1px solid var(--field-border)",
-                  textAlign: "left",
+                  textAlign: "start",
                   fontWeight: 600,
                 }}
               >
                 Assignment
               </MuiTableCell>
-              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
                 scope="col"
                 style={{
                   padding: "var(--space-1) var(--space-2)",
                   borderBottom: "1px solid var(--field-border)",
-                  textAlign: "left",
+                  textAlign: "start",
                   fontWeight: 600,
                 }}
               >

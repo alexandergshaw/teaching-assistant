@@ -122,26 +122,26 @@ export default function MessageThreadTable({
         <MuiTableBox component="caption" className={panelStyles.tableCaption}>Captured student message threads and drafted replies</MuiTableBox>
         <MuiTableHead>
           <MuiTableRow>
-            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
               <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
                 First
                 <SortGlyph asc={sort !== "first-desc"} active={sort === "first-asc" || sort === "first-desc"} />
               </Button>
             </MuiTableCell>
-            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
               <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
                 Last
                 <SortGlyph asc={sort !== "last-desc"} active={sort === "last-asc" || sort === "last-desc"} />
               </Button>
             </MuiTableCell>
-            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "subject-asc" || sort === "subject-desc", sort === "subject-asc")}>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "subject-asc" || sort === "subject-desc", sort === "subject-asc")}>
               <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "subject-asc", "subject-desc"))}>
                 Subject
                 <SortGlyph asc={sort !== "subject-desc"} active={sort === "subject-asc" || sort === "subject-desc"} />
               </Button>
             </MuiTableCell>
-            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
-            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
               Actions
             </MuiTableCell>
           </MuiTableRow>

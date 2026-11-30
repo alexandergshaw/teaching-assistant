@@ -132,7 +132,7 @@ tr.bodyRow td {
 
 .tableCaption {
   caption-side: top;
-  text-align: left;
+  text-align: start;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
   padding-bottom: var(--space-2);

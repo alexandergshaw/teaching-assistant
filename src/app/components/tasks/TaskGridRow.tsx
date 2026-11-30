@@ -161,7 +161,7 @@ export default function TaskGridRow({
 
   return (
     <MuiTableRow data-row-active={isActiveRow ? "true" : undefined} onMouseEnter={() => onRowMouseEnter(rowIndex)}>
-      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th"
         scope="row"
         className={`${styles.identityCell}${identityTabbable ? ` ${styles.gridFocusRing}` : ""}`}
         role="rowheader"

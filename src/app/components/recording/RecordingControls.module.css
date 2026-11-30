@@ -345,7 +345,7 @@ fieldset.section + fieldset.section {
 
 /* CC14: the <th>Actions header right-aligns to match .rowActions. */
 .rowActionsHeader, :is(td, th).rowActionsHeader {
-  text-align: right;
+  text-align: end;
 }
 
 /* CC15: RubricInputModal's file input keeps its natural tab stop instead of

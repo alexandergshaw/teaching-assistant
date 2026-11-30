@@ -633,10 +633,10 @@ export default function DraftedGradesTab({ onOpenWorkflow }: { onOpenWorkflow?: 
                       <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={local.table}>
                         <MuiTableHead>
                           <MuiTableRow>
-                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colStudent}>Student</MuiTableCell>
-                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colScore}>Score</MuiTableCell>
-                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colComment}>Comment</MuiTableCell>
-                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={local.colActions}>Actions</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" className={local.colStudent}>Student</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" className={local.colScore}>Score</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" className={local.colComment}>Comment</MuiTableCell>
+                            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "start", fontWeight: "bold" }} component="th" className={local.colActions}>Actions</MuiTableCell>
                           </MuiTableRow>
                         </MuiTableHead>
                         <MuiTableBody>

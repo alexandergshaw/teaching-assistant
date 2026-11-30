@@ -23,11 +23,11 @@ function alignMilliseconds(seconds: number): string {
 }
 
 /** Existing transcription returns words only; estimate reviewable timing within the audio chunk. */
-export function captionDraftsFromTranscript(transcript: string, start: number, end: number): LectureCaptionDraft[] {
+export function captionDraftsFromTranscript(transcript: string, start: number, end: number, maxCharacters = 84): LectureCaptionDraft[] {
   const groups: string[] = [];
   let line = "";
   for (const word of transcript.split(/\s+/).filter(Boolean)) {
-    if (line && line.length + word.length > 83) { groups.push(line); line = ""; }
+    if (line && line.length + 1 + word.length > maxCharacters) { groups.push(line); line = ""; }
     line += `${line ? " " : ""}${word}`;
   }
   if (line) groups.push(line);

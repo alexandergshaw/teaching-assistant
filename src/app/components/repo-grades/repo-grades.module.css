@@ -548,6 +548,12 @@
     position: static;
   }
 
+  /* Match the sticky identity rule specificity at this scroll-away tier. */
+  .grid thead .studentColumn {
+    position: static;
+    top: auto;
+  }
+
   .cellColumnLabel {
     display: block;
     font-size: var(--font-size-2xs);

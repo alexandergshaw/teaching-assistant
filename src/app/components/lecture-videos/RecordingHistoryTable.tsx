@@ -142,7 +142,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
     if (!mounted.current) return;
     setWork((value) => { const next = { ...value }; delete next[row.id]; return next; });
     const failed = settled.filter((result) => result.status === "rejected").length;
-    if (failed) setRowErrors((value) => ({ ...value, [row.id]: controller.signal.aborted ? "Generation cancelled. Completed files remain available." : `${failed} output${failed === 1 ? "" : "s"} could not be generated. Completed files remain available; retry the affected output.` }));
+    if (failed) setRowErrors((value) => ({ ...value, [row.id]: controller.signal.aborted ? "Generation cancelled. Completed files remain available." : settled.flatMap((result, index) => result.status === "rejected" ? [`${HISTORY_OUTPUTS.find(output => output.kind === kinds[index])?.label}: ${result.reason instanceof Error ? result.reason.message : "Generation failed. Try again."}`] : []).join(" ") }));
     const archivePending = settled.filter((result) => result.status === "fulfilled" && result.value === "archive-pending").length;
     setNotice(archivePending ? "Generated files are ready. Retry saving the pending files to Recording history." : failed ? `Generation for ${row.title} finished with ${failed} unavailable output${failed === 1 ? "" : "s"}.` : `Files for ${row.title} are ready.`);
   };

@@ -48,7 +48,10 @@ function taskInstructions(kind: string, purpose: TaskSpec['purpose']): string {
   const base = `Perform ${purpose} for ${kind}. Return the exact structured outcome. Preserve accepted inputs, role independence, source ownership and the substantive review budget.`;
   if (purpose === 'transcription') return base;
 
-  const edgeCases = 'Apply docs/loop/change-stress-testing.md#edge-case-research-and-execution. Research failure modes, enumerate bounded combinations and define independent oracles. Record each case ID, first outcome, recovery and evidence or an explicit gap.';
+  const edgeCard = 'Apply docs/loop/change-stress-testing.md#edge-case-research-and-execution.';
+  const edgeCases = ['plan', 'design', 'test-design'].includes(kind)
+    ? `${edgeCard} Research failure modes and enumerate bounded combinations. Assign each case an ID, independent oracle, execution method and evidence to capture.`
+    : `${edgeCard} Reconcile planned case IDs with executed cases. Record each first outcome, recovery and evidence or an explicit gap.`;
   const alignmentCard = 'docs/loop/web-positioning.md#plan-and-test-alignment';
   if (kind === 'plan') {
     return `${base} ${edgeCases} For layout changes, apply ${alignmentCard}. Identify research-backed shared edges, text baselines, data columns and intentional insets. Name the element pairs and expected alignment after wrapping.`;

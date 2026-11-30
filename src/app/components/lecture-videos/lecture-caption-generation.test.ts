@@ -15,6 +15,15 @@ describe("direct lecture captions", () => {
     expect(io.speech).toHaveBeenCalledWith({ blob: part.source, duration: 2, kind: "video" }, expect.any(AbortSignal), expect.any(Function), undefined, true);
     expect(io.frames).not.toHaveBeenCalled();
   });
+  it("honors spoken-caption length revisions and retains every word", async () => {
+    const io = runtime();
+    const result = await generateLectureCaptionDrafts({ ...part, revisionInstructions: "10 characters per cue" }, signal(), vi.fn(), io);
+    expect(result.drafts.map(cue => cue.text).join(" ")).toBe(drafts[0].text);
+    expect(result.drafts.every(cue => cue.text.length <= 10)).toBe(true);
+    expect(result.drafts[0].start).toBe("0");
+    expect(result.drafts.at(-1)?.end).toBe("2");
+    await expect(generateLectureCaptionDrafts({ ...part, revisionInstructions: "Invent extra speech" }, signal(), vi.fn(), io)).rejects.toThrow("preserve the recorded words");
+  });
   it("describes the same selected source only after verified absence of speech", async () => {
     const io = runtime();
     io.speech.mockRejectedValue(new NoLectureSpeechError());

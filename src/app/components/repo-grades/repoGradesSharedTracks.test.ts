@@ -21,6 +21,12 @@ describe("gradebook shared tracks", () => {
     expect(css).toMatch(/@media \(max-width: 700px\)\s*\{[\s\S]*?\.cellColumnLabel\s*\{\s*display:\s*block;/);
     expect(grid).toContain('className={styles.cellColumnLabel} aria-hidden="true">{label}');
   });
+  it("resets the corner header at phone widths despite the sticky row-identity specificity", () => {
+    const phone = css.slice(css.indexOf("@media (max-width: 700px)"));
+    const reset = (source: string) => /\.grid thead \.studentColumn\s*\{[^}]*position:\s*static;[^}]*top:\s*auto;/.test(source);
+    expect(reset(phone)).toBe(true);
+    expect(reset(phone.replace(".grid thead .studentColumn", ".grid thead th"))).toBe(false);
+  });
   it("keeps the scroll region keyboard reachable and cells bounded", () => {
     expect(shell).toMatch(/role="region"[^>]*tabIndex=\{0\}/);
     expect(css).toMatch(/\.stickyShell\s*\{[^}]*overflow:\s*auto/);

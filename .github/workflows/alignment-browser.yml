@@ -1,0 +1,47 @@
+name: Application reading alignment verification
+on:
+  push:
+    branches: [codex/app-alignment-browser-nov30]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c320a3495da0f6cc9f7d7a8bcbbf9bfb9fd2e1b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0 esbuild@0.25.12
+      - run: |
+          cat > fixture.tsx <<'FIXTURE'
+          import {createRoot} from 'react-dom/client';
+          import {useState} from 'react';
+          import MenuList from '@mui/material/MenuList';
+          import MenuItem from '@mui/material/MenuItem';
+          import ListItemButton from '@mui/material/ListItemButton';
+          import AppThemeProvider from './src/app/components/AppThemeProvider';
+          import {LoadingStatus} from './src/app/components/ui/AppLoading';
+          import RubricPreviewModal from './src/app/components/RubricPreviewModal';
+          import './src/app/globals.css';
+          function App(){const [rubric,setRubric]=useState(false);return <AppThemeProvider><main style={{maxWidth:540,margin:'0 auto',padding:16}}><h1>Review course materials</h1><MenuList><MenuItem><span>Review the course settings and instructional materials</span></MenuItem></MenuList><ListItemButton><span>Review the attached course instructions and their available resources</span></ListItemButton><LoadingStatus layout="block">Loading course materials and instructions for all sections</LoadingStatus><button onClick={()=>setRubric(true)}>Review rubric</button>{rubric&&<RubricPreviewModal name="Review rubric" rubric={'Evidence (5%): Shows evidence.\nExplanation (95%): Supports an educational explanation.'} onClose={()=>setRubric(false)}/>}</main></AppThemeProvider>}
+          createRoot(document.getElementById('root')).render(<App/>);
+          FIXTURE
+          cat > verify.cjs <<'TEST'
+          const esbuild=require('/tmp/history-browser/node_modules/esbuild'),{chromium}=require('/tmp/history-browser/node_modules/playwright-core'),assert=require('node:assert/strict'),path=require('node:path');
+          (async()=>{await esbuild.build({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});try{
+          for(const dir of ['ltr','rtl'])for(const width of [1280,360]){const p=await b.newPage({viewport:{width,height:800}});p.setDefaultTimeout(6000);const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});p.on('console',m=>{if(m.type()==='error')console.log(m.text())});await p.route('**/*',r=>{const ext=new URL(r.request().url()).pathname.split('.').pop();return ['js','css'].includes(ext)?r.fulfill({path:path.resolve('fixture.'+ext),contentType:ext==='js'?'text/javascript':'text/css'}):r.fulfill({body:'<html dir="'+dir+'"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"><main id="root"></main><script>window.process={env:{NODE_ENV:"production"}}</script><script src="/fixture.js"></script></html>',contentType:'text/html'})});await p.goto('http://localhost:49270/');console.log('Visible fixture:',(await p.locator('body').innerText()).slice(0,400));const menu=p.getByRole('menuitem'),list=p.getByRole('button',{name:/Review the attached/});for(const item of [menu,list]){const data=await item.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),child=e.firstElementChild.getBoundingClientRect();return {align:s.textAlign,justify:s.justifyContent,dist:s.direction==='rtl'?r.right-child.right:child.left-r.left,pad:parseFloat(s.paddingInlineStart)}});assert.equal(data.align,'start');assert.equal(data.justify,'start');assert(Math.abs(data.dist-data.pad)<2,JSON.stringify(data))}
+          const loading=p.getByRole('status');assert.equal(await loading.evaluate(e=>getComputedStyle(e).justifyContent),'start');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.screenshot({path:'alignment-'+dir+'-'+width+'.png'});await p.getByRole('button',{name:'Review rubric'}).click();const table=p.getByRole('table');await table.waitFor();const vals=await table.locator('tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(c=>getComputedStyle(c).textAlign)));assert.equal(vals[0][0],'start');assert(vals.every(row=>row[1]==='end'));await p.screenshot({path:'rubric-'+dir+'-'+width+'.png'});assert.deepEqual(errors,[]);console.log('Passed menu/list/loading reading edge and rubric numeric alignment',dir,width,JSON.stringify(vals));await p.close();}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node verify.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alignment-screenshots
+          path: "*.png"

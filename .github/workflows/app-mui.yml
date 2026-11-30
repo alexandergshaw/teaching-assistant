@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show d5fa55ac8d4b851cdb46205e310b022834d01f0b:qa/app-mui-d13aacb4be4e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show a8da33c8e4c7e95e25dfec790b262e581cde89a0:qa/app-mui-8c8e39dc5d86.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
+          test "$(git write-tree)" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show d5fa55ac8d4b851cdb46205e310b022834d01f0b:qa/app-mui-d13aacb4be4e.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show a8da33c8e4c7e95e25dfec790b262e581cde89a0:qa/app-mui-8c8e39dc5d86.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
+          test "$(git write-tree)" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align workspace layout and guide planning and testing with research"
-          test "$(git rev-parse 'HEAD^{tree}')" = "d13aacb4be4e68a52c8b723b26573cd5a7328691"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align library columns and carry measured layout checks through the dev loop"
+          test "$(git rev-parse 'HEAD^{tree}')" = "8c8e39dc5d8671550a5d792bb46cb268e7f6865d"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-d13aacb4be
+          git push origin HEAD:refs/heads/codex/mui-verified-8c8e39dc5d

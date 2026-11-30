@@ -22,6 +22,27 @@ function matrixFor(latest?: RepoGradeSavedAttempt) {
 }
 
 describe("repository attention evidence", () => {
+  it("scopes a partial repository scan to unresolved folders at the exact ref and commit", () => {
+    const matrix = matrixFor(attempt("succeeded", { score: 90 }));
+    const repo = matrix.rows[0].repos[0];
+    repo.scanIncomplete = true;
+    const cell = repo.cells.get("lab")!;
+    cell.browser = { repo: repo.name, folder: "lab", score: null, result: "No score shown",
+      discovery: "Folder not seen in scan", scanRef: "main", scanCommit: "a".repeat(40) };
+    expect(repoGradesAttentionReasons(matrix, "lab").size).toBe(0);
+    expect(repoGradesAttentionReasons(matrix, ALL_FOLDERS).size).toBe(1);
+    cell.browser.scanCommit = "b".repeat(40);
+    expect(repoGradesAttentionReasons(matrix, "lab").size).toBe(1);
+  });
+
+  it("names the held language and file in persisted partial execution evidence", () => {
+    const matrix = matrixFor(attempt("partial", { general_execution_evidence: { coverage: { status: "unverified" },
+      held: [{ language: "java", reason: "ambiguous" }], runs: [],
+      artifacts: [{ path: "lab/result.bin", kind: "binary", status: "unsupported", runtime: null, executionExit: null, executionState: "unavailable" }] } }));
+    const reasons = repoGradesAttentionReasons(matrix, "lab").get("org/a")?.join(" ");
+    expect(reasons).toContain("java: multiple possible entry points");
+    expect(reasons).toContain("lab/result.bin: unsupported");
+  });
   it("only resolves a prior-attempt warning after a later exact-source saved success", () => {
     const block: AutomaticRepoGradeBlock = { repo: "org/a", folder: "lab", sourceRef: "main", sourceSha: "a".repeat(40),
       explanation: "A previous attempt needs review.", priorAttempt: true, partial: true, runStartedAt: "2026-11-06T15:00:00Z" };

@@ -1,7 +1,7 @@
 import { module14BuildOutput, module14ReviewRubricAreas } from "@/lib/grade/module14-optional-artifact";
 import type { RepoGradeResultRecord, RepoGradeReviewDraft, RepoGradeUnexaminedArtifact } from "@/lib/supabase/types.repo-grades-dashboard";
 
-function validModule14Omissions(items: RepoGradeUnexaminedArtifact[]): boolean {
+export function validModule14Omissions(items: RepoGradeUnexaminedArtifact[]): boolean {
   return items.length > 0 && items.length <= 40
     && items.every((item) => item && Object.keys(item).length === 2 && typeof item.path === "string"
       && item.path.length <= 4096 && !/[^a-zA-Z0-9_./]/.test(item.path)

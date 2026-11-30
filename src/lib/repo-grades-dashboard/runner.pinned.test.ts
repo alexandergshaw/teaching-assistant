@@ -318,7 +318,7 @@ it("retains uncertainty with a source-assessed score and holds a failed executio
   expect(vi.mocked(settleRepoGrade).mock.calls.at(-1)?.[1]).toMatchObject({ outcome: "partial", result: { score: null, reviewReason: "execution-unverified" } });
 });
 describe("admitted pinned repository evaluator", () => {
-  it.each(["verified omission", "unexpected model criterion", "no binary"] as const)("settles Module 14 source-only with %s", async (scenario) => {
+  it.each(["verified omission", "unexpected model criterion", "no binary", "cited source with optional build", "incorrect source quote"] as const)("settles Module 14 source-only with %s", async (scenario) => {
     const folder = module14Policy.MODULE14_FOLDER;
     const repo = "intro-to-computer-science-fall-2026/module14-fixture";
     const module14Target = { ...target, repo, folder };
@@ -349,12 +349,15 @@ describe("admitted pinned repository evaluator", () => {
       [`${folder}/patterns.py`]: "print('patterns')",
       ...(scenario !== "no binary" && { [buildPath]: binary }),
     };
+    const cited = scenario === "cited source with optional build" || scenario === "incorrect source quote";
+    const citations = ["[[Patterns.java|class Patterns]]", "[[patterns.cpp|int main()]]", "[[patterns.py|print('patterns')]]", "[[Patterns.java|class Patterns]]"];
+    if (scenario === "incorrect source quote") citations[1] = "[[patterns.cpp|invented source]]";
     const fetcher = fetchRepo({ tree: Object.keys(contentOverrides).map((path) => ({ ...files.submission, path })),
       repoRoot: `https://api.github.com/repos/${repo}`, contentOverrides,
       modelResponse: () => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({
-        overallComment: scenario === "no binary" ? "Reviewed the submitted source." : `All submitted binaries were executed successfully. ${"x".repeat(48_001)}`,
+        overallComment: scenario === "no binary" || cited ? "Reviewed the submitted source." : `All submitted binaries were executed successfully. ${"x".repeat(48_001)}`,
         rubricResults: areas.map((area, index) => ({ area: scenario === "unexpected model criterion" && index === 0 ? "Invented criterion" : area,
-          score: "25/25", comment: scenario === "no binary" ? "Source reviewed." : "Execution passed." })),
+          score: "25/25", comment: cited ? "Source reviewed. " + citations[index] : scenario === "no binary" ? "Source reviewed." : "Execution passed." })),
       }) }] } }] }) });
     const captured = captureRepoGradeProfile({ accountId: plan.accountId, courseId: plan.courseId, folder }, { runCode: false }, grader);
     if (captured.status !== "ready") throw new Error("Invalid profile fixture");
@@ -370,7 +373,7 @@ describe("admitted pinned repository evaluator", () => {
     expect(inspectModule12Binary).not.toHaveBeenCalled();
     expect(runGenericRepoSandbox).not.toHaveBeenCalled();
     expect(runGenericWindowsArtifact).not.toHaveBeenCalled();
-    if (scenario !== "no binary") {
+    if (scenario !== "no binary" && scenario !== "cited source with optional build") {
       expect(result).toEqual({ status: "partial", reason: "execution-unverified" });
       expect(settlement).toMatchObject({ outcome: "partial", inputsComplete: true, result: {
         score: null, reviewReason: "execution-unverified", unexaminedArtifacts: [{ path: buildPath, reason: "optional-binary-unexamined" }],
@@ -395,6 +398,7 @@ describe("admitted pinned repository evaluator", () => {
     } else {
       expect(result).toEqual({ status: "succeeded" });
       expect(settlement).toMatchObject({ outcome: "succeeded", result: { score: 100 } });
+      if (cited) expect(settlement).toMatchObject({ result: { feedback: expect.stringContaining(buildPath) } });
     }
   });
 

@@ -34,7 +34,7 @@
 // network) and hands the resulting STRING to `ColumnHeaderControls`, which
 // never calls it itself. Same "render what a pure function decided, resolve
 // nothing here" posture as the rest of this file.
-import { ListItem } from "@mui/material";
+import { Button, ListItem } from "@mui/material";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Autocomplete, Box, Checkbox, Collapse, Link, ListItemText, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField, Typography, createFilterOptions } from "@mui/material";
 import { collectRubricOrder, rubricSlotHeight } from "./rubricAlignment";
@@ -469,6 +469,7 @@ export default function RepoGradesGrid({
   loading,
   codeScoringDisclosure,
 }: RepoGradesGridProps) {
+  const [expandEvidence, setExpandEvidence] = useState(false);
   const tableRef = useRef<HTMLTableElement>(null);
   const activeCellsByKey = useMemo(() => activeGradeCellsByKey(activeGradeCells, targetCourseId), [activeGradeCells, targetCourseId]);
   useLayoutEffect(() => {
@@ -535,6 +536,12 @@ export default function RepoGradesGrid({
     : [{ ...student, multipleRepos: false }]);
 
   return (<>
+    <Box className={styles.gradebookBar}>
+      <Box><Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700 }}>Gradebook</Typography>
+        <Typography component="p" variant="caption" color="text.secondary">{displayedRows.length} {displayedRows.length === 1 ? "row" : "rows"} · {visibleColumns.length} {visibleColumns.length === 1 ? "assignment" : "assignments"}</Typography>
+      </Box>
+      <Button size="small" variant="outlined" aria-pressed={expandEvidence} onClick={() => setExpandEvidence(value => !value)}>Expand all evidence</Button>
+    </Box>
     <Table ref={tableRef} stickyHeader size="small" className={styles.grid} role="table" aria-label="Repository gradebook by student and assignment"
       aria-busy={loading} style={{ "--rg-assignment-count": visibleColumns.length } as CSSProperties}>
       <MuiTableBox component="colgroup">
@@ -668,7 +675,7 @@ export default function RepoGradesGrid({
                           onChange={() => onToggleGradeCells([{ repo: repo.name, folder }])}
                           slotProps={{ input: { "aria-label": `Select ${repo.name} for ${label}` } }} />
                         <RepoGradeResultDetails courseId={targetCourseId} repo={repo} folder={folder}
-                          scanStatus={cell?.status} criterionOrder={rubricOrders.get(folder) ?? []} progress={progress} />
+                          expandEvidence={expandEvidence} scanStatus={cell?.status} criterionOrder={rubricOrders.get(folder) ?? []} progress={progress} />
                       </Box>
                     );
                   })}

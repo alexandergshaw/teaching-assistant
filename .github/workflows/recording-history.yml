@@ -22,10 +22,10 @@ jobs:
           persist-credentials: false
       - name: Verify candidate commit
         run: |
-          base64 -d qa/history-09501db55d77cb88cb5d085028c39ebd4f7814e9.b64 > "$RUNNER_TEMP/candidate.bundle"
+          base64 -d qa/history-623e8db12822f295446604570f8334226c00f4c9.b64 > "$RUNNER_TEMP/candidate.bundle"
           git fetch "$RUNNER_TEMP/candidate.bundle" refs/heads/recording-history-grader-fixes
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "09501db55d77cb88cb5d085028c39ebd4f7814e9"
+          test "$(git rev-parse HEAD)" = "623e8db12822f295446604570f8334226c00f4c9"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -57,7 +57,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: |
-          base64 -d qa/history-09501db55d77cb88cb5d085028c39ebd4f7814e9.b64 > "$RUNNER_TEMP/candidate.bundle"
+          base64 -d qa/history-623e8db12822f295446604570f8334226c00f4c9.b64 > "$RUNNER_TEMP/candidate.bundle"
           git fetch "$RUNNER_TEMP/candidate.bundle" refs/heads/recording-history-grader-fixes
-          test "$(git rev-parse FETCH_HEAD)" = "09501db55d77cb88cb5d085028c39ebd4f7814e9"
-          git push origin FETCH_HEAD:refs/heads/codex/verified-history-09501db55d
+          test "$(git rev-parse FETCH_HEAD)" = "623e8db12822f295446604570f8334226c00f4c9"
+          git push origin FETCH_HEAD:refs/heads/codex/verified-history-623e8db128

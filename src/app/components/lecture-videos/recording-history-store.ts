@@ -51,7 +51,7 @@ export class RecordingHistoryStore {
     if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100)
       throw new Error("Invalid recording history page.");
     const { data, count, error } = await this.client.rpc("search_recording_history", { p_query: query.trim() }, { count: "exact" })
-      .select("id,title,original_name,created_at,date_basis,duration").eq("user_id", this.account)
+      .select("id,title,title_sort,original_name,created_at,date_basis,duration").eq("user_id", this.account)
       .order(sort === "name" ? "title_sort" : "created_at", { ascending }).order("id", { ascending })
       .range(page * pageSize, (page + 1) * pageSize - 1);
     if (error) throw error;

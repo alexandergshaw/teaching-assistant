@@ -30,6 +30,7 @@ describe("recording history SDK requests", () => {
       expect(JSON.parse(String(init.body))).toEqual({ p_query: '%_(*,"' });
       expect(url.searchParams.get("user_id")).toBe(`eq.${owner}`);
       expect(url.searchParams.get("order")).toBe("title_sort.asc,id.asc");
+      expect(url.searchParams.get("select")?.split(",")).toContain("title_sort");
       expect(url.searchParams.get("offset")).toBe("25");
       expect(url.searchParams.get("select")).not.toContain("source_ref");
       return response([{ id: "second", title: "River systems", original_name: "lecture.webm", duration: 12,

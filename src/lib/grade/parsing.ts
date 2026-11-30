@@ -60,7 +60,7 @@ export function extractStrengthsField(raw: string): string {
   }
 }
 
-function toRubricAreaResult(value: unknown): RubricAreaResult | null {
+function toRubricAreaResult(value: unknown, retainCriterionEvidence: boolean): RubricAreaResult | null {
   if (!value || typeof value !== "object") {
     return null;
   }
@@ -75,11 +75,11 @@ function toRubricAreaResult(value: unknown): RubricAreaResult | null {
   return {
     area,
     score: normalizeText(item.score),
-    comment: "",
+    comment: retainCriterionEvidence ? normalizeText(item.comment) : "",
   };
 }
 
-export function parseRubricResponse(raw: string): {
+export function parseRubricResponse(raw: string, retainCriterionEvidence = false): {
   overallComment: string;
   // The model's separate "what could be better" text (prompts.ts's
   // `improvements` field) - "" when the model omitted it or the response
@@ -115,7 +115,7 @@ export function parseRubricResponse(raw: string): {
 
     const rubricAreas = Array.isArray(parsed.rubricResults)
       ? parsed.rubricResults
-          .map((item) => toRubricAreaResult(item))
+          .map((item) => toRubricAreaResult(item, retainCriterionEvidence))
           .filter((item): item is RubricAreaResult => item !== null)
       : [];
 

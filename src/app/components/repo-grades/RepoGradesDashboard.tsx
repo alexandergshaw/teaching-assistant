@@ -57,13 +57,14 @@ export function RepoGradeAutomaticBlockNotice({ discoveryExplanation, pastRunSta
   );
 }
 
-export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrder = [], courseId, progress }: {
+export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrder = [], courseId, progress, expandEvidence = false }: {
   repo: RepoGradeMatrix["rows"][number]["repos"][number];
   folder: string;
   scanStatus?: "ungraded" | "missing-folder" | "scan-error";
   criterionOrder?: readonly string[];
   courseId?: string;
   progress?: GradeCellProgress;
+  expandEvidence?: boolean;
 }) {
   const cell = repo.cells.get(folder);
   const rawNoSubmission = cell?.automaticBlocks?.find((item) => item.noSubmission && !item.noSubmissionStale);
@@ -95,6 +96,8 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
         {!cell?.saved && scanStatus && scanStatus !== "ungraded" && <RepoGradeStatusChip status={scanStatus} />}
       </Box>
     </Box>
+    <Box component={cell?.saved ? "details" : "div"} {...(cell?.saved ? { open: expandEvidence } : {})} className={styles.evidencePanel}>
+    {cell?.saved && <Box component="summary" aria-label={`Grade evidence for ${repo.name} / ${folder || "Repository root"}`}>Grade evidence</Box>}
     {draft && <Alert severity="warning" role="status">
       Unscored provisional draft. {reviewLimitation ?? "Test coverage was not verified."} {draft.unexamined_artifacts?.length ? `Unexamined optional binary files: ${draft.unexamined_artifacts.map((item) => item.path).join(", ")}. These files were not assessed.` : "No optional files were excluded."}
       Instructor review is required.
@@ -151,9 +154,9 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
       <RepoResultFeedback repo={repo.name} folder={folder} source="review-only draft"
         feedback={{ overall: draft.feedback ?? "", strengths: draft.feedback_sections?.strengths ?? "", improvements: draft.feedback_sections?.improvements ?? "", resubmitNotice: draft.feedback_sections?.resubmitNotice ?? "" }} rubric={draft.rubric ?? []} hideCopyAll />
     </FeedbackDisclosure>}
-    <RepoGradeRubricScores areas={scored?.rubric ?? []} criterionOrder={criterionOrder}
+    {(cell?.saved || expandEvidence) && <RepoGradeRubricScores areas={scored?.rubric ?? []} criterionOrder={criterionOrder}
       placeholderOnly={provenNoSubmission || (!scored && cell?.saved?.latest.status === "no-submission")}
-      label={`Saved rubric scores: ${repo.name} / ${folder || "Repository root"}`} />
+      label={`Saved rubric scores: ${repo.name} / ${folder || "Repository root"}`} />}
     {cell?.saved && !provenNoSubmission && <SavedMatrixResult result={cell.saved} repo={repo.name} folder={folder} feedback={feedback} showSource={false} part="details" />}
     {(historicalEmpty || historicalAutomaticEmpty) && <Typography component="p" variant="caption" color="text.secondary">
       {cell?.browser?.scanCommit
@@ -191,6 +194,7 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
       rubric={generalAttempt.general_review_feedback.rubric.map(item => ({ ...item, score: "" }))} distinguishSource={false} copyLabel="Copy unscored source review" />}
     {scored && feedback && <RepoResultCopy key={scored.generation} repo={repo.name} folder={folder}
       source="saved" feedback={feedback} rubric={scored.rubric ?? []} distinguishSource={false} />}
+    </Box>
   </>;
 }
 

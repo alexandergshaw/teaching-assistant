@@ -17,6 +17,8 @@ import { getRepoGraderIdentity, type RepoGraderIdentity } from "@/lib/repo-grade
 import type { PreparedRepoGradeReadme } from "@/lib/repo-grades-dashboard/preparation-runtime";
 import { repoDigestToEmbeddedEntry } from "@/lib/repo-grade-entry";
 import { makePinnedArchiveReader, makePinnedArchiveBytesReader } from "@/lib/github-grade-archive";
+import { hasModule14SourceAssessment, module14SourceAssessmentInstructions } from "@/lib/grade/module14-source-assessment";
+import { isModule14SourceOnlyAssignment, module14ReviewRubricAreas } from "@/lib/grade/module14-optional-artifact";
 import { missingSqlCommentRequiresReview } from "@/lib/grade/sql-comment-review";
 import { Module12PinnedFileError, readModule12PinnedFiles, readModule12PinnedArtifacts } from "@/lib/grade/module12-pinned-files";
 import { executeModule12PinnedFiles } from "@/lib/grade/module12-execute-pinned";
@@ -45,6 +47,7 @@ export type RepoGradeResponse =
       run: GradingRun;
       unexaminedArtifacts?: Array<{ path: string; reason: "optional-binary-unexamined" }>;
       reviewReason?: "execution-unverified";
+      verifiedModule14SourceAssessment?: true;
       sourceExecutionSummary?: string;
       module12Evidence?: { sourceReceipts: Module12ExecutionReceipt[]; artifactReceipts: Module12ArtifactReceipt[]; coverage: { status: "unverified" } };
       generalExecutionEvidence?: GeneralExecutionEvidence;
@@ -323,6 +326,12 @@ export async function evaluateRepoGrade(
 
   let instructions = (effectiveInstructions.trim() || `Evaluate the repository "${digest.fullName}".`)
     + (digest.unexaminedOptionalArtifacts?.length ? "\n\nThe submitted binary files have not been assessed for correctness or source equivalence. Test coverage is not independently verified. Report observed process results accurately without treating an exit or student output as proof of test coverage or correctness." : "");
+  const template = execution?.preparedReadme;
+  const sourceRubric = automaticGrader && runCode === false && !execution?.targetedGeneric && sourceCommit
+    && digest.unexaminedOptionalArtifacts?.length && template?.template && template.templateRepo && template.templateBlobSha
+    && isModule14SourceOnlyAssignment(parsed.owner, pathPrefix, template.templateRepo, template.templateBlobSha, rubric)
+    ? module14ReviewRubricAreas(rubric) : undefined;
+  if (sourceRubric) instructions += "\n\n" + module14SourceAssessmentInstructions;
   const branchNote = mergedCheck ? branchNoteFor(mergedCheck) : null;
   const entry: StudentSubmissionEntry = repoDigestToEmbeddedEntry(gradedDigest);
   if (sourceCommit) {
@@ -452,6 +461,7 @@ export async function evaluateRepoGrade(
     ? generateRubric(rubricInput, provider, "coding", modelExecution)
     : generateRubric(rubricInput, provider));
   const run = withBranchNote(await gradeEntries([entry], instructions, effectiveRubric, provider, null, {
+    ...(sourceRubric && { retainCriterionEvidence: true }),
     applyNamingDeduction, autoRunCode: automaticGrader ? false : sourceCommit ? runCode === true : runCode !== false,
     ...(execution && { modelExecution, deadlineMs: execution.modelExecution.deadlineMs, callSink: execution.callSink }),
   }), branchNote);
@@ -460,12 +470,15 @@ export async function evaluateRepoGrade(
     return { error: "Repository grading inputs exceed the grading limit.", partial: true, sourceCommit, reason: "grading-input-truncated" };
   }
   recordUnexaminedArtifacts(run);
+  const [assessed] = run.results;
+  const verifiedModule14SourceAssessment = sourceRubric && run.results.length === 1 && assessed && !isUngraded(assessed)
+    && hasModule14SourceAssessment(assessed, gradedDigest.files, sourceRubric);
   const scoreEligible = sourceExecutionReceipts && artifactReceipts
     && sourceExecutionReceipts.every(item => (!item.compile || (item.compile.exitCode === 0 && !item.compile.signal && !item.compile.timedOut))
       && item.run?.exitCode === 0 && !item.run.signal && !item.run.timedOut)
     && artifactReceipts.every(item => (item.executionStatus === "unsupported-platform" && item.kind === "pe")
       || (item.executionStatus === "observed" && item.execution?.exitCode === 0 && !item.execution.termination));
-  return { run, rubric: effectiveRubric, fullName: digest.fullName, ...provenance, ...(sourceExecutionSummary && { sourceExecutionSummary }), ...(generalExecutionEvidence && { generalExecutionEvidence, generalAssessmentMode: "heuristic-source-model" as const }), ...(generalSourceReview && { generalSourceReview }),
+  return { run, rubric: effectiveRubric, fullName: digest.fullName, ...provenance, ...(verifiedModule14SourceAssessment && { verifiedModule14SourceAssessment: true as const }), ...(sourceExecutionSummary && { sourceExecutionSummary }), ...(generalExecutionEvidence && { generalExecutionEvidence, generalAssessmentMode: "heuristic-source-model" as const }), ...(generalSourceReview && { generalSourceReview }),
     ...(sourceExecutionReceipts && artifactReceipts && { module12Evidence: { sourceReceipts: sourceExecutionReceipts, artifactReceipts, coverage: { status: "unverified" as const } },
       unexaminedArtifacts: artifactReceipts.filter(item => item.executionStatus !== "observed").map(item => ({ path: item.path, reason: "optional-binary-unexamined" as const })),
       ...(scoreEligible && { assessmentMode: "source-model-with-observations" as const }) }),

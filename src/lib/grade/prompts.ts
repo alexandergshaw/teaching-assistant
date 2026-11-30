@@ -111,7 +111,8 @@ export function buildSystemPrompt(
   applyLengthDeduction: boolean = false,
   evidenceOutputContract?: string,
   lengthDeductionThresholdWords?: number,
-  suppressLengthDeduction = false
+  suppressLengthDeduction = false,
+  retainCriterionEvidence = false
 ): string {
   const separateStrengths = praiseRouting === "separate-strengths";
   // Locus 69 (shape). Default: no "strengths" key at all - a narrowed
@@ -206,13 +207,13 @@ ${strengthsSchemaLine}${overallCommentSchemaLine}
   "rubricResults": [
     {
       "area": "criterion name",
-      "score": ${evidenceOutputContract ? '{"earned": 0, "possible": 0}, "comment": "criterion rationale [evidence:file-id]"' : '"numeric or text score"'}
+      "score": ${evidenceOutputContract ? '{"earned": 0, "possible": 0}, "comment": "criterion rationale [evidence:file-id]"' : retainCriterionEvidence ? '"earned/25", "comment": "criterion rationale [[filename|verbatim source fragment]]"' : '"numeric or text score"'}
     }
   ]
 }
 
 Rules:
-${evidenceOutputContract ? '- Include exactly one rubricResults item for each frozen rubric area in its original order and exact name. score must contain finite numeric earned and possible values; possible must equal the frozen maximum and earned must be between zero and that maximum. Each item MUST include a nonempty comment explaining the score with valid [evidence:file-id] citations. Do not invent file IDs.' : '- Include one rubricResults item for each rubric area, with its area name and score only (no per-criterion comment).'}
+${evidenceOutputContract ? '- Include exactly one rubricResults item for each frozen rubric area in its original order and exact name. score must contain finite numeric earned and possible values; possible must equal the frozen maximum and earned must be between zero and that maximum. Each item MUST include a nonempty comment explaining the score with valid [evidence:file-id] citations. Do not invent file IDs.' : retainCriterionEvidence ? '- Include every rubric area, score, and a comment explaining the score with a verbatim source citation for that criterion.' : '- Include one rubricResults item for each rubric area, with its area name and score only (no per-criterion comment).'}
 - Award full credit when the evidence satisfies the rubric; never manufacture a deduction.
 - For every rubric area, before assigning its score, enumerate the specific requirements the assignment instructions state for that area, and for each one identify the exact construct in the submission that satisfies it, or state plainly that it is absent. Base this check on what the submission itself does, not on how closely it resembles code or examples printed in the instructions.
 - For every deduction, in overallComment explicitly name the affected rubric area and give the specific reason from the submission, citing the exact file name(s) and the specific construct or behavior found missing or incorrect as evidence, drawn from the requirement-by-requirement check above.

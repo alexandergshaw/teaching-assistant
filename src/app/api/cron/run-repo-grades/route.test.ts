@@ -86,6 +86,16 @@ describe("durable repository grading worker route", () => {
     expect(mocks.enqueueDue.mock.invocationCallOrder[0]).toBeLessThan(mocks.claim.mock.invocationCallOrder[0]);
   });
 
+  it("drains previously admitted work when targeted promotion is unavailable", async () => {
+    mocks.promote.mockRejectedValueOnce(new Error("promotion unavailable"));
+    const response = await GET(request("Bearer server-only-test-secret"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ status: "promotion-unavailable", handled: 1 });
+    expect(mocks.promote).toHaveBeenCalledTimes(1);
+    expect(mocks.enqueueDue).toHaveBeenCalledTimes(1);
+    expect(mocks.finish).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the work from running when the account no longer owns the app", async () => {
     mocks.resolve.mockResolvedValue({ id: accountId, role: "instructor" });
     await GET(request("Bearer server-only-test-secret"));

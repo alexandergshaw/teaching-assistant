@@ -24,7 +24,13 @@ export function repoGradesAttentionReasons(matrix: RepoGradeMatrix, selectedFold
     if (repo.emptyDiscovery === "Repository tree scan failed") {
       messages.add("Repository scan failed. Check GitHub access and the scan branch, then refresh the gradebook.");
     }
-    if (repo.scanIncomplete) messages.add("Repository scan is incomplete. Submodules or unsupported entries were not scanned; review the repository before relying on folder discovery.");
+    const selected = selectedFolder === ALL_FOLDERS ? undefined : repo.cells.get(selectedFolder);
+    const attempt = selected?.saved?.latest;
+    const scan = selected?.browser;
+    const selectedFolderVerified = (attempt?.status === "succeeded" || attempt?.status === "no-submission")
+      && !!scan?.scanCommit && /^[0-9a-f]{40}$/i.test(scan.scanCommit)
+      && attempt.commit.toLowerCase() === scan.scanCommit.toLowerCase() && attempt.sourceRef === scan.scanRef;
+    if (repo.scanIncomplete && !selectedFolderVerified) messages.add("Repository scan is incomplete. Submodules or unsupported entries were not scanned; review the repository before relying on folder discovery.");
     for (const [folder, cell] of repo.cells) {
       if (selectedFolder !== ALL_FOLDERS && folder !== selectedFolder) continue;
       const add = (message: string) => messages.add(`${labels.get(folder) ?? (folder || "Repository root")}: ${message}`);
@@ -40,7 +46,15 @@ export function repoGradesAttentionReasons(matrix: RepoGradeMatrix, selectedFold
       } else if (latest?.status === "unknown") {
         add("Grading outcome is unknown. Reconcile the previous attempt before retrying.");
       } else if (latest?.status === "partial") {
-        add("Grading is incomplete. Review the saved evaluation and execution observations.");
+        const evidence = latest.general_execution_evidence;
+        const details = [
+          ...(evidence?.held.map(item => item.reason === "ambiguous" ? `${item.language}: multiple possible entry points.` : `${item.language}: no entry point was identified.`) ?? []),
+          ...(evidence?.runs.filter(item => item.status !== "observed" || (item.compileExit ?? 0) !== 0 || (item.runExit ?? 0) !== 0)
+            .map(item => `${item.entryPoint}: ${item.status}; compile ${item.compileState}, run ${item.runState}.`) ?? []),
+          ...(evidence?.artifacts.filter(item => item.status !== "observed").map(item => `${item.path}: ${item.status}.`) ?? []),
+        ];
+        add(details.length ? `Grading is incomplete. ${details.slice(0, 3).join(" ")}${details.length > 3 ? " See the saved evaluation for additional evidence." : ""}`
+          : "Grading is incomplete. Review the saved evaluation and execution observations.");
       }
       if (!latest?.review_reason && latest?.unexamined_artifacts?.length) {
         add(`Some files were not assessed: ${latest.unexamined_artifacts.map(({ path }) => path).join(", ")}. Review them before relying on the grade.`);
@@ -50,6 +64,8 @@ export function repoGradesAttentionReasons(matrix: RepoGradeMatrix, selectedFold
       if (cell.local?.submissionTruncated) add("The submission was truncated; review the omitted source before relying on the grade.");
       for (const block of cell.automaticBlocks ?? []) {
         if (block.noSubmission || block.noSubmissionStale || repoGradePriorAttemptResolved(cell.saved, block)) continue;
+        if (block.priorAttempt && latest?.review_reason && latest.sourceRef === block.sourceRef
+          && latest.commit.toLowerCase() === block.sourceSha?.toLowerCase()) continue;
         add(`${automaticTargetProblemLabel(block)}: ${block.explanation}`);
       }
       if (hasUnresolvedStaleNoSubmission(cell.saved, cell.automaticBlocks)) {

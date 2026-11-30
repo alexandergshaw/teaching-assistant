@@ -188,7 +188,7 @@ async function scoreAxis(
   }
 
   const feedback = result.text.trim() || "No feedback generated.";
-  const parsed = parseRubricResponse(feedback);
+  const parsed = parseRubricResponse(feedback, executionOptions?.retainCriterionEvidence);
   if (notebookNotObserved && [parsed.overallComment, parsed.improvements, extractStrengthsField(feedback), ...parsed.rubricAreas.map(area => area.comment)].some(notebookFeedbackClaimsRuntime)) throw new GradeCallError(UNSAFE_EVIDENCE_DEDUCTION, "model unparseable");
   if ([parsed.overallComment, parsed.improvements, extractStrengthsField(feedback), ...parsed.rubricAreas.map((area) => area.comment)].some(reportsUnavailableEvidence)) throw new GradeCallError(UNSAFE_EVIDENCE_DEDUCTION, "model unparseable");
   if (executionOptions?.suppressLengthDeduction && ([parsed.overallComment, parsed.improvements, extractStrengthsField(feedback), ...parsed.rubricAreas.map((area) => area.comment)].some(reportsLengthPenalty) || parsed.rubricAreas.some((area) => reportsLengthCriterionDeduction(area.area, area.score)))) throw new GradeCallError("The model reported a length penalty even though length deductions are disabled. Review or retry this submission; no grade was produced.", "model unparseable");
@@ -401,6 +401,8 @@ export interface GradingRunOptions {
    *  every other caller byte-identical. */
   readonly applyLengthDeduction?: boolean;
   readonly suppressLengthDeduction?: boolean;
+  /** Preserve per-criterion citations for a verified source assessment. */
+  readonly retainCriterionEvidence?: boolean;
   /** Minimum word shortfall that permits a length deduction; absent keeps legacy policy. */
   readonly lengthDeductionThresholdWords?: number;
   /** Opt out of automatic compiler/interpreter execution for submitted code.
@@ -507,8 +509,8 @@ async function gradeStudentEntries(
   // once; WHICH one an entry uses is chosen PER ENTRY (3.3/3.6). singleAxisPrompt
   // is today's call, byte for byte (ALL criteria, axisScope "all").
   const singleAxisPrompt = commentSplit
-    ? buildSystemPrompt(scoringInstructions ?? "", scoringRubric ?? "", scoringCriteria, "some", "separate-strengths", "all", harshness, feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options.lengthDeductionThresholdWords, options.suppressLengthDeduction)
-    : buildSystemPrompt(scoringInstructions ?? "", scoringRubric ?? "", scoringCriteria, "some", "in-overall-comment", "all", harshness, feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options.lengthDeductionThresholdWords, options.suppressLengthDeduction);
+    ? buildSystemPrompt(scoringInstructions ?? "", scoringRubric ?? "", scoringCriteria, "some", "separate-strengths", "all", harshness, feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options.lengthDeductionThresholdWords, options.suppressLengthDeduction, options.retainCriterionEvidence)
+    : buildSystemPrompt(scoringInstructions ?? "", scoringRubric ?? "", scoringCriteria, "some", "in-overall-comment", "all", harshness, feedbackWordTarget, namingDeduction, lengthDeduction, undefined, options.lengthDeductionThresholdWords, options.suppressLengthDeduction, options.retainCriterionEvidence);
   const [axisMode, axisRouting] = commentSplit
     ? (["some", "separate-strengths"] as const)
     : (["some", "in-overall-comment"] as const);

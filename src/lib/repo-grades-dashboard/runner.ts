@@ -1,4 +1,4 @@
-import { buildUnverifiedExecutionDraft } from "./review-draft";
+import { validModule14Omissions, buildUnverifiedExecutionDraft } from "./review-draft";
 import "server-only";
 
 import { validateGithubOwnerRepo } from "@/lib/github-ref-name";
@@ -232,6 +232,8 @@ function classifyEvaluation(
       || response.sourceExecutionSummary || response.assessmentMode || response.generalAssessmentMode)) {
     return { status: "partial", reason: "unsupported-submission", settlement: { outcome: "partial" } };
   }
+  if (response.verifiedModule14SourceAssessment && (!expectedModule14SourceOnly || !validModule14Omissions(response.unexaminedArtifacts ?? [])
+    || response.reviewReason !== "execution-unverified")) return { status: "partial", reason: "unsupported-submission", settlement: { outcome: "partial" } };
   const general = response.generalExecutionEvidence;
   if (expectedGeneric && (!general || !validGeneralExecutionEvidence(general) || general.repoCommit !== sourceCommit)) {
     return { status: "partial", reason: "execution-unverified", settlement: { outcome: "partial" } };
@@ -296,6 +298,12 @@ function classifyEvaluation(
     && allowedAreas.some(areas => rubric.includes(`${areas[1]} (25%)`) && JSON.stringify(areas) === JSON.stringify(grade.rubricAreas.map(item => item.area)))
     && scores.every(match => match && Number(match[1]) <= 25)
     && Math.abs(rubricTotal - fraction.earned) < 1e-8;
+  const sourceOnlyScore = expectedModule14SourceOnly && response.verifiedModule14SourceAssessment && fraction.possible === 100
+    && grade.rubricAreas.length === 4 && scores.every(match => match && Number(match[1]) <= 25)
+    && Math.abs(rubricTotal - fraction.earned) < 1e-8;
+  const sourceDisclosure = sourceOnlyScore
+    ? "\n\nSource assessment only. Code was not run. Optional build outputs were not graded or verified against source: " + response.unexaminedArtifacts!.map(item => item.path).join(", ") + "."
+    : "";
   const normalizedRubric = general ? grade.rubricAreas.map(item => {
     // The frozen-rubric check above already validated these fractions. Use a
     // canonical form so database validation cannot disagree about whitespace
@@ -305,12 +313,12 @@ function classifyEvaluation(
   }) : grade.rubricAreas;
   const result: RepoGradeResultRecord = {
     score: (fraction.earned / fraction.possible) * 100,
-    feedback: grade.overallComment,
+    feedback: grade.overallComment + sourceDisclosure,
     ...(general && { generalExecutionEvidence: general }),
     ...(response.sourceExecutionSummary ? { sourceExecutionSummary: response.sourceExecutionSummary } : {}),
     ...(rawEvidence ? { unexaminedArtifacts: response.unexaminedArtifacts ?? [], module12Evidence: rawEvidence,
       ...(!modelAssessmentEligible && { reviewReason: "execution-unverified" as const }) }
-      : response.reviewReason ? { unexaminedArtifacts: response.unexaminedArtifacts ?? [], reviewReason: response.reviewReason } : {}),
+      : response.reviewReason && !sourceOnlyScore ? { unexaminedArtifacts: response.unexaminedArtifacts ?? [], reviewReason: response.reviewReason } : {}),
     sections: {
       strengths: grade.strengths, improvements: grade.improvements,
       resubmitNotice: grade.resubmitNotice, rawScore: grade.totalScore,

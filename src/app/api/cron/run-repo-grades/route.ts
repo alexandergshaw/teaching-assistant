@@ -31,12 +31,18 @@ export async function GET(request: Request) {
   const worker = createAutomaticRepoGradeWorker(mode, { deadlineMs: evaluationDeadlineMs });
   const supabase = createServiceClient();
   let handled = 0;
+  let promotionUnavailable = false;
+  const promote = async () => {
+    if (promotionUnavailable) return;
+    try { await promoteTargetedAutomaticRepoGrade(); }
+    catch { promotionUnavailable = true; }
+  };
   let scheduled = { accepted: 0, failed: 0 };
   try {
-    await promoteTargetedAutomaticRepoGrade();
+    await promote();
     scheduled = await enqueueDueAutomaticRepoGrades().catch(() => ({ accepted: 0, failed: 1 }));
     for (let index = 0; index < MAX_CLAIMS_PER_TICK && performance.now() < deadline; index += 1) {
-      await promoteTargetedAutomaticRepoGrade();
+      await promote();
       const lease = randomUUID();
       const work = await claimAutomaticRepoGrade(lease);
       if (work === null) break;
@@ -62,6 +68,7 @@ export async function GET(request: Request) {
       handled += 1;
       if (result.state === "fresh-tick") break;
     }
+    if (promotionUnavailable) return Response.json({ status: "promotion-unavailable", handled, scheduled }, { status: 503 });
     return scheduled.failed
       ? Response.json({ status: "schedule-unavailable", handled, scheduled }, { status: 503 })
       : Response.json({ status: "ok", handled, scheduled });

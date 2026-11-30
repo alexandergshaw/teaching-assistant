@@ -34,12 +34,12 @@ type HistoryRequest = {
   id: number;
   courseId: string;
   accountId: string | null;
-  historyRevision: number;
+  historyRevision: string | number;
   background: boolean;
   before?: number;
 };
 
-export function useRepoGradeMatrixResults(courseId: string, accountId: string | null, historyRevision: number) {
+export function useRepoGradeMatrixResults(courseId: string, accountId: string | null, historyRevision: string | number) {
   const [request, setRequest] = useState<HistoryRequest>({ id: 0, courseId, accountId, historyRevision, background: false });
   const [snapshot, setSnapshot] = useState<{
     accountId: string;

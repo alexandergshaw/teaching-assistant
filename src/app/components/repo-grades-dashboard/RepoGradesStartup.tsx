@@ -60,15 +60,17 @@ export function RepoGradesStartup({ children }: { children: ReactNode }) {
 }
 
 /** Refresh course history after a batch, scoped to the currently signed-in account. */
-export function useRepoGradesStartupHistoryRevision(accountId: string, courseId: string): number {
+export function useRepoGradesStartupHistoryRevision(accountId: string, courseId: string): string | number {
   const { user, loading } = useSupabase();
   const progress = useContext(StartupContext)?.progress;
   const automatic = useContext(AutomaticContext)?.status;
   if (loading || user?.id !== accountId) return 0;
   if (automatic?.status === "loaded") {
     const course = automatic.run?.courses.find((entry) => entry.courseId === courseId);
-    return course?.counts.reduce((total, { state, count }) =>
-      total + (state === "queued" || state === "running" ? 0 : count), 0) ?? 0;
+    if (!course || !automatic.run) return 0;
+    const settled = course.counts.reduce((total, { state, count }) =>
+      total + (state === "queued" || state === "running" ? 0 : count), 0);
+    return JSON.stringify([automatic.run.id, course.state, settled]);
   }
   if (!progress || progress.phase === "checking" || progress.phase === "processing") return 0;
   return progress.historyRevisionByCourse?.get(courseId) ?? 0;

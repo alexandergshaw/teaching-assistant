@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Box, Button, IconButton, Menu, MenuItem, Tooltip } from "@mui/material";
 import RecordingHistoryIcon from "./RecordingHistoryIcon";
 import { HISTORY_OUTPUTS } from "./recording-history-presentation";
@@ -17,11 +17,11 @@ type Props = {
 
 export default function RecordingHistoryRowActions({ context, ready, busy, onGenerate, onPreview, onEdit }: Props) {
   const menuId = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const open = Boolean(anchor);
   const edit = (mode: "rename" | "generate") => {
-    setOpen(false);
-    if (trigger.current) onEdit(mode, trigger.current);
+    setAnchor(null);
+    if (anchor) onEdit(mode, anchor);
   };
 
   return <Box sx={{ containerType: "inline-size" }}>
@@ -48,15 +48,15 @@ export default function RecordingHistoryRowActions({ context, ready, busy, onGen
           </Tooltip>;
         })}
       </Box>
-      <IconButton ref={trigger} aria-label={`More actions for ${context}`} aria-haspopup="menu"
-        aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(true)}
+      <IconButton aria-label={`More actions for ${context}`} aria-haspopup="menu"
+        aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={event => setAnchor(event.currentTarget)}
         sx={{ justifySelf: "end", gridColumn: "-2", gridRow: 1, minHeight: 36, minWidth: 36 }}>
         <Box component="span" aria-hidden="true">⋯</Box>
       </IconButton>
     </Box>
-    {open && <Menu id={menuId} open anchorEl={trigger.current} onClose={() => setOpen(false)}>
+    {open && <Menu id={menuId} open anchorEl={anchor} onClose={() => setAnchor(null)}>
       <MenuItem disabled={!ready || busy} onClick={() => edit("generate")}>Generate multiple</MenuItem>
-      <MenuItem disabled={!ready} onClick={() => { setOpen(false); onPreview(); }}>Preview</MenuItem>
+      <MenuItem disabled={!ready} onClick={() => { setAnchor(null); onPreview(); }}>Preview</MenuItem>
       <MenuItem disabled={!ready} onClick={() => edit("rename")}>Rename</MenuItem>
     </Menu>}
   </Box>;

@@ -23,7 +23,7 @@ export const claimAuditSchema = {
     },
   },
 };
-export const announcementClaimAuditRules = "Audit EACH numbered claimUnit, including title and headings, exactly once. Pure greetings and conceptual teaching explanations may be kind teaching with no proof. For directions to take action, named resources, support/contact channels, meeting logistics, graded obligations, and factual claims about course plans, motives, availability or status, return the appropriate kind and a proof for EVERY distinct assertion: a claimSource id plus its shortest exact supporting quote. The excerpt must entail that specific action, object, status or arrangement. Topic similarity and the exemplar do not establish support. For source-backed printed values, the supplied chart observation quotes are evidence. If ANY part lacks support, use kind unsupported, grounded false, and an issue telling the writer precisely what to remove. Do not replace a missing specific claim with a vague reference to other materials, staff help or changes to a timeline. Do not create busywork to pad a short announcement.";
+export const announcementClaimAuditRules = "Audit EACH numbered claimUnit, including title and headings, exactly once. Pure greetings and conceptual teaching explanations may be kind teaching with no proof. For directions to take action, named resources, support/contact channels, meeting logistics, graded obligations, and factual claims about course plans, motives, availability or status, return the appropriate kind and a proof for EVERY distinct assertion: a claimSource id plus its literal quote. For sources up to 500 characters return the literal marker @source for quote; the server quotes the original source exactly. For longer sources copy the shortest exact supporting excerpt, never paraphrase. The excerpt must entail that specific action, object, status or arrangement. Topic similarity and the exemplar do not establish support. For source-backed printed values, the supplied chart observation quotes are evidence. If ANY part lacks support, use kind unsupported, grounded false, and an issue telling the writer precisely what to remove. Do not replace a missing specific claim with a vague reference to other materials, staff help or changes to a timeline. Do not create busywork to pad a short announcement.";
 
 // Independent corroboration of logistical details is required even if the reviewer calls the sentence conceptual.
 const logisticalDetails = [
@@ -63,8 +63,9 @@ export function verifyAnnouncementClaims(raw: unknown, units: ReturnType<typeof 
     const quotes: string[] = [];
     for (const ref of item.proof) {
       const source = sources[ref?.source];
-      if (!Number.isInteger(ref?.source) || !source || typeof ref.quote!=="string" || ref.quote.trim().length<2 || ref.quote.length>500 || !source.text.includes(ref.quote)) throw new Error("The reviewer must cite an exact excerpt from an original source for: " + unit.text);
-      quotes.push(ref.quote);
+      const quote = ref?.quote === "@source" ? source?.text : ref?.quote;
+      if (!Number.isInteger(ref?.source) || !source || typeof quote!=="string" || quote.trim().length<2 || quote.length>500 || !source.text.includes(quote)) throw new Error("The reviewer must cite an exact excerpt from an original source for: " + unit.text);
+      quotes.push(quote);
     }
     const evidence = quotes.join("\n");
     const details = logisticalDetails.map((pattern,i)=>pattern.test(unit.text) ? evidenceTerms[i] : null).filter(p=>p!==null);

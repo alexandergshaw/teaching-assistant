@@ -36,7 +36,7 @@ it("archives the same announcement under its ordered sources and retries only th
     resolveSources: async () => [first, second], encodeSettings,
     previousIds: new Map([["first", "version-one-a"], ["second", "version-one-b"]]),
   };
-  await queue.enqueue(job);
+  await expect(queue.enqueue(job)).resolves.toBe(false);
   expect(changed).toHaveBeenLastCalledWith(1);
   expect(saved).toHaveBeenCalledTimes(1);
   const unconfirmed = store.saveOutput.mock.calls[1][0];

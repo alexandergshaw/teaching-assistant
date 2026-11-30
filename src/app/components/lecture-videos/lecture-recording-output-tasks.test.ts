@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { generateLectureAnnouncementOutput, newRecordingOutputTasks } from "./lecture-recording-output-tasks";
+import { generateHistoryFiles } from "./recording-history-generation";
 import { emptyProject, keepCurrentLectureExports, type LecturePart } from "./lectureProject";
 import { buildLectureAnnouncement, copiedLectureAnnouncement } from "./lecture-announcement";
 import { generateCaptionedLectureVideo, generateNarratedLectureVideo } from "./lecture-output-generation";
@@ -62,4 +63,21 @@ it("hands the generated editor file and its ordered exact source IDs to the arch
 
   expect(download).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "announcement" }), ids);
   expect(await download.mock.calls[0][0].blob.text()).toBe("Review the assignment\n\nUse both recordings.\n");
+});
+it("uses every archived source in order when regenerating an announcement with new instructions", async () => {
+  const second = { ...part, id: "earlier-recording" };
+  const parts = [second, part];
+  const signal = new AbortController().signal;
+  const progress = vi.fn();
+  vi.mocked(buildLectureAnnouncement).mockResolvedValueOnce({
+    title: "Updated subject", message: "Both recordings covered.", evidence: [], issues: [], partIds: parts.map(({ id }) => id),
+  });
+  vi.mocked(copiedLectureAnnouncement).mockReturnValueOnce("Updated subject\n\nBoth recordings covered.");
+
+  const files = await generateHistoryFiles("announcement", parts, emptyProject(), "account", "Make the deadline clear", signal, progress);
+  expect(buildLectureAnnouncement).toHaveBeenLastCalledWith(
+    expect.objectContaining({ parts, selectedId: second.id, revisionInstructions: "Make the deadline clear" }), signal, progress,
+  );
+  expect(files).toHaveLength(1);
+  expect(await files[0].blob.text()).toContain("Both recordings covered.");
 });

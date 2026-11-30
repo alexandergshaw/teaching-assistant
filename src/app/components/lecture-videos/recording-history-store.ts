@@ -138,6 +138,17 @@ export class RecordingHistoryStore {
     return blob;
   }
 
+  async readLinkedPreviousIds(file: RecordingHistoryFile, sourceIds: string[]): Promise<Map<string, string>> {
+    const table = this.client.from("recording_history_outputs");
+    const previous = await table.select("request_id").eq("user_id", this.account)
+      .eq("recording_id", file.recordingId).eq("id", file.id).single();
+    if (previous.error) throw previous.error;
+    const siblings = await table.select("recording_id,id").eq("user_id", this.account)
+      .eq("request_id", previous.data.request_id).eq("kind", file.kind).eq("variant", file.variant).in("recording_id", sourceIds);
+    if (siblings.error) throw siblings.error;
+    return new Map(siblings.data.map(row => [row.recording_id, row.id]));
+  }
+
   async readSettings(id: string): Promise<Json> {
     const { data, error } = await this.client.from("recording_history_outputs").select("settings")
       .eq("user_id", this.account).eq("id", id).single();

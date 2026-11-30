@@ -9,7 +9,7 @@ const binding = readFileSync(new URL(
 ), "utf8");
 const fidelity = readFileSync(new URL(
   "../../../supabase/migrations/20261105180704_repo_grade_feedback_fidelity.sql", import.meta.url,
-), "utf8");
+), "utf8").replace(/\r\n/g, "\n");
 const crossRef = readFileSync(new URL(
   "../../../supabase/migrations/20261106034919_repo_grade_claim_cross_ref.sql", import.meta.url,
 ), "utf8");

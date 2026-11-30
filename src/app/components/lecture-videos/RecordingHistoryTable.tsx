@@ -13,7 +13,8 @@ import { requestLectureFileDownload } from "./lecture-output-downloads";
 export interface RecordingHistoryTableProps {
   store: RecordingHistoryStore;
   revision: number;
-  onGenerate: (id: string, kind: RecordingHistoryKind, prompt: string, previous?: RecordingHistoryFile, progress?: (status: string) => void, signal?: AbortSignal) => Promise<void>;
+  onGenerate: (id: string, kind: RecordingHistoryKind, prompt: string, previous?: RecordingHistoryFile, progress?: (status: string) => void, signal?: AbortSignal) => Promise<"archived" | "archive-pending">;
+  onRename?: (id: string, title: string) => void;
   onPreview: (id: string) => Promise<void>;
 }
 
@@ -23,7 +24,7 @@ const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax
 const cell = { verticalAlign: "top", overflowWrap: "anywhere", "@media(max-width:600px)": { display: "block", border: 0, py: 1 } } as const;
 const rowStyle = { "@media(max-width:600px)": { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", "& > td:first-of-type, & > td:last-of-type": { gridColumn: "1 / -1" }, borderBottom: "1px solid", borderColor: "divider", py: 1 } } as const;
 
-export default function RecordingHistoryTable({ store, revision, onGenerate, onPreview }: RecordingHistoryTableProps) {
+export default function RecordingHistoryTable({ store, revision, onGenerate, onPreview, onRename }: RecordingHistoryTableProps) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
@@ -131,17 +132,19 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
     const label = previous ? `Regenerating ${previous.fileName}` : `Generating ${kinds.map((kind) => HISTORY_OUTPUTS.find((output) => output.kind === kind)?.label).join(", ")} for ${row.title}`;
     setWork((value) => ({ ...value, [row.id]: { text: "Starting…", label, controller } }));
     const settled = await Promise.allSettled(kinds.map(async (kind) => {
-      await onGenerate(row.id, kind, prompt, previous, (text) => {
+      const outcome = await onGenerate(row.id, kind, prompt, previous, (text) => {
         if (mounted.current && !controller.signal.aborted) setWork((value) => ({ ...value, [row.id]: { text, label, controller } }));
       }, controller.signal);
       if (mounted.current) await loadChildren(row.id);
+      return outcome;
     }));
     controllers.current.delete(row.id);
     if (!mounted.current) return;
     setWork((value) => { const next = { ...value }; delete next[row.id]; return next; });
     const failed = settled.filter((result) => result.status === "rejected").length;
     if (failed) setRowErrors((value) => ({ ...value, [row.id]: controller.signal.aborted ? "Generation cancelled. Completed files remain available." : `${failed} output${failed === 1 ? "" : "s"} could not be generated. Completed files remain available; retry the affected output.` }));
-    setNotice(failed ? `Generation for ${row.title} finished with ${failed} unavailable output${failed === 1 ? "" : "s"}.` : `Files for ${row.title} are ready.`);
+    const archivePending = settled.filter((result) => result.status === "fulfilled" && result.value === "archive-pending").length;
+    setNotice(archivePending ? "Generated files are ready. Retry saving the pending files to Recording history." : failed ? `Generation for ${row.title} finished with ${failed} unavailable output${failed === 1 ? "" : "s"}.` : `Files for ${row.title} are ready.`);
   };
   const download = (file: RecordingHistoryFile) => simpleAction(file.recordingId, async () => {
     const blob = await store.openFile(file.id);
@@ -213,7 +216,7 @@ export default function RecordingHistoryTable({ store, revision, onGenerate, onP
     </TableContainer>
     <TablePagination component="div" count={total} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[pageSize]} onPageChange={(_, next) => setPage(next)} sx={{ ".MuiTablePagination-toolbar": { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", p: 0 }, ".MuiTablePagination-spacer": { display: "none" }, ".MuiTablePagination-displayedRows": { whiteSpace: "normal" } }} />
     {editor && <RecordingHistoryDialog key={`${editor.row.id}-${editor.file?.id ?? editor.mode}`} editor={editor} onClose={closeEditor} onSubmit={async (value) => {
-      if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); setRefresh((current) => current + 1); }
+      if (editor.mode === "rename") { await store.rename(editor.row.id, value.title); onRename?.(editor.row.id, value.title.trim()); setRefresh((current) => current + 1); }
       else void generate(editor.row, value.kinds, value.prompt, editor.file);
     }} />}
   </Box>;

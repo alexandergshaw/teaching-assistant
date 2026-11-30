@@ -31,7 +31,7 @@ export default function RecordingHistoryDialog({ editor, onClose, onSubmit }: {
     <DialogTitle id="recording-history-editor-title">{rename ? "Rename recording" : regenerate ? "Regenerate file" : "Generate multiple outputs"}</DialogTitle>
     <DialogContent sx={{ display: "grid", gap: 2, pt: "var(--space-3) !important" }}>
       <Typography sx={{ overflowWrap: "anywhere" }}>{editor.row.title}</Typography>
-      {rename ? <TextField autoFocus label="Recording name" value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} fullWidth /> : <>
+      {rename ? <TextField autoFocus label="Recording name" slotProps={{ htmlInput: { maxLength: 500 } }} value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} fullWidth /> : <>
         {editor.file && <Box>
           <Typography sx={{ overflowWrap: "anywhere" }}>{editor.file.fileName} · Version {editor.file.version}</Typography>
           <Typography variant="body2">Source: {editor.row.originalName}</Typography>
@@ -45,7 +45,7 @@ export default function RecordingHistoryDialog({ editor, onClose, onSubmit }: {
         {!regenerate && <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
           {HISTORY_OUTPUTS.map((output) => <FormControlLabel key={output.kind} label={output.label} control={<Checkbox checked={kinds.includes(output.kind)} disabled={busy} onChange={(_, checked) => setKinds((current) => checked ? [...current, output.kind] : current.filter((kind) => kind !== output.kind))} />} />)}
         </Box>}
-        <TextField autoFocus={regenerate} label="Instructions for this version" helperText="Leave empty to use your generation settings." value={prompt} onChange={(event) => setPrompt(event.target.value)} multiline minRows={3} disabled={busy} fullWidth />
+        <TextField autoFocus={regenerate} label="Instructions for this version" slotProps={{ htmlInput: { maxLength: 2000 } }} helperText="Leave empty to use your generation settings." value={prompt} onChange={(event) => setPrompt(event.target.value)} multiline minRows={3} disabled={busy} fullWidth />
       </>}
       {error && <Typography role="alert" color="error">{error}</Typography>}
     </DialogContent>

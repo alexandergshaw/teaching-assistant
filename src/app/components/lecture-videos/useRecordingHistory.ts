@@ -39,7 +39,7 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
     return () => { active = false; };
   }, [ready, store, refresh, attempt]);
 
-  async function saveSource(part: LecturePart) {
+  async function saveSource(part: LecturePart, onTitle?: (title: string) => void) {
     const created = await store.saveSource(part);
     refresh();
     if (!created) return;
@@ -47,7 +47,7 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
       const signal = AbortSignal.timeout(30000);
       const { frames } = await withBlobUrl(part.source, url => extractVideoFrames(url, 3, { timestampNotes: "", signal }));
       const title = await titleRecordingAction(frames.slice(0, 3).map(f => f.base64), part.focus.slice(0, 2000));
-      if (title && await store.suggestTitle(part.id, title)) refresh();
+      if (title && await store.suggestTitle(part.id, title)) { onTitle?.(title); refresh(); }
     })().catch(() => { /* The source retains its provisional title. */ });
   }
 
@@ -80,7 +80,7 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
       ? new Map([[id, previous.id]]) : await store.readLinkedPreviousIds(previous, sourceIds));
     if (previousIds && previousIds.size !== sourceIds.length) throw new Error("Retry saving the earlier version before regenerating it.");
     signal.throwIfAborted();
-    const files = await generateHistoryFiles(kind, sources, { ...project, ...settings }, account, prompt, signal, progress);
+    const files = await generateHistoryFiles(kind, sources, { ...project, ...settings }, account, prompt, signal, progress, previous?.variant);
     const targets = previous ? files.filter(f => f.kind === previous.variant) : files;
     if (!targets.length) throw new Error("The generator did not return the requested file.");
     signal.throwIfAborted();
@@ -90,10 +90,10 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
     });
     const primary = kind === "captions" ? "captioned-original" : kind === "narration" ? "narrated" : kind;
     requestLectureFileDownload(targets.find(file => file.kind === primary) ?? targets[0]);
-    await archive;
+    return await archive ? "archived" : "archive-pending";
   }
 
-  function archiveDownload(file: LectureDownload, project: LectureProject, sourceIds?: readonly string[]) {
+  async function archiveDownload(file: LectureDownload, project: LectureProject, sourceIds?: readonly string[]) {
     const ids = [...new Set(file.kind === "announcement"
       ? sourceIds ?? project.announcementPartIds ?? [] : [file.id.split(":")[0]])];
     if (!ids.length || file.kind === "original") return;
@@ -102,7 +102,7 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
     const companions = kind === "captions" ? ["transcript", "captions"] : kind === "narration" ? ["transcript", "narration"] : [];
     const files = part ? [file, ...lectureDownloads(part, 0).filter(f => f.kind !== file.kind && companions.includes(f.kind))] : [file];
     const settings = generationSettings(project);
-    void archives.enqueue({
+    await archives.enqueue({
       requestId: crypto.randomUUID(), kind, files,
       resolveSources: async () => {
         const sources: LecturePart[] = [];
@@ -113,7 +113,7 @@ export function useRecordingHistory(account: string, ready: boolean, current: ()
     });
   }
   return {
-    store, revision, error, generate, saveSource, archiveDownload, archiveFailures,
+    store, revision, refresh, error, generate, saveSource, archiveDownload, archiveFailures,
     retryArchive: () => { void archives.retry(); },
     setError, retry: () => { setError(""); retry(n => n + 1); },
   };

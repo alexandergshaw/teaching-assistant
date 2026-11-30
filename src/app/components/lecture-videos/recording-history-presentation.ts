@@ -26,5 +26,5 @@ export function historyDuration(seconds: number): string {
 
 export function historyDate(iso: string): string {
   const date = new Date(iso);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString() : "Date unavailable";
+  return Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "Date unavailable";
 }

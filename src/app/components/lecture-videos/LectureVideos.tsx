@@ -68,6 +68,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const voiceSelect = useRef<HTMLDivElement>(null);
   const work = useRef<AbortController | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
+  const initialTitle = useRef("");
   const sourcePlayer = useRef<HTMLVideoElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const hasFeedback = Boolean(busy || error || notice);
@@ -148,7 +149,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
           return next;
         });
         for (const recording of accepted) {
-          try { await history.saveSource(recording); }
+          try { await history.saveSource(recording, title => updatePart(recording.id, p => p.title === recording.title ? { ...p, title } : p)); }
           catch (cause) { history.setError(cause instanceof Error ? cause.message : "Could not save recording history."); }
         }
         if (Object.values(next.autoGenerate ?? {}).some(Boolean)) {
@@ -378,7 +379,9 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   }
 
   function downloadOutput(file: LectureDownload, sourceIds?: readonly string[]) {
-    history.archiveDownload(file, getCurrentProject(), sourceIds);
+    void history.archiveDownload(file, getCurrentProject(), sourceIds).catch(() => {
+      setError("The file was generated. Saving it to Recording history could not start.");
+    });
     requestLectureFileDownload(file);
     setNotice(`${file.label} ready. Download requested; use the tile download link if needed.`);
   }
@@ -467,6 +470,8 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             {screenPreview ? <LectureScreenPreview stream={screenPreview} /> : selected && <>
               <LectureRecordingPlayer key={selected.id} part={selected} index={index} player={sourcePlayer} disabled={disabled} />
               <TextField fullWidth size="small" label="Part title" value={selected.title} disabled={disabled}
+                onFocus={() => { initialTitle.current = selected.title; }}
+                onBlur={() => { if (selected.title.trim() && selected.title !== initialTitle.current) void history.store.rename(selected.id, selected.title).then(history.refresh).catch(e => setError(e.message)); }}
                 onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, title: event.target.value }))} />
               <TextField fullWidth size="small" multiline label="Recording focus and timestamp notes" value={selected.focus} disabled={disabled}
                 onChange={(event) => updatePart(selected.id, (previous) => ({ ...previous, focus: event.target.value }))} />
@@ -480,7 +485,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
       {history.archiveFailures > 0 && <Alert severity="warning" action={<Button onClick={history.retryArchive}>Retry saving files</Button>}>
         Some generated files could not be saved to Recording history.
       </Alert>}
-      {active && <RecordingHistoryTable store={history.store} revision={history.revision} onGenerate={history.generate}
+      {active && <RecordingHistoryTable store={history.store} revision={history.revision} onGenerate={history.generate} onRename={(id, title) => updatePart(id, part => ({ ...part, title }))}
         onPreview={async id => {
           const part = await history.store.loadPart(id);
           update(previous => ({ ...previous, selectedId: id, parts: previous.parts.some(p => p.id === id) ? previous.parts : [...previous.parts, part] }));

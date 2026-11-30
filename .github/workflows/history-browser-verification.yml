@@ -1,0 +1,78 @@
+name: Recording startup browser verification
+on:
+  push:
+    branches: [codex/history-startup-browser-20261130]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1523797e1bf4364faf01ac2bb73ab2f712d1aeb8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0
+      - name: Exercise the actual recording view with delayed project storage
+        run: |
+          cat > fixture.tsx <<'FIXTURE'
+          import {createRoot} from 'react-dom/client';
+          import LectureVideos from './src/app/components/lecture-videos/LectureVideos';
+          const row={id:'existing',title:'Saved test recording',originalName:'fixture.webm',createdAt:'2026-11-29T12:00:00Z',duration:5};
+          const child={id:'child',recordingId:'existing',kind:'captions',variant:'vtt',label:'Fixture captions',fileName:'prior.vtt',version:1,createdAt:'2026-11-29T12:01:00Z',prompt:''};
+          window.fixture={store:{async list({query}){const rows=row.title.toLowerCase().includes(query.toLowerCase())?[row]:[];return {rows,total:rows.length}},async children(){return [child]},async openFile(){return new Blob(['expected archived caption'])}}};
+          createRoot(document.getElementById('root')!).render(<LectureVideos/>);
+          FIXTURE
+          cat > fixture-build.cjs <<'BUILD'
+          const path=require('path'),fs=require('fs'),component=path.resolve('src/app/components/lecture-videos/LectureVideos.tsx'),dir=path.dirname(component);
+          const imports=new Map();
+          const src=fs.readFileSync(component,'utf8');
+          for(const m of src.matchAll(/^import (.*?) from "(.*?)";/gm))imports.set(m[2],m[1]);
+          const keep=new Set(['react','react/jsx-runtime','@mui/material','./RecordingHistoryTable','@/app/components/ui/AppLoading','./lectureProject','./lectureControls','./useLectureProject']);
+          require('esbuild').build({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'test-boundaries',setup(build){
+           build.onResolve({filter:/.*/},a=>{
+           if(a.importer===component&&imports.has(a.path)&&!keep.has(a.path))return {path:a.path,namespace:'double'};
+           if(a.importer===path.join(dir,'useLectureProject.ts')&&['./lecture-project-cloud','@/lib/supabase/client'].includes(a.path))return {path:a.path,namespace:'double'};
+           });
+           build.onLoad({filter:/.*/,namespace:'double'},({path:mod})=>{
+           let contents;
+           if(mod==='./lecture-project-cloud')contents="import {emptyProject} from './lectureProject'; export class LectureProjectCloud { load(){return new Promise((resolve,reject)=>{window.fixture.open=()=>resolve({project:emptyProject(),revision:3});window.fixture.fail=()=>reject(Error('unavailable'))})}}";
+           else if(mod==='@/lib/supabase/client')contents="export const createClient=()=>({})";
+           else if(mod==='./useRecordingHistory')contents="export const useRecordingHistory=()=>({store:window.fixture.store,revision:0,generate:async()=>'archived'})";
+           else if(mod==='@/context/SupabaseProvider')contents="export const useSupabase=()=>({user:{id:'fixture'},loading:false})";
+           else if(mod==='./useLectureInstitutionDecks')contents="export const useLectureInstitutionDecks=()=>({files:[]})";
+           else if(mod==='./useLectureOutputInputs')contents="export const useLectureOutputInputs=()=>({})";
+           else{
+           const bindings=imports.get(mod), named=bindings.match(/{([^}]+)}/);
+           contents='export default function Stub(){return null};';
+           for(const name of (named?named[1].split(','):[]).map(n=>n.trim()).filter(n=>!n.startsWith('type ')))contents+='export const '+name+'=()=>null;';
+           }
+           return {contents,resolveDir:dir};
+           });
+          }}]}).catch(e=>{console.error(e);process.exitCode=1});
+          BUILD
+          cat > fixture-check.cjs <<'TEST'
+          const {chromium}=require('/tmp/history-browser/node_modules/playwright-core'),path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});try{
+          for(const outcome of ['open','fail']){
+          const page=await browser.newPage();page.setDefaultTimeout(7000);const errors=[];page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+          await page.route('**/*',r=>new URL(r.request().url()).pathname.endsWith('.js')?r.fulfill({path:path.resolve('fixture.js'),contentType:'text/javascript'}):r.fulfill({body:'<!doctype html><main id="root"></main><script src="/entry.js"></script>',contentType:'text/html'}));
+          await page.goto('http://localhost:49627/');const search=page.getByRole('searchbox',{name:'Search recordings by name'}),preview=page.getByRole('button',{name:'Preview Saved test recording'});await preview.waitFor();
+          await search.fill('absent');await page.getByText('No recordings match this name.').waitFor();await search.fill('Saved');await preview.waitFor();assert.equal(await preview.isDisabled(),true);assert.equal(await page.getByRole('button',{name:'Generate multiple',exact:true}).isDisabled(),true);
+          await page.getByRole('button',{name:'Show files for Saved test recording'}).click();
+          const download=page.getByRole('button',{name:'Download prior.vtt, version 1'});await download.waitFor();
+          const received=page.waitForEvent('download');await download.click();const saved=await received;assert.equal(fs.readFileSync(await saved.path(),'utf8'),'expected archived caption');
+          await page.evaluate(outcome=>window.fixture[outcome](),outcome);
+          if(outcome==='fail'){await page.getByText(/saved video project could not be opened/i).waitFor();assert.equal(await preview.isDisabled(),true)}
+          else{await page.getByText('Project saved to your account').waitFor();assert.equal(await preview.isEnabled(),true);assert.equal(await page.getByRole('button',{name:'Generate multiple',exact:true}).isEnabled(),true)}
+          assert.equal(await search.inputValue(),'Saved');assert.ok(await download.isVisible());assert.deepEqual(errors,[]);console.log(outcome+': history visible while load unresolved; search, disclose and download verified; state persisted; project actions in expected state.');await page.close();
+          }
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          TEST
+          node fixture-build.cjs
+          export CHROME_PATH=$(command -v google-chrome)
+          node fixture-check.cjs

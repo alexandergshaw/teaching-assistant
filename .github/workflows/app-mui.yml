@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show d498692416602abcb88f2a57d92791c98b126a34:qa/app-mui-17c9d7c37bed.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show e150f87ed5e26beef74d5683834d7616fc186a67:qa/app-mui-8d27e7415756.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
+          test "$(git write-tree)" = "8d27e7415756ceee86eaa39e2f5551d69a51d67e"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show d498692416602abcb88f2a57d92791c98b126a34:qa/app-mui-17c9d7c37bed.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show e150f87ed5e26beef74d5683834d7616fc186a67:qa/app-mui-8d27e7415756.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
+          test "$(git write-tree)" = "8d27e7415756ceee86eaa39e2f5551d69a51d67e"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Align nested tab rails and verify responsive workspace layouts"
-          test "$(git rev-parse 'HEAD^{tree}')" = "17c9d7c37bed31c1a82e3cc22be61ef157c7f61c"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Ship alignment planning and testing with measured workspace fixes"
+          test "$(git rev-parse 'HEAD^{tree}')" = "8d27e7415756ceee86eaa39e2f5551d69a51d67e"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-17c9d7c37b
+          git push origin HEAD:refs/heads/codex/mui-verified-8d27e74157

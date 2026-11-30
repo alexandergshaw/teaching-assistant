@@ -66,7 +66,8 @@ grant update (token, state, claimed_at, course_config) on public.repo_grade_prep
 grant select, insert, delete on public.repo_grade_preparation_reservations to service_role;
 
 alter table public.repo_grade_attempts
-  add column preparation_key text check (preparation_key ~ '^[0-9a-f]{64}$' and mode <> 'manual'),
+  add column preparation_key text check (preparation_key is null or
+    (mode <> 'manual' and preparation_key ~ '^[0-9a-f]{64}$')),
   add column preparation_course_config jsonb,
   add constraint repo_grade_prepared_attempt_config_pair
     check ((preparation_key is null) = (preparation_course_config is null));

@@ -87,6 +87,7 @@ test("the PostgreSQL harness applies the corrected manual attempt constraint bef
   const filename = harness.match(/const manualPreparationConstraintMigrationFile = "([^"]+\.sql)";/)?.[1];
   assert.match(filename ?? "", /^\d{14}_repo_grade_manual_preparation_constraint\.sql$/);
   assert.match(harness, /const manualPreparationConstraintMigration = readFileSync\(\s*new URL\(`\.\.\/\.\.\/supabase\/migrations\/\$\{manualPreparationConstraintMigrationFile\}`/);
-  assert.match(harness, /await runDispatchBoundaryCases[\s\S]*delete from public\.repo_grade_attempts where mode = 'manual' returning generation[\s\S]*delete from public\.repo_grade_reservations using retired[\s\S]*preparationMigration\} rollback;/);
+  assert.match(harness, /await runDispatchBoundaryCases[\s\S]*manualHistory = await witness\.query\(manualHistorySql\)[\s\S]*assert\.ok\(manualHistory\.length[\s\S]*preparationMigration\} rollback;/);
+  assert.match(harness, /manualPreparationConstraintMigration\} commit;[\s\S]*assert\.equal\(await witness\.query\(manualHistorySql\), manualHistory/);
   assert.match(harness, /preparationMigration\} commit;[\s\S]*await owner\.query\(`begin; \$\{manualPreparationConstraintMigration\} commit;`\)[\s\S]*await runRubricPreparationCases/);
 });

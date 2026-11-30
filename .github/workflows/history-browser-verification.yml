@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0
+      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0 esbuild@0.25.12
       - name: Exercise the actual recording view with delayed project storage
         run: |
           cat > fixture.tsx <<'FIXTURE'
@@ -33,7 +33,7 @@ jobs:
           const src=fs.readFileSync(component,'utf8');
           for(const m of src.matchAll(/^import (.*?) from "(.*?)";/gm))imports.set(m[2],m[1]);
           const keep=new Set(['react','react/jsx-runtime','@mui/material','./RecordingHistoryTable','@/app/components/ui/AppLoading','./lectureProject','./lectureControls','./useLectureProject']);
-          require('esbuild').build({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'test-boundaries',setup(build){
+          require('/tmp/history-browser/node_modules/esbuild').build({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'test-boundaries',setup(build){
            build.onResolve({filter:/.*/},a=>{
            if(a.importer===component&&imports.has(a.path)&&!keep.has(a.path))return {path:a.path,namespace:'double'};
            if(a.importer===path.join(dir,'useLectureProject.ts')&&['./lecture-project-cloud','@/lib/supabase/client'].includes(a.path))return {path:a.path,namespace:'double'};

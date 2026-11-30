@@ -2,7 +2,7 @@
 
 import type { SlideNarration, ScreenCaption } from "../actions-types";
 import { isNarrationDelivery, type NarrationDelivery } from "@/lib/lecture-narration-delivery";
-import { narrationEvidenceRanges, readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
+import { narrationBookendTiming, narrationEvidenceRanges, readCanonicalRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
 import { parseLenientJsonArray } from "@/lib/lenient-json";
 import { scaffoldLessonPlan } from "@/lib/embedded/deck";
 import { parseOfficeParagraphs } from "@/lib/office-edit";
@@ -717,6 +717,7 @@ export async function generateVideoNarrationAction(
     const textBytes = new TextEncoder().encode(delivery ? JSON.stringify([context, delivery]) : JSON.stringify(context)).byteLength + 2048;
     const sizeCheck = checkWireBudget(sumBase64WireBytes(frames.map((f) => f.base64)) + textBytes, "These video frames");
     if (!sizeCheck.ok) return { error: sizeCheck.error ?? "These video frames are too large to upload in one request." };
+    const timing = narrationBookendTiming(durationSec);
     const parts: LlmPart[] = [
       {
         text: [
@@ -731,15 +732,18 @@ export async function generateVideoNarrationAction(
           "Study the selected frames across the entire current recording before drafting. Decide what the audience should understand overall. Begin the first spoken cue near the start with one brief, conversational sentence that names that concrete concept and orients the audience before any specific screen detail. For example, use the cadence of ‘Here’s a look at …’, ‘I’m going to cover …’, or a question that invites the viewer in. Use the author’s requested language. Explain the subject's purpose or organizing idea. Avoid a bare assignment title, a list of deliverables, or a description of the first click or screen. Leave optional details for the body unless they are central to the topic. Limit the opening to this recording.",
           `End the last spoken cue near the end with one brief conversational sentence that reinforces a specific takeaway supported by the recording. Say what is worth retaining after seeing it. Do not repeat the opener, add a generic thanks or goodbye, invent an assignment, or force a review question. Give the learner a next step only when the recording supports it, and keep optional activities optional. In a very short recording of at most ${SHORT_RECORDING_SECONDS} seconds, one short sentence can do both jobs if it names the topic and communicates a distinct takeaway.`,
           "Use visible events and timestamped notes to synchronize the later explanation with meaningful changes. Do not narrate a reveal before it happens. The opening can name the subject and purpose but cannot disclose an unrevealed answer or outcome. Treat selected frames and supplied materials as evidence; do not invent actions, speech, exact event times between samples, or unsupported details.",
-          "Leave time for pauses and synthesized speech, using at most 1.5 spoken words per second. Fit the opening and closing into the first and last cues without shifting intervening actions. Leave quiet gaps for the visuals when helpful.",
-          "Return only JSON with opening, closing and segments. Set opening.text and closing.text to exactly the first and last spoken sentences. Copy the specific phrase naming the topic into opening.topic and the specific phrase naming the takeaway into closing.takeaway. Each bookend has an evidence array with one to three distinct entries {frame, detail}. Frame is the 1-based source frame number, and detail is a short visible label, object or action supporting the spoken idea. Place opening citations in earlier-then-later order, and start the closing citations with a later frame. These metadata fields are private. If the supplied evidence cannot support a useful narration, return {\"segments\":[]}.",
+          "Leave room for pauses. Each bookend is a single spoken sentence. Write it only in its own bookend. The app sets its timing. Use fewer words if needed; articles and contractions count.",
+          timing.combined
+            ? `Your entire clip has one cue from 0 to ${durationSec}s. Write a single sentence of at most ${timing.openingWords} words in opening which names the concept and conveys a concrete takeaway. Supply separate supporting citations in closing.evidence. Do not put speech in closing. Return segments: [].`
+            : `Opening occupies 0 to ${timing.openingEnd}s: at most ${timing.openingWords} words. Closing occupies ${timing.closingStart} to ${durationSec}s: at most ${timing.closingWords} words. Aim below each limit. Put only intervening events in segments, wholly between ${timing.openingEnd} and ${timing.closingStart}s, at most 1.5 spoken words per second. Cover the meaningful intervening actions and why they matter, leaving quiet time on unchanged screens. If that interval is too short for speech, leave segments empty. Do not repeat either bookend there.`,
+          "Return JSON with opening, closing and segments. Each bookend has an evidence array with one to three distinct entries {frame, detail}. Frame is the 1-based source frame number, and detail is a short visible label, object or action supporting the spoken idea. Place opening citations in earlier-then-later order, and start the closing citations with a later frame. These metadata fields are private. If the supplied evidence cannot support a useful narration, return {\"segments\":[]}.",
           narrationEvidenceRanges(frames.length),
           directed ? [
             delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Use brief, purposeful emphasis at teaching transitions.",
-            "Divide each cue's exact spoken script into short phrases in order. Set direction to pause, happy, sad, hesitation, or restart only where the phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for delivery without adding spoken words.",
+            "Put spoken text for each bookend and each body cue into phrases. Divide its spoken script into short phrases in order. Set direction to pause, happy, sad, hesitation, or restart only where the phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for delivery without adding spoken words.",
             "Direct the performance yourself. Use a pause at a useful transition or reflection point, and keep short continuous actions as written. Put delivery directions only in direction. Never include inline tags, headings or sound directions in text.",
-            'Each segments entry has numeric start and end seconds and phrases such as [{"text":"spoken words"},{"text":"more spoken words","direction":"pause"}].',
-          ].join("\n") : "Each segments entry has numeric start and end seconds and text. Use a steady, conversational tone and only words meant to be spoken.",
+            'Only intervening segments entries need start and end seconds. For all speech use phrases such as [{"text":"spoken words"},{"text":"more spoken words","direction":"pause"}].',
+          ].join("\n") : "Put spoken words in text. Only middle segments entries need start and end seconds. Use a steady, conversational tone and only words meant to be spoken.",
           "Keep all cues within the video, ordered without overlap. No Markdown or code fences.",
         ].filter(Boolean).join("\n\n"),
       },
@@ -759,7 +763,7 @@ export async function generateVideoNarrationAction(
       ] : parts;
       const result = await callLlm({ contents: [{ role: "user", parts: requestParts }], generationConfig: {
         temperature: attempt ? 0 : 0.2, maxOutputTokens: directed ? 6144 : 4096,
-        responseMimeType: "application/json", responseJsonSchema: recordingNarrationSchema(directed, frames.length),
+        responseMimeType: "application/json", responseJsonSchema: recordingNarrationSchema(directed, frames.length, durationSec),
       } }, provider, { deadlineMs });
       if (!result.ok) return { error: "The model returned no narration. Try again." };
       rejectedDraft = result.text;
@@ -767,12 +771,12 @@ export async function generateVideoNarrationAction(
       if (!result.finishReason || result.finishReason === "STOP") {
         let raw: unknown;
         try { raw = JSON.parse(result.text); } catch { continue; }
-        const draft = readRecordingNarration(raw, durationSec, frames.length, directed);
+        const draft = readCanonicalRecordingNarration(raw, durationSec, frames.length, directed);
         if ("issue" in draft) {
           issue = draft.issue;
           continue;
         }
-        const review = await callLlm({ contents: [{ role: "user", parts: recordingNarrationReviewParts(draft, frames) }], generationConfig: {
+        const review = await callLlm({ contents: [{ role: "user", parts: recordingNarrationReviewParts(draft, frames, durationSec) }], generationConfig: {
           temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseJsonSchema: recordingNarrationReviewSchema,
         } }, provider, { deadlineMs });
         if (!review.ok) return { error: "Could not check the narration's opening and closing against the recording. Try again." };

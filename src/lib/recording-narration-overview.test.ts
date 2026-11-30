@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationSchema } from "./recording-narration-overview";
+import { narrationBookendTiming, readCanonicalRecordingNarration, readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationSchema } from "./recording-narration-overview";
 
 const evidence = [
   { frame: 1, detail: "The first comparison lists route prices." },
@@ -14,6 +14,41 @@ const draft = {
 };
 
 describe("recording narration bookends", () => {
+  it.each([
+    [8, 8, 0, 12, 12],
+    [10, 5, 6, 7, 6],
+    [25, 12, 17, 18, 12],
+    [65, 12, 57, 18, 12],
+  ])("budgets the actual speaker windows at %i seconds", (duration, openingEnd, closingStart, openingWords, closingWords) => {
+    expect(narrationBookendTiming(duration)).toEqual({ combined: duration <= 8, openingEnd, closingStart, openingWords, closingWords });
+  });
+
+  it("accepts valid speech at the exact 10s budget and rejects a single extra word without truncating", () => {
+    const raw = {
+      opening: { text: "Let's explore what happens after clicking points.", evidence },
+      closing: { text: "Each click reveals one point label.", evidence: evidence.slice(1) },
+      segments: [],
+    };
+    expect(readCanonicalRecordingNarration(raw, 10, 3, false)).toHaveProperty("segments", [
+      { start: 0, end: 5, text: raw.opening.text }, { start: 6, end: 10, text: raw.closing.text },
+    ]);
+    const tooLong = { ...raw, closing: { ...raw.closing, text: "Each click reveals one more point label." } };
+    expect(readCanonicalRecordingNarration(tooLong, 10, 3, false)).toHaveProperty("issue", expect.stringContaining("6"));
+  });
+
+  it("accepts a body cue exactly between reserved windows and rejects overlap on either side", () => {
+    const raw = {
+      opening: { text: "Let's explore the route options.", evidence },
+      closing: { text: "The budget cap filters expensive routes.", evidence: evidence.slice(1) },
+    };
+    const read = (start: number, end: number) => readCanonicalRecordingNarration({
+      ...raw, segments: [{ start, end, text: "Compare the highlighted route." }],
+    }, 25, 3, false);
+    expect(read(12, 17)).toHaveProperty("segments");
+    expect(read(11.99, 17)).toHaveProperty("issue");
+    expect(read(12, 17.01)).toHaveProperty("issue");
+  });
+
   it.each([1, 2, 3, 5])("constrains Gemini's evidence to the %i attached images", (count) => {
     const { opening, closing } = recordingNarrationSchema(true, count).properties;
     for (const bookend of [opening, closing]) {

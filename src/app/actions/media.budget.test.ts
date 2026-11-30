@@ -702,3 +702,83 @@ describe("slide generation from existing recordings", () => {
     expect(inputs).toEqual([{ text: expect.stringContaining("Additional Practice:") }]);
   });
 });
+
+describe("narration provider bookends", () => {
+  // Synthetic model responses reproduce the live failure categories. The
+  // production service did not retain the original model-generated drafts.
+  const opening = "Let's explore click callbacks.";
+  const closing = "The callback runs when you click.";
+  const early = { frame: 1, detail: "The chart shows points with different labels." };
+  const late = { frame: 3, detail: "Clicking a point displays its label." };
+  const images = (duration: number) => [0, duration / 3, duration - 0.5].map((timeSec, index) => ({
+    timeSec, base64: Buffer.from(`image ${index + 1}`).toString("base64"),
+  }));
+  const say = (text: string) => ({ phrases: [{ text, direction: "happy" }] });
+  const reply = (obj: unknown) => ({ ok: true as const, text: JSON.stringify(obj), finishReason: "STOP" });
+  const script = (first = opening, last = closing) => ({
+    opening: { ...say(first), evidence: [early, late] },
+    closing: { ...say(last), evidence: [late] },
+    segments: [],
+  });
+  const run = (duration: number) => generateVideoNarrationAction(images(duration), duration, "", "gemini", "general", { mode: "natural" });
+  const model = vi.mocked(callLlm);
+
+  beforeEach(() => model.mockReset());
+
+  it.each([10, 25, 65])("voices each source-reviewed sentence once within its own window on a %is recording", async duration => {
+    model.mockResolvedValueOnce(reply(script())).mockResolvedValueOnce(reply({ issues: [] }));
+    const result = await run(duration);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.segments.map(cue => cue.text)).toEqual([opening, closing]);
+    expect(result.segments.map(cue => cue.phrases)).toEqual([say(opening).phrases, say(closing).phrases]);
+    const [first, last] = result.segments;
+    expect(first.start).toBe(0);
+    expect(first.end).toBeLessThanOrEqual(last.start);
+    expect(last.end).toBe(duration);
+    const schema = model.mock.calls[0][0].generationConfig?.responseJsonSchema;
+    expect(schema).toMatchObject({ properties: {
+      opening: { required: expect.arrayContaining(["phrases", "evidence"]) },
+      closing: { required: expect.arrayContaining(["phrases", "evidence"]) },
+    } });
+    const review = JSON.stringify(model.mock.calls[1][0].contents);
+    expect(review).toContain(opening);
+    expect(review).toContain(closing);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves a timed body cue between the spoken bookends without echoing them in the body", async () => {
+    const body = { start: 25.125, end: 28.75, ...say("Select the point.") };
+    model.mockResolvedValueOnce(reply({ ...script(), segments: [body] })).mockResolvedValueOnce(reply({ issues: [] }));
+    const result = await run(65);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.segments.map(cue => cue.text)).toEqual([opening, "Select the point.", closing]);
+    expect(result.segments[1]).toEqual({ ...body, text: "Select the point." });
+  });
+
+  it.each([10, 25])("keeps the %is opening budget after an overlong provider response", async duration => {
+    const excessive = `Let's explore ${"different click callbacks ".repeat(18).trim()}.`;
+    model.mockResolvedValueOnce(reply(script(excessive))).mockResolvedValueOnce(reply(script())).mockResolvedValueOnce(reply({ issues: [] }));
+    const result = await run(duration);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.segments.map(cue => cue.text)).toEqual([opening, closing]);
+    const fix = model.mock.calls[1][0].contents[0].parts.at(-1);
+    expect(fix).toEqual({ text: expect.stringMatching(/opening[\s\S]*\d/i) });
+    expect(model).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps a repeated 65s closing out of the export even if the model repeats it during repair", async () => {
+    model.mockResolvedValue(reply(script(opening, opening)));
+    expect(await run(65)).toHaveProperty("error");
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+
+  it("speaks one sentence once for a five-second recording and submits its takeaway for source review", async () => {
+    const line = "Clicks reveal point labels.";
+    model.mockResolvedValueOnce(reply({ opening: { ...say(line), evidence: [early, late] },
+      closing: { evidence: [late] }, segments: [] })).mockResolvedValueOnce(reply({ issues: [] }));
+    const result = await run(5);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.segments).toEqual([{ start: 0, end: 5, text: line, ...say(line) }]);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+});

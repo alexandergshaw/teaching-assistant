@@ -781,4 +781,67 @@ describe("narration provider bookends", () => {
     expect(result.segments).toEqual([{ start: 0, end: 5, text: line, ...say(line) }]);
     expect(model).toHaveBeenCalledTimes(2);
   });
+
+  const flat = { readable: true, earlyDetail: early.detail, lateDetail: late.detail, opening, closing };
+  const missingBookends = () => model.mockResolvedValueOnce(reply({ segments: [] })).mockResolvedValueOnce(reply({ segments: [] }));
+
+  it.each([{ segments: [] }, {}, null])("recovers a sparse 10s response only after reading the source and independently reviewing the rebuilt lines (%j)", async invalid => {
+    model.mockResolvedValueOnce(reply(invalid)).mockResolvedValueOnce(reply(invalid))
+      .mockResolvedValueOnce(reply(flat)).mockResolvedValueOnce(reply({ issues: [], bodyGrounded: true }));
+    const result = await run(10);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.segments.map(({ start, end, text }) => ({ start, end, text }))).toEqual([
+      { start: 0, end: 5, text: opening }, { start: 6, end: 10, text: closing },
+    ]);
+    expect(model).toHaveBeenCalledTimes(4);
+    expect(model.mock.calls[2][0].generationConfig?.responseJsonSchema).toMatchObject({ required:
+      expect.arrayContaining(["readable", "earlyDetail", "lateDetail", "opening", "closing"]) });
+    const reviewed = JSON.stringify(model.mock.calls[3][0].contents);
+    for (const value of [opening, closing, late.detail, early.detail]) expect(reviewed).toContain(value);
+    expect(new Set(model.mock.calls.map(call => call[2]?.deadlineMs)).size).toBe(1);
+  });
+
+  it.each([
+    { ...flat, readable: false },
+    { ...flat, earlyDetail: "the video" },
+    { ...flat, closing: "This chart shows a series of points that curve and rise and become increasingly spread out over time." },
+  ])("refuses unreadable, generic or over-budget source recovery before the final review (%j)", async recovery => {
+    missingBookends().mockResolvedValueOnce(reply(recovery));
+    const result = await run(10);
+    expect(result).toHaveProperty("error");
+    expect(model).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([{ issues: [] }, { issues: [], bodyGrounded: false }])("requires completed review of body coverage before exporting a sparse fallback (%j)", async verdict => {
+    missingBookends().mockResolvedValueOnce(reply(flat)).mockResolvedValueOnce(reply(verdict));
+    expect(await run(10)).toHaveProperty("error");
+    expect(model).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([true, false])("rechecks the 25s repaired narration against images, including retained body speech (approve=%s)", async approve => {
+    const body = { start: 12.25, end: 16.5, ...say("The page lists submission options.") };
+    const ungrounded = { ...script("Let's examine decision agent logic.", "Networking strategies improve outcomes."), segments: [body] };
+    const negative = { issues: ["opening_source", "closing_source"], correction: "The submission page does not show the claimed logic." };
+    const reread = { readable: true, earlyDetail: "The first screen lists the submission requirements.", lateDetail: "The last heading names Career Assignment 4.",
+      opening: "Let's look at the submission requirements.", closing: "The final heading identifies Career Assignment 4." };
+    model.mockResolvedValueOnce(reply(ungrounded)).mockResolvedValueOnce(reply(negative))
+      .mockResolvedValueOnce(reply(ungrounded)).mockResolvedValueOnce(reply(negative))
+      .mockResolvedValueOnce(reply(reread)).mockResolvedValueOnce(reply(approve ? { issues: [], bodyGrounded: true } : { ...negative, bodyGrounded: true }));
+    const result = await run(25);
+    expect(model).toHaveBeenCalledTimes(6);
+    const freshReader = model.mock.calls[4][0].contents[0].parts;
+    const attached = freshReader.flatMap(part => "inlineData" in part ? [part.inlineData.data] : []);
+    expect(attached).toEqual(images(25).map(image => image.base64));
+    expect(JSON.stringify(freshReader)).not.toMatch(/decision agent logic|networking strategies|claimed logic/i);
+    const finalReview = JSON.stringify(model.mock.calls[5][0].contents);
+    for (const text of [body.phrases[0].text, reread.opening, reread.closing]) expect(finalReview).toContain(text);
+    expect(new Set(model.mock.calls.map(call => call[2]?.deadlineMs)).size).toBe(1);
+    if (approve) {
+      if ("error" in result) throw new Error(result.error);
+      expect(result.segments.map(cue => cue.text)).toEqual([reread.opening, body.phrases[0].text, reread.closing]);
+      expect(result.segments[1]).toEqual({ ...body, text: body.phrases[0].text });
+    } else {
+      expect(result).toHaveProperty("error");
+    }
+  });
 });

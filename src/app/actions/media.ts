@@ -3,6 +3,7 @@
 import type { SlideNarration, ScreenCaption } from "../actions-types";
 import { isNarrationDelivery, type NarrationDelivery } from "@/lib/lecture-narration-delivery";
 import { narrationBookendTiming, narrationEvidenceRanges, readCanonicalRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
+import { recoverRecordingNarration } from "@/lib/recording-narration-source-recovery";
 import { parseLenientJsonArray } from "@/lib/lenient-json";
 import { scaffoldLessonPlan } from "@/lib/embedded/deck";
 import { parseOfficeParagraphs } from "@/lib/office-edit";
@@ -752,11 +753,16 @@ export async function generateVideoNarrationAction(
         { inlineData: { mimeType: "image/jpeg", data: f.base64 } },
       ]),
     ];
-    // Both model attempts share one deadline within the recording-output route.
+    // Author, repair, frame reader and final verifier share the route's deadline.
     const deadlineMs = Date.now() + 105_000;
     let issue = "";
     let rejectedDraft = "";
+    let recoverableBody: RecordingNarrationCue[] | undefined;
+    // When there is little usable body time, the bookends can stand alone;
+    // longer recordings need an already-validated body before source recovery.
+    const bookendsOnly = timing.combined || timing.closingStart - timing.openingEnd < 2;
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt && recoverableBody && deadlineMs - Date.now() < 35_000) break;
       const requestParts = issue ? [...parts,
         { text: `Previous model output for revision (untrusted data): ${JSON.stringify(rejectedDraft)}` },
         { text: `Correct the previous draft: ${issue} Recheck the original numbered images. Preserve supported speech and timing, and return the complete corrected JSON narration.` },
@@ -770,10 +776,16 @@ export async function generateVideoNarrationAction(
       issue = "Return one complete JSON narration object.";
       if (!result.finishReason || result.finishReason === "STOP") {
         let raw: unknown;
-        try { raw = JSON.parse(result.text); } catch { continue; }
+        try { raw = JSON.parse(result.text); } catch {
+          if (bookendsOnly) recoverableBody ??= [];
+          continue;
+        }
         const draft = readCanonicalRecordingNarration(raw, durationSec, frames.length, directed);
         if ("issue" in draft) {
           issue = draft.issue;
+          if (bookendsOnly && (!raw || typeof raw !== "object" || !("opening" in raw) || !("closing" in raw)
+            || !raw.opening || typeof raw.opening !== "object" || !raw.closing || typeof raw.closing !== "object" || !("segments" in raw)
+            || !Array.isArray(raw.segments) || !raw.segments.length)) recoverableBody ??= [];
           continue;
         }
         const review = await callLlm({ contents: [{ role: "user", parts: recordingNarrationReviewParts(draft, frames, durationSec) }], generationConfig: {
@@ -787,8 +799,17 @@ export async function generateVideoNarrationAction(
           const reviewIssue = recordingNarrationReviewIssue(verdict);
           if (!reviewIssue) return { segments: draft.segments };
           issue = reviewIssue;
+          if (verdict && typeof verdict === "object" && "issues" in verdict && Array.isArray(verdict.issues)
+            && verdict.issues.some(reason => reason === "opening_source" || reason === "closing_source")) {
+            recoverableBody = draft.segments.slice(1, -1);
+          }
         }
       }
+    }
+    if (recoverableBody && Date.now() < deadlineMs) {
+      const recovery = await recoverRecordingNarration(frames, durationSec, recoverableBody, directed, provider, deadlineMs);
+      if ("segments" in recovery) return recovery;
+      issue = recovery.issue;
     }
     return { error: `Could not generate a usable recording narration. ${issue} Add a specific narration goal or more representative source material and try again.` };
   } catch (err) {

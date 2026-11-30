@@ -11,8 +11,22 @@ export function announcementClaimSources(sections: AnnouncementSection[], instru
   return [...new Set([...quotes, ...(instructor?.trim() ? [instructor.trim()] : [])])].map((text, id) => ({ id, text }));
 }
 const proofSchema = { type:"object", additionalProperties:false, required:["source","quote"], properties:{ source:{ type:"integer" }, quote:{ type:"string" } } };
-export const claimAuditSchema = { type:"array", items:{ type:"object", additionalProperties:false,
-  required:["id","kind","proof"], properties:{id:{type:"integer"},kind:{type:"string",enum:categories},proof:{type:"array",maxItems:8,items:proofSchema}} } };
+const claimEntrySchema = { type:"object", additionalProperties:false,
+  required:["kind","proof"], properties:{kind:{type:"string",enum:categories},proof:{type:"array",maxItems:8,items:proofSchema}} };
+export function claimAuditSchema(units: ReturnType<typeof announcementClaimUnits>) {
+  const keys = units.map(unit => "c" + unit.id);
+  return { type:"object", additionalProperties:false, required:keys, properties:Object.fromEntries(keys.map(key=>[key,claimEntrySchema])) };
+}
+export function readClaimAudit(raw: unknown, units: ReturnType<typeof announcementClaimUnits>) {
+  if (!raw || typeof raw!=="object" || Array.isArray(raw)) throw new Error("Return the required named claim review entries.");
+  const obj = raw as Record<string,unknown>;
+  if (Object.keys(obj).length!==units.length) throw new Error("Return every named claim review entry.");
+  return units.map(({id}) => {
+    const value = obj["c"+id];
+    if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Missing claim review entry c"+id+".");
+    return {...value,id};
+  });
+}
 export const announcementClaimAuditRules = "Audit EACH numbered claimUnit, including title and headings, exactly once. Pure greetings and conceptual teaching explanations may be kind teaching with no proof. For directions to take action, named resources, support/contact channels, meeting logistics, graded obligations, and factual claims about course plans, motives, availability or status, return the appropriate kind and a proof for EVERY distinct assertion: a claimSource id plus its shortest exact supporting quote. The excerpt must entail that specific action, object, status or arrangement. Topic similarity and the exemplar do not establish support. For source-backed printed values, the supplied chart observation quotes are evidence. If ANY part lacks support, use kind unsupported, grounded false, and an issue telling the writer precisely what to remove. Do not replace a missing specific claim with a vague reference to other materials, staff help or changes to a timeline. Do not create busywork to pad a short announcement.";
 
 // Independent corroboration of logistical details is required even if the reviewer calls the sentence conceptual.
@@ -27,6 +41,8 @@ const logisticalDetails = [
 const evidenceTerms = [/\bguide\b/i, /\b(?:resources|materials)\b/i, /\boffice hours?\b/i,
   /\be-?mail\b/i, /\bjournal(?:s|ing)?\b/i, /\bhub\b/i, /\benvironmental health\b/i, /\baccommodat\w*|timeline\b/i, /\bsaved\b/i];
 const requiredAction = /\b(?:submit|turn in|register|attend|contact|upload|be graded|receive credit|must complete|deadline|due by)\b/i;
+const destination = /\b(?:in|on|through|via|under|from|visit|check|open|consult|search|access|review|see)\s+(?:(?:the|your|our|this|a|current|online|shared|course|class|weekly|learning)\s+){0,4}(module|portal|hub|website|platform|dashboard|folder|calendar|handbook|syllabus|guide|resources?)\b/i;
+const futureEvent = /\b(?:upcoming|next|future|following)\s+(?:class(?:es)?|sessions?|meetings?|lectures?|lessons?|workshops?)\b/i;
 const actionEvidence = [
   [/\b(?:submit|turn in|upload)\b/i, /\b(?:submit\w*|submission|turn in|upload\w*|hand in)\b/i],
   [/\bregister\b/i, /\b(?:register\w*|registration|sign[ -]?up|enrol\w*)\b/i],
@@ -52,8 +68,10 @@ export function verifyAnnouncementClaims(raw: unknown, units: ReturnType<typeof 
     }
     const evidence = quotes.join("\n");
     const details = logisticalDetails.map((pattern,i)=>pattern.test(unit.text) ? evidenceTerms[i] : null).filter(p=>p!==null);
+    const location = unit.text.match(destination)?.[1]?.toLowerCase().replace(/s$/,"");
+    const unsupportedLogistics = (location && !evidence.toLowerCase().includes(location)) || (futureEvent.test(unit.text) && !futureEvent.test(evidence));
     const unsupportedAction = actionEvidence.some(([action, support])=>action.test(unit.text) && !support.test(evidence));
-    if (item.kind==="unsupported" || ((item.kind!=="teaching" || requiredAction.test(unit.text) || details.length>0) && !quotes.length) || unsupportedAction || details.some(pattern=>!pattern.test(evidence))) errors.push(unit.text);
+    if (item.kind==="unsupported" || ((item.kind!=="teaching" || requiredAction.test(unit.text) || details.length>0) && !quotes.length) || unsupportedAction || unsupportedLogistics || details.some(pattern=>!pattern.test(evidence))) errors.push(unit.text);
   }
   if (errors.length) throw new Error("Remove or correct each claim lacking direct recording or instructor support: " + errors.join(" | "));
 }

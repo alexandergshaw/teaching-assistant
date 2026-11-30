@@ -14,6 +14,8 @@ describe("verified quantitative announcements", () => {
     expect(chartCopyCorrections(matched,"The count rises with distance. The point (2, 4) shows four observations at two kilometers.")).toEqual([]);
     expect(chartCopyCorrections(matched,"Notice the environmental context.")).toHaveLength(3);
     expect(chartCopyCorrections(matched,"Count rises with distance, for example (4, 2).")).toHaveLength(1);
+    expect(chartCopyCorrections(matched,"Count rises with distance, including (1, 2). Look at how distance impacts count.")).toHaveLength(1);
+    expect(chartCopyCorrections(matched,"Count rises with distance, including (1, 2). That does not prove that distance causes this change.")).toEqual([]);
   });
   it("handles an independently sourced second topic, descending and flat readings", () => {
     const topic = {...plot,xAxis:"Time (s)",yAxis:"Temperature",points:[[0,80],[10,70],[20,60]]};

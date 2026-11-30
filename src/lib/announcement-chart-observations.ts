@@ -41,6 +41,15 @@ function checkChart(chart: AnnouncementSection, message: string): string[] {
   const points = [...chart.instructions.filter(s=>s.startsWith("Observed points: ")).join(" ").matchAll(pointPattern)].map(m=>[Number(m[1]),Number(m[2])]);
   const used = [...message.matchAll(pointPattern)].map(m=>[Number(m[1]),Number(m[2])]);
   const errors: string[] = [];
+  const axisWords = [x,y].flatMap(axis=>(axis ?? "").toLowerCase().replace(/\([^)]*\)/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>2));
+  const causalClaim = /\b(?:impacts?|affects?|influences?|determines?|drives?|causes?|caused|because of)\b/i;
+  const qualifier = /\b(?:not|never|no|cannot|can't|doesn't|whether|cannot tell|would need|without|isn't)\b/i;
+  for (const sentence of message.split(/(?<=[.!?])\s+|\n/)) {
+    if (causalClaim.test(sentence) && !qualifier.test(sentence) && axisWords.some(word=>sentence.toLowerCase().includes(word))) {
+      errors.push("Describe the observed association or change. The chart alone cannot establish a causal impact.");
+      break;
+    }
+  }
   const mentions = (axis?: string) => Boolean(axis && clean(axis).replace(/\([^)]*\)/g,"").split(/[^a-z0-9]+/).filter(word=>word.length>1).some(word=>clean(message).includes(word)));
   if (!mentions(x) || !mentions(y)) errors.push("Name both observed variables: " + x + " and " + y + ".");
   if (!used.length || used.some(([a,b])=>!points.some(([x,y])=>a===x && b===y))) errors.push("Include one actual printed coordinate pair in (x, y) notation from the verified chart; do not invent any pair.");

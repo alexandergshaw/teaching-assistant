@@ -32,7 +32,7 @@ async function positiveReview(request: Parameters<typeof callLlm>[0]) {
       .filter(item=>item.score).sort((a,b)=>b.score-a.score).slice(0,8);
     return { id, kind:evidence.length ? "courseFact" : "teaching", proof:evidence.map(({source})=>({ source:source.id,quote:source.text.slice(0,500) })) };
   });
-  return result({...acceptedReview,claimAudit});
+  return result({...acceptedReview,claimAudit:Object.fromEntries(claimAudit.map(({id,...entry})=>["c"+id,entry]))});
 }
 const concept = "Understanding your work means connecting evidence with careful reasoning, so another person can see why your conclusion is useful.";
 function writtenFromRequest(request: Parameters<typeof callLlm>[0]) {

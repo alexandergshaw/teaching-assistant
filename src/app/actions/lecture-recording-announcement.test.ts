@@ -153,7 +153,7 @@ describe("recording evidence actions", () => {
   it("carries independent declarative source facts into student copy when overview and audit omit them", async () => {
     const checklist = ["Submit a link to your public GitHub repository.", "Upload README.md, app.py and requirements.txt.", "Include the survey completion screenshot.", "Write a 200-300 word reflection.", "1. What did you learn?", "Read the Phase 2 Guide."];
     const facts = [
-      { kind: "rubric", quote: "AI: Explainability and Executive Communication", frameId: 1 },
+      { kind: "rubric", quote: "AI: Explainability and Executive Communication", rubricContext: "Grading criteria: 10 points possible", frameId: 1 },
       { kind: "privacy", quote: "Your responses are fully anonymized", frameId: 2 },
       { kind: "participation", quote: "Extra Credit\nfind a virtual or in-person career fair to attend", frameId: 3 },
     ];
@@ -174,7 +174,9 @@ describe("recording evidence actions", () => {
     if ("error" in response) throw new Error(response.error);
     expect(response.issues).toEqual([]);
     expect(response.sections).toHaveLength(4);
-    expect(response.sections.flatMap((row) => row.evidence).map((row) => row.timeSec)).toEqual([5.1, 5.1, 13.2, 20.1]);
+    const citations = response.sections.flatMap((row) => row.evidence);
+    expect(citations.map((row) => row.timeSec)).toEqual([5.1, 5.1, 5.1, 13.2, 20.1]);
+    expect(citations).toContainEqual({ source: "frame", quote: "Grading criteria: 10 points possible", timeSec: 5.1 });
     const extractionCalls = vi.mocked(callLlm).mock.calls;
     expect(extractionCalls).toHaveLength(3);
     expect(new Set(extractionCalls.map((call) => call[2]?.deadlineMs)).size).toBe(1);

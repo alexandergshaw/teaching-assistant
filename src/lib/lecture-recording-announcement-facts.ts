@@ -2,7 +2,11 @@ import { parseAnnouncementIssues, parseAnnouncementSections, type AnnouncementIs
 import { isRequiredMinimumQuote, REQUIRED_MINIMUM_TITLE } from "./lecture-recording-announcement-minimums";
 
 export type AnnouncementFactKind = "rubric" | "privacy" | "participation" | "minimum";
-export interface AnnouncementSourceFact { kind: AnnouncementFactKind; quote: string; frameId: number }
+export interface AnnouncementSourceFact { kind: AnnouncementFactKind; quote: string; frameId: number; rubricContext?: string }
+export const ANNOUNCEMENT_RUBRIC_CONTEXT_RULES = "For each rubric fact, also return rubricContext: a verbatim label or score tier visible on that same frame that establishes this text is an assessed criterion (for example, a points band or grading-criteria heading). A page title, graph label, flashcard, generic Rubric navigation button, or unrelated grading link does not establish assessment. Omit rubric facts where you cannot identify such evidence. Do not supply rubricContext for any other fact kind.";
+export function rubricScoringContext(text: string): boolean {
+  return /\b(?:scoring|grading|assessment|evaluation)\s+(?:criteria|rubric|levels?|scale)|\b(?:points?|pts?)\s+(?:possible|available)|\b\d+(?:\.\d+)?\s*(?:points?|pts?)\b|\b(?:criterion|criteria)\s+(?:weight|rating|description)|\b(?:proficient|exemplary|developing|outstanding)\s*[:(]/i.test(text);
+}
 export function hasPositiveOptionalMarker(quote: string): boolean {
   return /\b(?:extra[\s-]*credit|optional)\b/i.test(quote) && !/\b(?:not|never|no|isn't|aren't)\b.{0,16}\b(?:extra[\s-]*credit|optional)\b/i.test(quote);
 }
@@ -56,11 +60,16 @@ export function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input
   });
   for (const [index, value] of facts.entries()) {
     const fact = value as Partial<AnnouncementSourceFact> | null;
-    if (!fact || typeof fact !== "object" || !Object.hasOwn(labels, fact.kind ?? "") || !Number.isInteger(fact.frameId) || !frameIds.includes(fact.frameId!) || typeof fact.quote !== "string" || !fact.quote.trim() || fact.quote.length > 4000 || Object.keys(fact).some((key) => !["kind", "quote", "frameId"].includes(key))) {
+    if (!fact || typeof fact !== "object" || !Object.hasOwn(labels, fact.kind ?? "") || !Number.isInteger(fact.frameId) || !frameIds.includes(fact.frameId!) || typeof fact.quote !== "string" || !fact.quote.trim() || fact.quote.length > 4000 || Object.keys(fact).some((key) => !["kind", "quote", "frameId"].includes(key) && !(key === "rubricContext" && fact.kind === "rubric"))) {
       report("An invalid or out-of-window source fact was excluded.", fact?.frameId);
       continue;
     }
     const { kind, quote, frameId } = fact as AnnouncementSourceFact;
+    const rubricContext = fact.rubricContext;
+    if (kind === "rubric" && !(rubricScoringContext(quote) || (typeof rubricContext === "string" && rubricContext.length <= 500 && rubricScoringContext(rubricContext)))) {
+      report("A proposed rubric label lacked same-frame scoring context and was excluded.", frameId);
+      continue;
+    }
     if ((kind === "participation" && !/\b(?:virtual|in[- ]person|remote|online|eligib\w*|only|unless|extra[\s-]*credit|optional)\b/i.test(quote)) || (kind === "rubric" && /^\s*[+\-]?\s*(?:rubric|student view)\s*$/i.test(quote)) || (kind === "minimum" && !isRequiredMinimumQuote(quote))) {
       report("Unrelated interface or checklist text was excluded from focused facts.", frameId);
       continue;
@@ -83,7 +92,7 @@ export function parseAnnouncementSourceFacts(raw: Record<string, unknown>, input
         return markerTime >= input.frames[closest.frameId - 1].timeSec && markerTime <= time && /\b(?:not|never|no|isn't|aren't)\b.{0,16}\b(?:extra[\s-]*credit|optional)\b/i.test(item.quote);
       });
       const marker = kind === "participation" && !explicitRequired && !conflicting && closest && namedMatches && (closest.quote === quote || /\b(?:opportunity|participation|this activity|this event)\b/i.test(closest.quote)) ? closest : undefined;
-      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: marker ? "Optional participation alternatives" : labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId: marker.frameId }] : [])] }], input));
+      sections.push(...parseAnnouncementSections([{ id: `source_fact_${frameIds[0]}_${frameId}_${index}`, kind: marker ? "optional" : "context", title: marker ? "Optional participation alternatives" : labels[kind], instructions: [quote], anchors: [quote], evidence: [{ source: "frame", quote, frameId }, ...(kind === "rubric" && typeof rubricContext === "string" && rubricContext !== quote ? [{ source: "frame", quote: rubricContext, frameId }] : []), ...(marker && marker.quote !== quote ? [{ source: "frame", quote: marker.quote, frameId: marker.frameId }] : [])] }], input));
     } catch {
       report("An unsupported source fact was excluded; review the captured text.", frameId);
     }

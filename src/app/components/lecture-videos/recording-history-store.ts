@@ -156,6 +156,21 @@ export class RecordingHistoryStore {
     return data.settings;
   }
 
+  async saveAnnouncementEdit(previous: RecordingHistoryFile, text: string, requestId: string) {
+    if (previous.variant !== "announcement" || !text.trim()) throw new Error("Choose a nonempty announcement.");
+    const settings = await this.readSettings(previous.id);
+    const linked = settings && typeof settings === "object" && !Array.isArray(settings) ? settings.sourceRecordingIds : undefined;
+    const ids = Array.isArray(linked) ? linked.filter((id): id is string => typeof id === "string") : [previous.recordingId];
+    if (!ids.includes(previous.recordingId)) throw new Error("The saved announcement source list is invalid.");
+    const predecessors = ids.length === 1 ? new Map([[previous.recordingId, previous.id]]) : await this.readLinkedPreviousIds(previous, ids);
+    if (predecessors.size !== ids.length) throw new Error("The linked announcement versions are incomplete.");
+    const file: LectureDownload = { id: previous.id, kind: "announcement", label: previous.label, fileName: previous.fileName,
+      blob: new Blob([text], { type: "text/markdown;charset=utf-8" }) };
+    for (const recordingId of ids) {
+      await this.saveOutput({ recordingId, requestId, kind: "announcement", file, previousId: predecessors.get(recordingId), prompt: previous.prompt, settings });
+    }
+  }
+
   async saveOutput(write: RecordingOutputWrite): Promise<RecordingHistoryFile> {
     const { file } = write;
     if (file.kind === "original" || !file.blob.size) throw new Error("Choose a completed generated file to archive.");

@@ -1,3 +1,4 @@
+import { figurePlaceholder } from "./recording-data-figure";
 import "server-only";
 import { DOMParser, XMLSerializer, type Document, type Element } from "@xmldom/xmldom";
 import type JSZip from "jszip";
@@ -342,7 +343,8 @@ function editPlaceholder(id: number, placeholder: Placeholder, paragraphs: strin
   const body = paragraphs.map((text, index) => textParagraph(text, size, id === 3 && index < paragraphs.length - 1 ? layoutParagraphGap : 0)).join("");
   const index = placeholder.idx ? ` idx="${placeholder.idx}"` : "";
   const format = size === undefined ? "<a:bodyPr/>" : '<a:bodyPr wrap="square"><a:noAutofit/></a:bodyPr>';
-  const position = placeholder.adjustedBox && size !== undefined ? transformXml(placeholder.adjustedBox) : "";
+  const box = paragraphs.length === 1 && paragraphs[0] === figurePlaceholder ? placeholder.area?.box : placeholder.adjustedBox;
+  const position = box && size !== undefined ? transformXml(box) : "";
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${id === 2 ? "Title" : "Body"}"/><p:cNvSpPr/><p:nvPr><p:ph type="${placeholder.type}"${index}/></p:nvPr></p:nvSpPr><p:spPr>${position}</p:spPr><p:txBody>${format}<a:lstStyle/>${body || "<a:p/>"}</p:txBody></p:sp>`;
 }
 

@@ -1,9 +1,10 @@
 .bar {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
+  justify-content: start;
   gap: var(--space-4);
-  padding: var(--space-3) var(--space-6);
+  padding-block: var(--space-3);
+  padding-inline: max(var(--space-6), calc((100% - 1640px) / 2));
   /* Brand navy chrome, consistent with the auth pages. */
   background: var(--navy);
   /* var(--on-navy) (#ffffff), added to globals.css :root for exactly this -
@@ -320,7 +321,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .actions > [role="radiogroup"] {
-  justify-content: end;
+  justify-content: start;
 }
 
 .actions > [role="radiogroup"] > [role="radio"] {

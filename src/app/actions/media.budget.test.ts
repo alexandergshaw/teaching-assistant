@@ -266,6 +266,44 @@ describe("describeScreenRecordingAction - combined wire-size budget across frame
     expect(prompt).toContain("Put delivery directions only in direction");
   });
 
+  it("repairs a timestamp used as a frame ID while retaining sparse source images and directed speech", async () => {
+    const times = [0.125, 2.5, 4.875, 18.375, 22.75];
+    const frames = times.map((timeSec, i) => ({ timeSec, base64: Buffer.from(`source ${i + 1}`).toString("base64") }));
+    const first = "Let's compare routes under a budget cap.";
+    const last = "The budget cap filters out costly routes.";
+    const routeTable = { frame: 1, detail: "The left column lists route prices" };
+    const filteredRoutes = { frame: 5, detail: "The chart excludes the expensive route" };
+    const segments = [
+      { start: 0, end: 8, phrases: [{ text: first, direction: "happy" }] },
+      { start: 17, end: 24.847, phrases: [{ text: last, direction: "pause" }] },
+    ];
+    const response = (late: number) => JSON.stringify({
+      opening: { text: first, topic: "budget cap", evidence: [routeTable, { ...filteredRoutes, frame: late }] },
+      closing: { text: last, takeaway: "filters out costly routes", evidence: [filteredRoutes] }, segments,
+    });
+    vi.mocked(callLlm).mockResolvedValueOnce({ ok: true, text: response(22.75) })
+      .mockResolvedValueOnce({ ok: true, text: response(5) })
+      .mockResolvedValueOnce({ ok: true, text: '{"issues":[]}' });
+    const result = await generateVideoNarrationAction(frames, 24.847, "", "gemini", "general", { mode: "natural" });
+    expect(result).toEqual({ segments: segments.map(cue => ({ ...cue, text: cue.phrases[0].text })) });
+    const calls = vi.mocked(callLlm).mock.calls;
+    expect(calls).toHaveLength(3);
+    for (const [payload] of calls.slice(0, 2)) {
+      const parts = payload.contents[0].parts;
+      const images = parts.flatMap((part, i) => "inlineData" in part ? [{ data: part.inlineData.data, label: parts[i - 1] }] : []);
+      expect(images.map(image => image.data)).toEqual(frames.map(frame => frame.base64));
+      images.forEach(({ label }, i) => {
+        expect(label).toEqual({ text: expect.stringMatching(new RegExp(`frame[^0-9]*${i + 1}\\b`, "i")) });
+        expect(label).toEqual({ text: expect.stringContaining(String(times[i])) });
+      });
+    }
+    const repair = calls[1][0].contents[0].parts.filter(part => "text" in part).map(part => part.text).join("\n");
+    expect(repair).toContain(first);
+    expect(repair).toContain(filteredRoutes.detail);
+    expect(repair).toMatch(/integer|whole number/i);
+    expect(JSON.stringify(calls[2][0].contents[0].parts)).toContain(filteredRoutes.detail);
+  });
+
   it("reviews apparently valid bookends against the actual images and repairs unsupported claims once", async () => {
     const frames = [0, 8, 15, 22].map((timeSec, index) => ({ timeSec, base64: Buffer.from(`frame ${index + 1}`).toString("base64") }));
     const response = (value: unknown) => ({ ok: true as const, text: JSON.stringify(value), finishReason: "STOP" });

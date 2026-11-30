@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readRecordingNarration, recordingNarrationReviewIssue } from "./recording-narration-overview";
+import { readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationSchema } from "./recording-narration-overview";
 
 const evidence = [
   { frame: 1, detail: "The first comparison lists route prices." },
@@ -14,6 +14,45 @@ const draft = {
 };
 
 describe("recording narration bookends", () => {
+  it.each([1, 2, 3, 5])("constrains Gemini's evidence to the %i attached images", (count) => {
+    const { opening, closing } = recordingNarrationSchema(true, count).properties;
+    for (const bookend of [opening, closing]) {
+      const schema = bookend.properties.evidence;
+      expect(schema.items.properties.frame).toMatchObject({ type: "integer", minimum: 1, maximum: count });
+      expect(schema.maxItems).toBe(Math.min(3, count));
+    }
+    expect(opening.properties.evidence.minItems).toBe(Math.min(2, count));
+    expect(closing.properties.evidence.minItems).toBe(1);
+    const middle = Math.ceil(count / 2);
+    const later = { type: "integer", minimum: count === 1 ? 1 : middle + 1, maximum: count };
+    expect(opening.properties.evidence.prefixItems.map(entry => entry.properties.frame))
+      .toEqual(count === 1 ? [later] : [{ type: "integer", minimum: 1, maximum: middle }, later]);
+    expect(closing.properties.evidence.prefixItems.map(entry => entry.properties.frame)).toEqual([later]);
+  });
+
+  it("checks both sides of an odd-sized frame inventory even when the middle sample is cited", () => {
+    const entries = (ids: number[]) => ids.map(frame => ({ frame, detail: "The route map shows the budget cap." }));
+    const check = (openingIds: number[], closingIds: number[]) => readRecordingNarration({
+      ...draft, opening: { ...opening, evidence: entries(openingIds) }, closing: { ...closing, evidence: entries(closingIds) },
+    }, 24.847, 5, false);
+    expect(check([3, 4], [5])).toHaveProperty("segments", draft.segments);
+    expect(check([1, 3], [5])).toHaveProperty("issue");
+    expect(check([4, 5], [5])).toHaveProperty("issue");
+    expect(check([3, 4], [3])).toHaveProperty("issue");
+  });
+
+  it.each([
+    [{ frame: 0, detail: "Costs increase" }],
+    [{ frame: 4, detail: "Costs increase" }],
+    [{ frame: 2.5, detail: "Costs increase" }],
+    [{ frame: 1, detail: "Costs increase" }, { frame: 1, detail: "The route changes" }],
+    [{ frame: 1, detail: "Costs increase" }, { frame: 3, detail: "the video" }],
+    [{ frame: 1, detail: "x".repeat(181) }, { frame: 3, detail: "Costs increase" }],
+  ].map(entries => [entries]))("rejects invalid provider evidence before accepting the script (%j)", (entries) => {
+    expect(readRecordingNarration({ ...draft, opening: { ...opening, evidence: entries } }, 24.847, 3, false))
+      .toHaveProperty("issue");
+  });
+
   it("checks actual spoken order, meaningful topics, and source sample IDs", () => {
     expect(readRecordingNarration(draft, 24.847, 3, false)).toHaveProperty("segments", draft.segments);
     expect(readRecordingNarration({ ...draft, opening: { ...opening, evidence: evidence.slice(0, 1) } }, 24.847, 3, false))
@@ -62,5 +101,8 @@ describe("recording narration bookends", () => {
     expect(recordingNarrationReviewIssue({ issues: [] })).toBeUndefined();
     expect(recordingNarrationReviewIssue({ issues: ["closing_source"] })).toContain("preserve optional");
     expect(recordingNarrationReviewIssue({ issues: ["nothing"] })).toMatch(/valid bookend assessment/);
+    const correction = "Frame 5 shows route costs, not a fuel economy chart.";
+    expect(recordingNarrationReviewIssue({ issues: ["opening_source"], correction })).toContain(correction);
+    expect(recordingNarrationReviewIssue({ issues: [], correction })).toBeTruthy();
   });
 });

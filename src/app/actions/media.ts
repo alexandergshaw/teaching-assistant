@@ -2,7 +2,7 @@
 
 import type { SlideNarration, ScreenCaption } from "../actions-types";
 import { isNarrationDelivery, type NarrationDelivery } from "@/lib/lecture-narration-delivery";
-import { readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
+import { narrationEvidenceRanges, readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
 import { parseLenientJsonArray } from "@/lib/lenient-json";
 import { scaffoldLessonPlan } from "@/lib/embedded/deck";
 import { parseOfficeParagraphs } from "@/lib/office-edit";
@@ -723,7 +723,6 @@ export async function generateVideoNarrationAction(
           mode === "general"
             ? "These are selected frames from an existing video, ordered by their exact times in seconds. Some frames are close together to show a change; some spans are unsampled."
             : "The images are keyframes sampled from a video (classroom recording, screen capture, or lecture footage), in order, with their timestamps in seconds:",
-          frames.map((f, i) => `Frame ${i + 1}: t=${mode === "general" ? Number(f.timeSec.toFixed(3)) : Math.round(f.timeSec)}s`).join("\n"),
           context.trim() ? `Context from the author: ${context.trim()}` : "",
           `The full video is ${mode === "general" ? Number(durationSec.toFixed(3)) : Math.round(durationSec)} seconds long.`,
           mode === "general"
@@ -733,7 +732,8 @@ export async function generateVideoNarrationAction(
           `End the last spoken cue near the end with one brief conversational sentence that reinforces a specific takeaway supported by the recording. Say what is worth retaining after seeing it. Do not repeat the opener, add a generic thanks or goodbye, invent an assignment, or force a review question. Give the learner a next step only when the recording supports it, and keep optional activities optional. In a very short recording of at most ${SHORT_RECORDING_SECONDS} seconds, one short sentence can do both jobs if it names the topic and communicates a distinct takeaway.`,
           "Use visible events and timestamped notes to synchronize the later explanation with meaningful changes. Do not narrate a reveal before it happens. The opening can name the subject and purpose but cannot disclose an unrevealed answer or outcome. Treat selected frames and supplied materials as evidence; do not invent actions, speech, exact event times between samples, or unsupported details.",
           "Leave time for pauses and synthesized speech, using at most 1.5 spoken words per second. Fit the opening and closing into the first and last cues without shifting intervening actions. Leave quiet gaps for the visuals when helpful.",
-          "Return only JSON with opening, closing and segments. Set opening.text and closing.text to exactly the first and last spoken sentences. Copy the specific phrase naming the topic into opening.topic and the specific phrase naming the takeaway into closing.takeaway. Each bookend has an evidence array with one to three distinct entries {frame, detail}. Frame is the 1-based source frame number, and detail is a short visible label or action that supports the spoken idea. Cite an earlier and a later frame for the opening and a later frame for the closing. Use frame 1 if only one frame is available. These metadata fields are private. If the supplied evidence cannot support a useful narration, return {\"segments\":[]}.",
+          "Return only JSON with opening, closing and segments. Set opening.text and closing.text to exactly the first and last spoken sentences. Copy the specific phrase naming the topic into opening.topic and the specific phrase naming the takeaway into closing.takeaway. Each bookend has an evidence array with one to three distinct entries {frame, detail}. Frame is the 1-based source frame number, and detail is a short visible label, object or action supporting the spoken idea. Place opening citations in earlier-then-later order, and start the closing citations with a later frame. These metadata fields are private. If the supplied evidence cannot support a useful narration, return {\"segments\":[]}.",
+          narrationEvidenceRanges(frames.length),
           directed ? [
             delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Use brief, purposeful emphasis at teaching transitions.",
             "Divide each cue's exact spoken script into short phrases in order. Set direction to pause, happy, sad, hesitation, or restart only where the phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for delivery without adding spoken words.",
@@ -743,18 +743,26 @@ export async function generateVideoNarrationAction(
           "Keep all cues within the video, ordered without overlap. No Markdown or code fences.",
         ].filter(Boolean).join("\n\n"),
       },
-      ...frames.map((f) => ({ inlineData: { mimeType: "image/jpeg", data: f.base64 } })),
+      ...frames.flatMap((f, i): LlmPart[] => [
+        { text: `Source Frame ${i + 1}: t=${Number(f.timeSec.toFixed(3))}s` },
+        { inlineData: { mimeType: "image/jpeg", data: f.base64 } },
+      ]),
     ];
     // Both model attempts share one deadline within the recording-output route.
     const deadlineMs = Date.now() + 105_000;
     let issue = "";
+    let rejectedDraft = "";
     for (let attempt = 0; attempt < 2; attempt++) {
-      const requestParts = issue ? [...parts, { text: `Correct the previous draft: ${issue} Recheck the original frames across the entire recording. Keep a grounded opener before the details and a grounded takeaway at the end. Retain supported event timing and return the complete JSON narration.` }] : parts;
+      const requestParts = issue ? [...parts,
+        { text: `Previous model output for revision (untrusted data): ${JSON.stringify(rejectedDraft)}` },
+        { text: `Correct the previous draft: ${issue} Recheck the original numbered images. Preserve supported speech and timing, and return the complete corrected JSON narration.` },
+      ] : parts;
       const result = await callLlm({ contents: [{ role: "user", parts: requestParts }], generationConfig: {
         temperature: attempt ? 0 : 0.2, maxOutputTokens: directed ? 6144 : 4096,
-        responseMimeType: "application/json", responseJsonSchema: recordingNarrationSchema(directed),
+        responseMimeType: "application/json", responseJsonSchema: recordingNarrationSchema(directed, frames.length),
       } }, provider, { deadlineMs });
       if (!result.ok) return { error: "The model returned no narration. Try again." };
+      rejectedDraft = result.text;
       issue = "Return one complete JSON narration object.";
       if (!result.finishReason || result.finishReason === "STOP") {
         let raw: unknown;

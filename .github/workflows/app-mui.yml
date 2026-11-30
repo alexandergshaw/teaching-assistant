@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show 82db4f4fe17f108e0a5454ef801e1d7ecada914f:qa/app-mui-50160be733df.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show 2d770016dc57bcee39214daa378c3e54f32980cf:qa/app-mui-398a72b9eb37.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "50160be733df2acafd2347823449f5a7b1bce552"
+          test "$(git write-tree)" = "398a72b9eb37343dbbff06383531eb1878430e27"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show 82db4f4fe17f108e0a5454ef801e1d7ecada914f:qa/app-mui-50160be733df.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show 2d770016dc57bcee39214daa378c3e54f32980cf:qa/app-mui-398a72b9eb37.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "50160be733df2acafd2347823449f5a7b1bce552"
+          test "$(git write-tree)" = "398a72b9eb37343dbbff06383531eb1878430e27"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Give recording narration a grounded opening and closing and repair mobile tab navigation"
-          test "$(git rev-parse 'HEAD^{tree}')" = "50160be733df2acafd2347823449f5a7b1bce552"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Verify narrated video openings and closings and recover GitHub pickers"
+          test "$(git rev-parse 'HEAD^{tree}')" = "398a72b9eb37343dbbff06383531eb1878430e27"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-50160be733
+          git push origin HEAD:refs/heads/codex/mui-verified-398a72b9eb

@@ -60,7 +60,7 @@ function shorterNarrationProject(project: LectureProject, slots: LectureCue[], d
     const available = Math.max(0, Number(slots[index + 1]?.start ?? duration) - Number(cue.start));
     return `Cue ${index + 1}: start ${cue.start} s, at most ${Math.max(1, Math.floor(available))} spoken words. Previous speech took ${cue.audio?.duration?.toFixed(2) ?? "unknown"} s.`;
   }).join("\n");
-  return { ...project, guidance: `ONE SHORTER NARRATION RETRY: ${issue}\nPrefer the same ${slots.length} event slots, but omit or combine a cue if needed to keep speech short. Keep retained events in order and use conservative visible-event starts. Never describe an event before its visible timestamp; a combined cue must start at its latest included event. Use brief phrases, at most one spoken word per available second; omit extra explanation. Preserve the subject of retained events.\n${windows}\n${project.guidance}` };
+  return { ...project, guidance: `ONE SHORTER NARRATION RETRY: ${issue}\nPrefer the same ${slots.length} event slots, but omit or combine a cue if needed to keep speech short. Keep a concise overall opening before specific actions and a grounded closing takeaway after them; shorten these as needed rather than dropping them. Keep retained events in order and use conservative visible-event starts. Never describe an event before its visible timestamp; a combined cue must start at its latest included event. Use brief phrases, at most one spoken word per available second; omit extra explanation. Preserve the subject of retained events.\n${windows}\n${project.guidance}` };
 }
 
 /** Same-source outputs share the narrated render. Different source files stay independent. */

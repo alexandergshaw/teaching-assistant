@@ -494,6 +494,10 @@ export default function Home() {
         className={styles.tabContainer}
       >
         <Tabs
+          aria-label="Application sections"
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
           value={activeTab}
           // Guarded: MUI fires onChange alongside the Tab's onClick, so a
           // ctrl/cmd/shift click would otherwise switch THIS tab as well as

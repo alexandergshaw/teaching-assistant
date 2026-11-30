@@ -1,7 +1,8 @@
 "use server";
 
 import type { SlideNarration, ScreenCaption } from "../actions-types";
-import { isNarrationDelivery, plainModelSpeech, readDirectedPhrases, type NarrationDelivery, type NarrationPhrase } from "@/lib/lecture-narration-delivery";
+import { isNarrationDelivery, type NarrationDelivery } from "@/lib/lecture-narration-delivery";
+import { readRecordingNarration, recordingNarrationReviewIssue, recordingNarrationReviewParts, recordingNarrationReviewSchema, recordingNarrationSchema, SHORT_RECORDING_SECONDS, type RecordingNarrationCue } from "@/lib/recording-narration-overview";
 import { parseLenientJsonArray } from "@/lib/lenient-json";
 import { scaffoldLessonPlan } from "@/lib/embedded/deck";
 import { parseOfficeParagraphs } from "@/lib/office-edit";
@@ -696,24 +697,24 @@ export async function generateVideoNarrationAction(
   provider: LlmProvider = "gemini",
   mode?: "general",
   delivery?: NarrationDelivery,
-): Promise<{ segments: Array<{ start: number; end: number; text: string; phrases?: NarrationPhrase[] }> } | { error: string }> {
+): Promise<{ segments: RecordingNarrationCue[] } | { error: string }> {
   try {
     await requireUser();
-    if (mode === "general" && (!Number.isFinite(durationSec) || durationSec <= 0 || !Array.isArray(frames))) {
+    if (!Number.isFinite(durationSec) || durationSec <= 0 || !Array.isArray(frames)) {
       return { error: "The video duration or frames could not be read." };
     }
     if (delivery !== undefined && (mode !== "general" || !isNarrationDelivery(delivery))) return { error: "Choose a valid narration delivery setting." };
-    const directed = delivery && delivery.mode !== "neutral";
+    const directed = !!delivery && delivery.mode !== "neutral";
     if (!frames.length) return { error: "No frames were extracted from the video." };
     if (frames.length > 30) return { error: "Too many frames; sample the video more sparsely." };
-    if (mode === "general" && frames.some((frame, index) => (
+    if (frames.some((frame, index) => (
       !Number.isFinite(frame?.timeSec) || frame.timeSec < 0 || frame.timeSec > durationSec
       || (index > 0 && frame.timeSec <= frames[index - 1].timeSec)
       || typeof frame.base64 !== "string" || !frame.base64
     ))) {
       return { error: "Video frames must have distinct, ordered times within the video." };
     }
-    const textBytes = mode === "general" ? new TextEncoder().encode(delivery ? JSON.stringify([context, delivery]) : JSON.stringify(context)).byteLength + 2048 : 0;
+    const textBytes = new TextEncoder().encode(delivery ? JSON.stringify([context, delivery]) : JSON.stringify(context)).byteLength + 2048;
     const sizeCheck = checkWireBudget(sumBase64WireBytes(frames.map((f) => f.base64)) + textBytes, "These video frames");
     if (!sizeCheck.ok) return { error: sizeCheck.error ?? "These video frames are too large to upload in one request." };
     const parts: LlmPart[] = [
@@ -726,40 +727,58 @@ export async function generateVideoNarrationAction(
           context.trim() ? `Context from the author: ${context.trim()}` : "",
           `The full video is ${mode === "general" ? Number(durationSec.toFixed(3)) : Math.round(durationSec)} seconds long.`,
           mode === "general"
-            ? [
-                "Write a natural spoken voice-over that fits the video's content, audience, and narration goal if supplied. Match the author’s speaking guidance and sample style where relevant.",
-                "Use visible events and timestamped notes to synchronize cues with meaningful changes. Do not narrate a reveal before it happens. Treat sampled frames and supplied reference materials as evidence; do not invent actions, speech, exact event times between samples, or unsupported details.",
-                "Leave quiet gaps for the visuals when helpful. Keep each cue brief enough for its allotted time at a comfortable speaking pace. Use only words meant to be spoken, without headings or stage directions.",
-                directed ? [
-                  delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Be conversational and use brief, purposeful emphasis at teaching transitions.",
-                  "Divide each cue's exact spoken script into short phrases in order. Use an optional direction of pause, happy, sad, hesitation, or restart only where a phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for the delivery without adding spoken words.",
-                  "Direct the performance yourself. When the explanation changes topic or invites reflection, choose a phrase that begins after that transition and set its direction to pause. Match emotional directions to the instructor's intent. A short continuous action can stay as written.",
-                  'Return only a JSON array such as [{"start":0.5,"end":8,"phrases":[{"text":"First, check the input."},{"text":"Now compare the result.","direction":"pause"}]}]. Put delivery directions only in direction. Never include inline tags, headings or sound directions in text.',
-                ].join("\n") : `${delivery ? "Use a neutral, steady instructional tone. " : ""}Return only a JSON array such as [{"start": 0.5, "end": 8, "text": "..."}].`,
-                "Use numeric seconds, keep all cues within the video, and order them without overlap. No Markdown or code fences.",
-              ].join("\n")
-            : 'Write a spoken narration script for a voice-over of this video. Return ONLY a JSON array like [{"start": 0, "end": 12, "text": "..."}] - seconds as numbers, segments in order covering 0 to the full duration with no overlaps, each segment 5-25 seconds, each text 1-3 conversational first-person-plural sentences an instructor would SAY over that part of the video (not captions - flowing spoken narration that explains what is happening and why). No markdown, no code fences.',
+            ? "Write a natural spoken voice-over that fits the video's content, audience, and narration goal if supplied. Match the author's speaking guidance and sample style where relevant."
+            : "Write an instructional spoken voice-over for this video. Explain what is happening and why in short conversational cues.",
+          "Study the selected frames across the entire current recording before drafting. Decide what the audience should understand overall. Begin the first spoken cue near the start with one brief, conversational sentence that names that concrete concept and orients the audience before any specific screen detail. For example, use the cadence of ‘Here’s a look at …’, ‘I’m going to cover …’, or a question that invites the viewer in. Use the author’s requested language. Explain the subject's purpose or organizing idea. Avoid a bare assignment title, a list of deliverables, or a description of the first click or screen. Leave optional details for the body unless they are central to the topic. Limit the opening to this recording.",
+          `End the last spoken cue near the end with one brief conversational sentence that reinforces a specific takeaway supported by the recording. Say what is worth retaining after seeing it. Do not repeat the opener, add a generic thanks or goodbye, invent an assignment, or force a review question. Give the learner a next step only when the recording supports it, and keep optional activities optional. In a very short recording of at most ${SHORT_RECORDING_SECONDS} seconds, one short sentence can do both jobs if it names the topic and communicates a distinct takeaway.`,
+          "Use visible events and timestamped notes to synchronize the later explanation with meaningful changes. Do not narrate a reveal before it happens. The opening can name the subject and purpose but cannot disclose an unrevealed answer or outcome. Treat selected frames and supplied materials as evidence; do not invent actions, speech, exact event times between samples, or unsupported details.",
+          "Leave time for pauses and synthesized speech, using at most 1.5 spoken words per second. Fit the opening and closing into the first and last cues without shifting intervening actions. Leave quiet gaps for the visuals when helpful.",
+          "Return only JSON with opening, closing and segments. Set opening.text and closing.text to exactly the first and last spoken sentences. Copy the specific phrase naming the topic into opening.topic and the specific phrase naming the takeaway into closing.takeaway. Each bookend has an evidence array with one to three distinct entries {frame, detail}. Frame is the 1-based source frame number, and detail is a short visible label or action that supports the spoken idea. Cite an earlier and a later frame for the opening and a later frame for the closing. Use frame 1 if only one frame is available. These metadata fields are private. If the supplied evidence cannot support a useful narration, return {\"segments\":[]}.",
+          directed ? [
+            delivery.mode === "custom" ? `Use these instructor delivery notes for style only: ${JSON.stringify(delivery.guidance)}` : "Sound like a natural instructor. Use brief, purposeful emphasis at teaching transitions.",
+            "Divide each cue's exact spoken script into short phrases in order. Set direction to pause, happy, sad, hesitation, or restart only where the phrase needs it. Keep most phrases unmarked, use changes sparingly, and leave time for delivery without adding spoken words.",
+            "Direct the performance yourself. Use a pause at a useful transition or reflection point, and keep short continuous actions as written. Put delivery directions only in direction. Never include inline tags, headings or sound directions in text.",
+            'Each segments entry has numeric start and end seconds and phrases such as [{"text":"spoken words"},{"text":"more spoken words","direction":"pause"}].',
+          ].join("\n") : "Each segments entry has numeric start and end seconds and text. Use a steady, conversational tone and only words meant to be spoken.",
+          "Keep all cues within the video, ordered without overlap. No Markdown or code fences.",
         ].filter(Boolean).join("\n\n"),
       },
       ...frames.map((f) => ({ inlineData: { mimeType: "image/jpeg", data: f.base64 } })),
     ];
-    const r = await callLlm(
-      { contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: directed ? 6144 : 4096 } },
-      provider
-    );
-    if (!r.ok) return { error: "The model returned no narration. Try again." };
-    const raw = parseLenientJsonArray(r.text) as Array<{ start?: number; end?: number; text?: string; phrases?: unknown } | null> | null;
-    if (!raw) return { error: "Could not parse narration from the model output. Try generating again." };
-    const segments = raw.flatMap((segment) => {
-      if (!segment || typeof segment.start !== "number" || typeof segment.end !== "number") return [];
-      const start = Math.max(0, segment.start);
-      const end = Math.min(durationSec, segment.end);
-      const phrases = directed ? readDirectedPhrases(segment.phrases) : undefined;
-      const text = phrases?.map((phrase) => phrase.text).join(" ") ?? (delivery ? plainModelSpeech(segment.text) : typeof segment.text === "string" ? segment.text.trim() : "");
-      return text && end > start ? [{ start, end, text, ...(phrases && { phrases }) }] : [];
-    });
-    if (!segments.length) return { error: "The model produced no usable narration segments." };
-    return { segments };
+    // Both model attempts share one deadline within the recording-output route.
+    const deadlineMs = Date.now() + 105_000;
+    let issue = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const requestParts = issue ? [...parts, { text: `Correct the previous draft: ${issue} Recheck the original frames across the entire recording. Keep a grounded opener before the details and a grounded takeaway at the end. Retain supported event timing and return the complete JSON narration.` }] : parts;
+      const result = await callLlm({ contents: [{ role: "user", parts: requestParts }], generationConfig: {
+        temperature: attempt ? 0 : 0.2, maxOutputTokens: directed ? 6144 : 4096,
+        responseMimeType: "application/json", responseJsonSchema: recordingNarrationSchema(directed),
+      } }, provider, { deadlineMs });
+      if (!result.ok) return { error: "The model returned no narration. Try again." };
+      issue = "Return one complete JSON narration object.";
+      if (!result.finishReason || result.finishReason === "STOP") {
+        let raw: unknown;
+        try { raw = JSON.parse(result.text); } catch { continue; }
+        const draft = readRecordingNarration(raw, durationSec, frames.length, directed);
+        if ("issue" in draft) {
+          issue = draft.issue;
+          continue;
+        }
+        const review = await callLlm({ contents: [{ role: "user", parts: recordingNarrationReviewParts(draft, frames) }], generationConfig: {
+          temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseJsonSchema: recordingNarrationReviewSchema,
+        } }, provider, { deadlineMs });
+        if (!review.ok) return { error: "Could not check the narration's opening and closing against the recording. Try again." };
+        issue = "Return complete bookend evidence that can be checked against the recording.";
+        if (!review.finishReason || review.finishReason === "STOP") {
+          let verdict: unknown;
+          try { verdict = JSON.parse(review.text); } catch { continue; }
+          const reviewIssue = recordingNarrationReviewIssue(verdict);
+          if (!reviewIssue) return { segments: draft.segments };
+          issue = reviewIssue;
+        }
+      }
+    }
+    return { error: `Could not generate a usable recording narration. ${issue} Add a specific narration goal or more representative source material and try again.` };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Could not generate video narration." };
   }

@@ -120,8 +120,8 @@
   height: var(--control-height-lg);
   font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--text-on-accent);
-  background: var(--accent);
+  color: var(--mui-palette-primary-contrastText);
+  background: var(--mui-palette-primary-main);
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -129,7 +129,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--mui-palette-primary-dark);
 }
 
 .button:active:not(:disabled) {

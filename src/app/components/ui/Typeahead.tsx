@@ -1,5 +1,7 @@
 "use client";
 
+import { ListItem } from "@mui/material";
+import Box from "@mui/material/Box";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 
@@ -50,6 +52,7 @@ export default function Typeahead({
   const selected = options.find((o) => o.value === value) ?? null;
   return (
     <Autocomplete<TypeaheadOption>
+      id={id}
       options={options}
       value={selected}
       onChange={(_, opt) => onChange(opt ? opt.value : "")}
@@ -78,28 +81,20 @@ export default function Typeahead({
         },
       }}
       renderOption={(props, o) => (
-        <li {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.value}>
-          <span style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
-            <span>{o.label}</span>
+        <ListItem disablePadding sx={{ display: "list-item" }} {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.value}>
+          <Box component="span" style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
+            <Box component="span">{o.label}</Box>
             {o.hint ? (
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{o.hint}</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{o.hint}</Box>
             ) : null}
-          </span>
-        </li>
+          </Box>
+        </ListItem>
       )}
       renderInput={(params) => (
-        // `id ?? params.id`: every pre-existing caller omits `id`, so this
-        // keeps MUI's own generated id (already correctly wired to the
-        // floating label via `params`) exactly as before - only a caller
-        // that explicitly passes `id` overrides it. `aria-describedby` is
-        // NOT a recognized top-level TextField prop - it is routed through
-        // slotProps.htmlInput, merged with Autocomplete's own htmlInput
-        // wiring (params.slotProps.htmlInput - role/aria-autocomplete/
-        // onChange for the combobox), which is the only channel that
-        // actually reaches the underlying native <input>.
+        // Autocomplete supplies the same ID to the input, label and listbox.
+        // Merge the description into its native input slot to retain that wiring.
         <TextField
           {...params}
-          id={id ?? params.id}
           required={required}
           label={label}
           placeholder={placeholder}

@@ -10,6 +10,8 @@
 // inline editor passes its live error so it renders inside the row's editor
 // box.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button, MenuItem, TextField, Checkbox, FormControlLabel, Autocomplete } from "@mui/material";
 import { MIN_INTERVAL_MINUTES } from "@/lib/workflow-schedules";
 import { EVENT_SOURCES, getEventSource, type WorkflowTrigger, type TriggerEventType } from "@/lib/workflow-triggers";
@@ -71,17 +73,17 @@ export function TriggerEditForm({
     ? editingIsHeadlessSafe && !!source?.serverEvaluable
     : selectedHeadlessSafe && !!source?.serverEvaluable;
   return (
-    <div style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ marginTop: "var(--space-4)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {editingTriggerId ? (
-        <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
+        <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>
           Editing {editingTrigger?.workflowName}&apos;s trigger
-        </span>
+        </Box>
       ) : (
         <>
-          <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>Trigger {selectedDef?.name} on an event</span>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>Trigger {selectedDef?.name} on an event</Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Uses the run form values as they are right now. Events are checked about every {MIN_INTERVAL_MINUTES} minutes while the app is open; unattended triggers are also checked in the cloud.
-          </p>
+          </Typography>
         </>
       )}
       <TextField
@@ -115,7 +117,7 @@ export function TriggerEditForm({
             ))}
       </TextField>
       {source && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>{source.description}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>{source.description}</Typography>
       )}
 
       {(source?.configFields ?? []).map((field) => {
@@ -149,7 +151,7 @@ export function TriggerEditForm({
             ? []
             : val.split(",").map((s) => s.trim()).filter(Boolean);
           return (
-            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 300, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 300, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
               <FormControlLabel
                 control={
                   <Checkbox
@@ -180,9 +182,9 @@ export function TriggerEditForm({
                 />
               )}
               {field.help && (
-                <p className={styles.fieldHint} style={{ margin: 0 }}>{field.help}</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>{field.help}</Typography>
               )}
-            </div>
+            </Box>
           );
         }
         if (field.type === "course") {
@@ -221,23 +223,23 @@ export function TriggerEditForm({
             );
           }
           return (
-            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-              <span className={styles.fieldHint}>{field.label}</span>
+            <Box key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 260, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box component="span" className={styles.fieldHint}>{field.label}</Box>
               <CoursePicker
                 activeInstitution={activeInstitution}
                 courseUrl={val}
                 onSelect={(url) => setVal(url)}
               />
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {field.help || "Paste the Canvas course URL, e.g. https://<canvas>/courses/12345"}
-              </p>
-            </div>
+              </Typography>
+            </Box>
           );
         }
         if (field.type === "org") {
           return (
-            <div key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 220, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-              <span className={styles.fieldHint}>{field.label}</span>
+            <Box key={field.key} style={{ display: "grid", gap: "var(--space-1)", minWidth: 220, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box component="span" className={styles.fieldHint}>{field.label}</Box>
               <Typeahead
                 options={(orgs ?? []).map((o) => ({ value: o, label: o }))}
                 value={val}
@@ -247,12 +249,12 @@ export function TriggerEditForm({
                 noOptionsText="No organizations"
               />
               {field.help && (
-                <p className={styles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                   {field.help}
-                </p>
+                </Typography>
               )}
-              {orgsError && <p className={styles.error}>{orgsError}</p>}
-            </div>
+              {orgsError && <Typography component="p" variant="inherit" className={styles.error}>{orgsError}</Typography>}
+            </Box>
           );
         }
         return (
@@ -271,34 +273,34 @@ export function TriggerEditForm({
       })}
 
       {triggerForm.eventType === "webhook" && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           A secret URL is generated on save. POST to it from any external system to run this workflow.
-        </p>
+        </Typography>
       )}
 
       {canUnattended ? (
-        <div>
+        <Box>
           <FormControlLabel
             control={
               <Checkbox size="small" checked={triggerForm.unattended} onChange={(e) => setTriggerForm((p) => (p ? { ...p, unattended: e.target.checked } : p))} />
             }
             label="Watch in the cloud (even when the app is closed)"
           />
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Unattended triggers use the current run-form values and provider snapshot; interactive workflows are not eligible.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       ) : source && !source.serverEvaluable && triggerForm.eventType !== "webhook" ? (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           This event only happens in your browser, so its trigger runs while the app is open.
-        </p>
+        </Typography>
       ) : triggerForm.eventType !== "webhook" ? (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           This workflow pauses for input, so its trigger only runs while the app is open.
-        </p>
+        </Typography>
       ) : null}
 
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField select size="small" label="Course (optional)" value={triggerForm.courseId} onChange={(e) => setTriggerForm((p) => (p ? { ...p, courseId: e.target.value } : p))} sx={{ minWidth: 180 }}>
           <MenuItem value="">None</MenuItem>
           {(hubCourses ?? []).map((c) => (
@@ -337,8 +339,8 @@ export function TriggerEditForm({
             Cancel
           </Button>
         )}
-      </div>
-      {error && <p className={styles.error}>{error}</p>}
-    </div>
+      </Box>
+      {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+    </Box>
   );
 }

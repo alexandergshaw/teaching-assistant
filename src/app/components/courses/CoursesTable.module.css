@@ -96,7 +96,7 @@
    table. font-size-sm (13px) is the token this scale reserves for dense
    table cells - see globals.css's token table. Padding snaps 9px/13px to
    the nearest --space-* step (8px/12px). */
-.table {
+.table, :is(table).table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -104,7 +104,9 @@
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   vertical-align: top;
@@ -113,15 +115,17 @@
 }
 
 .table th:last-child,
-.table td:last-child {
+.table td:last-child,
+:is(table).table th:last-child,
+:is(table).table td:last-child {
   border-right: none;
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child td, :is(table).table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.table th {
+.table th, :is(table).table th {
   font-weight: 700;
   /* AM5 (supersedes AC10's font-size-xs): the tracked-uppercase micro-label
      idiom is pinned exactly - font-size-2xs, weight 700, letter-spacing
@@ -138,12 +142,12 @@
 }
 
 /* Sticky corner: the name header must stay put on both axes. */
-.table thead th:first-child {
+.table thead th:first-child, :is(table).table thead th:first-child {
   left: 0;
   z-index: 3;
 }
 
-.table tbody tr:nth-child(even) {
+.table tbody tr:nth-child(even), :is(table).table tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--field-background) 97%, var(--accent) 3%);
 }
 
@@ -152,11 +156,13 @@
 /* Cursor affordance, folded into one rule (Y2): sort-triggering <th>s and
    the click-to-edit <td>s of most editable columns share the same cursor. */
 .clickToEdit,
-.sortableHeader {
+.sortableHeader,
+:is(td, th).clickToEdit,
+:is(td, th).sortableHeader {
   cursor: pointer;
 }
 
-.sortableHeader {
+.sortableHeader, :is(td, th).sortableHeader {
   user-select: none;
 }
 
@@ -169,7 +175,7 @@
   padding-right: var(--space-4);
 }
 
-.stickyName {
+.stickyName, :is(td, th).stickyName {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -178,7 +184,7 @@
 
 /* Zebra rows must repaint the frozen cell too, or it goes see-through to the
    row's true (odd-row) background while scrolled horizontally. */
-.table tbody tr:nth-child(even) .stickyName {
+.table tbody tr:nth-child(even) .stickyName, .table tbody tr:nth-child(even) :is(td, th).stickyName {
   background: color-mix(in srgb, var(--card-background) 97%, var(--accent) 3%);
 }
 
@@ -189,14 +195,16 @@
    selectors carry an extra element (td) so they beat :nth-child(even) on
    specificity rather than on source order. */
 .table tbody tr.rowHighlighted,
-.table tbody tr.rowHighlighted td.stickyName {
+.table tbody tr.rowHighlighted td.stickyName,
+:is(table).table tbody tr.rowHighlighted,
+:is(table).table tbody tr.rowHighlighted td.stickyName {
   background: color-mix(in srgb, var(--card-background) 82%, var(--accent) 18%);
 }
 
 /* A marker rather than a border: with border-collapse: separate a border on
    the <tr> is never painted, and thickening the cell's own border would
    shift every column by a pixel as the highlight comes and goes. */
-.table tbody tr.rowHighlighted td:first-child {
+.table tbody tr.rowHighlighted td:first-child, :is(table).table tbody tr.rowHighlighted td:first-child {
   box-shadow: inset 3px 0 0 0 var(--accent);
 }
 
@@ -205,7 +213,9 @@
    removed, so the tint would fade in but snap out. */
 @media (prefers-reduced-motion: no-preference) {
   .table tbody tr,
-  .table tbody td.stickyName {
+  .table tbody td.stickyName,
+  :is(table).table tbody tr,
+  :is(table).table tbody td.stickyName {
     transition: background-color 600ms ease-out;
   }
 }
@@ -247,7 +257,7 @@
    sticky rule for no benefit, the same "a more specific rule silently wins
    and breaks a table cell that already depended on its own position" trap
    the .stickyName exclusion above avoids. */
-.table tbody td:not(.stickyName) {
+.table tbody td:not(.stickyName), .table tbody td:not(:is(td, th).stickyName) {
   position: relative;
 }
 
@@ -324,26 +334,28 @@
 
 /* Zebra-striped even rows repaint the trigger's background to match, same
    reasoning as the existing .stickyName zebra rule above. */
-.table tbody tr:nth-child(even) .cellMenu {
+.table tbody tr:nth-child(even) .cellMenu, :is(table).table tbody tr:nth-child(even) .cellMenu {
   background: color-mix(in srgb, var(--field-background) 97%, var(--accent) 3%);
 }
 
 /* The frozen Name cell paints its own background (its base state matches
    var(--card-background) already, so only its zebra variant needs its own
    rule here) - see .stickyName above. */
-.table tbody tr:nth-child(even) .stickyName .cellMenu {
+.table tbody tr:nth-child(even) .stickyName .cellMenu, .table tbody tr:nth-child(even) :is(td, th).stickyName .cellMenu {
   background: color-mix(in srgb, var(--card-background) 97%, var(--accent) 3%);
 }
 
 /* Column headers (F4) paint their own background directly on the th (not on
    an ancestor row), matching .table th above. */
-.table thead th .cellMenu {
+.table thead th .cellMenu, :is(table).table thead th .cellMenu {
   background: color-mix(in srgb, var(--field-background) 90%, var(--accent) 10%);
 }
 
 .table tbody td:hover .cellMenu,
 .table thead th:hover .cellMenu,
-.cellMenu:focus-within {
+.cellMenu:focus-within,
+:is(table).table tbody td:hover .cellMenu,
+:is(table).table thead th:hover .cellMenu {
   opacity: 1;
   pointer-events: auto;
 }
@@ -440,7 +452,7 @@
   border-radius: var(--radius-sm);
 }
 
-.rosterTable {
+.rosterTable, :is(table).rosterTable {
   width: 100%;
   min-width: 520px;
   border-collapse: separate;
@@ -450,7 +462,9 @@
 }
 
 .rosterTable th,
-.rosterTable td {
+.rosterTable td,
+:is(table).rosterTable th,
+:is(table).rosterTable td {
   padding: var(--space-1) var(--space-2);
   text-align: left;
   vertical-align: top;
@@ -461,11 +475,13 @@
 }
 
 .rosterTable th:last-child,
-.rosterTable td:last-child {
+.rosterTable td:last-child,
+:is(table).rosterTable th:last-child,
+:is(table).rosterTable td:last-child {
   border-right: none;
 }
 
-.rosterTable tbody tr:last-child td {
+.rosterTable tbody tr:last-child td, :is(table).rosterTable tbody tr:last-child td {
   border-bottom: none;
 }
 
@@ -480,7 +496,7 @@
    .rosterTable thead th no longer matches tbody th at all - a structural
    exclusion, not a specificity fight - so it also removes the top-edge
    sticky/z-index-1 misbehavior on body cells for free. */
-.rosterTable thead th {
+.rosterTable thead th, :is(table).rosterTable thead th {
   font-weight: 700;
   /* AM5: the same pinned micro-label idiom as .table th above. */
   font-size: var(--font-size-2xs);
@@ -514,16 +530,16 @@
    Both counter-rules below reach (0,2,3) - strictly above the leaking
    rules' (0,2,2) - so they win on specificity alone, independent of source
    order. */
-.rosterTable thead tr th:first-child {
+.rosterTable thead tr th:first-child, :is(table).rosterTable thead tr th:first-child {
   left: auto;
   z-index: 1;
 }
 
-.rosterTableWrap .rosterTable tbody tr td {
+.rosterTableWrap .rosterTable tbody tr td, .rosterTableWrap :is(table).rosterTable tbody tr td {
   position: static;
 }
 
-.rosterTable tbody tr:nth-child(even) td {
+.rosterTable tbody tr:nth-child(even) td, :is(table).rosterTable tbody tr:nth-child(even) td {
   background: color-mix(in srgb, var(--field-background) 97%, var(--accent) 3%);
 }
 

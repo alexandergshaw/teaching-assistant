@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import { describeScheduleCadence, type WorkflowSchedule } from "@/lib/workflow-schedules";
 import { scheduleToForm, type ScheduleFormData } from "@/lib/workflow-form-helpers";
@@ -63,10 +65,10 @@ export function ScheduleSection({
 }: ScheduleSectionProps) {
   return (
     <>
-      <h3 style={{ fontSize: "var(--font-size-md)", margin: "0 0 var(--space-1) 0" }}>Schedule</h3>
-      <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
+      <Typography component="h3" variant="h6" style={{ fontSize: "var(--font-size-md)", margin: "0 0 var(--space-1) 0" }}>Schedule</Typography>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
         Run this workflow at a set time, optionally repeating.
-      </p>
+      </Typography>
       <Button
         variant="outlined"
         size="small"
@@ -103,11 +105,11 @@ export function ScheduleSection({
         />
       )}
 
-      {scheduleError && <p className={styles.error}>{scheduleError}</p>}
+      {scheduleError && <Typography component="p" variant="inherit" className={styles.error}>{scheduleError}</Typography>}
 
       {schedules && schedules.length > 0 && (
-        <div style={{ marginTop: "var(--space-5)" }}>
-          <h3 style={{ fontSize: "var(--font-size-md)", margin: "0 0 var(--space-2) 0" }}>Scheduled runs</h3>
+        <Box style={{ marginTop: "var(--space-5)" }}>
+          <Typography component="h3" variant="h6" style={{ fontSize: "var(--font-size-md)", margin: "0 0 var(--space-2) 0" }}>Scheduled runs</Typography>
           {schedules.map((s) => {
             const courseName = s.courseId
               ? hubCourses?.find((c) => c.id === s.courseId)?.name ?? "course"
@@ -115,24 +117,24 @@ export function ScheduleSection({
             const attachment = [courseName, s.institution].filter(Boolean).join(", ");
             const chip = lastRunChip(s.lastRunStatus, s.lastRunAt);
             return (
-              <div key={s.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-                <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-                  <span style={{ fontWeight: 600 }}>{s.workflowName}</span>
+              <Box key={s.id} style={{ display: "grid", gap: "var(--space-1)", padding: "var(--space-2) 0", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-md)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                  <Box component="span" style={{ fontWeight: 600 }}>{s.workflowName}</Box>
                   {s.unattended && (
-                    <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</span>
+                    <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Unattended</Box>
                   )}
                   {chip.text && (
-                    <span className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</span>
+                    <Box component="span" className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</Box>
                   )}
-                  <span style={{ color: "var(--text-secondary)" }}>
+                  <Box component="span" style={{ color: "var(--text-secondary)" }}>
                     {s.enabled
                       ? `next run ${new Date(s.nextRunAt).toLocaleString()} (${describeScheduleCadence(s)})`
                       : "disabled"}
                     {attachment ? ` - ${attachment}` : ""}
-                  </span>
-                  <span style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                  </Box>
+                  <Box component="span" style={{ marginLeft: "auto", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     {workflows.find((w) => w.id === s.workflowId) ? (
-                      <button
+                      <Button
                         type="button"
                         className={styles.linkButton}
                         onClick={() => {
@@ -141,12 +143,12 @@ export function ScheduleSection({
                         }}
                       >
                         Edit
-                      </button>
+                      </Button>
                     ) : null}
-                    <button type="button" className={styles.linkButton} onClick={() => void onToggle(s)}>
+                    <Button type="button" className={styles.linkButton} onClick={() => void onToggle(s)}>
                       {s.enabled ? "Disable" : "Enable"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       style={{ color: "var(--danger)" }}
@@ -157,18 +159,18 @@ export function ScheduleSection({
                       }
                     >
                       {scheduleRemoveConfirm === s.id ? "Confirm" : "Remove"}
-                    </button>
-                  </span>
-                </div>
+                    </Button>
+                  </Box>
+                </Box>
                 {s.lastRunDetail && (
-                  <span className={styles.fieldHint} style={{ margin: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.lastRunDetail}>
+                  <Box component="span" className={styles.fieldHint} style={{ margin: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.lastRunDetail}>
                     {s.lastRunDetail}
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
     </>
   );

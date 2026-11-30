@@ -18,6 +18,8 @@
 // parent's onChange - this component makes no persistence decision of its
 // own, matching the "keep components thin" rule: the only logic here is
 // which pure helper a given interaction calls.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import Popper from "@mui/material/Popper";
@@ -44,6 +46,7 @@ import { HamburgerIcon } from "../courses/icons";
 import styles from "./TasksGrid.module.css";
 import instructionStyles from "./instructionEditor.module.css";
 import attachmentStyles from "./taskAttachments.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 // AC15 item 90/AC16 amendment 129: four distinct SILHOUETTES, drawn as inline
 // SVG paths rather than characters - the no-emojis scan (src/lib/
@@ -495,13 +498,13 @@ export default function TaskCell({
   const cellTitle = error ? `Could not save: ${error}` : statusTitleParts.join(" - ");
 
   return (
-    <td
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
       className={`${styles.statusCell}${groupBoundary ? ` ${styles.groupBoundary}` : ""}`}
       data-col-active={colActive ? "true" : undefined}
       role="gridcell"
       onMouseEnter={onMouseEnterCol}
     >
-      <button
+      <Button
         type="button"
         ref={(el) => {
           buttonRef.current = el;
@@ -524,21 +527,21 @@ export default function TaskCell({
         onKeyDown={handleKeyDown}
       >
         <StatusGlyph status={effectiveStatus} />
-        {indicators.note && <span className={styles.noteMarker} aria-hidden />}
+        {indicators.note && <Box component="span" className={styles.noteMarker} aria-hidden />}
         {indicators.instruction && (
-          <span className={styles.instructionMarker} aria-hidden>
+          <Box component="span" className={styles.instructionMarker} aria-hidden>
             <InstructionGlyph />
-          </span>
+          </Box>
         )}
-        {indicators.error && <span className={styles.errorMarker} aria-hidden><ErrorGlyph /></span>}
-      </button>
+        {indicators.error && <Box component="span" className={styles.errorMarker} aria-hidden><ErrorGlyph /></Box>}
+      </Button>
 
       {/* S13: a visible "more options" affordance, revealed on hover/focus
           (CoursesTable.module.css's `.cellMenu` reveal pattern) - previously
           right-click and F2 were the only routes to this same editor, and
           both are invisible, which was the very objection raised against
           click-to-cycle in the first place. */}
-      <span className={styles.cellMenuTrigger}>
+      <Box component="span" className={styles.cellMenuTrigger}>
         <IconButton
           size="small"
           aria-label={`More options for ${task.label}, ${courseName}`}
@@ -556,7 +559,7 @@ export default function TaskCell({
         >
           <HamburgerIcon />
         </IconButton>
-      </span>
+      </Box>
 
       {/* S7: error text is announced through the single always-mounted live
           region in TasksTab.tsx, not a per-cell `role="status"` span that
@@ -590,12 +593,12 @@ export default function TaskCell({
               }
             }}
           >
-            <p className={styles.editorMeta}>
+            <Typography component="p" variant="inherit" className={styles.editorMeta}>
               {courseName} - {task.label}
-            </p>
-            <div className={styles.editorStatusRow} role="group" aria-label="Set status">
+            </Typography>
+            <Box className={styles.editorStatusRow} role="group" aria-label="Set status">
               {TASK_STATUSES.map((status) => (
-                <button
+                <Button
                   key={status}
                   type="button"
                   className={styles.editorStatusButton}
@@ -604,10 +607,10 @@ export default function TaskCell({
                 >
                   <StatusGlyph status={status} />
                   {TASK_STATUS_WORDS[status]}
-                </button>
+                </Button>
               ))}
-            </div>
-            <p className={instructionStyles.scopeLabel}>This course only</p>
+            </Box>
+            <Typography component="p" variant="inherit" className={instructionStyles.scopeLabel}>This course only</Typography>
             <TextField
               size="small"
               fullWidth
@@ -628,11 +631,11 @@ export default function TaskCell({
                 that fact is stated, on both this surface and
                 TaskColumnMenu.tsx's, so the two can never drift into
                 different wording for the same footgun. */}
-            <div className={instructionStyles.instructionSection}>
-              <p className={instructionStyles.scopeLabel}>Institution-wide</p>
+            <Box className={instructionStyles.instructionSection}>
+              <Typography component="p" variant="inherit" className={instructionStyles.scopeLabel}>Institution-wide</Typography>
               {institution ? (
                 <>
-                  <p className={instructionStyles.scopeText}>{taskInstructionScopeText(institution, task.label)}</p>
+                  <Typography component="p" variant="inherit" className={instructionStyles.scopeText}>{taskInstructionScopeText(institution, task.label)}</Typography>
                   <TextField
                     size="small"
                     fullWidth
@@ -646,9 +649,9 @@ export default function TaskCell({
                   />
                 </>
               ) : (
-                <p className={instructionStyles.noInstructionNote}>{taskInstructionScopeText(null, task.label)}</p>
+                <Typography component="p" variant="inherit" className={instructionStyles.noInstructionNote}>{taskInstructionScopeText(null, task.label)}</Typography>
               )}
-            </div>
+            </Box>
 
             {/* docs/task-cell-attachments-acceptance-criteria.md AC5 item
                 24: a third section, divided the same way the instructions
@@ -658,15 +661,15 @@ export default function TaskCell({
                 then asks the tab to open the single, tab-level dialog for
                 this cell - this component never renders that dialog
                 itself. */}
-            <div className={instructionStyles.instructionSection}>
-              <p className={instructionStyles.scopeLabel}>Attachments</p>
+            <Box className={instructionStyles.instructionSection}>
+              <Typography component="p" variant="inherit" className={instructionStyles.scopeLabel}>Attachments</Typography>
               {/* Accessibility review fix 9: the only visible text here is
                   the count label ("No files" / "2 files"), which read as a
                   bare statement rather than an action and never said a
                   dialog would open. aria-haspopup="dialog" matches the
                   "More options" trigger above (both open a surface this
                   control's own click handler owns). */}
-              <button
+              <Button
                 type="button"
                 className={attachmentStyles.attachmentsControl}
                 aria-label={`Attachments - ${taskAttachmentCountLabel(attachmentCount)}`}
@@ -674,18 +677,18 @@ export default function TaskCell({
                 onClick={openAttachments}
               >
                 <AttachmentGlyph />
-                <span>{taskAttachmentCountLabel(attachmentCount)}</span>
-              </button>
-            </div>
+                <Box component="span">{taskAttachmentCountLabel(attachmentCount)}</Box>
+              </Button>
+            </Box>
 
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "flex-end", gap: "var(--space-1)" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "flex-end", gap: "var(--space-1)" }}>
               <Button size="small" variant="contained" onClick={closeAndCommit}>
                 Done
               </Button>
-            </div>
+            </Box>
           </Paper>
         </ClickAwayListener>
       </Popper>
-    </td>
+    </MuiTableCell>
   );
 }

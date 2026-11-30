@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { Button, MenuItem, TextField } from "@mui/material";
@@ -105,8 +107,8 @@ export function RunInputPrompt({
     : 0;
 
   return (
-    <div style={{ marginTop: "var(--space-3)" }}>
-      <p className={styles.fieldHint}>{runInput.message}</p>
+    <Box style={{ marginTop: "var(--space-3)" }}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>{runInput.message}</Typography>
 
       {runInput.kind === "text" && (
         <>
@@ -148,9 +150,9 @@ export function RunInputPrompt({
             </Button>
           )}
           {state.error && (
-            <p className={styles.error} style={{ marginTop: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.error} style={{ marginTop: "var(--space-2)" }}>
               {state.error}
-            </p>
+            </Typography>
           )}
         </>
       )}
@@ -201,9 +203,9 @@ export function RunInputPrompt({
             Choose zip…
           </Button>
           {state.files.length > 0 && (
-            <p className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
               {state.files.map((f) => f.name).join(", ")}
-            </p>
+            </Typography>
           )}
         </>
       )}
@@ -224,7 +226,7 @@ export function RunInputPrompt({
         />
       )}
 
-      <div
+      <Box
         className={runInput.kind === "table" ? styles.workflowActionBar : undefined}
         style={{
           display: "grid",
@@ -302,16 +304,16 @@ export function RunInputPrompt({
           </Button>
         )}
         {runInput.kind === "table" && runInput.selectable && (
-          <span style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)", marginLeft: "auto" }}>
+          <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--hint-text)", marginLeft: "auto" }}>
             {state.checked.filter(Boolean).length} of {state.rows.length} row(s) selected
             {tableCheckedInvalid > 0 && (
-              <span style={{ color: "var(--danger)" }}>
+              <Box component="span" style={{ color: "var(--danger)" }}>
                 {` - ${tableCheckedInvalid} selected row(s) have an invalid grade; fix them or uncheck them to enable ${runInput.submitLabel ?? "Submit"}`}
-              </span>
+              </Box>
             )}
-          </span>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import * as fs from "fs";
 import * as path from "path";
 import { accumulateDroppedFrames } from "../recording/discussion-capture";
 
@@ -33,7 +33,7 @@ import { accumulateDroppedFrames } from "../recording/discussion-capture";
 // again. See this task's own report for the exact sabotages run.
 
 const PANEL_PATH = path.resolve(process.cwd(), "src/app/components/grading-recording/GradingRecordingPanel.tsx");
-const source = fs.readFileSync(PANEL_PATH, "utf-8");
+const source = readHostSource(PANEL_PATH, "utf-8");
 
 // stripComments is DUPLICATED from submission-kind-callsites.structure.test.ts
 // rather than imported - this repo forbids importing a helper from another
@@ -57,7 +57,7 @@ const STRIPPED_SOURCE = stripComments(source);
 // dropped-frames disclosure included) into its own leaf; the pins that guarded
 // its gate are re-pointed there, not dropped.
 const NOTICES_PATH = path.resolve(process.cwd(), "src/app/components/grading-recording/GradingRecordingNotices.tsx");
-const noticesSource = fs.readFileSync(NOTICES_PATH, "utf-8");
+const noticesSource = readHostSource(NOTICES_PATH, "utf-8");
 const STRIPPED_NOTICES = stripComments(noticesSource);
 
 describe("dropped-frame accumulator (REGRESSION 383 fix)", () => {
@@ -793,7 +793,7 @@ describe("DET-W3: coverage gap and ledger surface as signals separate from backp
     expect(STRIPPED_NOTICES).toMatch(/\{unreadText && /);
     // The one droppedFramesTotal gate must not wrap or feed either new notice.
     const coverageLeaf = stripComments(
-      fs.readFileSync(path.resolve(process.cwd(), "src/app/components/grading-recording/grading-coverage-notices.ts"), "utf-8")
+      readHostSource(path.resolve(process.cwd(), "src/app/components/grading-recording/grading-coverage-notices.ts"), "utf-8")
     );
     expect(coverageLeaf).not.toMatch(/droppedFrames/);
   });
@@ -801,14 +801,14 @@ describe("DET-W3: coverage gap and ledger surface as signals separate from backp
   it("the panel hands the table the hook's addManualRow, and the table mounts GradingManualAdd with it", () => {
     expect(STRIPPED_SOURCE).toMatch(/onAddManual=\{gradingRows\.addManualRow\}/);
     const table = stripComments(
-      fs.readFileSync(path.resolve(process.cwd(), "src/app/components/grading-recording/GradingTable.tsx"), "utf-8")
+      readHostSource(path.resolve(process.cwd(), "src/app/components/grading-recording/GradingTable.tsx"), "utf-8")
     );
     expect(table).toMatch(/<GradingManualAdd onAdd=\{onAddManual\} \/>/);
   });
 
   it("addManualRow mints through mintManualGradingRow with a uuid id and never routes through setAllRows or the capture accumulator", () => {
     const hook = stripComments(
-      fs.readFileSync(path.resolve(process.cwd(), "src/app/components/grading-recording/useGradingRows.ts"), "utf-8")
+      readHostSource(path.resolve(process.cwd(), "src/app/components/grading-recording/useGradingRows.ts"), "utf-8")
     );
     const body = hook.slice(hook.indexOf("const addManualRow"), hook.indexOf("const clearTable"));
     expect(body).toMatch(/mintManualGradingRow\(crypto\.randomUUID\(\)/);

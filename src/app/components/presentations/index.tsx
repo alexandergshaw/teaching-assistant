@@ -6,6 +6,7 @@
 // SlideDeckPreview.tsx, and the context/source inputs live in
 // SourcesEditor.tsx.
 
+import Box from "@mui/material/Box";
 import { useCallback, useState } from "react";
 import { Button, Checkbox, FormControlLabel } from "@mui/material";
 import TabHeader from "../TabHeader";
@@ -142,7 +143,7 @@ export default function PresentationsTab() {
   const kinds = selectedKinds(selection);
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TabHeader
         eyebrow="Presentations"
         title="Slide Deck Creation"
@@ -158,9 +159,9 @@ export default function PresentationsTab() {
 
       <DeckTemplatePicker selectedId={templateFileId} onSelectId={setTemplateFileId} />
 
-      <div style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <strong>Generate</strong>
-        <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           {(["outline", "activities", "deck"] as ContentArtifactKind[]).map((kind) => (
             <FormControlLabel
               key={kind}
@@ -177,8 +178,8 @@ export default function PresentationsTab() {
             control={<Checkbox checked={selection.review} onChange={() => toggleSelection("review")} />}
             label="Include AI critique for each artifact"
           />
-        </div>
-        <div>
+        </Box>
+        <Box>
           <Button
             variant="contained"
             onClick={handleGenerate}
@@ -187,11 +188,11 @@ export default function PresentationsTab() {
           >
             {generating ? "Generating..." : "Generate"}
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {kinds.length > 0 && (
-        <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {kinds.map((kind) => (
             <ArtifactCard
               key={kind}
@@ -202,8 +203,8 @@ export default function PresentationsTab() {
               templateFileId={templateFileId}
             />
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

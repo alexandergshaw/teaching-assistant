@@ -12,6 +12,8 @@
 // the same "Delete" label; without a per-row accessible name a screen
 // reader user could not tell which question a given "Delete" refers to.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useState, type ReactNode } from "react";
 import Button from "@mui/material/Button";
 import ConfirmArmButtons from "../ui/ConfirmArmButtons";
@@ -29,15 +31,15 @@ import kbStyles from "../KnowledgeTab.module.css";
 function SectionHeading({ level, className, children }: { level: number; className?: string; children: ReactNode }) {
   switch (Math.min(Math.max(level, 2), 6)) {
     case 2:
-      return <h2 className={className}>{children}</h2>;
+      return <Typography component="h2" variant="h5" className={className}>{children}</Typography>;
     case 3:
-      return <h3 className={className}>{children}</h3>;
+      return <Typography component="h3" variant="h6" className={className}>{children}</Typography>;
     case 4:
-      return <h4 className={className}>{children}</h4>;
+      return <Typography component="h4" variant="subtitle1" className={className}>{children}</Typography>;
     case 5:
-      return <h5 className={className}>{children}</h5>;
+      return <Typography component="h5" variant="subtitle2" className={className}>{children}</Typography>;
     default:
-      return <h6 className={className}>{children}</h6>;
+      return <Typography component="h6" variant="subtitle2" className={className}>{children}</Typography>;
   }
 }
 
@@ -77,7 +79,7 @@ export default function KnowledgeOverviewHistory({
   const clearConsequenceId = "kb-overview-history-clear-consequence";
 
   return (
-    <div className={kbStyles.kbOverviewSection}>
+    <Box className={kbStyles.kbOverviewSection}>
       {/* Heading WRAPS the toggle button (the standard accessible-disclosure
           shape), never the reverse - h2-h6 is flow/heading content, not the
           phrasing content <button> is restricted to, so a heading nested
@@ -85,25 +87,25 @@ export default function KnowledgeOverviewHistory({
           this file's institutionPill comment in KnowledgeTab.tsx calls out
           for button-in-button). */}
       <SectionHeading level={headingLevel} className={kbStyles.kbOverviewToggleHeading}>
-        <button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={onToggleOpen}>
-          <span className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
+        <Button type="button" className={kbStyles.kbOverviewToggle} aria-expanded={open} onClick={onToggleOpen}>
+          <Box component="span" className={open ? kbStyles.kbOverviewChevronOpen : kbStyles.kbOverviewChevron} aria-hidden="true" />
           History {questions.length > 0 ? `(${questions.length})` : ""}
-        </button>
+        </Button>
       </SectionHeading>
 
       {open && (
-        <div className={kbStyles.kbOverviewBody}>
-          <p className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
+        <Box className={kbStyles.kbOverviewBody}>
+          <Typography component="p" variant="inherit" className={`${styles.error} ${kbStyles.kbOverviewAlert}`} role="alert">
             {error}
-          </p>
+          </Typography>
 
           {questions.length === 0 ? (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               No questions asked yet - answers you ask for in this scope will be listed here.
-            </p>
+            </Typography>
           ) : (
             <>
-              <div className={kbStyles.kbOverviewHistoryHeaderRow}>
+              <Box className={kbStyles.kbOverviewHistoryHeaderRow}>
                 <ConfirmArmButtons
                   armed={clearArmed}
                   idleLabel="Clear history"
@@ -122,22 +124,22 @@ export default function KnowledgeOverviewHistory({
                   idleAriaLabel="Clear all question history for this scope"
                   confirmAriaLabel="Confirm clearing all question history for this scope"
                 />
-              </div>
+              </Box>
               {clearArmed && (
-                <p id={clearConsequenceId} role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" id={clearConsequenceId} role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: 0 }}>
                   Deletes all {questions.length} question{questions.length === 1 ? "" : "s"} in this history. This cannot be undone.
-                </p>
+                </Typography>
               )}
 
               {questions.map((q) => {
                 const questionLabel = q.question.trim() || "Untitled question";
                 const rowDeleteConsequenceId = `kb-overview-qa-delete-consequence-${q.id}`;
                 return (
-                  <div key={q.id} className={styles.ghRow}>
-                    <div className={styles.ghRowTop}>
-                      <div className={styles.ghRowTitle}>{q.question}</div>
-                      <div className={styles.ghActions}>
-                        {!q.grounded && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from your knowledge base</span>}
+                  <Box key={q.id} className={styles.ghRow}>
+                    <Box className={styles.ghRowTop}>
+                      <Box className={styles.ghRowTitle}>{q.question}</Box>
+                      <Box className={styles.ghActions}>
+                        {!q.grounded && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Not from your knowledge base</Box>}
                         <ConfirmArmButtons
                           armed={armedDeleteId === q.id}
                           idleLabel="Delete"
@@ -156,19 +158,19 @@ export default function KnowledgeOverviewHistory({
                           idleAriaLabel={`Delete question "${questionLabel}"`}
                           confirmAriaLabel={`Confirm delete for question "${questionLabel}"`}
                         />
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                     {armedDeleteId === q.id && (
-                      <p id={rowDeleteConsequenceId} role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: 0 }}>
+                      <Typography component="p" variant="inherit" id={rowDeleteConsequenceId} role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: 0 }}>
                         Deletes this question and answer from history. This cannot be undone.
-                      </p>
+                      </Typography>
                     )}
-                    <div
+                    <Box
                       className={kbStyles.kbOverviewHistoryAnswer}
                       dangerouslySetInnerHTML={{ __html: renderOverviewMarkdown(q.answer) }}
                     />
                     {q.citations.length > 0 && (
-                      <div className={kbStyles.kbOverviewSources}>
+                      <Box className={kbStyles.kbOverviewSources}>
                         {q.citations.map((citation) =>
                           citationPageExists(citation.id, allPages) ? (
                             <Button
@@ -181,21 +183,21 @@ export default function KnowledgeOverviewHistory({
                               {citation.title.trim() || "Untitled page"}
                             </Button>
                           ) : (
-                            <span key={citation.id} className={kbStyles.kbOverviewChipDeleted}>
+                            <Box component="span" key={citation.id} className={kbStyles.kbOverviewChipDeleted}>
                               {citation.title.trim() || "Untitled page"} (deleted)
-                            </span>
+                            </Box>
                           )
                         )}
-                      </div>
+                      </Box>
                     )}
-                    <span className={styles.ghMeta}>Asked {formatRelative(q.createdAt)}</span>
-                  </div>
+                    <Box component="span" className={styles.ghMeta}>Asked {formatRelative(q.createdAt)}</Box>
+                  </Box>
                 );
               })}
             </>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

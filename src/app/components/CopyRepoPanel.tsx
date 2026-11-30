@@ -1,5 +1,11 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   listMyOrgsAction,
@@ -381,7 +387,7 @@ export default function CopyRepoPanel({
     const isExpanded = expanded.has(node.path);
 
     const renderRow = (
-      <div key={node.path} className={styles.copyTreeRow} style={{ paddingLeft: `${indent}px` }}>
+      <Box key={node.path} className={styles.copyTreeRow} style={{ paddingLeft: `${indent}px` }}>
         <Checkbox
           size="small"
           checked={checkState === "checked"}
@@ -416,7 +422,7 @@ export default function CopyRepoPanel({
           </Button>
         )}
         {node.type === "tree" ? (
-          <span
+          <Box component="span"
             className={styles.copyTreeName}
             style={{
               fontWeight: 600,
@@ -426,9 +432,9 @@ export default function CopyRepoPanel({
             }}
           >
             {node.name}/
-          </span>
+          </Box>
         ) : (
-          <span
+          <Box component="span"
             className={styles.copyTreeName}
             style={{
               flex: 1,
@@ -441,10 +447,10 @@ export default function CopyRepoPanel({
             title={node.path}
           >
             {node.name}
-          </span>
+          </Box>
         )}
         {node.type === "blob" && node.size !== undefined && (
-          <span className={styles.copyTreeSize} style={{
+          <Box component="span" className={styles.copyTreeSize} style={{
             fontSize: "var(--font-size-xs)",
             color: "var(--text-secondary)",
             flex: "none",
@@ -453,9 +459,9 @@ export default function CopyRepoPanel({
             textAlign: "right",
           }}>
             {formatFileSize(node.size)}
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
     );
 
     const rows: (React.ReactElement | React.ReactNode)[] = [renderRow];
@@ -544,14 +550,14 @@ export default function CopyRepoPanel({
   }, [filteredNodes]);
 
   return (
-    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
-      <div className={styles.ghPanel + " " + styles.ghPanelStack}>
-        <label className={styles.panelTitle} style={{ display: "block" }}>
+    <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+      <Box className={styles.ghPanel + " " + styles.ghPanelStack}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block" }}>
           Destination
-        </label>
-        <div className={styles.scheduleModeToggle} style={{ marginBottom: "var(--space-3)" }}>
+        </FormLabel>
+        <Box className={styles.scheduleModeToggle} style={{ marginBottom: "var(--space-3)" }}>
           {(["new", "existing"] as const).map((mode) => (
-            <button
+            <Button type="submit"
               key={mode}
               className={`${styles.scheduleModeBtn} ${
                 copyDestMode === mode ? styles.active : ""
@@ -559,9 +565,9 @@ export default function CopyRepoPanel({
               onClick={() => setCopyDestMode(mode)}
             >
               {mode === "new" ? "New repository" : "Existing repository"}
-            </button>
+            </Button>
           ))}
-        </div>
+        </Box>
 
         {copyDestMode === "new" && (
           <>
@@ -593,9 +599,9 @@ export default function CopyRepoPanel({
                 setDestDescription(e.target.value);
               }}
             />
-            <div className={styles.scheduleModeToggle}>
+            <Box className={styles.scheduleModeToggle}>
               {(["private", "public"] as const).map((vis) => (
-                <button
+                <Button type="submit"
                   key={vis}
                   className={`${styles.scheduleModeBtn} ${
                     visibility === vis ? styles.active : ""
@@ -603,9 +609,9 @@ export default function CopyRepoPanel({
                   onClick={() => setVisibility(vis)}
                 >
                   {vis === "private" ? "Private" : "Public"}
-                </button>
+                </Button>
               ))}
-            </div>
+            </Box>
           </>
         )}
 
@@ -661,12 +667,12 @@ export default function CopyRepoPanel({
           onChange={setSourceBranch}
           placeholder="Source branch"
         />
-      </div>
+      </Box>
 
-      <div className={styles.ghPanel + " " + styles.ghPanelStack}>
-        <label className={styles.panelTitle} style={{ display: "block" }}>
+      <Box className={styles.ghPanel + " " + styles.ghPanelStack}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block" }}>
           Contents
-        </label>
+        </FormLabel>
         <TextField
           size="small"
           fullWidth
@@ -677,7 +683,7 @@ export default function CopyRepoPanel({
         />
 
         {treeState === "ready" && filteredBlobCount > 0 && (
-          <div className={styles.copyTreeToolbar} style={{
+          <Box className={styles.copyTreeToolbar} style={{
             display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
             gap: "var(--space-2)",
             alignItems: "center",
@@ -698,13 +704,13 @@ export default function CopyRepoPanel({
             >
               Select none
             </Button>
-            <span style={{ marginLeft: "auto", color: "var(--text-secondary)" }}>
+            <Box component="span" style={{ marginLeft: "auto", color: "var(--text-secondary)" }}>
               {selection.size} of {allBlobs.length} files selected
-            </span>
-          </div>
+            </Box>
+          </Box>
         )}
 
-        <div
+        <Box
           className={styles.copyTreeWrap}
           style={{
             maxHeight: "46vh",
@@ -716,13 +722,13 @@ export default function CopyRepoPanel({
           }}
         >
           {treeState === "loading" && (
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
               <CircularProgress size={24} />
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</span>
-            </div>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Box>
+            </Box>
           )}
           {treeState === "error" && (
-            <p style={{ padding: "var(--space-4)", color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
+            <Typography component="p" variant="inherit" style={{ padding: "var(--space-4)", color: "var(--danger)", fontSize: "var(--font-size-md)" }}>
               Failed to load files.
               <Button
                 variant="text"
@@ -741,21 +747,21 @@ export default function CopyRepoPanel({
               >
                 Retry
               </Button>
-            </p>
+            </Typography>
           )}
           {treeState === "ready" && filteredBlobCount === 0 && (
-            <p style={{ padding: "var(--space-4)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+            <Typography component="p" variant="inherit" style={{ padding: "var(--space-4)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
               {search.trim()
                 ? "No matching files."
                 : "This repository has no files on this branch."}
-            </p>
+            </Typography>
           )}
           {treeState === "ready" &&
             filteredBlobCount > 0 &&
             filteredNodes.flatMap((node) => renderTreeNode(node))}
-        </div>
+        </Box>
 
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
           <FormControlLabel
             control={
               <Checkbox
@@ -765,17 +771,17 @@ export default function CopyRepoPanel({
               />
             }
             label={
-              <div>
-                <div>Include GitHub Actions workflows</div>
-                <div
+              <Box>
+                <Box>Include GitHub Actions workflows</Box>
+                <Box
                   style={{
                     fontSize: "var(--font-size-xs)",
                     color: "var(--text-secondary)",
                   }}
                 >
                   Token needs workflow scope
-                </div>
-              </div>
+                </Box>
+              </Box>
             }
           />
           <FormControlLabel
@@ -798,7 +804,7 @@ export default function CopyRepoPanel({
             }
             label="Copy issue labels"
           />
-        </div>
+        </Box>
 
         <TextField
           size="small"
@@ -809,14 +815,14 @@ export default function CopyRepoPanel({
           placeholder={`Copy of ${repoRef}@${sourceBranch || defaultBranch}`}
           onKeyDown={submitOnEnter(handleCopy)}
         />
-      </div>
+      </Box>
 
-      <div className={styles.ghPanel + " " + styles.ghPanelStack}>
-        <label className={styles.panelTitle} style={{ display: "block" }}>
+      <Box className={styles.ghPanel + " " + styles.ghPanelStack}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block" }}>
           Review and copy
-        </label>
+        </FormLabel>
 
-        <div
+        <Box
           className={styles.copySummary}
           style={{
             fontSize: "var(--font-size-md)",
@@ -826,33 +832,33 @@ export default function CopyRepoPanel({
         >
           {copyDestMode === "new" ? (
             <>
-              <div>
+              <Box>
                 <strong style={{ color: "var(--text-primary)" }}>
                   {destOwner ? `${destOwner}/` : ""}
                   {destName || "(name required)"}
                 </strong>{" "}
                 · {visibility}
-              </div>
-              <div style={{ marginTop: "var(--space-1)" }}>
+              </Box>
+              <Box style={{ marginTop: "var(--space-1)" }}>
                 {selection.size} file{selection.size !== 1 ? "s" : ""} · Workflows:{" "}
                 {includeWorkflows ? "yes" : "no"} · Topics: {copyTopics ? "yes" : "no"} ·
                 Labels: {copyLabels ? "yes" : "no"}
-              </div>
+              </Box>
             </>
           ) : (
             <>
-              <div>
+              <Box>
                 <strong style={{ color: "var(--text-primary)" }}>
                   {copyDestRepo || "(repository required)"}
                 </strong>{" "}
                 · {copyDestBranch || "(branch required)"}
-              </div>
-              <div style={{ marginTop: "var(--space-1)" }}>
+              </Box>
+              <Box style={{ marginTop: "var(--space-1)" }}>
                 {selection.size} file{selection.size !== 1 ? "s" : ""}{copyDestPrefix ? ` · Folder: ${copyDestPrefix}` : ""}
-              </div>
+              </Box>
             </>
           )}
-        </div>
+        </Box>
 
         <Button
           variant="contained"
@@ -868,34 +874,34 @@ export default function CopyRepoPanel({
         </Button>
 
         {copyError && (
-          <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", margin: 0 }}>
+          <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", margin: 0 }}>
             Error: {copyError}
-          </p>
+          </Typography>
         )}
 
         {copyResult && (
-          <div style={{ fontSize: "var(--font-size-md)" }}>
+          <Box style={{ fontSize: "var(--font-size-md)" }}>
             {"repo" in copyResult ? (
-              <p
+              <Typography component="p" variant="inherit"
                 style={{
                   color: "var(--success-ink)",
                   margin: "0 0 var(--space-1)",
                 }}
               >
                 Copied{" "}
-                <a
+                <Link
                   href={copyResult.repo.htmlUrl}
                   target="_blank"
                   rel="noreferrer"
                   style={{ color: "var(--accent-ink)" }}
                 >
                   {copyResult.repo.fullName}
-                </a>
+                </Link>
                 · {copyResult.copiedFiles} file{copyResult.copiedFiles !== 1 ? "s" : ""}
                 copied
-              </p>
+              </Typography>
             ) : (
-              <p
+              <Typography component="p" variant="inherit"
                 style={{
                   color: "var(--success-ink)",
                   margin: "0 0 var(--space-1)",
@@ -905,28 +911,28 @@ export default function CopyRepoPanel({
                 {copyDestRepo && (
                   <>
                     to{" "}
-                    <a
+                    <Link
                       href={copyResult.commitUrl}
                       target="_blank"
                       rel="noreferrer"
                       style={{ color: "var(--accent-ink)" }}
                     >
                       View commit
-                    </a>
+                    </Link>
                   </>
                 )}
-              </p>
+              </Typography>
             )}
             {copyResult.warnings.length > 0 && (
-              <ul style={{ margin: "var(--space-1) 0 0", color: "var(--text-secondary)" }}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: "var(--space-1) 0 0", color: "var(--text-secondary)" }}>
                 {copyResult.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={i}>{w}</ListItem>
                 ))}
-              </ul>
+              </List>
             )}
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -9,6 +9,7 @@
 // as src/app/components/ppt-design/index.tsx's readFileAsBase64) and hands
 // the result to the pure mapper in panel-logic.ts.
 
+import Box from "@mui/material/Box";
 import { useRef, useState } from "react";
 import { Button, IconButton, TextField, Typography } from "@mui/material";
 import type { PresentationSource } from "@/lib/presentations/types";
@@ -115,7 +116,7 @@ export default function SourcesEditor({
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         label="Context"
         placeholder="Describe the lecture/module this presentation covers"
@@ -126,7 +127,7 @@ export default function SourcesEditor({
         rows={4}
       />
 
-      <div
+      <Box
         role="button"
         tabIndex={0}
         aria-label="Drop files here to add them as sources, or press Enter to browse for files"
@@ -176,12 +177,12 @@ export default function SourcesEditor({
             e.target.value = "";
           }}
         />
-      </div>
+      </Box>
 
       {uploads.length > 0 && (
-        <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {uploads.map((u) => (
-            <div
+            <Box
               key={u.id}
               style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
             >
@@ -197,18 +198,18 @@ export default function SourcesEditor({
                     onClick={() => dismissUpload(u.id)}
                     size="small"
                   >
-                    <span aria-hidden="true">&times;</span>
+                    <Box component="span" aria-hidden="true">&times;</Box>
                   </IconButton>
                 </>
               )}
-            </div>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
 
-      <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         {sources.map((source, idx) => (
-          <div
+          <Box
             key={idx}
             style={{
               display: "grid",
@@ -219,7 +220,7 @@ export default function SourcesEditor({
               gridTemplateColumns: "minmax(0, 1fr)",
         alignContent: "start"}}
           >
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
               <TextField
                 label="Source name"
                 value={source.name}
@@ -232,9 +233,9 @@ export default function SourcesEditor({
                 onClick={() => removeSource(idx)}
                 size="small"
               >
-                <span aria-hidden="true">&times;</span>
+                <Box component="span" aria-hidden="true">&times;</Box>
               </IconButton>
-            </div>
+            </Box>
             <TextField
               label="Pasted text"
               value={source.text}
@@ -244,12 +245,12 @@ export default function SourcesEditor({
               rows={3}
               size="small"
             />
-          </div>
+          </Box>
         ))}
         <Button variant="outlined" size="small" onClick={addSource} sx={{ textTransform: "none", justifySelf: "start" }}>
           Add pasted source
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

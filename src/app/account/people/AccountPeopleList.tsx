@@ -8,6 +8,9 @@
 // page.tsx. This file's only job is layout, copy, and the interaction loop
 // around the five server actions: confirmation dialogs, busy state, and
 // per-row feedback. It recomputes none of the rules it renders.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import {
   useEffect,
   useId,
@@ -31,6 +34,7 @@ import {
 import { ModalShell } from "../../components/ui/ModalShell";
 import securityStyles from "../security/security.module.css";
 import styles from "./people.module.css";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell, Table as MuiTable, TableHead as MuiTableHead, TableBody as MuiTableBody } from "@mui/material";
 
 // Rendered left-to-right in this order on every row - matches
 // docs/account-people-copy.md's own "Action buttons" table order, not
@@ -422,20 +426,20 @@ function ConfirmDialog({ action, email, restoreFocusRef, onCancel, onConfirm }: 
       restoreFocusRef={restoreFocusRef}
       contentStyle={{ width: "min(100%, 480px)", height: "auto" }}
     >
-      <h2 className={styles.dialogTitle}>{title}</h2>
+      <Typography component="h2" variant="h5" className={styles.dialogTitle}>{title}</Typography>
       {paragraphs.map((paragraph, index) => (
-        <p key={index} className={styles.dialogBody}>
+        <Typography component="p" variant="inherit" key={index} className={styles.dialogBody}>
           {paragraph}
-        </p>
+        </Typography>
       ))}
-      <div className={securityStyles.row}>
-        <button type="button" className={securityStyles.secondary} onClick={onCancel}>
+      <Box className={securityStyles.row}>
+        <Button type="button" className={securityStyles.secondary} onClick={onCancel}>
           Cancel
-        </button>
-        <button type="button" className={ACTION_BUTTON_CLASS[action]} onClick={onConfirm}>
+        </Button>
+        <Button type="button" className={ACTION_BUTTON_CLASS[action]} onClick={onConfirm}>
           {confirmLabel}
-        </button>
-      </div>
+        </Button>
+      </Box>
     </ModalShell>
   );
 }
@@ -491,32 +495,32 @@ function AccountRowItem({ row, onMutated }: AccountRowItemProps) {
   const displayName = row.displayName === "" ? "(no name)" : row.displayName;
 
   return (
-    <tr>
-      <td>
+    <MuiTableRow>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
         <bdi>{displayName}</bdi>
-      </td>
-      <td>{row.email ?? "(no email on file)"}</td>
-      <td className={styles.stackCell}>
+      </MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.email ?? "(no email on file)"}</MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={styles.stackCell}>
         {roleLabel(row.effectiveRole)}
         {badge && (
-          <span className={badge.tone === "success" ? securityStyles.pill : securityStyles.pillPending}>
+          <Box component="span" className={badge.tone === "success" ? securityStyles.pill : securityStyles.pillPending}>
             {badge.text}
-          </span>
+          </Box>
         )}
-        {badge && <span className={securityStyles.help}>{badge.detail}</span>}
-      </td>
-      <td className={styles.stackCell}>{statusLabel(row.effectiveStatus)}</td>
-      <td>{formatTimestamp(row.accountRecordCreatedAt)}</td>
-      <td>{statusChangeText(row)}</td>
-      <td className={styles.actionsCell}>
-        <div className={styles.actionButtons}>
+        {badge && <Box component="span" className={securityStyles.help}>{badge.detail}</Box>}
+      </MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={styles.stackCell}>{statusLabel(row.effectiveStatus)}</MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{formatTimestamp(row.accountRecordCreatedAt)}</MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{statusChangeText(row)}</MuiTableCell>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={styles.actionsCell}>
+        <Box className={styles.actionButtons}>
           {ACTION_ORDER.map((action) => {
             const verdict = row.actions[action];
             const disabled = busyAction !== null || !verdict.allowed;
             const reasonId = `${row.id}-${action}-reason`;
             return (
-              <div key={action} className={styles.actionSlot}>
-                <button
+              <Box key={action} className={styles.actionSlot}>
+                <Button
                   type="button"
                   className={ACTION_BUTTON_CLASS[action]}
                   disabled={disabled}
@@ -524,23 +528,23 @@ function AccountRowItem({ row, onMutated }: AccountRowItemProps) {
                   onClick={(event) => handleActionClick(action, event)}
                 >
                   {busyAction === action ? ACTION_BUSY_LABELS[action] : ACTION_LABELS[action]}
-                </button>
+                </Button>
                 {!verdict.allowed && (
-                  <p id={reasonId} className={styles.actionReason}>
+                  <Typography component="p" variant="inherit" id={reasonId} className={styles.actionReason}>
                     {verdict.reason}
-                  </p>
+                  </Typography>
                 )}
-              </div>
+              </Box>
             );
           })}
-        </div>
+        </Box>
         {feedback && (
-          <p
+          <Typography component="p" variant="inherit"
             role={feedback.kind === "error" ? "alert" : "status"}
             className={feedback.kind === "error" ? securityStyles.error : securityStyles.notice}
           >
             {feedback.text}
-          </p>
+          </Typography>
         )}
         {pendingAction && isConfirmingAction(pendingAction) && (
           <ConfirmDialog
@@ -551,8 +555,8 @@ function AccountRowItem({ row, onMutated }: AccountRowItemProps) {
             onConfirm={() => void runAction(pendingAction)}
           />
         )}
-      </td>
-    </tr>
+      </MuiTableCell>
+    </MuiTableRow>
   );
 }
 
@@ -575,26 +579,26 @@ interface AccountTableProps {
 // already exists.
 function AccountTable({ rows, onMutated }: AccountTableProps) {
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email address</th>
-            <th scope="col">Role</th>
-            <th scope="col">Status</th>
-            <th scope="col">Account record created</th>
-            <th scope="col">Last status change</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
+    <Box className={styles.tableWrap}>
+      <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.table}>
+        <MuiTableHead>
+          <MuiTableRow>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Name</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Email address</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Role</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Account record created</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Last status change</MuiTableCell>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
+          </MuiTableRow>
+        </MuiTableHead>
+        <MuiTableBody>
           {rows.map((row) => (
             <AccountRowItem key={row.id} row={row} onMutated={onMutated} />
           ))}
-        </tbody>
-      </table>
-    </div>
+        </MuiTableBody>
+      </MuiTable>
+    </Box>
   );
 }
 
@@ -620,16 +624,16 @@ export default function AccountPeopleList({ rows }: AccountPeopleListProps) {
   const reload = () => startRefresh(() => router.refresh());
 
   if (rows.length === 0) {
-    return <p className={securityStyles.emptyState}>No account records exist yet.</p>;
+    return <Typography component="p" variant="inherit" className={securityStyles.emptyState}>No account records exist yet.</Typography>;
   }
 
   const pendingRows = rows.filter((row) => row.effectiveStatus === "pending");
   const otherRows = rows.filter((row) => row.effectiveStatus !== "pending");
 
   return (
-    <div>
-      <div className={styles.reloadBar}>
-        <button
+    <Box>
+      <Box className={styles.reloadBar}>
+        <Button
           type="button"
           className={securityStyles.secondary}
           onClick={reload}
@@ -637,26 +641,26 @@ export default function AccountPeopleList({ rows }: AccountPeopleListProps) {
           aria-describedby={isRefreshing ? loadingId : undefined}
         >
           Reload list
-        </button>
+        </Button>
         {isRefreshing && (
-          <span id={loadingId} role="status" aria-live="polite" className={securityStyles.loadingRow}>
-            <span className={securityStyles.spinner} aria-hidden="true" />
+          <Box component="span" id={loadingId} role="status" aria-live="polite" className={securityStyles.loadingRow}>
+            <Box component="span" className={securityStyles.spinner} aria-hidden="true" />
             Loading accounts...
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <h2 className={securityStyles.sectionTitle}>Waiting for approval</h2>
+      <Typography component="h2" variant="h5" className={securityStyles.sectionTitle}>Waiting for approval</Typography>
       {pendingRows.length === 0 ? (
-        <p className={securityStyles.emptyState}>No accounts are waiting for approval.</p>
+        <Typography component="p" variant="inherit" className={securityStyles.emptyState}>No accounts are waiting for approval.</Typography>
       ) : (
         <AccountTable rows={pendingRows} onMutated={reload} />
       )}
 
-      <h2 className={securityStyles.sectionTitle} style={{ marginTop: "var(--space-8)" }}>
+      <Typography component="h2" variant="h5" className={securityStyles.sectionTitle} style={{ marginTop: "var(--space-8)" }}>
         All accounts
-      </h2>
+      </Typography>
       <AccountTable rows={otherRows} onMutated={reload} />
-    </div>
+    </Box>
   );
 }

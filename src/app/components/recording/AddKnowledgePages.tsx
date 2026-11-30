@@ -68,6 +68,8 @@
 // page the fresh recompute no longer includes. Never silently dropped - the
 // caller (this component) surfaces it as a standing note until dismissed.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useMemo, useState } from "react";
 import { Button, Checkbox } from "@mui/material";
 import styles from "../../page.module.css";
@@ -170,14 +172,14 @@ interface TreeRowProps {
  *  Knowledge tab's own full-page tree). */
 function SummaryTreeList({ nodes, depth, ...rowProps }: { nodes: SummaryTreeNode[] } & Omit<TreeRowProps, "node">) {
   return (
-    <div
+    <Box
       className={depth === 0 ? styles.kbTreeScroll : `${styles.kbTreeScroll} ${kbStyles.kbNestedTreeGroup}`}
       style={depth === 0 ? { maxHeight: 260 } : undefined}
     >
       {nodes.map((node) => (
         <SummaryTreeRow key={node.id} node={node} depth={depth} {...rowProps} />
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -189,10 +191,10 @@ function SummaryTreeRow({ node, depth, expanded, onToggleExpand, checked, existi
   const label = node.title.trim() || "Untitled page";
 
   return (
-    <div>
-      <div className={styles.kbNodeRow} style={{ paddingLeft: `calc(var(--space-4) * ${depth})` }}>
+    <Box>
+      <Box className={styles.kbNodeRow} style={{ paddingLeft: `calc(var(--space-4) * ${depth})` }}>
         {hasChildren ? (
-          <button
+          <Button
             type="button"
             className={styles.kbNodeToggle}
             onClick={() => onToggleExpand(node.id)}
@@ -200,15 +202,15 @@ function SummaryTreeRow({ node, depth, expanded, onToggleExpand, checked, existi
             aria-label={isOpen ? `Collapse ${label}` : `Expand ${label}`}
             title={isOpen ? `Collapse ${label}` : `Expand ${label}`}
           >
-            <span
+            <Box component="span"
               className={isOpen ? `${kbStyles.treeChevron} ${kbStyles.treeChevronOpen}` : kbStyles.treeChevron}
               aria-hidden="true"
             >
               ▸
-            </span>
-          </button>
+            </Box>
+          </Button>
         ) : (
-          <span className={styles.kbNodeToggleSpacer} aria-hidden="true" />
+          <Box component="span" className={styles.kbNodeToggleSpacer} aria-hidden="true" />
         )}
         <Checkbox
           size="small"
@@ -218,11 +220,11 @@ function SummaryTreeRow({ node, depth, expanded, onToggleExpand, checked, existi
           aria-label={alreadyCarried ? `${label} - already added to this run` : `Add ${label} to this run`}
           sx={{ padding: "var(--space-1)", minWidth: "max-content" }}
         />
-        <span className={styles.kbNodeLabel}>
+        <Box component="span" className={styles.kbNodeLabel}>
           {label}
           {alreadyCarried ? " (already added)" : ""}
-        </span>
-      </div>
+        </Box>
+      </Box>
       {hasChildren && isOpen && (
         <SummaryTreeList
           nodes={node.children}
@@ -234,7 +236,7 @@ function SummaryTreeRow({ node, depth, expanded, onToggleExpand, checked, existi
           onToggleChecked={onToggleChecked}
         />
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -337,22 +339,22 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
     // grouping div rendered inside the discussions Context section beside
     // CarriedKnowledgePages - controls.stack instead, so no stray hairline
     // and 16px gap appear between the carried chips and this "Add" link.
-    <div className={controls.stack}>
+    <Box className={controls.stack}>
       {hasOpaqueContext ? (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           This run&apos;s carried context has no per-page detail to add to - make a new selection from the Knowledge
           Base tab instead.
-        </p>
+        </Typography>
       ) : (
-        <div>
-          <button type="button" className={styles.linkButton} onClick={open ? handleClose : handleOpen}>
+        <Box>
+          <Button type="button" className={styles.linkButton} onClick={open ? handleClose : handleOpen}>
             {open ? "Cancel" : "Add Knowledge Base pages"}
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
 
       {open && !hasOpaqueContext && (
-        <div
+        <Box
           style={{
             border: "1px solid var(--card-border)",
             borderRadius: "var(--radius-md)",
@@ -362,26 +364,26 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
           }}
         >
           {!institution && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               No institution is selected in the Knowledge Base tab. Open Knowledge Base and choose an institution
               before adding pages here.
-            </p>
+            </Typography>
           )}
           {institution && loading && (
-            <p role="status" aria-live="polite" className={controls.loadingLine}>
-              <span className={styles.spinner} aria-hidden="true" />
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
               Loading pages…
-            </p>
+            </Typography>
           )}
           {institution && loadError && (
-            <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
               {loadError}
-            </div>
+            </Box>
           )}
           {institution && summaries && summaries.length === 0 && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               No pages yet in this institution&apos;s Knowledge Base.
-            </p>
+            </Typography>
           )}
           {institution && summaries && summaries.length > 0 && (
             <>
@@ -395,11 +397,11 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
                 onToggleChecked={toggleChecked}
               />
               {addError && (
-                <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+                <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
                   {addError}
-                </div>
+                </Box>
               )}
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button
                   size="small"
                   variant="outlined"
@@ -410,24 +412,24 @@ export default function AddKnowledgePages({ context, onChange }: AddKnowledgePag
                 >
                   {adding ? "Adding…" : pendingCount > 0 ? `Add ${pendingCount} page${pendingCount === 1 ? "" : "s"}` : "Add"}
                 </Button>
-              </div>
+              </Box>
             </>
           )}
-        </div>
+        </Box>
       )}
 
       {lastOutcome && (lastOutcome.addedTitles.length > 0 || lastOutcome.pushedOutTitles.length > 0) && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {lastOutcome.addedTitles.length > 0 && `Added ${lastOutcome.addedTitles.join(", ")}. `}
           {lastOutcome.pushedOutTitles.length > 0 &&
             `To stay within the context budget, ${lastOutcome.pushedOutTitles.join(", ")} ${
               lastOutcome.pushedOutTitles.length === 1 ? "was" : "were"
             } removed from this run. `}
-          <button type="button" className={styles.linkButton} onClick={() => setLastOutcome(null)}>
+          <Button type="button" className={styles.linkButton} onClick={() => setLastOutcome(null)}>
             Dismiss
-          </button>
-        </p>
+          </Button>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

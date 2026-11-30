@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { ReactNode } from "react";
 import TabHeader from "./TabHeader";
 import styles from "../page.module.css";
@@ -23,12 +24,12 @@ export default function TabShell({
   return (
     <>
       {subnav}
-      <section className={styles.card}>
+      <Box component="section" className={styles.card}>
         {eyebrow !== undefined && title !== undefined ? (
           <TabHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
         ) : null}
         {children}
-      </section>
+      </Box>
     </>
   );
 }

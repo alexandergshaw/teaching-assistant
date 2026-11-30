@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Wiring guard for the PROMINENCE of the Tasks-grid note indicator.
 //
 // The instructor's report: a cell carrying a note is too easy to miss - the
@@ -40,7 +41,7 @@ const css = readFileSync(CSS_PATH, "utf8");
 const GLOBALS_PATH = join(process.cwd(), "src/app/globals.css");
 const globalsCss = readFileSync(GLOBALS_PATH, "utf8");
 const TASK_CELL_PATH = join(process.cwd(), "src/app/components/tasks/TaskCell.tsx");
-const taskCellSource = readFileSync(TASK_CELL_PATH, "utf8");
+const taskCellSource = readHostSource(TASK_CELL_PATH, "utf8");
 
 /** Strips CSS block comments, so a selector or property NAMED in an
  * explanatory comment can never be mistaken for a real declaration. This
@@ -452,7 +453,7 @@ describe("E. the other three corner marks keep their own corners", () => {
 
   it("all three still render inside the same button as the note mark and the status glyph", () => {
     const open = taskCellSource.indexOf("<StatusGlyph status={effectiveStatus} />");
-    const close = taskCellSource.indexOf("</button>", open);
+    const close = taskCellSource.indexOf("</Button>", open);
     expect(open).toBeGreaterThan(-1);
     expect(close).toBeGreaterThan(open);
     const between = taskCellSource.slice(open, close);

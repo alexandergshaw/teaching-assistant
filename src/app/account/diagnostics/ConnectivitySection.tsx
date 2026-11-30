@@ -12,6 +12,11 @@
 // has nothing to persist. A non-owner who loads the page gets the "owner only"
 // line from the action's not-authorized result; the server gate is the control,
 // this component only renders.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useState } from "react";
 import { listConfiguredInstitutionsAction } from "@/app/actions/course-hub-integrations";
 import { probeLmsConnectivityAction } from "./connectivity-actions";
@@ -125,59 +130,59 @@ export default function ConnectivitySection() {
   }
 
   return (
-    <div className={styles.section}>
-      <p className={styles.sectionTitle}>LMS connectivity</p>
-      <p className={styles.help}>
+    <Box className={styles.section}>
+      <Typography component="p" variant="inherit" className={styles.sectionTitle}>LMS connectivity</Typography>
+      <Typography component="p" variant="inherit" className={styles.help}>
         Owner only. Tests whether this server can reach each configured Canvas site, one at a time, with a single
         read-only request, and names the likely reason when it cannot. Results are added to the session log.
-      </p>
+      </Typography>
 
-      {loadError && <p className={styles.error}>{loadError}</p>}
+      {loadError && <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>}
 
       {institutions === null && !loadError && (
-        <div className={styles.loadingRow}>
-          <span className={styles.spinner} aria-hidden="true" />
+        <Box className={styles.loadingRow}>
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
           Loading institutions...
-        </div>
+        </Box>
       )}
 
       {institutions !== null && institutions.length === 0 && (
-        <p className={styles.emptyState}>No school is configured yet.</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>No school is configured yet.</Typography>
       )}
 
       {institutions !== null && institutions.length > 0 && (
         <>
-          <div className={styles.row}>
-            <button type="button" className={styles.secondary} disabled={busy} onClick={() => void probeAll()}>
+          <Box className={styles.row}>
+            <Button type="button" className={styles.secondary} disabled={busy} onClick={() => void probeAll()}>
               Test all connections
-            </button>
-          </div>
-          <ul className={styles.factorList}>
+            </Button>
+          </Box>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
             {institutions.map((code) => {
               const row = rows[code] ?? { kind: "idle" };
               return (
-                <li key={code} className={styles.rowDetail}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={code} className={styles.rowDetail}>
                   <strong>{code}</strong> - {describeRow(row)}{" "}
-                  <button
+                  <Button
                     type="button"
                     className={styles.secondary}
                     disabled={busy || row.kind === "running"}
                     onClick={() => void probeOne(code)}
                   >
                     Test connection
-                  </button>
-                </li>
+                  </Button>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         </>
       )}
 
       {runtimeLine && (
-        <p role="status" aria-live="polite" className={styles.help}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.help}>
           {runtimeLine}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

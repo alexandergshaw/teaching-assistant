@@ -553,7 +553,7 @@
   color: var(--text-secondary);
 }
 
-.generatedRubricCard summary {
+.generatedRubricCard summary, .generatedRubricCard :global(.MuiAccordionSummary-root) {
   cursor: pointer;
   font-weight: 600;
   color: var(--text-primary);
@@ -586,7 +586,7 @@
   color: var(--text-primary);
 }
 
-.generatedRubricTable {
+.generatedRubricTable, :is(table).generatedRubricTable {
   margin-top: var(--space-3);
   width: 100%;
   border-collapse: collapse;
@@ -594,14 +594,16 @@
 }
 
 .generatedRubricTable th,
-.generatedRubricTable td {
+.generatedRubricTable td,
+:is(table).generatedRubricTable th,
+:is(table).generatedRubricTable td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   border: 1px solid var(--field-border);
   vertical-align: top;
 }
 
-.generatedRubricTable th {
+.generatedRubricTable th, :is(table).generatedRubricTable th {
   font-weight: 700;
   font-size: var(--font-size-2xs);
   text-transform: uppercase;
@@ -610,7 +612,7 @@
   color: var(--text-secondary);
 }
 
-.generatedRubricTable td:first-child {
+.generatedRubricTable td:first-child, :is(table).generatedRubricTable td:first-child {
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-primary);
@@ -623,7 +625,7 @@
    first-column look the `td:first-child` rule above gave it, which no
    longer matches now that the cell is a th. Higher specificity than the
    plain `th` rule above, so it wins regardless of source order. */
-.generatedRubricTable th[scope="row"] {
+.generatedRubricTable th[scope="row"], :is(table).generatedRubricTable th[scope="row"] {
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-primary);
@@ -633,13 +635,13 @@
   text-align: left;
 }
 
-.generatedRubricTable td:nth-child(2) {
+.generatedRubricTable td:nth-child(2), :is(table).generatedRubricTable td:nth-child(2) {
   white-space: nowrap;
   color: var(--text-secondary);
   font-weight: 600;
 }
 
-.generatedRubricTable td:last-child {
+.generatedRubricTable td:last-child, :is(table).generatedRubricTable td:last-child {
   color: var(--text-secondary);
   line-height: var(--line-normal);
 }
@@ -659,7 +661,7 @@
   font-weight: 700;
 }
 
-.generatedRubricTable tbody tr:nth-child(even) {
+.generatedRubricTable tbody tr:nth-child(even), :is(table).generatedRubricTable tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--field-background) 97%, var(--accent) 3%);
 }
 
@@ -668,21 +670,23 @@
   overflow-x: auto;
 }
 
-.courseScheduleTable {
+.courseScheduleTable, :is(table).courseScheduleTable {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-md);
 }
 
 .courseScheduleTable th,
-.courseScheduleTable td {
+.courseScheduleTable td,
+:is(table).courseScheduleTable th,
+:is(table).courseScheduleTable td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   border: 1px solid var(--field-border);
   vertical-align: top;
 }
 
-.courseScheduleTable th {
+.courseScheduleTable th, :is(table).courseScheduleTable th {
   font-weight: 700;
   font-size: var(--font-size-2xs);
   text-transform: uppercase;
@@ -692,32 +696,32 @@
   white-space: nowrap;
 }
 
-.courseScheduleTable td:first-child {
+.courseScheduleTable td:first-child, :is(table).courseScheduleTable td:first-child {
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-primary);
   width: 60px;
 }
 
-.courseScheduleTable td:nth-child(2) {
+.courseScheduleTable td:nth-child(2), :is(table).courseScheduleTable td:nth-child(2) {
   white-space: nowrap;
   color: var(--text-secondary);
   font-weight: 500;
   width: 140px;
 }
 
-.courseScheduleTable td:nth-child(3) {
+.courseScheduleTable td:nth-child(3), :is(table).courseScheduleTable td:nth-child(3) {
   color: var(--text-primary);
   line-height: var(--line-normal);
 }
 
-.courseScheduleTable td:last-child {
+.courseScheduleTable td:last-child, :is(table).courseScheduleTable td:last-child {
   color: var(--text-secondary);
   line-height: var(--line-normal);
   width: 200px;
 }
 
-.courseScheduleTable tbody tr:nth-child(even) {
+.courseScheduleTable tbody tr:nth-child(even), :is(table).courseScheduleTable tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--field-background) 97%, var(--accent) 3%);
 }
 
@@ -839,7 +843,7 @@
   background: var(--field-background);
 }
 
-.adaptDisclosure > summary {
+.adaptDisclosure > summary, .adaptDisclosure :global(.MuiAccordionSummary-root) {
   cursor: pointer;
   list-style: none;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
@@ -2360,7 +2364,7 @@ a.instFieldValue:hover {
   text-decoration: underline;
 }
 
-.liveFeedTable summary {
+.liveFeedTable summary, .liveFeedTable :global(.MuiAccordionSummary-root) {
   color: var(--on-navy);
   cursor: pointer;
 }
@@ -2935,7 +2939,7 @@ a.instFieldValue:hover {
   color: var(--on-navy);
 }
 
-.lfDetail .generatedRubricCard summary {
+.lfDetail .generatedRubricCard summary, .lfDetail .generatedRubricCard :global(.MuiAccordionSummary-root) {
   color: var(--on-navy);
 }
 
@@ -3470,9 +3474,9 @@ a.instFieldValue:hover {
 .previewBackdrop {
   position: fixed;
   inset: 0;
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
   padding: var(--space-6);
   background: color-mix(in srgb, var(--navy) 55%, transparent);
   /* Above the app chrome: the top bar is z-index 50 (TopBar.module.css), the
@@ -5320,7 +5324,8 @@ a.instFieldValue:hover {
    `.bulkGroupHeading` span itself for the hand-rolled sectionGate refusal,
    which has no <summary> at all. */
 .bulkGroupStatic > summary,
-.bulkGroupStatic > .bulkGroupHeading {
+.bulkGroupStatic > .bulkGroupHeading,
+.bulkGroupStatic :global(.MuiAccordionSummary-root) {
   list-style: none;
   padding: var(--space-3) var(--space-4);
   cursor: default;
@@ -6346,27 +6351,27 @@ a.instFieldValue:hover {
   border-top: 1px solid var(--field-border);
 }
 
-.workflowTableRow {
+.workflowTableRow, :is(tr).workflowTableRow {
   transition: background-color 0.12s ease;
 }
 
-.workflowTableRow:hover {
+.workflowTableRow:hover, :is(tr).workflowTableRow:hover {
   background: var(--surface-subtle);
 }
 
-.workflowTableRowSelected {
+.workflowTableRowSelected, :is(tr).workflowTableRowSelected {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 
-.workflowTableRowSelected:hover {
+.workflowTableRowSelected:hover, :is(tr).workflowTableRowSelected:hover {
   background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
-.workflowTableRowUnselected {
+.workflowTableRowUnselected, :is(tr).workflowTableRowUnselected {
   opacity: 0.6;
 }
 
-.workflowDetailCell {
+.workflowDetailCell, :is(td, th).workflowDetailCell {
   background: var(--surface-subtle);
   border-left: 3px solid var(--accent);
 }

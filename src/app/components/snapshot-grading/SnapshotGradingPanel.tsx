@@ -18,6 +18,8 @@
 // snapshotGradeAction on its own - both are reachable ONLY through
 // handleRead/handleGrade, both bound to onClick.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "../../page.module.css";
 import { extractPastedImageFiles, isFileDragTypes } from "@/lib/chat/attachments";
@@ -749,7 +751,7 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
   });
 
   return (
-    <div
+    <Box
       ref={rootRef}
       className={panelStyles.panelRoot}
       tabIndex={-1}
@@ -828,8 +830,8 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
           })
         }
       />
-      {rubricOrigin && <p className={styles.fieldHint}>{rubricOrigin}</p>}
-      {assignmentOrigin && <p className={styles.fieldHint}>{assignmentOrigin}</p>}
+      {rubricOrigin && <Typography component="p" variant="inherit" className={styles.fieldHint}>{rubricOrigin}</Typography>}
+      {assignmentOrigin && <Typography component="p" variant="inherit" className={styles.fieldHint}>{assignmentOrigin}</Typography>}
 
       {rubricText.trim() && (
         <ConfirmedRubricAreasEditor
@@ -857,21 +859,21 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
         // confirmed zero areas - branch on rubric TEXT, not just length, so
         // the "no rubric text" case keeps its own honest, distinct copy.
         pinnedRubricAreas.length > 0 ? (
-          <p className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
             {`Graded these confirmed rubric areas: ${pinnedRubricAreas
               .map((a) => (a.points != null ? `${a.name} (out of ${a.points})` : a.name))
               .join(", ")}. The model was required to grade exactly this list and no others.`}
-          </p>
+          </Typography>
         ) : rubricText.trim() ? (
-          <p className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeWarning}`} role="status" aria-live="polite">
             No rubric areas were confirmed - the model chose its own areas.
-          </p>
+          </Typography>
         ) : (
-          <p className={styles.fieldHint}>No rubric text was supplied - the model chose its own areas.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No rubric text was supplied - the model chose its own areas.</Typography>
         )
       )}
 
-      {readError && <p role="alert">{readError}</p>}
+      {readError && <Typography component="p" variant="inherit" role="alert">{readError}</Typography>}
 
       {shotReads.size > 0 && (
         <TextField
@@ -886,16 +888,16 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
         />
       )}
 
-      {gradeError && <p role="alert">{gradeError}</p>}
+      {gradeError && <Typography component="p" variant="inherit" role="alert">{gradeError}</Typography>}
 
-      {sessionPersistError && <p role="alert">{sessionPersistError}</p>}
-      {splitNotice && <p role="status">{splitNotice}</p>}
+      {sessionPersistError && <Typography component="p" variant="inherit" role="alert">{sessionPersistError}</Typography>}
+      {splitNotice && <Typography component="p" variant="inherit" role="status">{splitNotice}</Typography>}
       {sessionRows.length > 0 && (
-        <div>
-          <p className={styles.fieldHint}>
+        <Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Completed assessments ({sessionRows.length}) - some may be from an earlier session, restored on reload.
             Reloading clears the shots; completed assessments are kept.
-          </p>
+          </Typography>
           {[...sessionRows].reverse().map((sessionRow) => (
             <SnapshotResultCard
               key={sessionRow.id}
@@ -906,7 +908,7 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
               shots={shots}
             />
           ))}
-        </div>
+        </Box>
       )}
 
       {/* A24 (docs/a24-scope.md; DECISION 4): the persisted table never
@@ -914,15 +916,15 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
           it sees one blended trends panel unless told so. The disclosure
           names NO assignment - it says only that more than one is present. */}
       {hasTrendableResults(snapshotTrendsEntry) && (
-        <div>
+        <Box>
           {snapshotCohortSpread(sessionRows) && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               This table includes screenshot-graded assessments from more than one assignment - the trends below
               combine them.
-            </p>
+            </Typography>
           )}
           <ClassTrendsPanel entry={snapshotTrendsEntry} defaultExpanded />
-        </div>
+        </Box>
       )}
 
       {rubricModalOpen && (
@@ -948,6 +950,6 @@ export default function SnapshotGradingPanel({ active }: SnapshotGradingPanelPro
           restoreFocusRef={rootRef}
         />
       )}
-    </div>
+    </Box>
   );
 }

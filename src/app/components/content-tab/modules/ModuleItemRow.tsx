@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import type React from "react";
 import { Button, Checkbox, IconButton, MenuItem, TextField } from "@mui/material";
 import type { CanvasModule, CanvasModuleItem, GradableKind } from "@/lib/canvas-modules";
@@ -209,7 +210,7 @@ export function ModuleItemRow({
     };
     return (
       <>
-        <div
+        <Box
           className={styles.ccItem}
           style={{ cursor: exportKey ? "pointer" : undefined }}
           onClick={(e) => {
@@ -224,7 +225,7 @@ export function ModuleItemRow({
             aria-describedby={exportKey ? undefined : rowReasonId}
             size="small"
           />
-          <span className={styles.ccType}>{it.type || "Item"}</span>
+          <Box component="span" className={styles.ccType}>{it.type || "Item"}</Box>
           <TextField
             size="small"
             className={styles.ccItemName}
@@ -238,7 +239,7 @@ export function ModuleItemRow({
               style (not a new CSS class), mirroring ItemA11yBadge.tsx's own
               small-pill precedent. */}
           {it.added && (
-            <span
+            <Box component="span"
               style={{
                 display: "inline-grid",
                 alignItems: "center",
@@ -257,16 +258,16 @@ export function ModuleItemRow({
               }}
             >
               Added
-            </span>
+            </Box>
           )}
           {it.added && it.additionId && onRemoveExportAddition && (
             <Button variant="outlined" size="small" color="error" onClick={() => onRemoveExportAddition(it.additionId!)}>
               Remove
             </Button>
           )}
-        </div>
-        <div className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)" }}>
-          <span id={rowReasonId}>{itemGate.reason}</span>
+        </Box>
+        <Box className={styles.ccHint} style={{ padding: "0 var(--space-1) var(--space-1)" }}>
+          <Box component="span" id={rowReasonId}>{itemGate.reason}</Box>
           {degradedNote && <> {degradedNote}</>}
           {/* AC9 - an added item is deliberately excluded from selection
               this slice (see ModuleCard.tsx's own AC9 comment on
@@ -275,7 +276,7 @@ export function ModuleItemRow({
               item's missing identifier is a design choice, not a data gap. */}
           {it.added && <> Added items aren&apos;t included in downloads or generation yet.</>}
           {!it.added && !exportKey && <> This item has no export identifier, so it can&apos;t be selected either.</>}
-        </div>
+        </Box>
       </>
     );
   }
@@ -296,9 +297,9 @@ export function ModuleItemRow({
 
   return (
     <>
-    <div
+    <Box
       key={itc.id}
-      ref={(el) => {
+      ref={(el: HTMLDivElement | null) => {
         if (el) itemNodes.current.set(itc.id, el);
         else itemNodes.current.delete(itc.id);
       }}
@@ -337,7 +338,7 @@ export function ModuleItemRow({
         opacity: isDraggingItem(mc.id, itc.id) ? 0.55 : 1,
       }}
     >
-      <span
+      <Box component="span"
         draggable={itemGate.allowed}
         onDragStart={(e) => {
           if (!itemGate.allowed) return;
@@ -356,7 +357,7 @@ export function ModuleItemRow({
         style={isDraggingItem(mc.id, itc.id) ? { cursor: "grabbing", color: "var(--accent-ink)" } : undefined}
       >
         ⠿
-      </span>
+      </Box>
       <Checkbox
         checked={selected.has(itemKey(mc.id, itc.id))}
         onChange={() => toggleItemSelected(mc.id, itc.id)}
@@ -393,7 +394,7 @@ export function ModuleItemRow({
           </Button>
         )
       ) : (
-        <span className={styles.ccType}>{itc.type || "Item"}</span>
+        <Box component="span" className={styles.ccType}>{itc.type || "Item"}</Box>
       )}
       <TextField
         size="small"
@@ -420,7 +421,7 @@ export function ModuleItemRow({
             : { readOnly: true, "aria-describedby": rowReasonId },
         }}
       />
-      <span className={styles.ccDueSlot}>
+      <Box component="span" className={styles.ccDueSlot}>
         {DATED_TYPES.includes(itc.type) && dueAvailable &&
           (dueEdit?.id === itc.id ? (
             <TextField
@@ -486,8 +487,8 @@ export function ModuleItemRow({
               No due date
             </Button>
           ))}
-      </span>
-      <span className={styles.ccPointsSlot}>
+      </Box>
+      <Box component="span" className={styles.ccPointsSlot}>
         {DATED_TYPES.includes(itc.type) && pointsAvailable &&
           (pointsEdit?.id === itc.id ? (
             <TextField
@@ -528,7 +529,7 @@ export function ModuleItemRow({
               {itc.pointsPossible != null ? `${itc.pointsPossible} pts` : "No points"}
             </Button>
           ))}
-      </span>
+      </Box>
       {notGradable && dueAvailable && (
         // Visually hidden (not display:none, which would drop it from the
         // accessibility tree too) - always present in the DOM so the
@@ -536,14 +537,14 @@ export function ModuleItemRow({
         // widening this already fixed-width row on every affected row.
         // Distinct from a `title` tooltip: this text is available to
         // assistive tech regardless of hover or focus state.
-        <span
+        <Box component="span"
           id={gradableReasonId}
           style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}
         >
           {NOT_GRADABLE_REASON}
-        </span>
+        </Box>
       )}
-      <div className={styles.ccItemActions}>
+      <Box className={styles.ccItemActions}>
         {itemGate.allowed && (
           <>
             <ArrowButton label="Move up" onClick={() => moveItem(mc, ii, -1)} disabled={busy || ii === 0} />
@@ -572,7 +573,7 @@ export function ModuleItemRow({
             </IconButton>
           </>
         )}
-        <span className={styles.ccActionsSep} aria-hidden="true" />
+        <Box component="span" className={styles.ccActionsSep} aria-hidden="true" />
         <ItemA11yBadge item={itc} />
         {publishedAvailable && (
           <PublishToggle published={itc.published} disabled={busy} onClick={() => toggleItem(mc, itc)} />
@@ -667,16 +668,16 @@ export function ModuleItemRow({
         >
           {confirmId === `i${itc.id}` ? "Confirm" : "Remove"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
     {!itemGate.allowed && (
-      <div
+      <Box
         className={styles.ccHint}
         style={{ padding: "0 var(--space-1) var(--space-1)", marginLeft: indentAvailable ? itc.indent * 18 : 0 }}
       >
-        <span id={rowReasonId}>{itemGate.reason}</span>
+        <Box component="span" id={rowReasonId}>{itemGate.reason}</Box>
         {degradedNote && <> {degradedNote}</>}
-      </div>
+      </Box>
     )}
     </>
   );

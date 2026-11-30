@@ -39,6 +39,10 @@
 // `commitArmed`), render inside this modal's footer, the same split
 // `commandApply`/CommandProposalModal.tsx and `carryApplyButton`/
 // CarryModulePatternReviewModal.tsx already use for their own real writes.
+import Box from "@mui/material/Box";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
 import { Button } from "@mui/material";
 import styles from "../../../page.module.css";
 import { ModalShell } from "../../ui/ModalShell";
@@ -60,27 +64,27 @@ const HIDE_STATE_LABEL: Record<ReleaseHideState, string> = {
 };
 
 function HideStateTag({ state }: { state: ReleaseHideState }) {
-  if (state === "hideable") return <span className={styles.bulkGroupTag}>{HIDE_STATE_LABEL[state]}</span>;
-  if (state === "already-hidden") return <span className={styles.bulkGroupTag}>{HIDE_STATE_LABEL[state]}</span>;
-  return <span className={styles.bulkGroupTagDanger}>{HIDE_STATE_LABEL[state]}</span>;
+  if (state === "hideable") return <Box component="span" className={styles.bulkGroupTag}>{HIDE_STATE_LABEL[state]}</Box>;
+  if (state === "already-hidden") return <Box component="span" className={styles.bulkGroupTag}>{HIDE_STATE_LABEL[state]}</Box>;
+  return <Box component="span" className={styles.bulkGroupTagDanger}>{HIDE_STATE_LABEL[state]}</Box>;
 }
 
 function ReviewRow({ entry }: { entry: ReleaseReviewRow }) {
   const { row, dropped } = entry;
   return (
-    <li className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
-      <div className={styles.bulkField}>
+    <ListItem disablePadding sx={{ display: "list-item" }} className={`${styles.bulkRow} ${styles.bulkRowStacked}`}>
+      <Box className={styles.bulkField}>
         <strong>{row.target.displayName}</strong>
-        <span className={styles.bulkHint}>{row.target.kind === "module" ? "module" : "item"}</span>
+        <Box component="span" className={styles.bulkHint}>{row.target.kind === "module" ? "module" : "item"}</Box>
         {!dropped && <HideStateTag state={row.hideState} />}
-        {dropped && <span className={styles.bulkGroupTagDanger}>Dropped - selection changed</span>}
-      </div>
+        {dropped && <Box component="span" className={styles.bulkGroupTagDanger}>Dropped - selection changed</Box>}
+      </Box>
       {!dropped && row.reason && (
-        <div className={styles.carryReviewDetail}>
-          <span className={styles.bulkHint}>{row.reason}</span>
-        </div>
+        <Box className={styles.carryReviewDetail}>
+          <Box component="span" className={styles.bulkHint}>{row.reason}</Box>
+        </Box>
       )}
-    </li>
+    </ListItem>
   );
 }
 
@@ -95,44 +99,44 @@ export function ReleaseReviewModal({ scheduledRelease, restoreFocusRef, fallback
 
   return (
     <ModalShell label="Scheduled release review" onDismiss={closeReview} restoreFocusRef={restoreFocusRef} fallbackFocusRefs={fallbackFocusRefs}>
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>Scheduled release review</h3>
-          <p className={styles.previewMeta}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">Scheduled release review</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             {summary.total} target{summary.total === 1 ? "" : "s"} - {summary.hideable} will be hidden now, {summary.alreadyHidden} already
             hidden
             {summary.refused > 0 ? `, ${summary.refused} Canvas refuses to hide` : ""}
             {summary.unknown > 0 ? `, ${summary.unknown} unknown` : ""}
             {droppedCount > 0 ? `, ${droppedCount} dropped (selection changed since this plan was built)` : ""}.
-          </p>
-          <p className={styles.previewMeta}>
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             Committing unpublishes every target above from Canvas immediately - students lose access right away, not at the release instant -
             and they regain visibility only when the release fires
             {releaseAtIso ? `, targeted for ${new Date(releaseAtIso).toLocaleString()} local time (within roughly 15 minutes of that time)` : ""}.
             A target Canvas refuses to hide stays scheduled anyway; it will simply remain visible in the meantime.
-          </p>
-        </div>
+          </Typography>
+        </Box>
         <Button size="small" onClick={closeReview} className={styles.previewCloseButton}>
           Close
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.previewContent}>
-        <ul className={styles.carryReviewList}>
+      <Box className={styles.previewContent}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.carryReviewList}>
           {reviewRows.map((entry) => (
             <ReviewRow key={`${entry.row.target.kind}:${entry.row.target.id}`} entry={entry} />
           ))}
-        </ul>
-        {reviewRows.length === 0 && <p className={styles.bulkHint}>Nothing to release.</p>}
-      </div>
+        </List>
+        {reviewRows.length === 0 && <Typography component="p" variant="inherit" className={styles.bulkHint}>Nothing to release.</Typography>}
+      </Box>
 
-      <div className={styles.previewFooter}>
+      <Box className={styles.previewFooter}>
         {commitArmed && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             Click &quot;Confirm commit&quot; again to unpublish the targets above from Canvas immediately. This cannot be undone from
             here - to cancel a committed release later and restore its visibility, use the Scheduled releases panel in the
             Automations hub.
-          </span>
+          </Box>
         )}
         <Button variant="outlined" size="small" onClick={closeReview} disabled={commitBusy}>
           Cancel
@@ -146,7 +150,7 @@ export function ReleaseReviewModal({ scheduledRelease, restoreFocusRef, fallback
         >
           {commitBusy ? "Committing…" : commitArmed ? "Confirm commit" : "Commit"}
         </Button>
-      </div>
+      </Box>
     </ModalShell>
   );
 }

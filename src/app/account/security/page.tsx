@@ -1,9 +1,16 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Button from "@mui/material/Button";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useState } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import TopBar from "../../components/TopBar";
 import styles from "./security.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type Factor = {
   id: string;
@@ -114,59 +121,59 @@ export default function SecurityPage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Two-factor authentication</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Two-factor authentication</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Add an authenticator app to require a 6-digit code at sign-in.
-          </p>
+          </Typography>
 
-          {error && <p role="alert" className={styles.error}>{error}</p>}
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
+          {notice && <Typography component="p" variant="inherit" className={styles.notice}>{notice}</Typography>}
 
-          <div className={styles.section}>
-            <p className={styles.sectionTitle}>Your authenticators</p>
+          <Box className={styles.section}>
+            <Typography component="p" variant="inherit" className={styles.sectionTitle}>Your authenticators</Typography>
             {loading ? (
-              <div className={styles.loadingRow} role="status" aria-live="polite">
-                <span className={styles.spinner} aria-hidden="true" />
-                <span>Loading…</span>
-              </div>
+              <Box className={styles.loadingRow} role="status" aria-live="polite">
+                <Box component="span" className={styles.spinner} aria-hidden="true" />
+                <Box component="span">Loading…</Box>
+              </Box>
             ) : factors.length === 0 ? (
-              <p className={styles.emptyState}>
+              <Typography component="p" variant="inherit" className={styles.emptyState}>
                 None yet. Add one below to turn on two-factor authentication.
-              </p>
+              </Typography>
             ) : (
-              <ul className={styles.factorList}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
                 {factors.map((f) => (
-                  <li key={f.id} className={styles.factor}>
-                    <div className={styles.factorMain}>
-                      <span className={styles.factorName}>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={f.id} className={styles.factor}>
+                    <Box className={styles.factorMain}>
+                      <Box component="span" className={styles.factorName}>
                         {f.friendly_name || "Authenticator"}
-                        <span
+                        <Box component="span"
                           className={`${styles.pill}${f.status !== "verified" ? ` ${styles.pillPending}` : ""}`}
                         >
                           {f.status === "verified" ? "Active" : f.status}
-                        </span>
-                      </span>
-                      <div className={styles.actions}>
-                        <button type="button" className={styles.remove} onClick={() => remove(f.id)}>
+                        </Box>
+                      </Box>
+                      <Box className={styles.actions}>
+                        <Button type="button" className={styles.remove} onClick={() => remove(f.id)}>
                           Remove
-                        </button>
-                      </div>
-                    </div>
-                  </li>
+                        </Button>
+                      </Box>
+                    </Box>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
-          </div>
+          </Box>
 
           {!enrolling ? (
-            <div className={styles.section}>
-              <p className={styles.sectionTitle}>Add an authenticator</p>
-              <label className={styles.label} htmlFor="factor-name">
+            <Box className={styles.section}>
+              <Typography component="p" variant="inherit" className={styles.sectionTitle}>Add an authenticator</Typography>
+              <FormLabel className={styles.label} htmlFor="factor-name">
                 Name (optional)
-              </label>
-              <input
+              </FormLabel>
+              <AppInput
                 id="factor-name"
                 type="text"
                 className={styles.input}
@@ -174,27 +181,27 @@ export default function SecurityPage() {
                 value={friendlyName}
                 onChange={(e) => setFriendlyName(e.target.value)}
               />
-              <div className={styles.row}>
-                <button type="button" className={styles.primary} onClick={startEnroll} disabled={busy}>
+              <Box className={styles.row}>
+                <Button type="button" className={styles.primary} onClick={startEnroll} disabled={busy}>
                   {busy ? "Starting…" : "Add authenticator"}
-                </button>
-              </div>
-            </div>
+                </Button>
+              </Box>
+            </Box>
           ) : (
-            <div className={styles.section}>
-              <p className={styles.sectionTitle}>Scan and verify</p>
-              <p className={styles.help}>Scan this QR code in your authenticator app.</p>
-              <div className={styles.qrFrame}>
+            <Box className={styles.section}>
+              <Typography component="p" variant="inherit" className={styles.sectionTitle}>Scan and verify</Typography>
+              <Typography component="p" variant="inherit" className={styles.help}>Scan this QR code in your authenticator app.</Typography>
+              <Box className={styles.qrFrame}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className={styles.qr} src={enrolling.qrCode} alt="TOTP QR code" />
-              </div>
-              <p className={styles.help}>
-                Or enter this key manually: <span className={styles.secret}>{enrolling.secret}</span>
-              </p>
-              <label className={styles.label} htmlFor="activate-code">
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.help}>
+                Or enter this key manually: <Box component="span" className={styles.secret}>{enrolling.secret}</Box>
+              </Typography>
+              <FormLabel className={styles.label} htmlFor="activate-code">
                 Enter the 6-digit code
-              </label>
-              <input
+              </FormLabel>
+              <AppInput
                 id="activate-code"
                 type="text"
                 inputMode="numeric"
@@ -205,26 +212,26 @@ export default function SecurityPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
-              <div className={styles.row}>
-                <button type="button" className={styles.primary} onClick={activate} disabled={busy}>
+              <Box className={styles.row}>
+                <Button type="button" className={styles.primary} onClick={activate} disabled={busy}>
                   {busy ? "Activating…" : "Activate"}
-                </button>
-                <button type="button" className={styles.secondary} onClick={cancelEnroll} disabled={busy}>
+                </Button>
+                <Button type="button" className={styles.secondary} onClick={cancelEnroll} disabled={busy}>
                   Cancel
-                </button>
-              </div>
-            </div>
+                </Button>
+              </Box>
+            </Box>
           )}
 
           {verifiedCount > 0 && verifiedCount < 2 && (
-            <p className={styles.tip}>
+            <Typography component="p" variant="inherit" className={styles.tip}>
               Add a second authenticator as a backup. If you lose your only device,
               you would have to remove the factor from the Supabase dashboard to get
               back in.
-            </p>
+            </Typography>
           )}
-        </section>
-      </main>
+        </Box>
+      </Box>
     </>
   );
 }

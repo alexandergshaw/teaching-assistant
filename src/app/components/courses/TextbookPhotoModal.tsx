@@ -21,6 +21,8 @@
 // paperRef below - Dialog always focuses this element on open, the same
 // element AC13 needs the paste listener to be reachable from), not
 // document, and removed on unmount.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -269,20 +271,20 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
       maxWidth={false}
       slotProps={{ paper: { className: styles.previewModal, ref: paperRef } }}
     >
-      <div className={styles.previewHeader}>
-        <div>
+      <Box className={styles.previewHeader}>
+        <Box>
           <DialogTitle sx={{ padding: 0, fontSize: "var(--font-size-lg)", color: "var(--text-primary)", wordBreak: "break-word" }}>
             Extract from photo
           </DialogTitle>
-          <p className={styles.previewMeta}>{course.name}</p>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>{course.name}</Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       <DialogContent sx={{ padding: "0 var(--space-4)", overflow: "auto", flex: 1, display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)" }}>
-        <div
+        <Box
           onDragOver={(e) => {
             e.preventDefault();
             setDragActive(true);
@@ -308,10 +310,10 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
         >
           {!file ? (
             <>
-              <p className={styles.fieldHint} style={{ flex: "1 1 220px" }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ flex: "1 1 220px" }}>
                 Drag and drop a screenshot or PDF here, paste one (Ctrl/Cmd-V) anywhere in this
                 window, or choose a file.
-              </p>
+              </Typography>
               <Button
                 ref={chooseFileButtonRef}
                 size="small"
@@ -336,14 +338,14 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
                   className={tableStyles.thumbImage}
                 />
               ) : (
-                <div className={tableStyles.thumbPlaceholder}>
+                <Box className={tableStyles.thumbPlaceholder}>
                   PDF
-                </div>
+                </Box>
               )}
-              <div style={{ flex: "1 1 200px" }}>
-                <p style={{ wordBreak: "break-word" }}>{file.name}</p>
-                <p className={styles.previewMeta}>{formatFileSize(file.size)}</p>
-              </div>
+              <Box style={{ flex: "1 1 200px" }}>
+                <Typography component="p" variant="inherit" style={{ wordBreak: "break-word" }}>{file.name}</Typography>
+                <Typography component="p" variant="inherit" className={styles.previewMeta}>{formatFileSize(file.size)}</Typography>
+              </Box>
               <Button size="small" variant="outlined" onClick={removeFile} sx={{ textTransform: "none" }}>
                 Remove
               </Button>
@@ -363,9 +365,9 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
               e.target.value = "";
             }}
           />
-        </div>
+        </Box>
 
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
           <Button
             size="small"
             variant="contained"
@@ -378,10 +380,10 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           {extracting && (
             <>
               <CircularProgress size={18} />
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Extracting…</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Extracting…</Box>
             </>
           )}
-        </div>
+        </Box>
 
         {/* B4: always mounted (never conditional) so a screen reader
             registers these two regions before the first mutation and
@@ -389,14 +391,14 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
             including the "no textbook details could be read" note, which
             exists specifically to explain why Save is disabled. Same rule
             A5 applies to CoursesTable.tsx's own status regions. */}
-        <p role="alert" className={`${styles.previewMeta} ${tableStyles.dangerText}`}>
+        <Typography component="p" variant="inherit" role="alert" className={`${styles.previewMeta} ${tableStyles.dangerText}`}>
           {error ?? ""}
-        </p>
-        <p role="status" aria-live="polite" className={styles.fieldHint}>
+        </Typography>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
           {note ?? ""}
-        </p>
+        </Typography>
 
-        <div className={tableStyles.stackSm}>
+        <Box className={tableStyles.stackSm}>
           {TEXTBOOK_FIELD_ORDER.map((key) => (
             <TextField
               key={key}
@@ -407,9 +409,9 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
               onChange={(e) => updateField(key, e.target.value)}
             />
           ))}
-        </div>
+        </Box>
 
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }}>
           <Button
             size="small"
             variant="contained"
@@ -422,11 +424,11 @@ export default function TextbookPhotoModal({ course, onSaveTextbook, onClose }: 
           {saving && (
             <>
               <CircularProgress size={18} />
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
             </>
           )}
-          {saved && <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Saved to Textbook</span>}
-        </div>
+          {saved && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Saved to Textbook</Box>}
+        </Box>
       </DialogContent>
     </Dialog>
   );

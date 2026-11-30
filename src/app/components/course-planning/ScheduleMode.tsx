@@ -1,10 +1,15 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import styles from "../../page.module.css";
 import { triggerFileDownload } from "./utils";
 import { LS_KEYS } from "./types";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 interface ScheduleModeProps {
   courseDescription: string;
@@ -54,7 +59,7 @@ export default function ScheduleMode({
   if (!scheduleGenerated) {
     return (
       <>
-        <div className={styles.field}>
+        <Box className={styles.field}>
           <TextField
             id="courseDescription"
             label="Course Description"
@@ -69,11 +74,11 @@ export default function ScheduleMode({
               localStorage.setItem(LS_KEYS.courseDescription, e.target.value);
             }}
           />
-        </div>
-        <p style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "calc(var(--space-2) * -1)", marginBottom: "var(--space-4)" }}>
+        </Box>
+        <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "calc(var(--space-2) * -1)", marginBottom: "var(--space-4)" }}>
           Leave term, start date, weeks, and tests empty to get just an ordered topic list.
-        </p>
-        <div className={styles.field}>
+        </Typography>
+        <Box className={styles.field}>
           <TextField
             id="scheduleTerm"
             label="Term (optional)"
@@ -87,8 +92,8 @@ export default function ScheduleMode({
               localStorage.setItem(LS_KEYS.scheduleTerm, e.target.value);
             }}
           />
-        </div>
-        <div className={styles.field}>
+        </Box>
+        <Box className={styles.field}>
           <TextField
             id="scheduleStartDate"
             label="Course Start Date (optional)"
@@ -102,8 +107,8 @@ export default function ScheduleMode({
             }}
             slotProps={{ inputLabel: { shrink: true } }}
           />
-        </div>
-        <div className={styles.field}>
+        </Box>
+        <Box className={styles.field}>
           <TextField
             id="scheduleWeeks"
             label="Number of Weeks (optional)"
@@ -118,8 +123,8 @@ export default function ScheduleMode({
               localStorage.setItem(LS_KEYS.scheduleWeeks, e.target.value);
             }}
           />
-        </div>
-        <div className={styles.field}>
+        </Box>
+        <Box className={styles.field}>
           <TextField
             id="scheduleTests"
             label="Number of Tests (optional)"
@@ -134,8 +139,8 @@ export default function ScheduleMode({
               localStorage.setItem(LS_KEYS.scheduleTests, e.target.value);
             }}
           />
-        </div>
-        {scheduleError && <p className={styles.error}>{scheduleError}</p>}
+        </Box>
+        {scheduleError && <Typography component="p" variant="inherit" className={styles.error}>{scheduleError}</Typography>}
         <Button
           variant="contained"
           size="small"
@@ -153,18 +158,18 @@ export default function ScheduleMode({
     <>
       {scheduleTopics && scheduleTopics.length > 0 ? (
         <>
-          <div className={styles.field}>
-            <h3 style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>Course Topics</h3>
-            <p style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
+          <Box className={styles.field}>
+            <Typography component="h3" variant="h6" style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>Course Topics</Typography>
+            <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
               {scheduleTopics.length} topics
-            </p>
-            <ol style={{ paddingLeft: "var(--space-6)", lineHeight: "var(--line-normal)" }}>
+            </Typography>
+            <List component="ol" disablePadding sx={{ listStyle: "revert" }} style={{ paddingLeft: "var(--space-6)", lineHeight: "var(--line-normal)" }}>
               {scheduleTopics.map((topic, idx) => (
-                <li key={idx}>{topic}</li>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={idx}>{topic}</ListItem>
               ))}
-            </ol>
-          </div>
-          <div className={styles.scheduleActions}>
+            </List>
+          </Box>
+          <Box className={styles.scheduleActions}>
             <Button
               variant="contained"
               size="small"
@@ -191,33 +196,33 @@ export default function ScheduleMode({
             >
               Edit &amp; Regenerate
             </Button>
-          </div>
+          </Box>
         </>
       ) : (
         <>
-          <div className={styles.courseScheduleWrap}>
-            <table className={styles.courseScheduleTable}>
-              <thead>
-                <tr>
-                  <th>Week</th>
-                  <th>Dates</th>
-                  <th>Topics</th>
-                  <th>Assignment</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Box className={styles.courseScheduleWrap}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.courseScheduleTable}>
+              <MuiTableHead>
+                <MuiTableRow>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Week</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Dates</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Topics</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Assignment</MuiTableCell>
+                </MuiTableRow>
+              </MuiTableHead>
+              <MuiTableBody>
                 {scheduleRows.map((row) => (
-                  <tr key={row.week}>
-                    <td>{row.week}</td>
-                    <td>{row.dates || "—"}</td>
-                    <td>{row.topics}</td>
-                    <td>{row.assignment}</td>
-                  </tr>
+                  <MuiTableRow key={row.week}>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.week}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.dates || "—"}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.topics}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.assignment}</MuiTableCell>
+                  </MuiTableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          <div className={styles.scheduleActions}>
+              </MuiTableBody>
+            </MuiTable>
+          </Box>
+          <Box className={styles.scheduleActions}>
             <Button
               variant="contained"
               size="small"
@@ -241,7 +246,7 @@ export default function ScheduleMode({
             >
               {isGeneratingProjectPrompt ? "Generating prompt…" : "Use for Project Planning"}
             </Button>
-          </div>
+          </Box>
         </>
       )}
     </>

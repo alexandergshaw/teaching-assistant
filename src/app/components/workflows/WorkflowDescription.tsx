@@ -13,6 +13,8 @@
 // this page) rather than a differently-behaved control. A description at or
 // under the clamp renders exactly as before: a plain paragraph, no
 // disclosure at all.
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { DisclosureToggle } from "./DisclosureToggle";
 import styles from "../../page.module.css";
@@ -36,22 +38,22 @@ export function WorkflowDescription({ description }: { description: string }) {
 
   if (trimmed.length <= CLAMP_LENGTH) {
     return (
-      <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2) 0" }}>
         {trimmed}
-      </p>
+      </Typography>
     );
   }
 
   const preview = truncateAtWordBoundary(trimmed, CLAMP_LENGTH);
 
   return (
-    <div style={{ margin: "0 0 var(--space-2) 0" }}>
-      <p className={styles.fieldHint} style={{ margin: 0 }}>
+    <Box style={{ margin: "0 0 var(--space-2) 0" }}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
         {open ? trimmed : `${preview}…`}
-      </p>
+      </Typography>
       <DisclosureToggle open={open} onClick={() => setOpen(!open)}>
         {open ? "Show less" : "Show more"}
       </DisclosureToggle>
-    </div>
+    </Box>
   );
 }

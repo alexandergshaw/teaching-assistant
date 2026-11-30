@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Typeahead from "../ui/Typeahead";
@@ -44,12 +48,12 @@ export function BranchesTab({
   handleFork: () => void;
 }) {
   return (
-    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
-      <div className={styles.ghPanel}>
-        <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
+    <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+      <Box className={styles.ghPanel}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
           Fork this repository
-        </label>
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
+        </FormLabel>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
           <TextField
             size="small"
             placeholder="Target org (optional, blank = your account)"
@@ -66,27 +70,27 @@ export function BranchesTab({
           >
             {forkBusy ? "Forking…" : "Fork"}
           </Button>
-        </div>
+        </Box>
         {forkMsg && (
-          <p style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: forkMsg.startsWith("Error:") ? "var(--danger)" : "var(--success)" }}>
+          <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: forkMsg.startsWith("Error:") ? "var(--danger)" : "var(--success)" }}>
             {forkMsg}
-          </p>
+          </Typography>
         )}
         {forkResult && (
-          <p style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+          <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
             Forked to{" "}
-            <a href={forkResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
+            <Link href={forkResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
               {forkResult.fullName}
-            </a>
-          </p>
+            </Link>
+          </Typography>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.ghPanel}>
-        <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
+      <Box className={styles.ghPanel}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
           Create a branch
-        </label>
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
+        </FormLabel>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-start", alignContent: "start" }}>
           <TextField
             size="small"
             placeholder="new-branch-name"
@@ -94,15 +98,15 @@ export function BranchesTab({
             onChange={(e) => setNewBranch(e.target.value)}
             onKeyDown={submitOnEnter(handleCreateBranch)}
           />
-          <span style={{ paddingTop: "var(--space-2)" }}>from</span>
-          <div style={{ minWidth: 200 }}>
+          <Box component="span" style={{ paddingTop: "var(--space-2)" }}>from</Box>
+          <Box style={{ minWidth: 200 }}>
             <Typeahead
               options={branches.map((b) => ({ value: b, label: b }))}
               value={fromBranch || branch || defaultBranch}
               onChange={(v) => setFromBranch(v)}
               placeholder="from branch"
             />
-          </div>
+          </Box>
           <Button
             variant="contained"
             size="small"
@@ -111,27 +115,27 @@ export function BranchesTab({
           >
             Create
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.ghPanel}>
-        <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
+      <Box className={styles.ghPanel}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-3)" }}>
           Branches
-        </label>
-        <div>
+        </FormLabel>
+        <Box>
           {branches.length === 0 ? (
-            <p className={styles.fieldHint}>No branches found.</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>No branches found.</Typography>
           ) : (
             branches.map((b) => (
-              <div key={b} className={styles.ghRow}>
-                <div className={styles.ghRowTop}>
-                  <div className={styles.ghRowTitle}>
-                    <span className={`${styles.ghRowName} ${styles.ghMetaMono}`} style={{ fontSize: "var(--font-size-md)" }}>{b}</span>
+              <Box key={b} className={styles.ghRow}>
+                <Box className={styles.ghRowTop}>
+                  <Box className={styles.ghRowTitle}>
+                    <Box component="span" className={`${styles.ghRowName} ${styles.ghMetaMono}`} style={{ fontSize: "var(--font-size-md)" }}>{b}</Box>
                     {b === defaultBranch && (
-                      <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`} style={{ marginLeft: "var(--space-2)" }}>default</span>
+                      <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`} style={{ marginLeft: "var(--space-2)" }}>default</Box>
                     )}
-                  </div>
-                  <div className={styles.ghActions}>
+                  </Box>
+                  <Box className={styles.ghActions}>
                     <Button
                       variant="text"
                       size="small"
@@ -141,18 +145,18 @@ export function BranchesTab({
                     >
                       Delete
                     </Button>
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
         {branchMsg && (
-          <p style={{ marginTop: "var(--space-3)", fontSize: "var(--font-size-md)", color: branchMsg.startsWith("Error:") ? "var(--danger)" : "var(--success)" }}>
+          <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-3)", fontSize: "var(--font-size-md)", color: branchMsg.startsWith("Error:") ? "var(--danger)" : "var(--success)" }}>
             {branchMsg}
-          </p>
+          </Typography>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

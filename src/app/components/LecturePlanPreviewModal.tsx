@@ -1,5 +1,10 @@
 "use client";
 
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import FormLabel from "@mui/material/FormLabel";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import Button from "@mui/material/Button";
@@ -63,9 +68,9 @@ function isHeadingLine(line: string): boolean {
 export function renderInline(text: string): ReactNode {
   return text.split(/(https?:\/\/[^\s)]*[^\s).,;:!?])/g).map((part, i) =>
     /^https?:\/\//.test(part) ? (
-      <a key={i} href={part} target="_blank" rel="noopener noreferrer">
+      <Link key={i} href={part} target="_blank" rel="noopener noreferrer">
         {part}
-      </a>
+      </Link>
     ) : (
       part
     )
@@ -97,9 +102,9 @@ function PlainTextSection({ text }: { text: string }) {
   const flushParagraph = () => {
     if (paragraph.length > 0) {
       elements.push(
-        <p key={`p-${elements.length}`} className={styles.docPreviewBody}>
+        <Typography component="p" variant="inherit" key={`p-${elements.length}`} className={styles.docPreviewBody}>
           {renderLabeledContent(paragraph.join(" "))}
-        </p>
+        </Typography>
       );
       paragraph = [];
     }
@@ -132,13 +137,13 @@ function PlainTextSection({ text }: { text: string }) {
       const clean = stripAssignmentSlugPrefix(headingText);
       elements.push(
         isTitle ? (
-          <h2 key={`h-${elements.length}`} className={styles.docPreviewTitle}>
+          <Typography component="h2" variant="h5" key={`h-${elements.length}`} className={styles.docPreviewTitle}>
             {clean}
-          </h2>
+          </Typography>
         ) : (
-          <h3 key={`h-${elements.length}`} className={styles.docPreviewHeading}>
+          <Typography component="h3" variant="h6" key={`h-${elements.length}`} className={styles.docPreviewHeading}>
             {clean}
-          </h3>
+          </Typography>
         )
       );
       return;
@@ -150,10 +155,10 @@ function PlainTextSection({ text }: { text: string }) {
     if (listMatch) {
       flushParagraph();
       elements.push(
-        <p key={`li-${elements.length}`} className={styles.docPreviewListItem}>
-          <span className={styles.docPreviewMarker}>•</span>
-          <span>{renderLabeledContent(listMatch[1].trim())}</span>
-        </p>
+        <Typography component="p" variant="inherit" key={`li-${elements.length}`} className={styles.docPreviewListItem}>
+          <Box component="span" className={styles.docPreviewMarker}>•</Box>
+          <Box component="span">{renderLabeledContent(listMatch[1].trim())}</Box>
+        </Typography>
       );
       return;
     }
@@ -162,7 +167,7 @@ function PlainTextSection({ text }: { text: string }) {
   });
   flushParagraph();
 
-  return <div className={styles.docPreview}>{elements}</div>;
+  return <Box className={styles.docPreview}>{elements}</Box>;
 }
 
 export default function LecturePlanPreviewModal({
@@ -251,8 +256,8 @@ export default function LecturePlanPreviewModal({
   ];
 
   return (
-    <div className={styles.previewBackdrop} onClick={onClose}>
-      <section
+    <Box className={styles.previewBackdrop} onClick={onClose}>
+      <Box component="section"
         className={styles.lessonPreviewModal}
         role="dialog"
         aria-modal="true"
@@ -260,9 +265,9 @@ export default function LecturePlanPreviewModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: week navigator + editable deck title */}
-        <div className={styles.previewHeader}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className={styles.weekNav}>
+        <Box className={styles.previewHeader}>
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <Box className={styles.weekNav}>
               <Button
                 variant="outlined"
                 size="small"
@@ -272,9 +277,9 @@ export default function LecturePlanPreviewModal({
               >
                 ‹
               </Button>
-              <span className={styles.weekNavLabel}>
+              <Box component="span" className={styles.weekNavLabel}>
                 {plan.label} · {index + 1} of {plans.length}
-              </span>
+              </Box>
               <Button
                 variant="outlined"
                 size="small"
@@ -284,8 +289,8 @@ export default function LecturePlanPreviewModal({
               >
                 ›
               </Button>
-            </div>
-            <p className={styles.previewMeta}>{plan.assignmentName}</p>
+            </Box>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>{plan.assignmentName}</Typography>
             <TextField
               className={styles.deckTitleInput}
               size="small"
@@ -293,11 +298,11 @@ export default function LecturePlanPreviewModal({
               onChange={(e) => onUpdatePlan(index, { presentationTitle: e.target.value })}
               aria-label="Deck title"
             />
-          </div>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          </Box>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
         <Tabs value={activeTab} onChange={(_, tab: PreviewTab) => setActiveTab(tab)} aria-label="Lecture plan sections"
           variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={subtabSx}>
@@ -314,7 +319,7 @@ export default function LecturePlanPreviewModal({
         </Tabs>
 
         {/* Section toolbar: edit/preview (prose), revise with AI, reset, download */}
-        <div className={styles.editorToolbar}>
+        <Box className={styles.editorToolbar}>
           {activeTab !== "slides" && (
             <Button
               variant="outlined"
@@ -359,26 +364,26 @@ export default function LecturePlanPreviewModal({
           >
             {activeTab === "slides" ? "Download .pptx" : "Download .docx"}
           </Button>
-        </div>
+        </Box>
 
-        {reviseError && <p className={styles.error}>{reviseError}</p>}
+        {reviseError && <Typography component="p" variant="inherit" className={styles.error}>{reviseError}</Typography>}
 
         {tabs.filter((tab) => tab.id !== activeTab).map((tab) => (
-          <div key={tab.id} role="tabpanel" hidden id={`${tabsId}-panel-${tab.id}`} aria-labelledby={`${tabsId}-tab-${tab.id}`} />
+          <Box key={tab.id} role="tabpanel" hidden id={`${tabsId}-panel-${tab.id}`} aria-labelledby={`${tabsId}-tab-${tab.id}`} />
         ))}
         <Box role="tabpanel" id={`${tabsId}-panel-${activeTab}`} aria-labelledby={`${tabsId}-tab-${activeTab}`} tabIndex={0}
           sx={{ display: "grid", alignContent: "start", gridAutoFlow: "row", flex: 1, minHeight: 0 }}>
         {/* Slides: inline-editable cards */}
         {activeTab === "slides" && (
-          <ul className={styles.lessonSlideList}>
-            <li className={styles.lessonSlideCard}>
-              <span className={styles.lessonSlideNum}>Slide 1 · Title</span>
-              <p className={styles.lessonSlideTitle}>{plan.presentationTitle}</p>
-              <p className={styles.fieldHint}>Edit the deck title in the header above.</p>
-            </li>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.lessonSlideList}>
+            <ListItem disablePadding sx={{ display: "list-item" }} className={styles.lessonSlideCard}>
+              <Box component="span" className={styles.lessonSlideNum}>Slide 1 · Title</Box>
+              <Typography component="p" variant="inherit" className={styles.lessonSlideTitle}>{plan.presentationTitle}</Typography>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Edit the deck title in the header above.</Typography>
+            </ListItem>
             {plan.slides.map((slide, i) => (
-              <li key={i} className={styles.lessonSlideCard}>
-                <span className={styles.lessonSlideNum}>Slide {i + 2}</span>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={i} className={styles.lessonSlideCard}>
+                <Box component="span" className={styles.lessonSlideNum}>Slide {i + 2}</Box>
                 <TextField
                   className={styles.deckTitleInput}
                   size="small"
@@ -386,7 +391,7 @@ export default function LecturePlanPreviewModal({
                   onChange={(e) => updateSlide(i, { title: e.target.value })}
                   aria-label={`Slide ${i + 2} title`}
                 />
-                <label className={styles.editorFieldLabel}>Bullets (one per line)</label>
+                <FormLabel className={styles.editorFieldLabel}>Bullets (one per line)</FormLabel>
                 <TextField
                   className={styles.fieldEditArea}
                   multiline
@@ -399,9 +404,9 @@ export default function LecturePlanPreviewModal({
                 />
                 {slide.code !== undefined && (
                   <>
-                    <label className={styles.editorFieldLabel}>
+                    <FormLabel className={styles.editorFieldLabel}>
                       Code{slide.codeLanguage ? ` (${slide.codeLanguage})` : ""}
-                    </label>
+                    </FormLabel>
                     <TextField
                       className={`${styles.fieldEditArea} ${styles.editorCodeArea}`}
                       multiline
@@ -419,19 +424,19 @@ export default function LecturePlanPreviewModal({
                     preview never promises a visual the download won't have. */}
                 {slide.graphic && slide.code === undefined && (
                   <>
-                    <label className={styles.editorFieldLabel}>Graphic</label>
+                    <FormLabel className={styles.editorFieldLabel}>Graphic</FormLabel>
                     <SlideGraphicPreview graphic={slide.graphic} />
                   </>
                 )}
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
 
         {/* Prose docs: edit (split textarea + live preview) or preview */}
         {activeTab !== "slides" &&
           (editing ? (
-            <div className={styles.docEditWrap}>
+            <Box className={styles.docEditWrap}>
               <TextField
                 className={styles.docEditArea}
                 multiline
@@ -440,21 +445,21 @@ export default function LecturePlanPreviewModal({
                 onChange={(e) => onUpdatePlan(index, { [proseField]: e.target.value })}
                 aria-label="Document source"
               />
-              <div className={styles.docPreviewPane}>
+              <Box className={styles.docPreviewPane}>
                 <PlainTextSection text={proseText} />
-              </div>
-            </div>
+              </Box>
+            </Box>
           ) : (
-            <div className={styles.docPreviewFull}>
+            <Box className={styles.docPreviewFull}>
               {proseText.trim() ? (
                 <PlainTextSection text={proseText} />
               ) : (
-                <p className={styles.emptyState}>This document is empty. Use Edit to write it.</p>
+                <Typography component="p" variant="inherit" className={styles.emptyState}>This document is empty. Use Edit to write it.</Typography>
               )}
-            </div>
+            </Box>
           ))}
         </Box>
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

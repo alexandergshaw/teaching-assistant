@@ -8,6 +8,8 @@
 // own programmatic scroll-to-bottom fire the same event, and both are
 // handled identically by that rule).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import styles from "../../page.module.css";
 import { nextAutoScrollState } from "./live-class-logic";
@@ -38,12 +40,12 @@ export default function TranscriptPanel({ entries }: TranscriptPanelProps) {
   }, [entries, autoScroll]);
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Live transcript</h2>
-        {!autoScroll && <span className={styles.fieldHint}>Auto-scroll paused - scroll to the bottom to resume.</span>}
-      </div>
-      <div
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Live transcript</Typography>
+        {!autoScroll && <Box component="span" className={styles.fieldHint}>Auto-scroll paused - scroll to the bottom to resume.</Box>}
+      </Box>
+      <Box
         ref={containerRef}
         onScroll={handleScroll}
         style={{
@@ -56,12 +58,12 @@ export default function TranscriptPanel({ entries }: TranscriptPanelProps) {
         }}
       >
         {entries.length === 0 ? (
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Waiting for speech…
-          </p>
+          </Typography>
         ) : (
           entries.map((entry) => (
-            <p
+            <Typography component="p" variant="inherit"
               key={entry.id}
               style={{
                 margin: "0 0 var(--space-2)",
@@ -70,14 +72,14 @@ export default function TranscriptPanel({ entries }: TranscriptPanelProps) {
                 fontStyle: entry.final ? "normal" : "italic",
               }}
             >
-              <span className={styles.ghMetaMono} style={{ marginRight: "var(--space-2)", fontSize: "var(--font-size-xs)" }}>
+              <Box component="span" className={styles.ghMetaMono} style={{ marginRight: "var(--space-2)", fontSize: "var(--font-size-xs)" }}>
                 {formatOffset(entry.atMs)}
-              </span>
+              </Box>
               {entry.text}
-            </p>
+            </Typography>
           ))
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

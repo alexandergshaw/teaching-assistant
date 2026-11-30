@@ -16,6 +16,8 @@
 // CourseItemsView.tsx (matching BulkItemsSection's own call site in
 // ModulesView.tsx) - this component is only ever rendered while at least one
 // row is selected, so it does not re-check that itself.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -96,28 +98,28 @@ export function CourseItemsBulkBar({
   bulkDeleteContent,
 }: CourseItemsBulkBarProps) {
   return (
-    <div className={styles.bulkBar}>
-      <div className={styles.bulkBarHead}>
-        <span className={styles.bulkCount}>
+    <Box className={styles.bulkBar}>
+      <Box className={styles.bulkBarHead}>
+        <Box component="span" className={styles.bulkCount}>
           {selectedCount} {selectedCount === 1 ? kindLabelSingular : kindLabelPlural} selected
-        </span>
+        </Box>
         <Button variant="outlined" size="small" onClick={onClearSelection}>
           Clear
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.bulkRow}>
-        <span className={styles.bulkLabel}>Publish</span>
+      <Box className={styles.bulkRow}>
+        <Box component="span" className={styles.bulkLabel}>Publish</Box>
         <Button variant="outlined" size="small" disabled={busy} onClick={() => bulkPublish(true)}>
           Publish
         </Button>
         <Button variant="outlined" size="small" disabled={busy} onClick={() => bulkPublish(false)}>
           Unpublish
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.bulkRow}>
-        <span className={styles.bulkLabel}>Due date</span>
+      <Box className={styles.bulkRow}>
+        <Box component="span" className={styles.bulkLabel}>Due date</Box>
         <TextField
           type="datetime-local"
           size="small"
@@ -129,10 +131,10 @@ export function CourseItemsBulkBar({
         <Button variant="contained" size="small" disabled={busy} onClick={bulkSetDue}>
           Set
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.bulkRow}>
-        <span className={styles.bulkLabel}>Points</span>
+      <Box className={styles.bulkRow}>
+        <Box component="span" className={styles.bulkLabel}>Points</Box>
         <TextField
           type="number"
           size="small"
@@ -145,7 +147,7 @@ export function CourseItemsBulkBar({
         <Button variant="outlined" size="small" disabled={busy} onClick={bulkSetPoints}>
           Set points
         </Button>
-      </div>
+      </Box>
 
       {/* FINDING 1: rubric association and submission-type change only
           ever apply to an ORDINARY assignment - never a New Quiz, a
@@ -161,15 +163,15 @@ export function CourseItemsBulkBar({
           silently drops the rest without saying so - see those
           functions' own "skipped" wording). */}
       {kind === "Assignment" && selectedCount > 0 && eligibleAssignmentCount === 0 && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           None of the selected rows are ordinary assignments - New Quizzes, classic quizzes, and graded
           discussions cannot receive a rubric or submission-type change here.
-        </p>
+        </Typography>
       )}
 
       {kind === "Assignment" && (
-        <div className={styles.bulkRow}>
-          <span className={styles.bulkLabel}>Rubric</span>
+        <Box className={styles.bulkRow}>
+          <Box component="span" className={styles.bulkLabel}>Rubric</Box>
           <TextField
             select
             size="small"
@@ -194,12 +196,12 @@ export function CourseItemsBulkBar({
           >
             Associate
           </Button>
-        </div>
+        </Box>
       )}
 
       {kind === "Assignment" && (
-        <div className={styles.bulkRow}>
-          <span className={styles.bulkLabel}>Submission type</span>
+        <Box className={styles.bulkRow}>
+          <Box component="span" className={styles.bulkLabel}>Submission type</Box>
           <TextField
             select
             size="small"
@@ -223,11 +225,11 @@ export function CourseItemsBulkBar({
           >
             Apply
           </Button>
-        </div>
+        </Box>
       )}
 
-      <div className={styles.bulkRow}>
-        <span className={styles.bulkLabel}>Description</span>
+      <Box className={styles.bulkRow}>
+        <Box component="span" className={styles.bulkLabel}>Description</Box>
         <TextField
           multiline
           minRows={4}
@@ -241,14 +243,14 @@ export function CourseItemsBulkBar({
         <Button variant="contained" size="small" disabled={busy} onClick={bulkSetDescription}>
           Set description
         </Button>
-      </div>
+      </Box>
 
-      <div className={styles.bulkRow}>
-        <span className={styles.bulkLabel}>Delete</span>
+      <Box className={styles.bulkRow}>
+        <Box component="span" className={styles.bulkLabel}>Delete</Box>
         <Button variant="outlined" size="small" color="error" disabled={busy} onClick={bulkDeleteContent}>
           {confirmDelete ? "Confirm delete" : "Delete from Canvas"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

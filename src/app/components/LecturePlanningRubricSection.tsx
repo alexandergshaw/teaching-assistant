@@ -1,9 +1,14 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import Button from "@mui/material/Button";
 import { parseGeneratedRubric } from "../utils/rubric";
 import type { LlmProvider } from "@/lib/llm";
 import styles from "../page.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 type Props = {
   provider: LlmProvider;
@@ -42,22 +47,22 @@ export default function LecturePlanningRubricSection({
   onDownloadCsv,
 }: Props) {
   return (
-    <div style={{ borderTop: "1px solid var(--border-soft)", marginTop: "var(--space-8)", paddingTop: "var(--space-6)" }}>
-      <div style={{ marginBottom: "var(--space-4)" }}>
-        <h2 style={{ margin: "0 0 var(--space-1)", fontSize: "var(--font-size-xl)", fontWeight: 700, color: "var(--text-primary)" }}>
+    <Box style={{ borderTop: "1px solid var(--border-soft)", marginTop: "var(--space-8)", paddingTop: "var(--space-6)" }}>
+      <Box style={{ marginBottom: "var(--space-4)" }}>
+        <Typography component="h2" variant="h5" style={{ margin: "0 0 var(--space-1)", fontSize: "var(--font-size-xl)", fontWeight: 700, color: "var(--text-primary)" }}>
           Course-Wide Rubric
-        </h2>
-        <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+        </Typography>
+        <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
           {provider === "other"
             ? "The grading rubric is produced together with the lecture package above — generate it there and it will appear here. It can be copied and pasted into the Grading tab."
             : "Generate a universal grading rubric derived from all assignment instructions in the uploaded zip. This rubric can be copied and pasted into the Grading tab."}
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {rubricError && (
-        <p className={styles.error} role="alert">
+        <Typography component="p" variant="inherit" className={styles.error} role="alert">
           {rubricError}
-        </p>
+        </Typography>
       )}
 
       {provider !== "other" && (
@@ -72,16 +77,16 @@ export default function LecturePlanningRubricSection({
             {rubricStatus === "loading" ? "Generating Rubric…" : "Generate Course Rubric"}
           </Button>
           {rubricStatus === "loading" && (
-            <div className={styles.loadingState} role="status" aria-live="polite">
-              <div className={styles.spinner} />
-              <div>
-                <p className={styles.loadingTitle}>Generating Rubric…</p>
-                <p className={styles.loadingText}>
+            <Box className={styles.loadingState} role="status" aria-live="polite">
+              <Box className={styles.spinner} />
+              <Box>
+                <Typography component="p" variant="inherit" className={styles.loadingTitle}>Generating Rubric…</Typography>
+                <Typography component="p" variant="inherit" className={styles.loadingText}>
                   This can take a few minutes for a large course. Keep this tab open — closing it or navigating
                   away cancels the request.
-                </p>
-              </div>
-            </div>
+                </Typography>
+              </Box>
+            </Box>
           )}
         </>
       )}
@@ -89,55 +94,55 @@ export default function LecturePlanningRubricSection({
       {rubricStatus === "done" && generatedRubric && (() => {
         const rows = parseGeneratedRubric(generatedRubric);
         return (
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-2)" }}>
-              <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)", color: "var(--text-primary)" }}>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", justifyContent: "space-between", alignContent: "start", gap: "var(--space-2)" }}>
+              <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)", color: "var(--text-primary)" }}>
                 Generated rubric — applies to all assignments
-              </span>
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+              </Box>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
                 <Button variant="outlined" size="small" onClick={onCopy}>
                   {rubricCopied ? "Copied!" : "Copy Rubric"}
                 </Button>
                 <Button variant="outlined" size="small" onClick={onDownloadCsv}>
                   Download CSV
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {rows ? (
-              <div className={styles.courseScheduleWrap}>
-                <table className={styles.generatedRubricTable}>
-                  <thead>
-                    <tr>
-                      <th scope="col">Criterion</th>
-                      <th scope="col">Weight</th>
-                      <th scope="col">Performance Levels</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <Box className={styles.courseScheduleWrap}>
+                <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.generatedRubricTable}>
+                  <MuiTableHead>
+                    <MuiTableRow>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Criterion</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Weight</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Performance Levels</MuiTableCell>
+                    </MuiTableRow>
+                  </MuiTableHead>
+                  <MuiTableBody>
                     {rows.map((row) => (
-                      <tr key={row.area}>
-                        <th scope="row">{row.area}</th>
-                        <td>{row.weight.endsWith("%") ? row.weight : `${row.weight}%`}</td>
-                        <td>
+                      <MuiTableRow key={row.area}>
+                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{row.area}</MuiTableCell>
+                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.weight.endsWith("%") ? row.weight : `${row.weight}%`}</MuiTableCell>
+                        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                           {row.subcategories.length > 0 ? (
-                            <ul className={styles.rubricSubcategoryList}>
+                            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.rubricSubcategoryList}>
                               {row.subcategories.map((sub) => (
-                                <li key={sub.label}><strong>{sub.label}:</strong> {sub.description}</li>
+                                <ListItem disablePadding sx={{ display: "list-item" }} key={sub.label}><strong>{sub.label}:</strong> {sub.description}</ListItem>
                               ))}
-                            </ul>
+                            </List>
                           ) : row.description}
-                        </td>
-                      </tr>
+                        </MuiTableCell>
+                      </MuiTableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </MuiTableBody>
+                </MuiTable>
+              </Box>
             ) : (
-              <pre className={styles.generatedRubricBody}>{generatedRubric}</pre>
+              <Box component="pre" className={styles.generatedRubricBody}>{generatedRubric}</Box>
             )}
-          </div>
+          </Box>
         );
       })()}
-    </div>
+    </Box>
   );
 }

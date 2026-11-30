@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
 import { Button, IconButton, TextField } from "@mui/material";
 import type { ExamplesData } from "../../actions";
 import styles from "../../page.module.css";
@@ -37,20 +41,20 @@ export default function LessonPlanPreviewExamplesTab({
   const { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon } = icons;
 
   return (
-    <div className={styles.assignmentContent}>
+    <Box className={styles.assignmentContent}>
       {examplesPreview && examplesPreview.examples.length > 0 ? (
-        <ol className={styles.exampleList}>
+        <List component="ol" disablePadding sx={{ listStyle: "revert" }} className={styles.exampleList}>
           {examplesPreview.examples.map((example: typeof examplesPreview.examples[0], index: number) => {
             const prevConcept = index > 0 ? examplesPreview.examples[index - 1].concept : null;
             const showConceptHeader = example.concept && example.concept !== prevConcept;
             return (
-              <li key={index} className={styles.exampleCard}>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={index} className={styles.exampleCard}>
                 {showConceptHeader && (
-                  <p className={styles.exampleConceptHeader}>{example.concept}</p>
+                  <Typography component="p" variant="inherit" className={styles.exampleConceptHeader}>{example.concept}</Typography>
                 )}
-                <div className={styles.fieldLabelRow}>
-                  <p className={styles.exampleTitle}>{example.title}</p>
-                  <div className={styles.syllabusSectionActions}>
+                <Box className={styles.fieldLabelRow}>
+                  <Typography component="p" variant="inherit" className={styles.exampleTitle}>{example.title}</Typography>
+                  <Box className={styles.syllabusSectionActions}>
                     <IconButton
                       size="small"
                       title={copiedKey === `example-${index}` ? "Copied" : "Copy"}
@@ -87,14 +91,14 @@ export default function LessonPlanPreviewExamplesTab({
                         <LockOpenIcon />
                       )}
                     </IconButton>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className={styles.exampleSection}>
-                  <div className={styles.fieldLabelRow}>
-                    <p className={styles.assignmentSectionLabel}>
+                <Box className={styles.exampleSection}>
+                  <Box className={styles.fieldLabelRow}>
+                    <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>
                       {examplesPreview.lessonType === "programming" ? "Code" : "Problem"}
-                    </p>
+                    </Typography>
                     <IconButton
                       size="small"
                       title="Edit"
@@ -111,9 +115,9 @@ export default function LessonPlanPreviewExamplesTab({
                     >
                       <PencilIcon />
                     </IconButton>
-                  </div>
+                  </Box>
                   {editingLessonField === `example-content-${index}` ? (
-                    <div className={styles.fieldEditWrap}>
+                    <Box className={styles.fieldEditWrap}>
                       <TextField
                         fullWidth
                         multiline
@@ -123,7 +127,7 @@ export default function LessonPlanPreviewExamplesTab({
                         onChange={(event) => onFieldDraftChange(event.target.value)}
                         autoFocus
                       />
-                      <div className={styles.fieldEditActions}>
+                      <Box className={styles.fieldEditActions}>
                         <Button
                           variant="contained"
                           size="small"
@@ -138,25 +142,25 @@ export default function LessonPlanPreviewExamplesTab({
                         >
                           Cancel
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ) : examplesPreview.lessonType === "programming" ? (
-                    <div className={styles.exampleCodeWrap}>
+                    <Box className={styles.exampleCodeWrap}>
                       {example.language && (
-                        <span className={styles.exampleCodeLang}>{example.language}</span>
+                        <Box component="span" className={styles.exampleCodeLang}>{example.language}</Box>
                       )}
-                      <pre className={styles.exampleCodeBlock}><code>{example.content}</code></pre>
-                    </div>
+                      <Box component="pre" className={styles.exampleCodeBlock}><Box component="code">{example.content}</Box></Box>
+                    </Box>
                   ) : (
-                    <p className={styles.exampleProblemText}>{example.content}</p>
+                    <Typography component="p" variant="inherit" className={styles.exampleProblemText}>{example.content}</Typography>
                   )}
-                </div>
+                </Box>
 
-                <div className={styles.exampleSection}>
-                  <div className={styles.fieldLabelRow}>
-                    <p className={styles.assignmentSectionLabel}>
+                <Box className={styles.exampleSection}>
+                  <Box className={styles.fieldLabelRow}>
+                    <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>
                       {examplesPreview.lessonType === "programming" ? "Explanation" : "Solution"}
-                    </p>
+                    </Typography>
                     <IconButton
                       size="small"
                       title="Edit"
@@ -173,9 +177,9 @@ export default function LessonPlanPreviewExamplesTab({
                     >
                       <PencilIcon />
                     </IconButton>
-                  </div>
+                  </Box>
                   {editingLessonField === `example-explanation-${index}` ? (
-                    <div className={styles.fieldEditWrap}>
+                    <Box className={styles.fieldEditWrap}>
                       <TextField
                         fullWidth
                         multiline
@@ -185,7 +189,7 @@ export default function LessonPlanPreviewExamplesTab({
                         onChange={(event) => onFieldDraftChange(event.target.value)}
                         autoFocus
                       />
-                      <div className={styles.fieldEditActions}>
+                      <Box className={styles.fieldEditActions}>
                         <Button
                           variant="contained"
                           size="small"
@@ -200,21 +204,21 @@ export default function LessonPlanPreviewExamplesTab({
                         >
                           Cancel
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ) : (
-                    <p className={styles.introText}>{example.explanation}</p>
+                    <Typography component="p" variant="inherit" className={styles.introText}>{example.explanation}</Typography>
                   )}
-                </div>
-              </li>
+                </Box>
+              </ListItem>
             );
           })}
-        </ol>
+        </List>
       ) : (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           Examples generation failed — try regenerating.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -144,23 +146,23 @@ export default function BulkCourseMessagePanel() {
   const canReview = Boolean(selectedId && fields.subject.trim() && fields.body.trim());
 
   return (
-    <section className={styles.draftSection} aria-labelledby="bulk-course-message-title" style={{ marginTop: "var(--space-4)" }}>
-      <h2 id="bulk-course-message-title">Message your class</h2>
-      <p className={styles.fieldHint}>
+    <Box component="section" className={styles.draftSection} aria-labelledby="bulk-course-message-title" style={{ marginTop: "var(--space-4)" }}>
+      <Typography component="h2" variant="h5" id="bulk-course-message-title">Message your class</Typography>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Compose one Canvas Inbox message addressed to a whole course. It is not an announcement: nothing is posted on the course page.
-      </p>
+      </Typography>
 
-      {courses === null && !loadError ? <p className={styles.fieldHint}>Loading your courses...</p> : null}
-      {loadError ? <p className={styles.error}>Could not load your courses. {loadError}</p> : null}
+      {courses === null && !loadError ? <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading your courses...</Typography> : null}
+      {loadError ? <Typography component="p" variant="inherit" className={styles.error}>Could not load your courses. {loadError}</Typography> : null}
       {courses !== null && eligible.length === 0 ? (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           No course is connected to Canvas yet. Link a course to Canvas and choose its institution to message its students.
-        </p>
+        </Typography>
       ) : null}
 
       {selectedId || eligible.length > 0 ? (
         <>
-          <div className={styles.adaptRow}>
+          <Box className={styles.adaptRow}>
             <TextField
               select
               size="small"
@@ -176,11 +178,11 @@ export default function BulkCourseMessagePanel() {
                 </MenuItem>
               ))}
             </TextField>
-          </div>
+          </Box>
 
           {selectedId ? (
             <>
-              <div className={styles.adaptRow}>
+              <Box className={styles.adaptRow}>
                 <TextField
                   size="small"
                   label="What should the message say?"
@@ -198,10 +200,10 @@ export default function BulkCourseMessagePanel() {
                 >
                   {drafting ? "Drafting..." : "Draft"}
                 </Button>
-              </div>
-              <p className={styles.fieldHint}>Draft with AI (optional)</p>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Draft with AI (optional)</Typography>
 
-              <div className={styles.adaptRow}>
+              <Box className={styles.adaptRow}>
                 <TextField
                   size="small"
                   label="Subject (what students see in their Canvas Inbox)"
@@ -210,8 +212,8 @@ export default function BulkCourseMessagePanel() {
                   onChange={(e) => compose(selectedId, { kind: "typed", field: "subject", value: e.target.value })}
                   sx={{ width: "100%" }}
                 />
-              </div>
-              <div className={styles.adaptRow}>
+              </Box>
+              <Box className={styles.adaptRow}>
                 <TextField
                   multiline
                   minRows={4}
@@ -221,10 +223,10 @@ export default function BulkCourseMessagePanel() {
                   onChange={(e) => compose(selectedId, { kind: "typed", field: "body", value: e.target.value })}
                   sx={{ width: "100%" }}
                 />
-              </div>
-              <p className={styles.fieldHint}>Plain text only. Canvas Inbox does not render formatting.</p>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Plain text only. Canvas Inbox does not render formatting.</Typography>
 
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button
                   type="button"
                   size="small"
@@ -234,20 +236,20 @@ export default function BulkCourseMessagePanel() {
                 >
                   {reviewing ? "Checking class size..." : "Review message"}
                 </Button>
-              </div>
+              </Box>
               {!canReview ? (
-                <p className={styles.fieldHint}>Choose a course and add a subject and a message to review.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Choose a course and add a subject and a message to review.</Typography>
               ) : null}
 
               {armed ? (
-                <div
+                <Box
                   className={styles.kbWarnBanner}
                   role="group"
                   aria-label="Confirm the message to the whole class"
                   style={{ marginTop: "var(--space-3)" }}
                 >
-                  <span style={{ whiteSpace: "pre-wrap" }}>{bannerText(confirmed)}</span>
-                  <div className={styles.kbWarnActions}>
+                  <Box component="span" style={{ whiteSpace: "pre-wrap" }}>{bannerText(confirmed)}</Box>
+                  <Box className={styles.kbWarnActions}>
                     <Button
                       type="button"
                       size="small"
@@ -260,21 +262,21 @@ export default function BulkCourseMessagePanel() {
                     <Button type="button" size="small" disabled={sending} onClick={() => setConfirmed(null)}>
                       Cancel
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ) : null}
             </>
           ) : null}
         </>
       ) : null}
 
-      <div role="status">
+      <Box role="status">
         {notice ? (
-          <p className={notice.tone === "error" ? styles.error : undefined} style={noticeStyle(notice.tone)}>
+          <Typography component="p" variant="inherit" className={notice.tone === "error" ? styles.error : undefined} style={noticeStyle(notice.tone)}>
             {notice.text}
-          </p>
+          </Typography>
         ) : null}
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

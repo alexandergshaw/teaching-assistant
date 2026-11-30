@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useState } from "react";
 import type { RefObject } from "react";
 import { setModuleDueDatesAction } from "../../actions";
@@ -130,20 +133,20 @@ export function SchedulerModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(720px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>Schedule due dates</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">Schedule due dates</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
           Pick a starting module and its due date, then a spacing. Every assignment, quiz, and graded
           discussion in that module and the modules after it gets a due date, stepped by the interval.
-        </p>
+        </Typography>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
-          <div className={styles.field} style={{ minWidth: 0 }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="sched-anchor"
               label="Start from module"
@@ -159,8 +162,8 @@ export function SchedulerModal({
                 </MenuItem>
               ))}
             </TextField>
-          </div>
-          <div className={styles.field} style={{ minWidth: 0 }}>
+          </Box>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
             <TextField
               id="sched-first"
               label="First due date"
@@ -171,10 +174,10 @@ export function SchedulerModal({
               fullWidth
               slotProps={{ inputLabel: { shrink: true } }}
             />
-          </div>
-          <div className={styles.field} style={{ minWidth: 0 }}>
-            <label htmlFor="sched-interval" style={{ display: "block", marginBottom: "var(--space-2)" }}>Spacing</label>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+          </Box>
+          <Box className={styles.field} style={{ minWidth: 0 }}>
+            <FormLabel htmlFor="sched-interval" style={{ display: "block", marginBottom: "var(--space-2)" }}>Spacing</FormLabel>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <TextField
                 id="sched-interval"
                 type="number"
@@ -195,15 +198,15 @@ export function SchedulerModal({
                 <MenuItem value="weeks">weeks</MenuItem>
                 <MenuItem value="days">days</MenuItem>
               </TextField>
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className={styles.field}>
-          <label>Preview</label>
-          <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+        <Box className={styles.field}>
+          <FormLabel>Preview</FormLabel>
+          <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
             {rows.map((r) => (
-              <div
+              <Box
                 key={r.m.id}
                 style={{
                   display: "grid",
@@ -216,13 +219,13 @@ export function SchedulerModal({
                   gridAutoColumns: "minmax(0, max-content)",
                 }}
               >
-                <span style={{ fontWeight: 600 }}>
+                <Box component="span" style={{ fontWeight: 600 }}>
                   {r.m.name}
-                  <span className={styles.fieldHint} style={{ fontWeight: 400, marginLeft: "var(--space-2)" }}>
+                  <Box component="span" className={styles.fieldHint} style={{ fontWeight: 400, marginLeft: "var(--space-2)" }}>
                     {r.count === 0 ? "no assignments" : `${r.count} item${r.count === 1 ? "" : "s"}`}
-                  </span>
-                </span>
-                <span className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
+                  </Box>
+                </Box>
+                <Box component="span" className={styles.fieldHint} style={{ margin: 0, whiteSpace: "nowrap" }}>
                   {!r.willChange
                     ? r.i < anchorIndex
                       ? "unchanged"
@@ -236,13 +239,13 @@ export function SchedulerModal({
                           minute: "2-digit",
                         })
                       : "set a date"}
-                </span>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="contained"
             size="small"
@@ -251,12 +254,12 @@ export function SchedulerModal({
           >
             {applying ? "Applying…" : `Apply to ${totalItems} item${totalItems === 1 ? "" : "s"}`}
           </Button>
-          <span className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
             Writes due dates to Canvas.
-          </span>
-        </div>
+          </Box>
+        </Box>
 
-        {note && <p className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</p>}
+        {note && <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</Typography>}
     </ModalShell>
   );
 }

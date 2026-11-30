@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Button, MenuItem, TextField } from "@mui/material";
 import type { CanvasAddableContent, CanvasRubric } from "@/lib/canvas-modules";
 import styles from "../../../page.module.css";
@@ -307,14 +308,14 @@ export function BulkModulesSection({
     // neither of which describes "operation refused" - that is orthogonal to
     // any control's consequence tier).
     return (
-      <section role="group" aria-labelledby={REFUSAL_HEADING_ID} className={styles.bulkGroupStatic}>
-        <span id={REFUSAL_HEADING_ID} className={styles.bulkGroupHeading}>
+      <Box component="section" role="group" aria-labelledby={REFUSAL_HEADING_ID} className={styles.bulkGroupStatic}>
+        <Box component="span" id={REFUSAL_HEADING_ID} className={styles.bulkGroupHeading}>
           Modules
-        </span>
-        <div className={styles.bulkGroupBody}>
-          <span className={styles.bulkHint}>{sectionGate.reason}</span>
-        </div>
-      </section>
+        </Box>
+        <Box className={styles.bulkGroupBody}>
+          <Box component="span" className={styles.bulkHint}>{sectionGate.reason}</Box>
+        </Box>
+      </Box>
     );
   }
 
@@ -370,15 +371,15 @@ export function BulkModulesSection({
             colocated `role="status" aria-live="polite"` banner, and the
             hook's own `setNote` (bulkDeleteModules, unchanged). */}
         {confirmDeleteModules && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             Click &quot;Confirm delete&quot; again to permanently delete the selected module
             {facts.moduleCount === 1 ? "" : "s"} from Canvas. This cannot be undone.
-          </span>
+          </Box>
         )}
       </BulkBarGroup>
 
       <BulkBarGroup group={ADD_TO_EACH_GROUP} facts={facts} runtime={addToEachRuntime} state={groupsState}>
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           <TextField
             select
             size="small"
@@ -450,18 +451,18 @@ export function BulkModulesSection({
           >
             Add
           </Button>
-          <span className={styles.bulkHint}>
+          <Box component="span" className={styles.bulkHint}>
             {"{module}"} = module name, {"{n}"} = week/module number from the title (e.g. &quot;Week 5&quot; -&gt; 5). New items are unpublished.
-          </span>
-        </div>
+          </Box>
+        </Box>
 
         {bulkAddType === "File" && (
-          <section role="group" aria-labelledby={NESTED_HEADING_IDS.file} className={styles.bulkRow}>
-            <span id={NESTED_HEADING_IDS.file} className={styles.bulkLabel}>
+          <Box component="section" role="group" aria-labelledby={NESTED_HEADING_IDS.file} className={styles.bulkRow}>
+            <Box component="span" id={NESTED_HEADING_IDS.file} className={styles.bulkLabel}>
               File
-            </span>
-            <span className={styles.bulkField}>
-              <span className={styles.bulkFieldLabel}>New file</span>
+            </Box>
+            <Box component="span" className={styles.bulkField}>
+              <Box component="span" className={styles.bulkFieldLabel}>New file</Box>
               <TextField
                 select
                 size="small"
@@ -472,7 +473,7 @@ export function BulkModulesSection({
                 <MenuItem value="docx">Word (.docx)</MenuItem>
                 <MenuItem value="pptx">PowerPoint (.pptx)</MenuItem>
               </TextField>
-            </span>
+            </Box>
             <TextField
               select
               size="small"
@@ -495,21 +496,21 @@ export function BulkModulesSection({
                 Discard AI file
               </Button>
             )}
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               Add an existing course file to every selected module, or generate a new{" "}
               {bulkAddFileFormat === "pptx" ? "PowerPoint deck" : "Word document"} with AI below
               (built into a branded {bulkAddFileFormat === "pptx" ? ".pptx" : ".docx"} named with the pattern).
-            </span>
-          </section>
+            </Box>
+          </Box>
         )}
 
         {["Assignment", "Quiz", "Discussion"].includes(bulkAddType) && (
-          <section role="group" aria-labelledby={NESTED_HEADING_IDS.details} className={styles.bulkRow}>
-            <span id={NESTED_HEADING_IDS.details} className={styles.bulkLabel}>
+          <Box component="section" role="group" aria-labelledby={NESTED_HEADING_IDS.details} className={styles.bulkRow}>
+            <Box component="span" id={NESTED_HEADING_IDS.details} className={styles.bulkLabel}>
               Details
-            </span>
-            <span className={styles.bulkField}>
-              <span className={styles.bulkFieldLabel}>Due</span>
+            </Box>
+            <Box component="span" className={styles.bulkField}>
+              <Box component="span" className={styles.bulkFieldLabel}>Due</Box>
               <TextField
                 type="datetime-local"
                 size="small"
@@ -519,9 +520,9 @@ export function BulkModulesSection({
                 aria-label="First due date for the new items"
                 slotProps={{ htmlInput: { } }}
               />
-            </span>
-            <span className={styles.bulkField}>
-              <span className={styles.bulkFieldLabel}>then every</span>
+            </Box>
+            <Box component="span" className={styles.bulkField}>
+              <Box component="span" className={styles.bulkFieldLabel}>then every</Box>
               <TextField
                 type="number"
                 size="small"
@@ -541,9 +542,9 @@ export function BulkModulesSection({
                 <MenuItem value="weeks">weeks</MenuItem>
                 <MenuItem value="days">days</MenuItem>
               </TextField>
-            </span>
+            </Box>
             {["Assignment", "Quiz"].includes(bulkAddType) && (
-              <span className={styles.bulkField}>
+              <Box component="span" className={styles.bulkField}>
                 <TextField
                   type="number"
                   size="small"
@@ -553,10 +554,10 @@ export function BulkModulesSection({
                   onChange={(e) => setBulkAddPoints(e.target.value)}
                   aria-label="Points for the new items"
                 />
-              </span>
+              </Box>
             )}
             {bulkAddType === "Assignment" && (
-              <span className={styles.bulkField}>
+              <Box component="span" className={styles.bulkField}>
                 {/* AC11 near-dead, reported not removed (also flagged by
                     the catalog's own RUBRIC_NEAR_DEAD entry for
                     moduleAddRubricSelect): with no rubrics on the course
@@ -578,20 +579,20 @@ export function BulkModulesSection({
                     </MenuItem>
                   ))}
                 </TextField>
-              </span>
+              </Box>
             )}
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               Optional. Due date, points, and rubric are written to every item created above; the
               stagger pushes each later module&apos;s due date out by the interval (0 = same date).
-            </span>
-          </section>
+            </Box>
+          </Box>
         )}
 
         {["Assignment", "Quiz", "Discussion", "Page", "File"].includes(bulkAddType) && (
-          <section role="group" aria-labelledby={NESTED_HEADING_IDS.body} className={styles.bulkRow}>
-            <span id={NESTED_HEADING_IDS.body} className={styles.bulkLabel}>
+          <Box component="section" role="group" aria-labelledby={NESTED_HEADING_IDS.body} className={styles.bulkRow}>
+            <Box component="span" id={NESTED_HEADING_IDS.body} className={styles.bulkLabel}>
               {bodyLabel}
-            </span>
+            </Box>
             <TextField
               multiline
               minRows={4}
@@ -615,14 +616,14 @@ export function BulkModulesSection({
               aria-label={bulkAddType === "File" ? "File content for the new files" : "Description for the new items"}
               size="small"
             />
-          </section>
+          </Box>
         )}
 
         {bulkAddType === "Quiz" && (
-          <section role="group" aria-labelledby={NESTED_HEADING_IDS.questions} className={styles.bulkRow}>
-            <span id={NESTED_HEADING_IDS.questions} className={styles.bulkLabel}>
+          <Box component="section" role="group" aria-labelledby={NESTED_HEADING_IDS.questions} className={styles.bulkRow}>
+            <Box component="span" id={NESTED_HEADING_IDS.questions} className={styles.bulkLabel}>
               Questions
-            </span>
+            </Box>
             <Button
               variant="outlined"
               size="small"
@@ -638,17 +639,17 @@ export function BulkModulesSection({
                 Clear
               </Button>
             )}
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               Composed once here and created in every new quiz.
-            </span>
-          </section>
+            </Box>
+          </Box>
         )}
 
         {bulkAddType !== "SubHeader" && (
-          <section role="group" aria-labelledby={NESTED_HEADING_IDS.ai} className={styles.bulkRow}>
-            <span id={NESTED_HEADING_IDS.ai} className={styles.bulkLabel}>
+          <Box component="section" role="group" aria-labelledby={NESTED_HEADING_IDS.ai} className={styles.bulkRow}>
+            <Box component="span" id={NESTED_HEADING_IDS.ai} className={styles.bulkLabel}>
               AI
-            </span>
+            </Box>
             <TextField
               size="small"
               sx={{ minWidth: 200 }}
@@ -671,14 +672,14 @@ export function BulkModulesSection({
             >
               {bulkAiBusy ? "Generating…" : "Generate with AI"}
             </Button>
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               {bulkAddType === "File"
                 ? bulkAddFileFormat === "pptx"
                   ? "Generates the slides above; review them, then Add to build a branded .pptx for every module."
                   : "Generates the document text above; review it, then Add to build a branded .docx for every module."
                 : "Fills the description/body above with generated HTML; review it, then Add."}
-            </span>
-          </section>
+            </Box>
+          </Box>
         )}
       </BulkBarGroup>
 
@@ -694,9 +695,9 @@ export function BulkModulesSection({
           {currentEventsLabel}
         </Button>
         {confirmCurrentEvents && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             Click again to create these assignments in Canvas, one per selected module.
-          </span>
+          </Box>
         )}
       </BulkBarGroup>
 
@@ -708,7 +709,7 @@ export function BulkModulesSection({
           ModulesView root - see bulkBarGroupCatalog.ts's own carryPatternGroup
           comment (D17/D19) for why only the opener lives in the bar. */}
       <BulkBarGroup group={CARRY_PATTERN_GROUP} facts={facts} runtime={carryPatternRuntime} state={groupsState}>
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           <TextField
             select
             size="small"
@@ -739,11 +740,11 @@ export function BulkModulesSection({
           >
             {carryReviewBusy ? "Reading module…" : "Review carry plan"}
           </Button>
-          <span className={styles.bulkHint}>
+          <Box component="span" className={styles.bulkHint}>
             Carries the template module&apos;s item types, order, points, submission types and relative due dates onto every other selected
             module, with each item&apos;s body regenerated for its own module. Nothing is written until reviewed and applied.
-          </span>
-        </div>
+          </Box>
+        </Box>
       </BulkBarGroup>
     </>
   );

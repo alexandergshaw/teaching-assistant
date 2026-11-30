@@ -5,12 +5,13 @@
 // carry long comments that contain the words these pins look for.
 //
 // Pins facts and ordering, not spelling.
+import { materialHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
 
 function stripped(rel: string): string {
-  return readFileSync(join(process.cwd(), rel), "utf8")
+  return materialHostSource(readFileSync(join(process.cwd(), rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^[ \t]*\/\/.*$/gm, "");
 }

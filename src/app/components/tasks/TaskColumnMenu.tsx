@@ -26,6 +26,9 @@
 // role="menu" gives every item the real role item 219 requires
 // (menuitemradio/menuitemcheckbox) without fighting a component built for a
 // flatter list.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import Popper from "@mui/material/Popper";
@@ -429,14 +432,14 @@ export default function TaskColumnMenu({
   };
 
   const sortSection = (
-    <div role="group" aria-label="Sort" className={styles.colMenuSection}>
-      <div className={styles.colMenuSectionLabel} aria-hidden="true">
+    <Box role="group" aria-label="Sort" className={styles.colMenuSection}>
+      <Box className={styles.colMenuSectionLabel} aria-hidden="true">
         Sort
-      </div>
+      </Box>
       {sortOptions.map((option, idx) => {
         const checked = sameSort(sort, option.sort);
         return (
-          <button
+          <Button
             key={option.key}
             type="button"
             role="menuitemradio"
@@ -449,11 +452,11 @@ export default function TaskColumnMenu({
             {...rovingProps(idx)}
           >
             <SortDirectionGlyph direction={option.sort.direction} />
-            <span>{option.label}</span>
-          </button>
+            <Box component="span">{option.label}</Box>
+          </Button>
         );
       })}
-    </div>
+    </Box>
   );
 
   const filterSection = (task: TaskDefinition) => {
@@ -483,14 +486,14 @@ export default function TaskColumnMenu({
     const base = sortOptions.length + REORDER_ITEM_COUNT;
 
     return (
-      <div role="group" aria-label="Filter by value" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Filter by value" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Filter by value
-        </div>
+        </Box>
         {TASK_STATUSES.map((status, i) => {
           const checked = checkedSet.has(status);
           return (
-            <button
+            <Button
               key={status}
               type="button"
               role="menuitemcheckbox"
@@ -503,11 +506,11 @@ export default function TaskColumnMenu({
             >
               <MenuCheckGlyph checked={checked} />
               <StatusGlyph status={status} />
-              <span>{TASK_STATUS_WORDS[status]}</span>
-            </button>
+              <Box component="span">{TASK_STATUS_WORDS[status]}</Box>
+            </Button>
           );
         })}
-        <button
+        <Button
           type="button"
           role="menuitem"
           data-menuitem="true"
@@ -516,9 +519,9 @@ export default function TaskColumnMenu({
           onKeyDown={handleItemKeyDown}
           {...rovingProps(base + TASK_STATUSES.length)}
         >
-          <span>Select all</span>
-        </button>
-        <button
+          <Box component="span">Select all</Box>
+        </Button>
+        <Button
           type="button"
           role="menuitem"
           data-menuitem="true"
@@ -527,26 +530,26 @@ export default function TaskColumnMenu({
           onKeyDown={handleItemKeyDown}
           {...rovingProps(base + TASK_STATUSES.length + 1)}
         >
-          <span>Clear filter</span>
-        </button>
-      </div>
+          <Box component="span">Clear filter</Box>
+        </Button>
+      </Box>
     );
   };
 
   const reorderSection = (task: TaskDefinition) => {
     const base = sortOptions.length;
     return (
-      <div role="group" aria-label="Reorder column" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Reorder column" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Reorder
-        </div>
+        </Box>
         {REORDER_ITEMS.map((item, i) => {
           const stillValid =
             item.kind === "left" || item.kind === "right"
               ? stepWithinGroup(reorderColumns, task.id, item.kind) !== null
               : moveToGroupEdge(reorderColumns, task.id, item.kind) !== null;
           return (
-            <button
+            <Button
               key={item.key}
               type="button"
               role="menuitem"
@@ -560,11 +563,11 @@ export default function TaskColumnMenu({
               onKeyDown={handleItemKeyDown}
               {...rovingProps(base + i, !stillValid)}
             >
-              <span>{item.label}</span>
-            </button>
+              <Box component="span">{item.label}</Box>
+            </Button>
           );
         })}
-      </div>
+      </Box>
     );
   };
 
@@ -573,12 +576,12 @@ export default function TaskColumnMenu({
     // and the two "Select all"/"Clear filter" buttons.
     const base = sortOptions.length + REORDER_ITEM_COUNT + TASK_STATUSES.length + 2;
     return (
-      <div role="group" aria-label="Bulk update" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Bulk update" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Bulk update
-        </div>
+        </Box>
         {TASK_STATUSES.map((status, i) => (
-          <button
+          <Button
             key={status}
             type="button"
             role="menuitem"
@@ -592,10 +595,10 @@ export default function TaskColumnMenu({
             {...rovingProps(base + i)}
           >
             <StatusGlyph status={status} />
-            <span>{`Set every visible row to ${TASK_STATUS_WORDS[status]}`}</span>
-          </button>
+            <Box component="span">{`Set every visible row to ${TASK_STATUS_WORDS[status]}`}</Box>
+          </Button>
         ))}
-      </div>
+      </Box>
     );
   };
 
@@ -636,29 +639,29 @@ export default function TaskColumnMenu({
 
     if (scope.kind === "none") {
       return (
-        <div role="group" aria-label="Instructions" className={styles.colMenuSection}>
-          <div className={styles.colMenuSectionLabel} aria-hidden="true">
+        <Box role="group" aria-label="Instructions" className={styles.colMenuSection}>
+          <Box className={styles.colMenuSectionLabel} aria-hidden="true">
             Instructions
-          </div>
-          <p className={instructionStyles.noInstructionNote}>
+          </Box>
+          <Typography component="p" variant="inherit" className={instructionStyles.noInstructionNote}>
             No visible course has an institution set, so there is no shared instruction to edit for &quot;
             {task.label}&quot; here.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       );
     }
 
     const editingInstitution = scope.kind === "single" ? scope.institution : selectedInstitution;
 
     return (
-      <div role="group" aria-label="Instructions" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Instructions" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Instructions
-        </div>
+        </Box>
         {scope.kind === "multiple" && (
-          <div className={instructionStyles.institutionPicker} role="group" aria-label="Choose institution to edit">
+          <Box className={instructionStyles.institutionPicker} role="group" aria-label="Choose institution to edit">
             {scope.institutions.map((inst, i) => (
-              <button
+              <Button
                 key={inst}
                 type="button"
                 role="menuitemradio"
@@ -671,14 +674,14 @@ export default function TaskColumnMenu({
                 {...rovingProps(base + i)}
               >
                 <MenuCheckGlyph checked={selectedInstitution === inst} />
-                <span>{inst}</span>
-              </button>
+                <Box component="span">{inst}</Box>
+              </Button>
             ))}
-          </div>
+          </Box>
         )}
         {editingInstitution && (
-          <div className={instructionStyles.instructionField}>
-            <p className={instructionStyles.scopeText}>{taskInstructionScopeText(editingInstitution, task.label)}</p>
+          <Box className={instructionStyles.instructionField}>
+            <Typography component="p" variant="inherit" className={instructionStyles.scopeText}>{taskInstructionScopeText(editingInstitution, task.label)}</Typography>
             <TextField
               size="small"
               fullWidth
@@ -690,9 +693,9 @@ export default function TaskColumnMenu({
               onChange={(e) => setInstructionDraft(e.target.value.slice(0, TASK_INSTRUCTION_MAX_LENGTH))}
               onBlur={() => commitInstructionDraft(editingInstitution, task.id)}
             />
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   };
 
@@ -714,11 +717,11 @@ export default function TaskColumnMenu({
 
   const courseSection = (
     <>
-      <div role="group" aria-label="Institution" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Institution" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Institution
-        </div>
-        <button
+        </Box>
+        <Button
           type="button"
           role="menuitemradio"
           aria-checked={institution === ALL_FILTER}
@@ -730,12 +733,12 @@ export default function TaskColumnMenu({
           {...rovingProps(institutionBase)}
         >
           <MenuCheckGlyph checked={institution === ALL_FILTER} />
-          <span>All institutions</span>
-        </button>
+          <Box component="span">All institutions</Box>
+        </Button>
         {institutionOptions.map((opt, i) => {
           const checked = institution === opt;
           return (
-            <button
+            <Button
               key={opt}
               type="button"
               role="menuitemradio"
@@ -748,17 +751,17 @@ export default function TaskColumnMenu({
               {...rovingProps(institutionBase + 1 + i)}
             >
               <MenuCheckGlyph checked={checked} />
-              <span>{opt}</span>
-            </button>
+              <Box component="span">{opt}</Box>
+            </Button>
           );
         })}
-      </div>
+      </Box>
       <Divider />
-      <div role="group" aria-label="Term" className={styles.colMenuSection}>
-        <div className={styles.colMenuSectionLabel} aria-hidden="true">
+      <Box role="group" aria-label="Term" className={styles.colMenuSection}>
+        <Box className={styles.colMenuSectionLabel} aria-hidden="true">
           Term
-        </div>
-        <button
+        </Box>
+        <Button
           type="button"
           role="menuitemradio"
           aria-checked={term === ALL_FILTER}
@@ -770,12 +773,12 @@ export default function TaskColumnMenu({
           {...rovingProps(termBase)}
         >
           <MenuCheckGlyph checked={term === ALL_FILTER} />
-          <span>All terms</span>
-        </button>
+          <Box component="span">All terms</Box>
+        </Button>
         {termOptions.map((opt, i) => {
           const checked = term === opt;
           return (
-            <button
+            <Button
               key={opt}
               type="button"
               role="menuitemradio"
@@ -788,17 +791,17 @@ export default function TaskColumnMenu({
               {...rovingProps(termBase + 1 + i)}
             >
               <MenuCheckGlyph checked={checked} />
-              <span>{opt}</span>
-            </button>
+              <Box component="span">{opt}</Box>
+            </Button>
           );
         })}
-      </div>
+      </Box>
     </>
   );
 
   const progressSection = (
-    <div role="group" aria-label="Outstanding only" className={styles.colMenuSection}>
-      <button
+    <Box role="group" aria-label="Outstanding only" className={styles.colMenuSection}>
+      <Button
         type="button"
         role="menuitemcheckbox"
         aria-checked={outstandingOnly}
@@ -810,9 +813,9 @@ export default function TaskColumnMenu({
         {...rovingProps(sortOptions.length, outstandingOnlyDisabled)}
       >
         <MenuCheckGlyph checked={outstandingOnly} />
-        <span>Outstanding only</span>
-      </button>
-    </div>
+        <Box component="span">Outstanding only</Box>
+      </Button>
+    </Box>
   );
 
   return (

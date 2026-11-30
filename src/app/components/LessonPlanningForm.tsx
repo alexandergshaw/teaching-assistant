@@ -1,10 +1,14 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import type { ReactNode, RefObject } from "react";
 import TabHeader from "./TabHeader";
 import styles from "../page.module.css";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type LessonPlanningFormProps = {
   /** The Build Courses subtab switcher (New Build / Pre Built), shown under the header. */
@@ -46,7 +50,7 @@ export default function LessonPlanningForm({
   onGenerate,
 }: LessonPlanningFormProps) {
   return (
-    <section className={styles.card}>
+    <Box component="section" className={styles.card}>
       <TabHeader
         eyebrow="Build Courses"
         title="Plan a lesson"
@@ -54,8 +58,8 @@ export default function LessonPlanningForm({
       />
       {innerTabs}
       {isCourseEngine && (
-        <div className={styles.field}>
-          <label htmlFor="moduleTitle">Module Title</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="moduleTitle">Module Title</FormLabel>
           <TextField
             id="moduleTitle"
             type="text"
@@ -65,15 +69,15 @@ export default function LessonPlanningForm({
             value={moduleTitle}
             onChange={(e) => onModuleTitleChange(e.target.value)}
           />
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Titles the lecture deck and biases source retrieval (e.g. resolves
             &ldquo;for loop&rdquo; to the programming sense). Defaults to
             &ldquo;Module Lecture&rdquo; if left blank.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       )}
-      <div className={styles.field}>
-        <label htmlFor="moduleObjectives">Module Objectives</label>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="moduleObjectives">Module Objectives</FormLabel>
         <TextField
           id="moduleObjectives"
           multiline
@@ -83,9 +87,9 @@ export default function LessonPlanningForm({
           value={moduleObjectives}
           onChange={(e) => onModuleObjectivesChange(e.target.value)}
         />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="lessonContext">Context</label>
+      </Box>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="lessonContext">Context</FormLabel>
         <TextField
           id="lessonContext"
           multiline
@@ -95,17 +99,17 @@ export default function LessonPlanningForm({
           value={lessonContext}
           onChange={(e) => onLessonContextChange(e.target.value)}
         />
-        <div className={styles.fileField}>
-          <input id="lessonContextFile" type="file" multiple ref={contextFileRef} />
-          <p>
+        <Box className={styles.fileField}>
+          <AppInput id="lessonContextFile" type="file" multiple ref={contextFileRef} aria-label="Attach lesson context files" aria-describedby="lessonContextFileHint" />
+          <Typography component="p" variant="inherit" id="lessonContextFileHint">
             {isCourseEngine
               ? "Optionally attach an existing deck or document to base this lecture on (the first file is used as the source; .pptx, .docx, .pdf… up to ~4.5 MB)."
               : "Optionally attach any files for additional context."}
-          </p>
-        </div>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="homeworkAssignment">Homework Assignment (optional)</label>
+          </Typography>
+        </Box>
+      </Box>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="homeworkAssignment">Homework Assignment (optional)</FormLabel>
         <TextField
           id="homeworkAssignment"
           multiline
@@ -115,17 +119,17 @@ export default function LessonPlanningForm({
           value={homeworkText}
           onChange={(e) => onHomeworkTextChange(e.target.value)}
         />
-        <div className={styles.fileField}>
-          <input id="homeworkFile" type="file" ref={homeworkFileRef} />
-          <p>Optionally attach the assignment file (.pdf, .docx, .pptx, .txt…).</p>
-        </div>
-        <p className={styles.fieldHint}>
+        <Box className={styles.fileField}>
+          <AppInput id="homeworkFile" type="file" ref={homeworkFileRef} aria-label="Attach homework assignment" aria-describedby="homeworkFileHint" />
+          <Typography component="p" variant="inherit" id="homeworkFileHint">Optionally attach the assignment file (.pdf, .docx, .pptx, .txt…).</Typography>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           The slides will teach everything students need to complete this
           assignment, without restating its questions or giving away the
           answers.
-        </p>
-      </div>
-      {lessonError && <p className={styles.error}>{lessonError}</p>}
+        </Typography>
+      </Box>
+      {lessonError && <Typography component="p" variant="inherit" className={styles.error}>{lessonError}</Typography>}
       <Button
         variant="contained"
         size="small"
@@ -134,6 +138,6 @@ export default function LessonPlanningForm({
       >
         {isGeneratingLesson ? "Generating…" : "Generate"}
       </Button>
-    </section>
+    </Box>
   );
 }

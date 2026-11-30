@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import styles from "../../page.module.css";
 
 function CopyIcon() {
@@ -38,10 +39,10 @@ function PencilIcon() {
 
 function NavTabLabel({ text, count }: { text: string; count: number }) {
   return (
-    <span className={styles.tabLabelWrap}>
+    <Box component="span" className={styles.tabLabelWrap}>
       {text}
-      {count > 0 && <span className={styles.navBadge}>{count}</span>}
-    </span>
+      {count > 0 && <Box component="span" className={styles.navBadge}>{count}</Box>}
+    </Box>
   );
 }
 

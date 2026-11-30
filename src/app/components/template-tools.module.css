@@ -328,7 +328,7 @@
   border-top: 1px solid var(--border-soft);
 }
 
-.originalText summary {
+.originalText summary, .originalText :global(.MuiAccordionSummary-root) {
   width: fit-content;
   color: var(--text-secondary);
   cursor: pointer;

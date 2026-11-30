@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { useState } from "react";
 import { copyFileToCanvasPageAction } from "../actions";
 import { parseCanvasCourseId } from "@/lib/canvas-url";
@@ -77,7 +80,7 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
       </Button>
 
       {open && (
-        <div
+        <Box
           style={{
             border: "1px solid var(--field-border)",
             borderRadius: "var(--radius-sm)",
@@ -90,9 +93,9 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
         >
           {!activeInstitution ? (
             <>
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Please add or select a school in Settings first.
-              </p>
+              </Typography>
               <Button variant="text" size="small" onClick={handleClose}>
                 Close
               </Button>
@@ -125,7 +128,7 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                 label="Publish page"
               />
 
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
                 <Button
                   variant="contained"
                   size="small"
@@ -145,7 +148,7 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                 >
                   Cancel
                 </Button>
-              </div>
+              </Box>
 
               {note && (
                 // AM11's notice idiom (inline, full width, --radius-md, a
@@ -153,7 +156,7 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                 // styles.error/styles.fieldHint this used to reuse - neither
                 // of those classes carries a surface/border, and adding one
                 // requires page.module.css, which this group does not own.
-                <div
+                <Box
                   role="status"
                   style={{
                     padding: "var(--space-2) var(--space-3)",
@@ -169,20 +172,20 @@ export default function PublishToCanvasPage({ filePath, content }: PublishToCanv
                   {note.url && (
                     <>
                       {" "}
-                      <a
+                      <Link
                         href={note.url}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
                         View in Canvas
-                      </a>
+                      </Link>
                     </>
                   )}
-                </div>
+                </Box>
               )}
             </>
           )}
-        </div>
+        </Box>
       )}
     </>
   );

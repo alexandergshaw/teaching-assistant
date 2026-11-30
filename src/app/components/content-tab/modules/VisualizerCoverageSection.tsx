@@ -74,6 +74,8 @@
 // AC2's heading is now BulkBarGroup's own summary/heading (group.label,
 // "Visualizer coverage", from the catalog) - the old `.bulkLabel` span that
 // used to open this row's JSX is deleted rather than duplicated.
+import Box from "@mui/material/Box";
+import MaterialLink from "@mui/material/Link";
 import { Button, MenuItem, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import { BulkBarGroup } from "./BulkBarGroup";
@@ -195,7 +197,7 @@ export function VisualizerCoverageSection({
 
   return (
     <BulkBarGroup group={groupById("visualizerCoverage")} facts={facts} runtime={runtime} state={groupsState}>
-      <div className={styles.bulkRow}>
+      <Box className={styles.bulkRow}>
         <Button
           variant="outlined"
           size="small"
@@ -253,10 +255,10 @@ export function VisualizerCoverageSection({
             armed. Independent of (and in addition to) the button label swap
             above and the hook's own `setNote` message. */}
         {linkArmed && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             Click &quot;Link&quot; again to confirm: insert up to {coveredCount} link{coveredCount === 1 ? "" : "s"} into
             &quot;{moduleLabel}&quot;. Nothing has been written yet.
-          </span>
+          </Box>
         )}
 
         {showCreate && (
@@ -283,24 +285,24 @@ export function VisualizerCoverageSection({
         )}
 
         {createArmed && (
-          <span role="status" aria-live="polite" className={styles.bulkHint}>
+          <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
             Click &quot;Create&quot; again to confirm: commit {creatableGaps.length} new page
             {creatableGaps.length === 1 ? "" : "s"} to the visualizer app&apos;s own GitHub repository (not this
             project&apos;s repo, and not Canvas). This writes outside this project and cannot be undone from here.
-          </span>
+          </Box>
         )}
 
         {[...ids.entries()].map(([reason, id]) => (
-          <span key={id} id={id} className={styles.bulkHint}>
+          <Box component="span" key={id} id={id} className={styles.bulkHint}>
             {reason}
-          </span>
+          </Box>
         ))}
 
         {showNotCreatableHint && (
-          <span className={styles.bulkHint}>
+          <Box component="span" className={styles.bulkHint}>
             {notCreatableCount} missing concept{notCreatableCount === 1 ? "" : "s"} matched a visualizer topic that
             cannot receive a new page, so {notCreatableCount === 1 ? "it isn't" : "they aren't"} offered above.
-          </span>
+          </Box>
         )}
 
         {/* SHOULD-FIX 3 / A5: name WHICH concepts were found, not only counts -
@@ -309,29 +311,29 @@ export function VisualizerCoverageSection({
             to yet). Without this, an instructor arms/confirms a write (blocker
             1) for a set of concepts they were never shown by name. */}
         {coverage !== null && coverage.covered.length > 0 && (
-          <span className={styles.bulkHint}>
+          <Box component="span" className={styles.bulkHint}>
             Already covered:{" "}
             {coverage.covered.map((c, i) => (
-              <span key={c.url}>
+              <Box component="span" key={c.url}>
                 {i > 0 ? ", " : ""}
-                <a href={c.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
+                <MaterialLink href={c.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
                   {c.label || c.concept}
-                </a>
-              </span>
+                </MaterialLink>
+              </Box>
             ))}
-          </span>
+          </Box>
         )}
 
         {coverage !== null && coverage.gaps.length > 0 && (
-          <span className={styles.bulkHint}>Missing: {coverage.gaps.map((g) => g.concept).join(", ")}</span>
+          <Box component="span" className={styles.bulkHint}>Missing: {coverage.gaps.map((g) => g.concept).join(", ")}</Box>
         )}
 
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Scanning is read-only - nothing is written to Canvas, to Supabase Storage, or to the course tile. Linking
           writes only to this Canvas course. Creating writes new pages directly to the visualizer app&apos;s own,
           separate GitHub repository - never to Canvas and never to this project&apos;s own repo.
-        </span>
-      </div>
+        </Box>
+      </Box>
     </BulkBarGroup>
   );
 }

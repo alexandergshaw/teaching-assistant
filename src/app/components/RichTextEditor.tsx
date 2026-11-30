@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import type { CSSProperties } from "react";
 import { useEffect, useRef } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
@@ -232,16 +233,16 @@ export function FormattingToolbar({ style }: { style?: CSSProperties }) {
       }}
       sx={{ minWidth: "auto", height: "var(--control-height-sm)", padding: "0 var(--space-2)" }}
     >
-      <span style={labelStyle}>{label}</span>
+      <Box component="span" style={labelStyle}>{label}</Box>
     </Button>
   );
 
   return (
-    <div className={styles.rteToolbar} style={style} role="toolbar" aria-label="Text formatting">
+    <Box className={styles.rteToolbar} style={style} role="toolbar" aria-label="Text formatting">
       {btn("B", "bold", "Bold (Ctrl+B)", { fontWeight: 700 })}
       {btn("I", "italic", "Italic (Ctrl+I)", { fontStyle: "italic" })}
       {btn("U", "underline", "Underline (Ctrl+U)", { textDecoration: "underline" })}
-      <span className={styles.rteToolbarSep} aria-hidden="true" />
+      <Box component="span" className={styles.rteToolbarSep} aria-hidden="true" />
       <TextField
         select
         size="small"
@@ -273,7 +274,7 @@ export function FormattingToolbar({ style }: { style?: CSSProperties }) {
         ))}
         <MenuItem value="default">Default</MenuItem>
       </TextField>
-    </div>
+    </Box>
   );
 }
 
@@ -327,7 +328,7 @@ export function RichTextEditor({
   };
 
   return (
-    <div
+    <Box
       ref={ref}
       data-rte="1"
       data-placeholder={placeholder}

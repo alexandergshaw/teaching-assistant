@@ -49,6 +49,8 @@
 // keyboard claim in this file's comments is a claim about the source,
 // verified by reading, matching every other file in this directory.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import Button from "@mui/material/Button";
 import ConfirmArmButtons from "../ui/ConfirmArmButtons";
@@ -182,36 +184,36 @@ export default function CourseIntelHistory({
   const clearConsequenceId = "course-intel-history-clear-consequence";
 
   return (
-    <div className={styles.historySection}>
+    <Box className={styles.historySection}>
       {/* Heading WRAPS the toggle button, never the reverse - mirrors
           KnowledgeOverviewHistory.tsx's identical comment: h2 is heading
           content, not the phrasing content <button> is restricted to. */}
-      <h2 className={styles.historyToggleHeading}>
-        <button type="button" className={styles.historyToggle} aria-expanded={open} onClick={onToggleOpen}>
-          <span className={open ? styles.historyChevronOpen : styles.historyChevron} aria-hidden="true" />
+      <Typography component="h2" variant="h5" className={styles.historyToggleHeading}>
+        <Button type="button" className={styles.historyToggle} aria-expanded={open} onClick={onToggleOpen}>
+          <Box component="span" className={open ? styles.historyChevronOpen : styles.historyChevron} aria-hidden="true" />
           History {entries.length > 0 ? `(${entries.length})` : ""}
-        </button>
-      </h2>
+        </Button>
+      </Typography>
 
       {open && (
-        <div className={styles.historyBody}>
+        <Box className={styles.historyBody}>
           {error && (
-            <p className={pageStyles.error} role="alert">
+            <Typography component="p" variant="inherit" className={pageStyles.error} role="alert">
               {error}
-            </p>
+            </Typography>
           )}
 
           {loading ? (
-            <p className={pageStyles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint} style={{ margin: 0 }}>
               Loading your question history...
-            </p>
+            </Typography>
           ) : entries.length === 0 ? (
-            <p className={pageStyles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint} style={{ margin: 0 }}>
               No questions asked yet - answers you ask for in this tab will be listed here, across every course.
-            </p>
+            </Typography>
           ) : (
             <>
-              <div className={styles.historyHeaderRow}>
+              <Box className={styles.historyHeaderRow}>
                 <Button
                   size="small"
                   variant="text"
@@ -239,22 +241,22 @@ export default function CourseIntelHistory({
                   idleAriaLabel="Clear all question history"
                   confirmAriaLabel="Confirm clearing all question history"
                 />
-              </div>
+              </Box>
               {clearArmed && (
-                <p id={clearConsequenceId} role="status" aria-live="polite" className={pageStyles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" id={clearConsequenceId} role="status" aria-live="polite" className={pageStyles.fieldHint} style={{ margin: 0 }}>
                   Deletes all {entries.length} question{entries.length === 1 ? "" : "s"} in this history, across every
                   course. This cannot be undone.
-                </p>
+                </Typography>
               )}
 
               {entries.map((entry) => {
                 const questionLabel = entry.question.trim() || "Untitled question";
                 const rowDeleteConsequenceId = `course-intel-history-delete-consequence-${entry.id}`;
                 return (
-                  <div key={entry.id} className={pageStyles.ghRow}>
-                    <div className={pageStyles.ghRowTop}>
-                      <div className={pageStyles.ghRowTitle}>{entry.question}</div>
-                      <div className={pageStyles.ghActions}>
+                  <Box key={entry.id} className={pageStyles.ghRow}>
+                    <Box className={pageStyles.ghRowTop}>
+                      <Box className={pageStyles.ghRowTitle}>{entry.question}</Box>
+                      <Box className={pageStyles.ghActions}>
                         <ConfirmArmButtons
                           armed={armedDeleteId === entry.id}
                           idleLabel="Delete"
@@ -273,36 +275,36 @@ export default function CourseIntelHistory({
                           idleAriaLabel={`Delete question "${questionLabel}"`}
                           confirmAriaLabel={`Confirm delete for question "${questionLabel}"`}
                         />
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                     {armedDeleteId === entry.id && (
-                      <p id={rowDeleteConsequenceId} role="status" aria-live="polite" className={pageStyles.fieldHint} style={{ margin: 0 }}>
+                      <Typography component="p" variant="inherit" id={rowDeleteConsequenceId} role="status" aria-live="polite" className={pageStyles.fieldHint} style={{ margin: 0 }}>
                         Deletes this question and answer from history. This cannot be undone.
-                      </p>
+                      </Typography>
                     )}
                     {/* D24e: which course(s) this entry covered, stated in
                         names rather than left implicit - see
                         describeCourseIntelHistoryScope's own doc comment. */}
-                    <p className={pageStyles.ghMeta} style={{ margin: 0 }}>
+                    <Typography component="p" variant="inherit" className={pageStyles.ghMeta} style={{ margin: 0 }}>
                       Scoped to {describeCourseIntelHistoryScope(entry, courseNames)}
-                    </p>
+                    </Typography>
                     {/* markdownToHtml, never markdown-lite - the same
                         renderer CourseIntelAnswer.tsx uses for the live
                         answer, reusing its own .answerProse rule set from
                         course-intel.module.css rather than a second copy of
                         the same h1-h6/p/ul/code rules. */}
-                    <div
+                    <Box
                       className={styles.answerProse}
                       dangerouslySetInnerHTML={{ __html: markdownToHtml(entry.answerMarkdown) }}
                     />
-                    <span className={pageStyles.ghMeta}>Asked {formatRelative(entry.createdAt)}</span>
-                  </div>
+                    <Box component="span" className={pageStyles.ghMeta}>Asked {formatRelative(entry.createdAt)}</Box>
+                  </Box>
                 );
               })}
             </>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

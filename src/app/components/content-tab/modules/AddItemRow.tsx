@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import { Autocomplete, Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import type { CanvasModule } from "@/lib/canvas-modules";
 import type { RecordingFile } from "@/lib/recording-files";
@@ -132,20 +134,20 @@ export function AddItemRow({
   // real type-checked narrowing instead of a caller-supplied promise.
   if (!rowGate.allowed || !m.raw) {
     return (
-      <div className={styles.ccAddRow}>
-        <span className={styles.ccCount}>Add item</span>
-        <span className={styles.ccHint}>
+      <Box className={styles.ccAddRow}>
+        <Box component="span" className={styles.ccCount}>Add item</Box>
+        <Box component="span" className={styles.ccHint}>
           {rowGate.reason ?? "This module has no Canvas identity to add an item to."}
-        </span>
-      </div>
+        </Box>
+      </Box>
     );
   }
   const mc = m.raw;
 
   return (
     <>
-      <div className={styles.ccAddRow}>
-        <span className={styles.ccCount}>Add item</span>
+      <Box className={styles.ccAddRow}>
+        <Box component="span" className={styles.ccCount}>Add item</Box>
         <TextField
           select
           size="small"
@@ -266,19 +268,19 @@ export function AddItemRow({
         )}
 
         {addType[mc.id] === "VideoLibrary" && videoPickerModuleId === mc.id && (
-          <div style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
-            {videoPickerLoading && <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your library…</span>}
-            {videoPickerError && <span style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{videoPickerError}</span>}
+          <Box style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
+            {videoPickerLoading && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your library…</Box>}
+            {videoPickerError && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{videoPickerError}</Box>}
             {!videoPickerLoading && videoPickerFiles && videoPickerFiles.length > 0 && (
-              <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                 {videoPickerFiles.map((file) => (
-                  <div key={file.id} style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-xs)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{file.name}</div>
-                      <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+                  <Box key={file.id} style={{ display: "grid", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-2)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-xs)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+                    <Box style={{ minWidth: 0 }}>
+                      <Box style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{file.name}</Box>
+                      <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                         {file.kind === "recording" ? "Recording" : "Captioned"} - {(file.sizeBytes / 1048576).toFixed(1)} MB - {new Date(file.createdAt).toLocaleDateString()}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                     <Button
                       variant="outlined"
                       size="small"
@@ -287,20 +289,20 @@ export function AddItemRow({
                     >
                       {videoPickerBusy ? "Adding…" : "Add"}
                     </Button>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
             <Button variant="text" size="small" onClick={() => closeVideoPicker()} disabled={videoPickerBusy || busy}>
               Cancel
             </Button>
-          </div>
+          </Box>
         )}
 
         {addType[mc.id] === "RepoLink" && repoPickerModuleId === mc.id && (
-          <div style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
-            {repoPickerLoading && <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your repositories…</span>}
-            {repoPickerError && <span style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{repoPickerError}</span>}
+          <Box style={{ display: "grid", gap: "var(--space-2)", maxWidth: "100%", gridTemplateColumns: "minmax(0, 1fr)", gridColumn: "1 / -1", alignContent: "start" }}>
+            {repoPickerLoading && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading your repositories…</Box>}
+            {repoPickerError && <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--danger)" }}>{repoPickerError}</Box>}
             {!repoPickerLoading && ownedRepos && (
               <>
                 <Autocomplete
@@ -327,7 +329,7 @@ export function AddItemRow({
                   onChange={(e) => setAddRepoTitle((p) => ({ ...p, [mc.id]: e.target.value }))}
                   disabled={repoPickerBusy || busy}
                 />
-                <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                   <Button
                     variant="contained"
                     size="small"
@@ -339,10 +341,10 @@ export function AddItemRow({
                   <Button variant="text" size="small" onClick={() => closeRepoPicker()} disabled={repoPickerBusy || busy}>
                     Cancel
                   </Button>
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         )}
 
         {addType[mc.id] === "NewAssignment" && (
@@ -369,9 +371,9 @@ export function AddItemRow({
         >
           Add
         </Button>
-      </div>
+      </Box>
 
-      <div
+      <Box
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -379,8 +381,8 @@ export function AddItemRow({
         }}
         className={styles.ccDrop}
       >
-        <span className={styles.ccHint}>Drop files to add to this module, or</span>
-        <label className={styles.ccBtn} style={{ cursor: "pointer" }}>
+        <Box component="span" className={styles.ccHint}>Drop files to add to this module, or</Box>
+        <FormLabel className={styles.ccBtn} style={{ cursor: "pointer" }}>
           choose files
           <input
             type="file"
@@ -391,12 +393,12 @@ export function AddItemRow({
               e.target.value = "";
             }}
           />
-        </label>
-      </div>
+        </FormLabel>
+      </Box>
       {(uploads[mc.id] ?? []).length > 0 && (
-        <div style={{ marginTop: "var(--space-1)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ marginTop: "var(--space-1)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {(uploads[mc.id] ?? []).map((row, idx) => (
-            <span
+            <Box component="span"
               key={`${mc.id}-up-${idx}`}
               className={styles.ccHint}
               style={{ color: row.status === "error" ? "var(--danger)" : undefined }}
@@ -407,9 +409,9 @@ export function AddItemRow({
                 : row.status === "done"
                   ? "added"
                   : `failed (${row.error})`}
-            </span>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
     </>
   );

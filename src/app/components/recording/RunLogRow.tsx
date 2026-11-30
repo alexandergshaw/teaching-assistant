@@ -6,6 +6,7 @@
 // ModuleDeckCapturePanel.tsx:656-664, TakeAnnouncementPanel.tsx:190-197) - a
 // summary span plus two text Buttons downloading CSV/JSON. Placement is
 // unchanged: directly under each panel's header.
+import Box from "@mui/material/Box";
 import { Button } from "@mui/material";
 import controls from "./RecordingControls.module.css";
 
@@ -20,13 +21,13 @@ export interface RunLogRowProps {
 
 export default function RunLogRow({ summary, onDownload, formats = ["csv", "json"] }: RunLogRowProps) {
   return (
-    <div className={controls.runLogRow}>
-      <span>{summary}</span>
+    <Box className={controls.runLogRow}>
+      <Box component="span">{summary}</Box>
       {formats.map((format) => (
         <Button key={format} variant="text" size="small" onClick={() => onDownload(format)}>
           {`Download run log (${FORMAT_LABEL[format]})`}
         </Button>
       ))}
-    </div>
+    </Box>
   );
 }

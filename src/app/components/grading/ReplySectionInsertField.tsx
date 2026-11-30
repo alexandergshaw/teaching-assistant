@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 import { CANONICAL_REPLY_MARKER, isReplySectionMarker } from "@/lib/grade/rubric-reply-marker";
@@ -30,7 +31,7 @@ export default function ReplySectionInsertField({ rubric, onChange }: ReplySecti
   const present = hasReplySectionMarker(rubric);
   const hintId = "reply-section-insert-hint";
   return (
-    <div>
+    <Box>
       <Button
         variant="outlined"
         size="small"
@@ -40,11 +41,11 @@ export default function ReplySectionInsertField({ rubric, onChange }: ReplySecti
       >
         Add reply section
       </Button>
-      <span id={hintId} className={styles.fieldHint}>
+      <Box component="span" id={hintId} className={styles.fieldHint}>
         {present
           ? " Criteria after the reply section line are scored against the replies."
           : " For discussions: criteria listed after this line are scored against the replies, the rest against the initial post."}
-      </span>
-    </div>
+      </Box>
+    </Box>
   );
 }

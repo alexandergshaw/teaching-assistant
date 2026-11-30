@@ -76,15 +76,15 @@ export function FilterToolbar({
   // for "Import cartridge".
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   return (
-    <div
-      ref={(el) => {
+    <Box
+      ref={(el: HTMLDivElement | null) => {
         if (containerRef) containerRef.current = el;
       }}
       tabIndex={-1}
       style={{ containerType: "inline-size", marginBottom: "var(--space-4)" }}
     >
       <Box sx={{ display: "grid", gap: "var(--space-2)", alignItems: "start", gridTemplateColumns: "minmax(0, 1fr)", "@container (min-width: 1204px)": { gridTemplateColumns: "auto minmax(0, 1fr)" } }}>
-      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "max-content", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "max-content", justifyContent: "start" }}>
       <Button
         variant="outlined"
         size="small"
@@ -122,8 +122,8 @@ export function FilterToolbar({
       >
         Refresh
       </Button>
-      </div>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))" }}>
+      </Box>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))" }}>
         <TextField
           size="small"
           type="search"
@@ -182,8 +182,8 @@ export function FilterToolbar({
           <MenuItem value="flat">Flat view</MenuItem>
           <MenuItem value="grouped">Group by workflow</MenuItem>
         </TextField>
-      </div>
       </Box>
-    </div>
+      </Box>
+    </Box>
   );
 }

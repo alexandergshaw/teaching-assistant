@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // CourseItemRow - structural/wiring guard, mirroring
 // courseItemsView.wiring.test.ts's own idiom for the same reason: vitest here
 // is node-env and collects only src/**/*.test.ts, so nothing in this suite is
@@ -11,11 +12,10 @@
 // extracted into its own component (see CourseItemRow.tsx's own header for
 // why: CourseItemsView.tsx was approaching this repo's 1000-line ceiling).
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
 const ROW_PATH = join(process.cwd(), "src/app/components/content-tab/CourseItemRow.tsx");
-const rowSource = readFileSync(ROW_PATH, "utf8");
+const rowSource = readHostSource(ROW_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/).map((line) => line.replace(/\/\/.*$/, "")).join("\n");

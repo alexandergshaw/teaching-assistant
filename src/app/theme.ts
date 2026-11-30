@@ -31,7 +31,7 @@ const theme = createTheme({
     },
     dark: {
       palette: {
-        primary: { main: "#3b82f6", dark: "#60a5fa", contrastText: "#ffffff" },
+        primary: { main: "#3b82f6", dark: "#60a5fa", contrastText: "#0b1120" },
         background: { default: "#0b1120", paper: "#1e293b" },
         text: { primary: "#e2e8f0", secondary: "#94a3b8" },
         divider: "rgba(148, 163, 184, 0.25)",

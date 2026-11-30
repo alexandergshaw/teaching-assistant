@@ -4,6 +4,10 @@
 // institution from the shared registry. The in-progress draft persists under
 // ta-one-off-draft so a reload does not lose it.
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
 import { useInstitutionSelection } from "@/lib/institutions";
 import {
@@ -14,6 +18,7 @@ import {
   type NewTaskInput,
 } from "./one-off-task-model";
 import styles from "./OneOffTasks.module.css";
+import { AppInput, AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
 
 const DRAFT_KEY = "ta-one-off-draft";
 const UNASSIGNED_VALUE = "__unassigned__";
@@ -120,13 +125,13 @@ export default function TaskComposer({
   };
 
   return (
-    <form className={styles.panel} onSubmit={submit} aria-label="Add a task">
-      <div className={styles.composerGrid}>
-        <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel} htmlFor="one-off-new-title">
+    <Box component="form" className={styles.panel} onSubmit={submit} aria-label="Add a task">
+      <Box className={styles.composerGrid}>
+        <Box className={styles.fieldGroup}>
+          <FormLabel className={styles.fieldLabel} htmlFor="one-off-new-title">
             Task
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="one-off-new-title"
             className={styles.input}
             type="text"
@@ -134,12 +139,12 @@ export default function TaskComposer({
             placeholder="What needs doing?"
             onChange={(e) => change({ title: e.target.value })}
           />
-        </div>
-        <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel} htmlFor="one-off-new-college">
+        </Box>
+        <Box className={styles.fieldGroup}>
+          <FormLabel className={styles.fieldLabel} htmlFor="one-off-new-college">
             College
-          </label>
-          <select
+          </FormLabel>
+          <AppSelect
             id="one-off-new-college"
             className={styles.select}
             value={selectValue}
@@ -153,47 +158,47 @@ export default function TaskComposer({
               </option>
             ))}
             <option value={UNASSIGNED_VALUE}>Unassigned</option>
-          </select>
-        </div>
-        <div className={styles.fieldGroup}>
-          <label className={styles.fieldLabel} htmlFor="one-off-new-due">
+          </AppSelect>
+        </Box>
+        <Box className={styles.fieldGroup}>
+          <FormLabel className={styles.fieldLabel} htmlFor="one-off-new-due">
             Due date
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="one-off-new-due"
             className={styles.input}
             type="date"
             value={draft.dueDate}
             onChange={(e) => change({ dueDate: e.target.value })}
           />
-        </div>
-      </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel} htmlFor="one-off-new-notes">
+        </Box>
+      </Box>
+      <Box className={styles.fieldGroup}>
+        <FormLabel className={styles.fieldLabel} htmlFor="one-off-new-notes">
           Notes
-        </label>
-        <textarea
+        </FormLabel>
+        <AppTextarea
           id="one-off-new-notes"
           className={styles.textarea}
           rows={2}
           value={draft.notes}
           onChange={(e) => change({ notes: e.target.value })}
         />
-      </div>
+      </Box>
       {problem ? (
-        <p className={styles.errorText} role="alert">
+        <Typography component="p" variant="inherit" className={styles.errorText} role="alert">
           {problem}
-        </p>
+        </Typography>
       ) : null}
-      <div className={styles.actions}>
-        <button
+      <Box className={styles.actions}>
+        <Button
           type="submit"
           className={`${styles.button} ${styles.buttonPrimary}`}
           disabled={saving}
         >
           {saving ? "Adding..." : "Add task"}
-        </button>
-      </div>
-    </form>
+        </Button>
+      </Box>
+    </Box>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { Box, Button, IconButton, TextField, MenuItem, Checkbox, FormControlLabel, Radio } from "@mui/material";
 import type { QuizQuestionType } from "@/lib/canvas-modules";
@@ -49,16 +50,16 @@ export function DraftQuizQuestions({
   const removeQuestion = (key: string) => setQuestions((qs) => qs.filter((q) => q.key !== key));
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-      {questions.length === 0 && <p className={styles.fieldHint}>No questions yet. Add one below.</p>}
+    <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      {questions.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No questions yet. Add one below.</Typography>}
       {questions.map((q, qi) => {
         const single = q.type === "multiple_choice_question" || q.type === "true_false_question";
         const showAnswers = q.type !== "essay_question";
         const editableAnswers = q.type === "multiple_choice_question" || q.type === "short_answer_question";
         return (
-          <div key={q.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-              <span className={styles.ccCount}>Q{qi + 1}</span>
+          <Box key={q.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box component="span" className={styles.ccCount}>Q{qi + 1}</Box>
               <TextField
                 select
                 size="small"
@@ -74,7 +75,7 @@ export function DraftQuizQuestions({
                   </MenuItem>
                 ))}
               </TextField>
-              <span className={styles.bulkField}>
+              <Box component="span" className={styles.bulkField}>
                 <TextField
                   type="number"
                   size="small"
@@ -84,13 +85,13 @@ export function DraftQuizQuestions({
                   aria-label="Points"
                   slotProps={{ htmlInput: { "aria-label": "Points" } }}
                 />
-                <span className={styles.ccCount}>pts</span>
-              </span>
-              <span style={{ minWidth: 0 }} />
+                <Box component="span" className={styles.ccCount}>pts</Box>
+              </Box>
+              <Box component="span" style={{ minWidth: 0 }} />
               <Button variant="outlined" size="small" color="error" onClick={() => removeQuestion(q.key)}>
                 Delete
               </Button>
-            </div>
+            </Box>
             <TextField
               fullWidth
               size="small"
@@ -112,8 +113,8 @@ export function DraftQuizQuestions({
               }}
             />
             {showAnswers && (
-              <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
-                <span className={styles.ccCount}>{q.type === "short_answer_question" ? "Accepted answers" : "Answers"}</span>
+              <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
+                <Box component="span" className={styles.ccCount}>{q.type === "short_answer_question" ? "Accepted answers" : "Answers"}</Box>
                 {q.answers.map((a, ai) => (
                   <Box key={ai} sx={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", "& > .MuiTextField-root": { width: "100%" }, "@container (min-width: 312px)": { gridTemplateColumns: `${q.type !== "short_answer_question" ? "auto " : ""}minmax(0, 1fr)${editableAnswers && q.answers.length > 1 ? " auto" : ""}`, justifyItems: "stretch" } }}>
                     {q.type !== "short_answer_question" && (
@@ -169,25 +170,25 @@ export function DraftQuizQuestions({
                     Add answer
                   </Button>
                 )}
-              </div>
+              </Box>
             )}
             {q.type === "essay_question" && (
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 Students write a free-form response; there is no answer key.
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
         );
       })}
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <Button variant="contained" size="small" onClick={addQuestion}>
           Add question
         </Button>
-        <span className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
           Question text is plain text.
-        </span>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 

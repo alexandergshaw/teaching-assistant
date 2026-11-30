@@ -134,21 +134,23 @@
   border-radius: var(--radius-md);
 }
 
-.table {
+.table, :is(table).table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   padding: var(--space-2) var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--border-soft);
   vertical-align: middle;
 }
 
-.table th {
+.table th, :is(table).table th {
   position: relative;
   background: var(--surface-subtle);
   color: var(--text-secondary);
@@ -156,11 +158,11 @@
   white-space: nowrap;
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child td, :is(table).table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.rowSelected {
+.rowSelected, :is(tr).rowSelected {
   background: var(--accent-soft);
 }
 

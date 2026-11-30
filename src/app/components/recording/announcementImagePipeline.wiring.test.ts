@@ -31,6 +31,17 @@ interface Occurrence {
   readonly precedingContext: string;
 }
 
+// All assertions inspect the same source snapshot. The project-wide scan
+// strips comments once per file so independent assertions do not redo disk IO.
+const strippedFiles = new Map<string, string>();
+function strippedSource(file: string): string {
+  const cached = strippedFiles.get(file);
+  if (cached !== undefined) return cached;
+  const source = stripComments(readFileSync(file, "utf8"));
+  strippedFiles.set(file, source);
+  return source;
+}
+
 /** Every call-shaped occurrence of `${identifier}(` in `stripped` (comments
  * already removed), each sorted into exactly one bucket by its immediately
  * preceding, whitespace-collapsed source: `declaration` (a `function `
@@ -47,7 +58,7 @@ function partition(
   const other: Occurrence[] = [];
 
   for (const file of files) {
-    const stripped = stripComments(readFileSync(file, "utf8"));
+    const stripped = strippedSource(file);
     let match: RegExpExecArray | null;
     idPattern.lastIndex = 0;
     while ((match = idPattern.exec(stripped)) !== null) {
@@ -98,7 +109,7 @@ describe("W-1: every generateAnnouncementImageAction( call site is either the de
 
   it("no non-test file aliases the generateAnnouncementImageAction import (import { generateAnnouncementImageAction as x })", () => {
     const aliasPattern = /import\s*\{[^}]*\bgenerateAnnouncementImageAction\s+as\s+/;
-    const offenders = ALL_FILES.filter((f) => aliasPattern.test(stripComments(readFileSync(f, "utf8"))));
+    const offenders = ALL_FILES.filter((f) => aliasPattern.test(strippedSource(f)));
     expect(offenders).toEqual([]);
   });
 });

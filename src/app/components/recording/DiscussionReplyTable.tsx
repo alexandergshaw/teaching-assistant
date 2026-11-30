@@ -21,6 +21,9 @@
 // inline arrow, no fresh object literal at this new component boundary -
 // exactly as the panel used to pass them directly.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 // Section 6: the shared table skin - AutomationsTable.module.css's own
 // header declares it the idiom the app's tables read as one system under.
@@ -36,6 +39,7 @@ import controls from "./RecordingControls.module.css";
 import { type ReplyRow, type ReplyResource, type ReplySort } from "./discussion-capture";
 import DiscussionReplyRow, { DISCUSSION_TABLE_COLUMN_COUNT } from "./DiscussionReplyRow";
 import type { LlmProvider } from "@/lib/llm";
+import { Table as MuiTable, Box as MuiTableBox, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 /** AC14/F6: only First/Last/Captured carry aria-sort; "none" on every
  * sortable header that is not the active sort, never omitted - omitting it
@@ -186,23 +190,23 @@ export default function DiscussionReplyTable({
     <>
       {/* docs/discussion-reply-resources-acceptance-criteria.md R10a:
           the standing hint, once, near the table. */}
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Links are found by search and checked for a response, not read. Open anything you are about to send.
-      </p>
+      </Typography>
       {/* F8: R4e's embedded-provider capability limit, shown once as its
           OWN standing hint rather than through the per-batch notice
           channel (which reads as a repeated failure on every batch for
           the whole session - exactly what R4e forbids). */}
       {llmProvider === "embedded" && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           The Embedded Deterministic Engine cannot search for resource links. Switch providers to find resources for a reply.
-        </p>
+        </Typography>
       )}
-      <div className={tableStyles.scroller}>
-        <table className={tableStyles.table}>
-          <caption className={panelStyles.tableCaption}>Captured discussion posts and drafted replies</caption>
-          <thead>
-            <tr>
+      <Box className={tableStyles.scroller}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
+          <MuiTableBox component="caption" className={panelStyles.tableCaption}>Captured discussion posts and drafted replies</MuiTableBox>
+          <MuiTableHead>
+            <MuiTableRow>
               {/* F6: two independent headers (First/Last), not one
                   four-state Name header - a single header cycling
                   asc/desc for two different fields costs up to three
@@ -215,39 +219,39 @@ export default function DiscussionReplyTable({
                   header, with neither header showing as active in the
                   meantime (sortAriaValue correctly reports "none" for
                   both, since neither IS the active sort). */}
-              <th scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
-                <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "first-asc" || sort === "first-desc", sort === "first-asc")}>
+                <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "first-asc", "first-desc"))}>
                   First
                   <SortGlyph asc={sort !== "first-desc"} active={sort === "first-asc" || sort === "first-desc"} />
-                </button>
-              </th>
-              <th scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
-                <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
+                </Button>
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "last-asc" || sort === "last-desc", sort === "last-asc")}>
+                <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "last-asc", "last-desc"))}>
                   Last
                   <SortGlyph asc={sort !== "last-desc"} active={sort === "last-asc" || sort === "last-desc"} />
-                </button>
-              </th>
-              <th scope="col" aria-sort={sortAriaValue(sort === "captured-asc" || sort === "captured-desc", sort === "captured-asc")}>
-                <button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "captured-asc", "captured-desc"))}>
+                </Button>
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(sort === "captured-asc" || sort === "captured-desc", sort === "captured-asc")}>
+                <Button type="button" className={styles.linkButton} onClick={() => setSort(toggleColumnSort(sort, "captured-asc", "captured-desc"))}>
                   Captured
                   <SortGlyph asc={sort !== "captured-desc"} active={sort === "captured-asc" || sort === "captured-desc"} />
-                </button>
-              </th>
+                </Button>
+              </MuiTableCell>
               {/* AC15 amendment (reply-width UX pass): Post/Reply column
                   headers are deleted - both now live in a full-width
                   continuation row with no column beneath a header, and
                   each already carries a stronger per-control accessible
                   name (`Post by X`, `Reply to X`) than a shared column
                   header ever gave them. */}
-              <th scope="col">Status</th>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
               {/* CC14: right-aligns to match .rowActions - RecordingControls.
                   module.css (group P) owns the shared class now. */}
-              <th scope="col" className={controls.rowActionsHeader}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
                 Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </MuiTableCell>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {/* F13: the fifth empty state - `totalCount > 0` (the panel's
                 own gate that decides whether this component is even
                 rendered) but the current filter matches nothing.
@@ -261,7 +265,7 @@ export default function DiscussionReplyTable({
                 copy, which would be a lie for a table that plainly has
                 rows - just not ones matching the query. */}
             {rows.length === 0 ? (
-              <tr>
+              <MuiTableRow>
                 {/* D7: this whole <tr> unmounts the instant a filter clears -
                     the THIRD of the three focus-drop sites this group fixes.
                     onClearFilters (the panel's handleClearFilters, threaded
@@ -269,13 +273,13 @@ export default function DiscussionReplyTable({
                     focuses the search input, which survives this row's
                     unmount untouched, so a plain synchronous call is enough -
                     no keyed-ref/useLayoutEffect dance is needed here. */}
-                <td colSpan={DISCUSSION_TABLE_COLUMN_COUNT} className={panelStyles.filterEmptyCell}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={DISCUSSION_TABLE_COLUMN_COUNT} className={panelStyles.filterEmptyCell}>
                   {emptyMessage}{" "}
-                  <button type="button" className={styles.linkButton} onClick={onClearFilters}>
+                  <Button type="button" className={styles.linkButton} onClick={onClearFilters}>
                     Clear
-                  </button>
-                </td>
-              </tr>
+                  </Button>
+                </MuiTableCell>
+              </MuiTableRow>
             ) : (
               rows.map((row, i) => (
                 <DiscussionReplyRow
@@ -313,9 +317,9 @@ export default function DiscussionReplyTable({
                 />
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </MuiTableBody>
+        </MuiTable>
+      </Box>
     </>
   );
 }

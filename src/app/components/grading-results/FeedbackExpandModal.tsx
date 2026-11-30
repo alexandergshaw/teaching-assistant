@@ -12,6 +12,9 @@
 // so this component stays a plain function of its props with no knowledge of
 // the `edits` map's shape or fallback rules - the caller already has that
 // logic (`edits[student] ?? blankRowEdit()`) for its own other renders.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import type { RefObject } from "react";
 import { ModalShell } from "../ui/ModalShell";
@@ -40,15 +43,15 @@ export function FeedbackExpandModal<Field extends keyof FeedbackBoxesEdit>({
   const label = namePrefix ? `${namePrefix} ${meta.descriptorLower} for ${student}` : `${meta.descriptorCapitalized} for ${student}`;
   return (
     <ModalShell label={label} onDismiss={onClose} restoreFocusRef={restoreFocusRef}>
-      <div className={styles.previewHeader}>
-        <div>
-          <p className={styles.previewMeta}>Student: {student}</p>
-          <h3>{meta.fieldLabel}</h3>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>Student: {student}</Typography>
+          <Typography component="h3" variant="h6">{meta.fieldLabel}</Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
       <TextField
         multiline
         value={edit[field]}

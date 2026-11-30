@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import { Alert, Button, MenuItem, TextField, Typography } from "@mui/material";
@@ -572,26 +573,26 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
   }, [rec.stopEverythingRef, avatarStudio.stopEverythingRef, takes.takesRef, bg.segmenterRef]);
 
   const savedRecordingPicker = (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Narrate or announce a saved recording</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Narrate or announce a saved recording</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Pick an audio or video recording from your library, including captioned or narrated recordings.
-        </p>
-      </div>
-      {libraryResult && libraryResult.owner === libraryOwnerId && libraryResult.truncated && <p role="status">Showing recent recordings only. Older files were not checked; narrow your library and retry.</p>}
-      {libraryError && <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{libraryError}</p>}
+        </Typography>
+      </Box>
+      {libraryResult && libraryResult.owner === libraryOwnerId && libraryResult.truncated && <Typography component="p" variant="inherit" role="status">Showing recent recordings only. Older files were not checked; narrow your library and retry.</Typography>}
+      {libraryError && <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{libraryError}</Typography>}
       {libraryError && !libraryBusy && libraryFiles === null && libraryOwnerId && (
         <Button size="small" variant="outlined" onClick={() => setLibraryRetry((value) => value + 1)}>Retry loading recordings</Button>
       )}
-      {!libraryOwnerId ? <p className={styles.fieldHint}>Sign in to load your recording library.</p> : libraryBusy && libraryFiles === null ? (
-        <p role="status" aria-live="polite" className={controls.loadingLine}>
-          <span className={styles.spinner} aria-hidden="true" /> Loading your recording library…
-        </p>
+      {!libraryOwnerId ? <Typography component="p" variant="inherit" className={styles.fieldHint}>Sign in to load your recording library.</Typography> : libraryBusy && libraryFiles === null ? (
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+          <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your recording library…
+        </Typography>
       ) : !libraryFiles ? null : libraryFiles.length === 0 ? (
-        <p className={styles.fieldHint}>No audio or video recordings found in your library.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No audio or video recordings found in your library.</Typography>
       ) : (
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <TextField
             select
             label="Library recording"
@@ -632,9 +633,9 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
               {libraryActionBusy === "announcement" ? "Loading…" : "Draft announcement"}
             </Button>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 
   return (
@@ -679,21 +680,21 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
           one from the library or the session's own takes list, exactly like
           Record; an instructor who opens the panel from a take's row while
           already on Record keeps that exact route too, unchanged. */}
-      <div
+      <Box
         role="region"
         id="rec-panel-record"
         aria-label={announcementsActive ? "Record an announcement" : "Record"}
         style={{ display: recView === "record" || recView === "announcement" ? undefined : "none" }}
       >
-        {error && <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{error}</p>}
+        {error && <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{error}</Typography>}
 
         {announcementsActive && !walkthroughTake && !announcementTake && (
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Record a new take, or pick an existing one below (including from your recording library), to draft a Canvas announcement from it.{" "}
             <Button type="button" variant="text" size="small" onClick={openAnnouncementsTab}>
               Open the Announcements tab
             </Button>
-          </p>
+          </Typography>
         )}
 
         {/* AC16b: the walkthrough pane is a fifth pane of this always-mounted
@@ -702,7 +703,7 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
             as a sibling of captions/slides/avatar) keeps it reachable without
             leaving the Record sub-tab, and still never unmounts it, since the
             whole subtree above is only ever display:none-toggled. */}
-        <div style={{ display: walkthroughTake || announcementTake ? "none" : undefined }}>
+        <Box style={{ display: walkthroughTake || announcementTake ? "none" : undefined }}>
           {announcementsActive && savedRecordingPicker}
           <SourceDevicesPanel
             devices={dev.devices}
@@ -795,11 +796,11 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
           />
 
           {!announcementsActive && savedRecordingPicker}
-        </div>
+        </Box>
 
-        <div style={{ display: walkthroughTake ? undefined : "none" }}>
+        <Box style={{ display: walkthroughTake ? undefined : "none" }}>
           <WalkthroughPanel take={walkthroughTake} onClose={closeWalkthrough} walkthrough={walkthrough} />
-        </div>
+        </Box>
 
         {announcementTake && (
           <TakeAnnouncementPanel
@@ -817,28 +818,28 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
             onClose={closeAnnouncement}
           />
         )}
-      </div>
+      </Box>
 
       {/* Inner views stay mounted (hidden with display:none) so navigation never kills a live preview, takes, or an in-progress caption burn.
           "Change speed" lives here (not the Files tab) for the same reason -
           a speed re-encode can run five to eighty minutes, and RecordingTab
           is the always-mounted surface; FilesTab unmounts on a tab switch and
           would silently kill the job mid-encode. */}
-      <div role="region" id="rec-panel-speed" aria-label="Change speed" style={{ display: recView === "speed" ? undefined : "none" }}>
+      <Box role="region" id="rec-panel-speed" aria-label="Change speed" style={{ display: recView === "speed" ? undefined : "none" }}>
         <SpeedPanel takes={takes.takes} backupDir={takes.backupDir} />
-      </div>
+      </Box>
 
       {/* Same always-mounted stack, for the same reason: a capture session,
           its pending frame queue and its in-flight extraction must survive the
           user switching to another inner view. */}
-      <div role="tabpanel" id="rec-panel-discussions" aria-labelledby="rec-tab-discussions" style={{ display: recView === "discussions" ? undefined : "none" }}>
+      <Box role="tabpanel" id="rec-panel-discussions" aria-labelledby="rec-tab-discussions" style={{ display: recView === "discussions" ? undefined : "none" }}>
         {/* NEW-4: AND with the tab-level `active` prop, matching
             `recordSurfaceActive`'s own idiom above - without it, a user whose
             saved Recording view is "discussions" fires this panel's lazy
             course fetch and starts both its loops on every page load even
             while sitting on a different top-level tab. */}
         <DiscussionRepliesPanel active={active && recView === "discussions"} />
-      </div>
+      </Box>
 
       {/* GradingRecordingPanel and SnapshotGradingPanel MOVED OUT of this
           tab (GRAD-SUBTAB wave 2,
@@ -853,38 +854,38 @@ function RecordingWorkspace({ active = true, announcementsActive = false, stored
           module-walkthrough-deck feature's own capture loop needs exactly the
           guarantee "discussions" and "grading" need above (docs/module-
           walkthrough-deck-acceptance-criteria.md AC1). */}
-      <div role="tabpanel" id="rec-panel-moduledeck" aria-labelledby="rec-tab-moduledeck" style={{ display: recView === "moduledeck" ? undefined : "none" }}>
+      <Box role="tabpanel" id="rec-panel-moduledeck" aria-labelledby="rec-tab-moduledeck" style={{ display: recView === "moduledeck" ? undefined : "none" }}>
         <ModuleDeckCapturePanel active={active && recView === "moduledeck"} />
-      </div>
+      </Box>
 
       {/* Same always-mounted stack, same reason: an in-progress inbox capture
           and its draft queue must survive the user switching to another
           inner view - the message-replies feature's own capture loop needs
           exactly the guarantee "discussions", "grading" and "moduledeck"
           need above (docs/message-replies-acceptance-criteria.md M1). */}
-      <div role="region" id="rec-panel-messages" aria-label="Message replies" style={{ display: recView === "messages" ? undefined : "none" }}>
+      <Box role="region" id="rec-panel-messages" aria-label="Message replies" style={{ display: recView === "messages" ? undefined : "none" }}>
         <MessageRepliesPanel active={active && recView === "messages"} />
-      </div>
+      </Box>
 
-      <div role="region" id="rec-panel-captions" aria-label="Caption a video" style={{ display: recView === "captions" ? undefined : "none" }}>
+      <Box role="region" id="rec-panel-captions" aria-label="Caption a video" style={{ display: recView === "captions" ? undefined : "none" }}>
         <CaptionStudio takes={takes.takes} backupDir={takes.backupDir} />
-      </div>
+      </Box>
 
-      <div role="region" id="rec-panel-slides" aria-label="Narrate a deck" style={{ display: recView === "slides" ? undefined : "none" }}>
+      <Box role="region" id="rec-panel-slides" aria-label="Narrate a deck" style={{ display: recView === "slides" ? undefined : "none" }}>
         <SlideStudio />
-      </div>
+      </Box>
 
-      <div role="region" id="rec-panel-avatar" aria-label="Avatar" style={{ display: recView === "avatar" ? undefined : "none" }}>
+      <Box role="region" id="rec-panel-avatar" aria-label="Avatar" style={{ display: recView === "avatar" ? undefined : "none" }}>
         <AvatarStudioPanel
           devices={dev.devices}
           requestAccess={dev.requestAccess}
           avatarStudio={avatarStudio}
         />
-      </div>
+      </Box>
 
-      <div role="tabpanel" id="rec-panel-lecturevideos" aria-labelledby="rec-tab-lecturevideos" hidden={recView !== "lecturevideos"}>
+      <Box role="tabpanel" id="rec-panel-lecturevideos" aria-labelledby="rec-tab-lecturevideos" hidden={recView !== "lecturevideos"}>
         {lectureVideosOpened && <LectureVideos active={active && recView === "lecturevideos"} />}
-      </div>
+      </Box>
     </TabShell>
   );
 }

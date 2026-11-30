@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useLlmProvider } from "@/lib/llm-provider";
 import type { LlmProvider } from "@/lib/llm";
 
@@ -17,7 +19,7 @@ export default function ProviderToggle() {
   const [provider, setProvider] = useLlmProvider();
 
   return (
-    <div
+    <Box
       role="radiogroup"
       aria-label="LLM provider"
       style={{
@@ -33,7 +35,7 @@ export default function ProviderToggle() {
       {OPTIONS.map((opt) => {
         const active = provider === opt.value;
         return (
-          <button
+          <Button
             key={opt.value}
             type="button"
             role="radio"
@@ -63,9 +65,9 @@ export default function ProviderToggle() {
             }}
           >
             {opt.label}
-          </button>
+          </Button>
         );
       })}
-    </div>
+    </Box>
   );
 }

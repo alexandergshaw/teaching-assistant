@@ -1,5 +1,11 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useCallback, useEffect, useState } from "react";
 import TopBar from "../../components/TopBar";
 import {
@@ -111,128 +117,128 @@ export default function IntegrationsPage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Integrations</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Integrations</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Connect your own Canvas account for each school, Google Calendar for scheduling, and each
             school&apos;s Outlook mailbox to work with its inbox.
-          </p>
+          </Typography>
 
-          {error && <p role="alert" className={styles.error}>{error}</p>}
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
+          {notice && <Typography component="p" variant="inherit" className={styles.notice}>{notice}</Typography>}
 
           <LmsCredentialSection />
 
-          <div className={styles.section}>
-            <p className={styles.sectionTitle}>Google Calendar</p>
+          <Box className={styles.section}>
+            <Typography component="p" variant="inherit" className={styles.sectionTitle}>Google Calendar</Typography>
             {loading ? (
-              <div className={styles.loadingRow} role="status" aria-live="polite">
-                <span className={styles.spinner} aria-hidden="true" />
-                <span>Loading…</span>
-              </div>
+              <Box className={styles.loadingRow} role="status" aria-live="polite">
+                <Box component="span" className={styles.spinner} aria-hidden="true" />
+                <Box component="span">Loading…</Box>
+              </Box>
             ) : connected ? (
-              <div className={styles.factor}>
-                <div className={styles.factorMain}>
-                  <span className={styles.factorName}>
+              <Box className={styles.factor}>
+                <Box className={styles.factorMain}>
+                  <Box component="span" className={styles.factorName}>
                     Google Calendar
-                    <span className={styles.pill}>Active</span>
-                  </span>
-                  <div className={styles.actions}>
-                    <a className={styles.secondary} href="/api/google/oauth/start">Reconnect</a>
-                    <button type="button" className={styles.remove} onClick={disconnect} disabled={busy}>
+                    <Box component="span" className={styles.pill}>Active</Box>
+                  </Box>
+                  <Box className={styles.actions}>
+                    <Link className={styles.secondary} href="/api/google/oauth/start">Reconnect</Link>
+                    <Button type="button" className={styles.remove} onClick={disconnect} disabled={busy}>
                       Disconnect
-                    </button>
-                  </div>
-                </div>
-              </div>
+                    </Button>
+                  </Box>
+                </Box>
+              </Box>
             ) : (
-              <div className={styles.factor}>
-                <div className={styles.factorMain}>
-                  <span className={styles.factorName}>
+              <Box className={styles.factor}>
+                <Box className={styles.factorMain}>
+                  <Box component="span" className={styles.factorName}>
                     Google Calendar
-                    <span className={`${styles.pill} ${styles.pillNeutral}`}>Not connected</span>
-                  </span>
-                  <div className={styles.actions}>
-                    <a className={styles.primary} href="/api/google/oauth/start">Connect Google Calendar</a>
-                  </div>
-                </div>
-                <p className={styles.rowDetail}>
+                    <Box component="span" className={`${styles.pill} ${styles.pillNeutral}`}>Not connected</Box>
+                  </Box>
+                  <Box className={styles.actions}>
+                    <Link className={styles.primary} href="/api/google/oauth/start">Connect Google Calendar</Link>
+                  </Box>
+                </Box>
+                <Typography component="p" variant="inherit" className={styles.rowDetail}>
                   Connecting lets the app read your free/busy and add Google Meet events on your behalf.
-                </p>
-              </div>
+                </Typography>
+              </Box>
             )}
-          </div>
+          </Box>
 
-          <div className={styles.section}>
-            <p className={styles.sectionTitle}>Outlook (per school)</p>
+          <Box className={styles.section}>
+            <Typography component="p" variant="inherit" className={styles.sectionTitle}>Outlook (per school)</Typography>
             {loading ? (
-              <div className={styles.loadingRow} role="status" aria-live="polite">
-                <span className={styles.spinner} aria-hidden="true" />
-                <span>Loading…</span>
-              </div>
+              <Box className={styles.loadingRow} role="status" aria-live="polite">
+                <Box component="span" className={styles.spinner} aria-hidden="true" />
+                <Box component="span">Loading…</Box>
+              </Box>
             ) : institutions.length === 0 ? (
-              <p className={styles.emptyState}>Add a school in the Settings menu first, then connect its Outlook mailbox here.</p>
+              <Typography component="p" variant="inherit" className={styles.emptyState}>Add a school in the Settings menu first, then connect its Outlook mailbox here.</Typography>
             ) : (
-              <ul className={styles.factorList}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
                 {institutions.map((code) => {
                   const isConnected = outlookConnected.includes(code);
                   const canSend = outlookCanSend.includes(code);
                   return (
-                    <li key={code} className={styles.factor}>
-                      <div className={styles.factorMain}>
-                        <span className={styles.factorName}>
-                          <span className={styles.schoolCode}>{code}</span>
-                          {isConnected && <span className={styles.pill}>Active</span>}
-                        </span>
-                        <div className={styles.actions}>
+                    <ListItem disablePadding sx={{ display: "list-item" }} key={code} className={styles.factor}>
+                      <Box className={styles.factorMain}>
+                        <Box component="span" className={styles.factorName}>
+                          <Box component="span" className={styles.schoolCode}>{code}</Box>
+                          {isConnected && <Box component="span" className={styles.pill}>Active</Box>}
+                        </Box>
+                        <Box className={styles.actions}>
                           {isConnected ? (
                             <>
-                              <a className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
+                              <Link className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
                                 Reconnect
-                              </a>
-                              <button
+                              </Link>
+                              <Button
                                 type="button"
                                 className={styles.remove}
                                 onClick={() => disconnectSchool(code)}
                                 disabled={outlookBusy === code}
                               >
                                 Disconnect
-                              </button>
+                              </Button>
                             </>
                           ) : (
-                            <a className={styles.primary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
+                            <Link className={styles.primary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
                               Connect Outlook
-                            </a>
+                            </Link>
                           )}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       {isConnected && (
-                        <p className={styles.rowDetail}>
+                        <Typography component="p" variant="inherit" className={styles.rowDetail}>
                           Email sending: {canSend ? (
                             "enabled"
                           ) : (
                             <>
-                              not granted - <a className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
+                              not granted - <Link className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>
                                 reconnect to enable
-                              </a>
+                              </Link>
                             </>
-                          )}. Mailbox updates: {outlookCanMarkRead.includes(code) ? "enabled" : <>not granted - <a className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>reconnect to enable</a></>}.
-                        </p>
+                          )}. Mailbox updates: {outlookCanMarkRead.includes(code) ? "enabled" : <>not granted - <Link className={styles.secondary} href={`/api/microsoft/oauth/start?institution=${encodeURIComponent(code)}`}>reconnect to enable</Link></>}.
+                        </Typography>
                       )}
-                    </li>
+                    </ListItem>
                   );
                 })}
-              </ul>
+              </List>
             )}
-          </div>
+          </Box>
 
-          <p className={styles.tip}>
+          <Typography component="p" variant="inherit" className={styles.tip}>
             Outlook uses only user-consentable permissions (read mail). A school whose tenant requires admin approval will
             say so when you try to connect.
-          </p>
-        </section>
-      </main>
+          </Typography>
+        </Box>
+      </Box>
     </>
   );
 }

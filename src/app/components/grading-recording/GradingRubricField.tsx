@@ -9,12 +9,16 @@
 // presentational. The modal itself is mounted by the panel, OUTSIDE the
 // collapsible Setup <details>: a modal opened by the Knowledge-base launch
 // event while Setup is collapsed must still be visible.
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useId, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import sharedStyles from "./GradingTable.module.css";
 import type { GradingRubricState } from "./useGradingRubric";
+import { AppTextarea } from "@/app/components/ui/AppFormField";
 
 export default function GradingRubricField({
   rubric,
@@ -27,11 +31,11 @@ export default function GradingRubricField({
   const { rubricText, editRubric, setModalOpen, origin } = rubric;
 
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Grading</legend>
-      <div className={styles.field}>
-        <label htmlFor={textareaId}>Rubric</label>
-        <textarea
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Grading</Box>
+      <Box className={styles.field}>
+        <FormLabel htmlFor={textareaId}>Rubric</FormLabel>
+        <AppTextarea
           id={textareaId}
           value={rubricText}
           onChange={(event) => editRubric(event.target.value)}
@@ -39,18 +43,18 @@ export default function GradingRubricField({
           placeholder="Paste or type the grading rubric here. It is remembered for this course."
           className={sharedStyles.rubricTextarea}
         />
-      </div>
-      <div className={styles.ghActions}>
+      </Box>
+      <Box className={styles.ghActions}>
         <Button variant="outlined" size="small" ref={uploadButtonRef} onClick={() => setModalOpen(true)}>
           Upload a file
         </Button>
-      </div>
-      <p className={styles.fieldHint}>
+      </Box>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         {rubricText.trim()
           ? `Rubric set (${rubricText.trim().length} characters).`
           : "No rubric yet - you can capture submissions first and add one when you are ready to grade."}
-      </p>
-      {origin && <p className={styles.fieldHint}>{origin}</p>}
-    </fieldset>
+      </Typography>
+      {origin && <Typography component="p" variant="inherit" className={styles.fieldHint}>{origin}</Typography>}
+    </Box>
   );
 }

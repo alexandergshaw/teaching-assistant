@@ -32,6 +32,9 @@
 // no component is ever rendered by a test - nothing in this file is
 // exercised by any test, which is exactly why it must contain no logic worth
 // testing.
+import Box from "@mui/material/Box";
+import { FormLabel } from "@mui/material";
+import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
@@ -332,9 +335,9 @@ export default function RepoGradesControls({
   return (
     <>
       {/* A7 W3 R4: the cheap pickers (course, repo filter, folder) share one wrapping row so they sit together instead of stacking. */}
-      <div className={styles.adaptRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
-        <div className={styles.field} style={PICKER_FIELD_STYLE}>
-          <label htmlFor="repo-grades-course">Course</label>
+      <Box className={styles.adaptRow} style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+        <Box className={styles.field} style={PICKER_FIELD_STYLE}>
+          <FormLabel htmlFor="repo-grades-course">Course</FormLabel>
           <Typeahead
             id="repo-grades-course"
             options={buildCourseOptions(courses)}
@@ -353,16 +356,16 @@ export default function RepoGradesControls({
             aria-describedby={coursesError ? "repo-grades-course-error" : undefined}
           />
           {coursesError && (
-            <p id="repo-grades-course-error" className={styles.error} role="alert">
+            <Typography component="p" variant="inherit" id="repo-grades-course-error" className={styles.error} role="alert">
               {coursesError}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
 
         {showOrgPrefixFilter && (
-          <div className={styles.field} style={PICKER_FIELD_STYLE}>
-            <label htmlFor="repo-grades-org-prefix">Repo name filter (optional)</label>
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+          <Box className={styles.field} style={PICKER_FIELD_STYLE}>
+            <FormLabel htmlFor="repo-grades-org-prefix">Repo name filter (optional)</FormLabel>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
               <TextField
                 size="small"
                 id="repo-grades-org-prefix"
@@ -372,19 +375,19 @@ export default function RepoGradesControls({
                 placeholder="e.g. module"
                 sx={{ minWidth: 0 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {/* The assignment-folder picker moved to the sticky working header
             (RepoGradesFolderPicker.tsx, via RepoGradesStickyHeader's
             folderControl slot). */}
-      </div>
+      </Box>
 
       {showRowDependentFields && (
-        <section aria-label="Grading settings">
-          <p>Grading settings - {settingsSummary}</p>
-          <div className={styles.field}>
+        <Box component="section" aria-label="Grading settings">
+          <Typography component="p" variant="inherit">Grading settings - {settingsSummary}</Typography>
+          <Box className={styles.field}>
             <FormControlLabel
               sx={CHECKBOX_LABEL_SX}
               control={
@@ -396,8 +399,8 @@ export default function RepoGradesControls({
               }
               label="Use each folder's README as the assignment instructions"
             />
-          </div>
-          <div className={styles.field}>
+          </Box>
+          <Box className={styles.field}>
             <FormControlLabel
               sx={CHECKBOX_LABEL_SX}
               control={
@@ -409,15 +412,15 @@ export default function RepoGradesControls({
               }
               label="Only the checked rows"
             />
-            <p className={styles.fieldHint}>With nothing checked, a bulk grade covers the whole column.</p>
-          </div>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>With nothing checked, a bulk grade covers the whole column.</Typography>
+          </Box>
           {/* Task B (docs for this feature, request 1) - opt-in, off by
               default (repoGradesUiState.ts's RUN_CODE_SCORING_KEY comment
               explains why it must start off). States plainly what turning it
               on does AND its one gap (SpeedGrader will not show a "Code
               runs" rubric line even though the posted total moves) right
               next to the control, not only in a tooltip or the log. */}
-          <div className={styles.field}>
+          <Box className={styles.field}>
             <FormControlLabel
               sx={CHECKBOX_LABEL_SX}
               control={
@@ -429,14 +432,14 @@ export default function RepoGradesControls({
               }
               label="Auto-run submitted code before grading"
             />
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               When on, supported source files run through the configured compiler/interpreter service and the
               result is included in grading. The deterministic engine also scores its &quot;Code runs&quot; criterion,
               which can change the total; Canvas&apos;s SpeedGrader rubric has no matching criterion. Source is
               sent to that external execution service. This setting is off by default.
-            </p>
-          </div>
-          <div className={styles.field}>
+            </Typography>
+          </Box>
+          <Box className={styles.field}>
             <FormControlLabel
               sx={CHECKBOX_LABEL_SX}
               control={
@@ -448,17 +451,17 @@ export default function RepoGradesControls({
               }
               label="Deduct for wrong file names"
             />
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               When on, an assignment that states required file names is graded with a deduction for any that are
               missing or misnamed. Turn it off to grade only the content. Applies to the LLM engine.
-            </p>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="repo-grades-instructions">
+            </Typography>
+          </Box>
+          <Box className={styles.field}>
+            <FormLabel htmlFor="repo-grades-instructions">
               {useReadmeInstructions
                 ? "Assignment instructions (fallback - used only for a repo whose folder has no README)"
                 : "Assignment instructions (used by every \"Grade\" call)"}
-            </label>
+            </FormLabel>
             <TextField
               id="repo-grades-instructions"
               multiline fullWidth minRows={3} size="small"
@@ -466,7 +469,7 @@ export default function RepoGradesControls({
               onChange={(e) => onInstructionsChange(e.target.value)}
               placeholder="Describe what a folder needs to contain to earn full credit."
             />
-          </div>
+          </Box>
           {/* AC items 42/43 (this feature's UX pass) - a plain <select> with
               native <optgroup> grouping, sitting directly above the box
               whose editability it governs, inside its own `styles.field`
@@ -486,7 +489,7 @@ export default function RepoGradesControls({
               this view's own narrow-width card reflow. Do not "fix" this to
               MUI without solving the optgroup/ListSubheader keyboard-focus
               problem first. */}
-          <div className={styles.field}>
+          <Box className={styles.field}>
             <FormControl fullWidth variant="standard">
             <InputLabel htmlFor="repo-grades-rubric-source">Rubric source</InputLabel>
             <NativeSelect
@@ -518,9 +521,9 @@ export default function RepoGradesControls({
                 only buried in the log. `role="alert"` matches this file's
                 the folder picker's `folderDropNotice` precedent. */}
             {rubricStaleNote && (
-              <p className={styles.error} role="alert">
+              <Typography component="p" variant="inherit" className={styles.error} role="alert">
                 {rubricStaleNote}
-              </p>
+              </Typography>
             )}
             {/* UX notes 1.5 - the live and export lists each contribute AT
                 MOST ONE hint, independently: an export hint and a live hint
@@ -528,26 +531,26 @@ export default function RepoGradesControls({
                 come from the hook, which already computed them from the
                 exact same load state this control has no other way to see. */}
             {rubricLiveHint && (
-              <p className={rubricLiveHint.tone === "error" ? styles.error : styles.fieldHint}>{rubricLiveHint.text}</p>
+              <Typography component="p" variant="inherit" className={rubricLiveHint.tone === "error" ? styles.error : styles.fieldHint}>{rubricLiveHint.text}</Typography>
             )}
             {rubricExportHint && (
-              <p className={rubricExportHint.tone === "error" ? styles.error : styles.fieldHint}>{rubricExportHint.text}</p>
+              <Typography component="p" variant="inherit" className={rubricExportHint.tone === "error" ? styles.error : styles.fieldHint}>{rubricExportHint.text}</Typography>
             )}
             {/* UX notes 1.6 - always present, one line: the only place this
                 page states whether the picker governs every column or just
                 one column at a time, which is why `assignment` is not a
                 silent trap. */}
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               {describeRubricScopeHint(parseRepoGradeRubricValue(rubricSourceValue)?.source ?? "generate")}
-            </p>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="repo-grades-rubric">
+            </Typography>
+          </Box>
+          <Box className={styles.field}>
+            <FormLabel htmlFor="repo-grades-rubric">
               {describeRubricTextareaLabel(
                 parseRepoGradeRubricValue(rubricSourceValue)?.source ?? "generate",
                 selectedRubricTitle(rubricSourceValue, rubricSourceOptions)
               )}
-            </label>
+            </FormLabel>
             <TextField
               id="repo-grades-rubric"
               multiline fullWidth minRows={3} size="small"
@@ -567,14 +570,14 @@ export default function RepoGradesControls({
                 replaced. */}
             {onRestoreManualRubric && (
               <>
-                <p className={styles.fieldHint}>Your own rubric text was replaced by the resolved rubric.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Your own rubric text was replaced by the resolved rubric.</Typography>
                 <Button type="button" size="small" onClick={() => onRestoreManualRubric()}>
                   Restore my own rubric text
                 </Button>
               </>
             )}
-          </div>
-          </section>
+          </Box>
+          </Box>
       )}
     </>
   );

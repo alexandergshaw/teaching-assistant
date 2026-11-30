@@ -11,6 +11,10 @@
 // from the list action, and its log is fetched on demand only when the
 // "Log" action for that specific run is clicked.
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
 import {
   listAutomationRunsAction,
@@ -28,6 +32,7 @@ import {
   buildRunLogDownloadName,
 } from "./automation-runs-logic";
 import styles from "../../page.module.css";
+import { AppSelect } from "@/app/components/ui/AppFormField";
 
 const RUNS_LIMIT_KEY = "ta-automation-runs-limit";
 const RUNS_LIMIT_OPTIONS = [5, 10, 20] as const;
@@ -151,14 +156,14 @@ export function AutomationRunsSection({
   };
 
   return (
-    <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-      <div className={styles.automationRunsHeader}>
-        <span style={{ fontWeight: 600, fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>Recent runs</span>
-        <label
+    <Box style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box className={styles.automationRunsHeader}>
+        <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>Recent runs</Box>
+        <FormLabel
           style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
         >
           Show
-          <select
+          <AppSelect
             className={styles.automationRunsLimitSelect}
             value={limit}
             onChange={(e) => handleLimitChange(Number(e.target.value))}
@@ -168,54 +173,54 @@ export function AutomationRunsSection({
                 {n}
               </option>
             ))}
-          </select>
-        </label>
-      </div>
+          </AppSelect>
+        </FormLabel>
+      </Box>
 
       {status === "loading" && (
-        <p className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite" style={{ margin: 0 }}>
           Loading recent runs…
-        </p>
+        </Typography>
       )}
 
       {status === "error" && (
-        <p className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
           Could not load recent runs: {error}
-        </p>
+        </Typography>
       )}
 
       {status === "ready" && runs.length === 0 && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           {emptyMessage}
-        </p>
+        </Typography>
       )}
 
       {status === "ready" && runs.length > 0 && (
-        <div className={styles.automationRunsTable}>
-          <div className={styles.automationRunsHead}>
-            <span>When</span>
-            <span>Status</span>
-            <span>Duration</span>
-            <span>Steps</span>
-            <span>Artifacts</span>
-            <span>Log</span>
-          </div>
+        <Box className={styles.automationRunsTable}>
+          <Box className={styles.automationRunsHead}>
+            <Box component="span">When</Box>
+            <Box component="span">Status</Box>
+            <Box component="span">Duration</Box>
+            <Box component="span">Steps</Box>
+            <Box component="span">Artifacts</Box>
+            <Box component="span">Log</Box>
+          </Box>
           {runs.map((run) => {
             const badge = runStatusBadge(run.status);
             return (
-              <div className={styles.automationRunsRow} key={run.id}>
-                <span>{formatRunWhen(run.startedAt, run.finishedAt)}</span>
-                <span>
-                  <span className={`${styles.ghBadge} ${badge.class}`}>{badge.text}</span>
-                </span>
-                <span>{formatRunDuration(run.durationMs)}</span>
-                <span>{formatRunSteps(run.stepCount, run.errorCount)}</span>
-                <span className={styles.automationRunsArtifactList}>
+              <Box className={styles.automationRunsRow} key={run.id}>
+                <Box component="span">{formatRunWhen(run.startedAt, run.finishedAt)}</Box>
+                <Box component="span">
+                  <Box component="span" className={`${styles.ghBadge} ${badge.class}`}>{badge.text}</Box>
+                </Box>
+                <Box component="span">{formatRunDuration(run.durationMs)}</Box>
+                <Box component="span">{formatRunSteps(run.stepCount, run.errorCount)}</Box>
+                <Box component="span" className={styles.automationRunsArtifactList}>
                   {run.artifacts.length === 0 ? (
-                    <span style={{ color: "var(--text-secondary)" }}>No artifacts</span>
+                    <Box component="span" style={{ color: "var(--text-secondary)" }}>No artifacts</Box>
                   ) : (
                     run.artifacts.map((artifact) => (
-                      <button
+                      <Button
                         key={artifact.id}
                         type="button"
                         className={styles.linkButton}
@@ -224,40 +229,40 @@ export function AutomationRunsSection({
                         style={{ textAlign: "left" }}
                       >
                         {artifactBusyId === artifact.id ? "Preparing…" : artifact.name}
-                      </button>
+                      </Button>
                     ))
                   )}
-                </span>
-                <span>
-                  <button type="button" className={styles.linkButton} onClick={() => void handleOpenLog(run.id)}>
+                </Box>
+                <Box component="span">
+                  <Button type="button" className={styles.linkButton} onClick={() => void handleOpenLog(run.id)}>
                     Log
-                  </button>
-                </span>
-              </div>
+                  </Button>
+                </Box>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
 
       {artifactError && (
-        <p className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
           {artifactError}
-        </p>
+        </Typography>
       )}
 
       {logRunId && logBusy && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           Loading log…
-        </p>
+        </Typography>
       )}
 
       {logRunId && !logBusy && logError && (
-        <p className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
           Could not load the log: {logError}{" "}
-          <button type="button" className={styles.linkButton} onClick={closeLog}>
+          <Button type="button" className={styles.linkButton} onClick={closeLog}>
             Dismiss
-          </button>
-        </p>
+          </Button>
+        </Typography>
       )}
 
       {logRunId && !logBusy && !logError && logText !== null && (
@@ -269,6 +274,6 @@ export function AutomationRunsSection({
           onClose={closeLog}
         />
       )}
-    </div>
+    </Box>
   );
 }

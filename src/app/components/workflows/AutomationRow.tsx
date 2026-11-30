@@ -12,6 +12,8 @@
 // rather than being squeezed into one - AutomationRunsSection (the lazily-
 // loaded recent-runs table) and the edit forms both need real width.
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useState } from "react";
 import { describeScheduleCadence, type WorkflowSchedule } from "@/lib/workflow-schedules";
 import {
@@ -29,6 +31,7 @@ import { ScheduleEditForm } from "./ScheduleEditForm";
 import { TriggerEditForm } from "./TriggerEditForm";
 import styles from "../../page.module.css";
 import tableStyles from "./AutomationsTable.module.css";
+import { TableCell as MuiTableCell, TableRow as MuiTableRow } from "@mui/material";
 
 type HubCourse = { id: string; name: string; canvasUrl: string | null; repos: string[] };
 
@@ -41,9 +44,9 @@ export const AUTOMATION_TABLE_COLUMN_COUNT = 8;
 
 function DetailLine({ label, value }: { label: string; value: string }) {
   return (
-    <div className={styles.fieldHint} style={{ margin: 0 }}>
-      <span style={{ fontWeight: 600 }}>{label}:</span> {value}
-    </div>
+    <Box className={styles.fieldHint} style={{ margin: 0 }}>
+      <Box component="span" style={{ fontWeight: 600 }}>{label}:</Box> {value}
+    </Box>
   );
 }
 
@@ -83,23 +86,23 @@ function NameCell({
 }) {
   const category = workflows.find((w) => w.id === workflowId)?.category;
   return (
-    <td>
-      <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "flex-start", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
-        <button
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+      <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "flex-start", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
+        <Button
           type="button"
           className={styles.linkButton}
           onClick={() => onSelectWorkflow(workflowId, "automate")}
           style={{ fontWeight: 600 }}
         >
           {workflowName}
-        </button>
+        </Button>
         {category && (
-          <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`} style={{ fontSize: "var(--font-size-xs)" }}>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`} style={{ fontSize: "var(--font-size-xs)" }}>
             {category}
-          </span>
+          </Box>
         )}
-      </div>
-    </td>
+      </Box>
+    </MuiTableCell>
   );
 }
 
@@ -119,36 +122,36 @@ function StatusCell({
 }) {
   const chip = lastRunChip(status, runAt);
   return (
-    <td title={detail ?? undefined}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" title={detail ?? undefined}>
       {chip.text ? (
-        <span className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</span>
+        <Box component="span" className={`${styles.ghBadge} ${chip.class}`}>{chip.text}</Box>
       ) : (
-        <span className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
           Never run
-        </span>
+        </Box>
       )}
-    </td>
+    </MuiTableCell>
   );
 }
 
 /** The Last run column: the timestamp only, no status badge - see
  * StatusCell above for the split rationale. */
 function LastRunAtCell({ runAt }: { runAt: string | null }) {
-  return <td>{runAt ? new Date(runAt).toLocaleString() : "—"}</td>;
+  return <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{runAt ? new Date(runAt).toLocaleString() : "—"}</MuiTableCell>;
 }
 
 function EnabledCell({ enabled }: { enabled: boolean }) {
   return (
-    <td>
-      <span className={`${styles.ghBadge} ${enabled ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+      <Box component="span" className={`${styles.ghBadge} ${enabled ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
         {enabled ? "Enabled" : "Disabled"}
-      </span>
-    </td>
+      </Box>
+    </MuiTableCell>
   );
 }
 
 function UnattendedCell({ unattended }: { unattended: boolean }) {
-  return <td style={{ color: "var(--text-secondary)" }}>{unattended ? "Yes" : "No"}</td>;
+  return <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ color: "var(--text-secondary)" }}>{unattended ? "Yes" : "No"}</MuiTableCell>;
 }
 
 function ActionsCell({
@@ -168,17 +171,17 @@ function ActionsCell({
   runNow: React.ReactNode;
 }) {
   return (
-    <td>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-        <button type="button" className={styles.linkButton} onClick={onToggleExpanded}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+        <Button type="button" className={styles.linkButton} onClick={onToggleExpanded}>
           {expanded ? "Hide" : "Details"}
-        </button>
-        <button type="button" className={styles.linkButton} onClick={onToggle}>
+        </Button>
+        <Button type="button" className={styles.linkButton} onClick={onToggle}>
           {enabled ? "Disable" : "Enable"}
-        </button>
+        </Button>
         {runNow}
-      </div>
-    </td>
+      </Box>
+    </MuiTableCell>
   );
 }
 
@@ -230,12 +233,12 @@ export function ScheduleRow({
 
   return (
     <>
-      <tr>
+      <MuiTableRow>
         <NameCell workflowId={schedule.workflowId} workflowName={schedule.workflowName} workflows={workflows} onSelectWorkflow={onSelectWorkflow} />
-        <td>{describeScheduleCadence(schedule)}</td>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{describeScheduleCadence(schedule)}</MuiTableCell>
         <StatusCell status={schedule.lastRunStatus} runAt={schedule.lastRunAt} detail={schedule.lastRunDetail} />
         <LastRunAtCell runAt={schedule.lastRunAt} />
-        <td>{schedule.enabled ? new Date(schedule.nextRunAt).toLocaleString() : "—"}</td>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{schedule.enabled ? new Date(schedule.nextRunAt).toLocaleString() : "—"}</MuiTableCell>
         <EnabledCell enabled={schedule.enabled} />
         <UnattendedCell unattended={schedule.unattended} />
         <ActionsCell
@@ -254,12 +257,12 @@ export function ScheduleRow({
             />
           }
         />
-      </tr>
+      </MuiTableRow>
 
       {expanded && !isEditing && (
-        <tr className={tableStyles.detailRow}>
-          <td colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
-            <div style={detailBoxStyle}>
+        <MuiTableRow className={tableStyles.detailRow}>
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
+            <Box style={detailBoxStyle}>
               <DetailLine label="First run" value={new Date(schedule.nextRunAt).toLocaleString()} />
               <DetailLine label="Repeat" value={describeScheduleCadence(schedule)} />
               {schedule.repeat === "interval" && schedule.intervalMinutes !== null && (
@@ -277,20 +280,20 @@ export function ScheduleRow({
                 }
               />
               <FieldValuesSnapshot fieldValues={schedule.fieldValues} />
-              <div>
-                <button type="button" className={styles.linkButton} onClick={onStartEdit}>
+              <Box>
+                <Button type="button" className={styles.linkButton} onClick={onStartEdit}>
                   Edit
-                </button>
-              </div>
+                </Button>
+              </Box>
               <AutomationRunsSection triggerRef={schedule.id} workflowName={schedule.workflowName} refreshToken={runsRefreshToken} />
-            </div>
-          </td>
-        </tr>
+            </Box>
+          </MuiTableCell>
+        </MuiTableRow>
       )}
 
       {isEditing && editForm && (
-        <tr className={tableStyles.detailRow}>
-          <td colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
+        <MuiTableRow className={tableStyles.detailRow}>
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
             <ScheduleEditForm
               scheduleForm={editForm}
               setScheduleForm={setEditForm}
@@ -309,8 +312,8 @@ export function ScheduleRow({
               onSaveEdit={onSaveEdit}
               onCreate={() => {}}
             />
-          </td>
-        </tr>
+          </MuiTableCell>
+        </MuiTableRow>
       )}
     </>
   );
@@ -371,12 +374,12 @@ export function TriggerRow({
 
   return (
     <>
-      <tr>
+      <MuiTableRow>
         <NameCell workflowId={trigger.workflowId} workflowName={trigger.workflowName} workflows={workflows} onSelectWorkflow={onSelectWorkflow} />
-        <td>{describeTrigger(trigger)}</td>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{describeTrigger(trigger)}</MuiTableCell>
         <StatusCell status={trigger.lastRunStatus} runAt={trigger.lastFiredAt} detail={trigger.lastRunDetail} />
         <LastRunAtCell runAt={trigger.lastFiredAt} />
-        <td title="Event-driven - no fixed next run">{"—"}</td>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" title="Event-driven - no fixed next run">{"—"}</MuiTableCell>
         <EnabledCell enabled={trigger.enabled} />
         <UnattendedCell unattended={trigger.unattended} />
         <ActionsCell
@@ -395,12 +398,12 @@ export function TriggerRow({
             />
           }
         />
-      </tr>
+      </MuiTableRow>
 
       {expanded && !isEditing && (
-        <tr className={tableStyles.detailRow}>
-          <td colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
-            <div style={detailBoxStyle}>
+        <MuiTableRow className={tableStyles.detailRow}>
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
+            <Box style={detailBoxStyle}>
               <DetailLine label="Event" value={source?.label ?? trigger.eventType} />
               {(source?.configFields ?? []).map((field) => {
                 const raw = trigger.eventConfig[field.key] ?? "";
@@ -430,20 +433,20 @@ export function TriggerRow({
                 }
               />
               <FieldValuesSnapshot fieldValues={trigger.fieldValues} />
-              <div>
-                <button type="button" className={styles.linkButton} onClick={onStartEdit}>
+              <Box>
+                <Button type="button" className={styles.linkButton} onClick={onStartEdit}>
                   Edit
-                </button>
-              </div>
+                </Button>
+              </Box>
               <AutomationRunsSection triggerRef={trigger.id} workflowName={trigger.workflowName} refreshToken={runsRefreshToken} />
-            </div>
-          </td>
-        </tr>
+            </Box>
+          </MuiTableCell>
+        </MuiTableRow>
       )}
 
       {isEditing && editForm && (
-        <tr className={tableStyles.detailRow}>
-          <td colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
+        <MuiTableRow className={tableStyles.detailRow}>
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={AUTOMATION_TABLE_COLUMN_COUNT}>
             <TriggerEditForm
               triggerForm={editForm}
               setTriggerForm={setEditForm}
@@ -466,8 +469,8 @@ export function TriggerRow({
               onSaveEdit={onSaveEdit}
               onCreate={() => {}}
             />
-          </td>
-        </tr>
+          </MuiTableCell>
+        </MuiTableRow>
       )}
     </>
   );

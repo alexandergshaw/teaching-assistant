@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import type React from "react";
 import { Button, MenuItem, TextField } from "@mui/material";
 import type { CanvasModule, CanvasModuleItem, CanvasRubric } from "@/lib/canvas-modules";
@@ -313,14 +314,14 @@ export function BulkItemsSection({
     // built by hand because this refusal stands in for the WHOLE section,
     // not any one catalog group.
     return (
-      <section role="group" aria-labelledby="bulkItemsSection-gate-heading" className={styles.bulkGroupStatic}>
-        <span id="bulkItemsSection-gate-heading" className={styles.bulkGroupHeading}>
+      <Box component="section" role="group" aria-labelledby="bulkItemsSection-gate-heading" className={styles.bulkGroupStatic}>
+        <Box component="span" id="bulkItemsSection-gate-heading" className={styles.bulkGroupHeading}>
           Items
-        </span>
-        <div className={styles.bulkGroupBody}>
-          <span className={styles.bulkHint}>{sectionGate.reason}</span>
-        </div>
-      </section>
+        </Box>
+        <Box className={styles.bulkGroupBody}>
+          <Box component="span" className={styles.bulkHint}>{sectionGate.reason}</Box>
+        </Box>
+      </Box>
     );
   }
 
@@ -341,7 +342,7 @@ export function BulkItemsSection({
           `descSharedState` loading signal is not shared with any other
           group, so it keeps its own live region (see the comment there). */}
       <BulkBarGroup group={groupById("items")} facts={facts} runtime={staticRuntime(opBusy)} state={groupsState} announceBusy={false}>
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           <Button variant="outlined" size="small" disabled={opBusy} onClick={() => bulkPublish(true)}>
             Publish
           </Button>
@@ -365,7 +366,7 @@ export function BulkItemsSection({
             const eligibleCount = facts.eligibleNewTabCount ?? 0;
             const noneEligible = eligibleCount === 0;
             return (
-              <span className={styles.bulkField}>
+              <Box component="span" className={styles.bulkField}>
                 <Button
                   variant="outlined"
                   size="small"
@@ -399,12 +400,12 @@ export function BulkItemsSection({
                     the DISABLED REASON when none are, matching the
                     "submissionType" group's own selectedAssignmentCount
                     hint immediately below in this file. */}
-                <span id={NEW_TAB_REASON_ID} className={styles.bulkHint}>
+                <Box component="span" id={NEW_TAB_REASON_ID} className={styles.bulkHint}>
                   {noneEligible
                     ? "None of the selected items support this - only external links and external tool items do."
                     : `${eligibleCount} of ${facts.itemCount} selected item${facts.itemCount === 1 ? "" : "s"} can open in a new tab.`}
-                </span>
-              </span>
+                </Box>
+              </Box>
             );
           })()}
           {selectedItems().length === 1 &&
@@ -444,7 +445,7 @@ export function BulkItemsSection({
               }
               return null;
             })()}
-        </div>
+        </Box>
       </BulkBarGroup>
       {/* Kept at <BulkBarGroup>'s default announceBusy (true), unlike its
           five siblings above: this group's own `descSharedState ===
@@ -466,15 +467,15 @@ export function BulkItemsSection({
         runtime={staticRuntime(descSharedState === "loading")}
         state={groupsState}
       >
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           {descSharedState === "loading" && (
-            <span className={styles.bulkFieldLabel}>Checking descriptions…</span>
+            <Box component="span" className={styles.bulkFieldLabel}>Checking descriptions…</Box>
           )}
           {descSharedState === "same" && (
-            <span className={styles.bulkFieldLabel}>Loaded the shared description — edits apply to all.</span>
+            <Box component="span" className={styles.bulkFieldLabel}>Loaded the shared description — edits apply to all.</Box>
           )}
           {descSharedState === "mixed" && (
-            <span className={styles.bulkFieldLabel}>Selected items have different descriptions; typing replaces them all.</span>
+            <Box component="span" className={styles.bulkFieldLabel}>Selected items have different descriptions; typing replaces them all.</Box>
           )}
           {/* S2: some of the selected gradables' current descriptions could
               not be fetched (rate limit, a deleted item, a network blip).
@@ -483,10 +484,10 @@ export function BulkItemsSection({
               text - it did not, and "Set description" below still
               overwrites every selected item, including the unread ones. */}
           {descSharedState === "partial" && descPartialCounts && (
-            <span className={styles.bulkFieldLabel} style={{ color: "var(--danger)" }}>
+            <Box component="span" className={styles.bulkFieldLabel} style={{ color: "var(--danger)" }}>
               Could not read {descPartialCounts.uncheckedCount} of {descPartialCounts.totalCount} selected
               items — their current descriptions are unknown and will still be replaced if you set one below.
-            </span>
+            </Box>
           )}
           <TextField
             multiline
@@ -502,7 +503,7 @@ export function BulkItemsSection({
           <Button variant="contained" size="small" disabled={opBusy} onClick={bulkSetDescription}>
             Set description
           </Button>
-          <span className={styles.bulkField}>
+          <Box component="span" className={styles.bulkField}>
             <Button
               variant="outlined"
               size="small"
@@ -516,15 +517,15 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy || bulkItemsQuestions.length === 0} onClick={bulkAddQuestionsToQuizzes}>
               Add to selected quizzes
             </Button>
-          </span>
-          <span className={styles.bulkHint}>
+          </Box>
+          <Box component="span" className={styles.bulkHint}>
             Set description overwrites the description on selected assignments, quizzes, and discussions (and
             the body of selected pages). Questions are appended to every selected quiz.
-          </span>
-        </div>
+          </Box>
+        </Box>
       </BulkBarGroup>
       <BulkBarGroup group={groupById("dueDates")} facts={facts} runtime={staticRuntime(opBusy)} state={groupsState} announceBusy={false}>
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           <TextField
             type="datetime-local"
             size="small"
@@ -537,7 +538,7 @@ export function BulkItemsSection({
           <Button variant="contained" size="small" disabled={opBusy} onClick={bulkSetDue} title="Set this due date on all selected gradables">
             Set
           </Button>
-          <span className={styles.bulkField}>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               type="number"
               size="small"
@@ -549,8 +550,8 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy} onClick={bulkShiftDue}>
               Shift days
             </Button>
-          </span>
-          <span className={styles.bulkField}>
+          </Box>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               type="number"
               size="small"
@@ -573,15 +574,15 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy} onClick={bulkStaggerDue}>
               Stagger
             </Button>
-          </span>
-          <span className={styles.bulkHint}>
+          </Box>
+          <Box component="span" className={styles.bulkHint}>
             Stagger gives the earliest selected module the date above, then adds the interval for each later module.
-          </span>
-        </div>
+          </Box>
+        </Box>
       </BulkBarGroup>
       <BulkBarGroup group={groupById("grading")} facts={facts} runtime={staticRuntime(opBusy)} state={groupsState} announceBusy={false}>
-        <div className={styles.bulkRow}>
-          <span className={styles.bulkField}>
+        <Box className={styles.bulkRow}>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               type="number"
               size="small"
@@ -594,8 +595,8 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy} onClick={bulkSetPoints}>
               Set points
             </Button>
-          </span>
-          <span className={styles.bulkField}>
+          </Box>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               select
               size="small"
@@ -632,11 +633,11 @@ export function BulkItemsSection({
             >
               Edit
             </Button>
-          </span>
+          </Box>
           {selectedRubricSource === "account" && (
-            <span className={styles.bulkHint}>
+            <Box component="span" className={styles.bulkHint}>
               Account-level rubrics are shared across courses and can&apos;t be edited here.
-            </span>
+            </Box>
           )}
           <Button
             variant="outlined"
@@ -673,7 +674,7 @@ export function BulkItemsSection({
               which the note text only gestures at ("see below") since it has
               no JSX of its own to list them in. */}
           {bulkRubricGenerateReport && (
-            <span role="status" aria-live="polite" className={styles.bulkHint}>
+            <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
               {describeRubricGenerateNote(bulkRubricGenerateReport).text}
               {bulkRubricGenerateReport.orphans.length > 0 && (
                 <>
@@ -684,9 +685,9 @@ export function BulkItemsSection({
                   .
                 </>
               )}
-            </span>
+            </Box>
           )}
-        </div>
+        </Box>
         {/* docs/rubric-bulk-log-acceptance-criteria.md B4 item 9: rendered
             inline with the control that produced it, in this same group -
             the durable counterpart to the ABOVE report, which does not
@@ -696,7 +697,7 @@ export function BulkItemsSection({
         <RubricRunLogPanel log={rubricRunLog} onClear={clearRubricRunLog} />
       </BulkBarGroup>
       <BulkBarGroup group={groupById("submissionType")} facts={facts} runtime={staticRuntime(opBusy)} state={groupsState} announceBusy={false}>
-        <div className={styles.bulkRow}>
+        <Box className={styles.bulkRow}>
           <TextField
             select
             size="small"
@@ -715,12 +716,12 @@ export function BulkItemsSection({
           <Button variant="outlined" size="small" disabled={opBusy || bulkSubType === ""} onClick={bulkUpdateSubmissionType}>
             Apply
           </Button>
-          <span className={styles.bulkHint}>
+          <Box component="span" className={styles.bulkHint}>
             {selectedAssignmentCount() > 0
               ? `${selectedAssignmentCount()} assignment${selectedAssignmentCount() === 1 ? "" : "s"} selected`
               : "Select assignment items to change their submission type."}
-          </span>
-        </div>
+          </Box>
+        </Box>
       </BulkBarGroup>
       {/* Step-10 finding 4 (fixer round): same suppression as "items"/
           "dueDates"/"grading"/"submissionType" above - this group's busy
@@ -733,8 +734,8 @@ export function BulkItemsSection({
         state={groupsState}
         announceBusy={false}
       >
-        <div className={styles.bulkRow}>
-          <span className={styles.bulkField}>
+        <Box className={styles.bulkRow}>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               type="number"
               size="small"
@@ -750,8 +751,8 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy} onClick={() => bulkShiftModules(1)}>
               Shift down
             </Button>
-          </span>
-          <span className={styles.bulkField}>
+          </Box>
+          <Box component="span" className={styles.bulkField}>
             <TextField
               select
               size="small"
@@ -771,7 +772,7 @@ export function BulkItemsSection({
             <Button variant="outlined" size="small" disabled={opBusy || bulkTargetModule === ""} onClick={bulkMoveToModule} title="Move selected items into this module">
               Move
             </Button>
-          </span>
+          </Box>
           {/* B2: this used to fire bulkRemoveFromModule on the first click
               with no arming at all, immediately to the left of the fully-
               armed "Delete from Canvas" below, inside the same danger-tier
@@ -800,17 +801,17 @@ export function BulkItemsSection({
               this colocated `role="status" aria-live="polite"` banner, and
               the hook's own `setNote` (bulkDeleteContent, unchanged). */}
           {confirmDeleteContent && (
-            <span role="status" aria-live="polite" className={styles.bulkHint}>
+            <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
               Click &quot;Confirm delete&quot; again to permanently delete the selected item
               {facts.itemCount === 1 ? "" : "s"} from Canvas. This cannot be undone.
-            </span>
+            </Box>
           )}
           {confirmRemoveFromModule && (
-            <span role="status" aria-live="polite" className={styles.bulkHint}>
+            <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
               {bulkRemoveFromModuleBannerText(facts.itemCount)}
-            </span>
+            </Box>
           )}
-        </div>
+        </Box>
       </BulkBarGroup>
     </>
   );

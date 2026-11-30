@@ -1,8 +1,13 @@
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import { stageRepositoryBatchResult, emptyRepositoryEvidence, type RepositoryEvidenceState } from "./chatRepositoryBatch";
 import { recordRepositoryBatchResult } from "./chatRepositoryDiagnostic";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 export function ChatRepositoryEvidence({ evidence, onChange }: {
   evidence: RepositoryEvidenceState;
@@ -19,26 +24,26 @@ export function ChatRepositoryEvidence({ evidence, onChange }: {
     if (!next.state.error) setDraft("");
   };
   return (
-    <details>
-      <summary>Repository evidence ({evidence.lines.filter((line) => line.status === "accepted").length} staged)</summary>
-      <p>Paste up to 40 GitHub links, one per line. The optional prefix Additional link: is supported.</p>
+    <AppDisclosure summary={<>Repository evidence ({evidence.lines.filter((line) => line.status === "accepted").length} staged)</>}>
+
+      <Typography component="p" variant="inherit">Paste up to 40 GitHub links, one per line. The optional prefix Additional link: is supported.</Typography>
       <TextField label="Repository links" multiline minRows={2} maxRows={6} fullWidth size="small"
         value={draft} onChange={(event) => setDraft(event.target.value)} />
       <Button size="small" disabled={!draft.trim()} onClick={stage}>Stage repository links</Button>
       <Button size="small" disabled={!evidence.lines.length && !evidence.error} onClick={() => onChange(emptyRepositoryEvidence())}>Clear repository evidence</Button>
-      {evidence.error && <p role="alert">{evidence.error}</p>}
-      <p role="status" aria-live="polite">
+      {evidence.error && <Typography component="p" variant="inherit" role="alert">{evidence.error}</Typography>}
+      <Typography component="p" variant="inherit" role="status" aria-live="polite">
         {(["accepted", "duplicate", "rejected", "unresolved"] as const).map((status) => `${evidence.lines.filter((line) => line.status === status).length} ${status}`).join("; ")}
-      </p>
+      </Typography>
       {evidence.lines.length > 0 && <>
-        <p>Repository evidence staged locally. Confirm existing students and scopes below before fetching.</p>
-        <ol style={{ maxHeight: "14rem", overflowY: "auto", overflowWrap: "anywhere" }}>
-          {evidence.lines.map((line, index) => <li key={index}>
-            <code>{line.original}</code> — {line.status}: {line.reason}
+        <Typography component="p" variant="inherit">Repository evidence staged locally. Confirm existing students and scopes below before fetching.</Typography>
+        <List component="ol" disablePadding sx={{ listStyle: "revert" }} style={{ maxHeight: "14rem", overflowY: "auto", overflowWrap: "anywhere" }}>
+          {evidence.lines.map((line, index) => <ListItem disablePadding sx={{ display: "list-item" }} key={index}>
+            <Box component="code">{line.original}</Box> — {line.status}: {line.reason}
             <Button size="small" aria-label={`Remove repository input ${index + 1}`} onClick={() => onChange({ ...evidence, lines: evidence.lines.filter((_, i) => i !== index) })}>Remove</Button>
-          </li>)}
-        </ol>
+          </ListItem>)}
+        </List>
       </>}
-    </details>
+    </AppDisclosure>
   );
 }

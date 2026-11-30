@@ -17,6 +17,8 @@
 // courseItems-modules.ts below) - it is never walked for selection, ordering,
 // or any write.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -570,9 +572,9 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
 
   if (!gate.allowed) {
     return (
-      <div className={styles.form}>
-        <p className={styles.emptyState}>{gate.reason}</p>
-      </div>
+      <Box className={styles.form}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>{gate.reason}</Typography>
+      </Box>
     );
   }
 
@@ -615,8 +617,8 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
   const hiddenUnknownModules = hiddenUnknownModuleCount(filterRows, filters);
 
   return (
-    <div className={styles.form}>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
+    <Box className={styles.form}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", justifyContent: "start" }}>
         <Button variant="outlined" size="small" onClick={() => void reload()} disabled={busy}>
           Refresh
         </Button>
@@ -628,11 +630,11 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
           onChange={(e) => setSearch(e.target.value)}
           sx={{ maxWidth: 300, minWidth: 0 }}
         />
-        <span className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
           {search.trim() || filtersActive ? `${shown.length} of ${items.length}` : items.length}{" "}
           {items.length === 1 ? kindLabelSingular : kindLabelPlural}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
       {/* Facet filters (F1: each independent, and they combine with each
           other and with the title search above rather than replacing it).
@@ -644,7 +646,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
           actually answer (due date, points), plus quiz kind on the Quizzes
           tab only (D1's isNewQuiz), never a facet invented past what a
           BulkItem carries. */}
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
         <TextField
           select
           size="small"
@@ -713,11 +715,11 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
           </Button>
         )}
         {filters.module !== "all" && hiddenUnknownModules > 0 && (
-          <span className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
             ({hiddenUnknownModules} with unknown module status excluded)
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {selection.selected.size > 0 && (
         <CourseItemsBulkBar
@@ -751,18 +753,18 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
       )}
 
       {status === "loading" ? (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <div>
-            <p className={styles.loadingTitle}>Loading {kindLabelPlural}…</p>
-          </div>
-        </div>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading {kindLabelPlural}…</Typography>
+          </Box>
+        </Box>
       ) : status === "error" ? (
-        <p className={styles.error}>{error}</p>
+        <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
       ) : items.length === 0 ? (
-        <p className={styles.emptyState}>This course has no {kindLabelPlural} yet.</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>This course has no {kindLabelPlural} yet.</Typography>
       ) : (
-        <div className={styles.ccModule}>
+        <Box className={styles.ccModule}>
           <FormControlLabel
             className={styles.fieldHint}
             style={{ display: "inline-grid", gap: "var(--space-1)", alignItems: "center", margin: 0, padding: "var(--space-2) var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}
@@ -776,7 +778,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
             }
             label="Select all"
           />
-          <div className={styles.ccItems} style={{ borderTop: "1px solid var(--card-border)" }}>
+          <Box className={styles.ccItems} style={{ borderTop: "1px solid var(--card-border)" }}>
             {shown.length === 0 && (
               // F6: distinct from the "this course has no X yet" empty state
               // above (that one fires when `items.length === 0` - a genuinely
@@ -785,7 +787,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
               // search and/or facets have narrowed them all out - worded
               // according to which is actually active, and pointing straight
               // at the clear-filters affordance when a facet is involved.
-              <p className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+              <Typography component="p" variant="inherit" className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
                 No {kindLabelPlural} match{" "}
                 {search.trim() && filtersActive
                   ? "your search and filters"
@@ -798,7 +800,7 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
                     Clear filters
                   </Button>
                 )}
-              </p>
+              </Typography>
             )}
             {/* Per-row rendering (New Quiz/shadow labels, the four-way
                 module cell) lives in CourseItemRow.tsx now - extracted out of
@@ -817,9 +819,9 @@ export function CourseItemsView({ courseUrl, acronym, kind, sourceContext, setNo
                 moduleIndexFailed={moduleIndexFailed}
               />
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

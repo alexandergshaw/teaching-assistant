@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -33,15 +37,15 @@ export function CopilotTab({
   } = copilot;
 
   return (
-    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", marginTop: "var(--space-3)", alignItems: "flex-start", alignContent: "start" }}>
-      <div className={styles.ghPanel} style={{ flex: "1 1 320px", minWidth: 280 }}>
-        <label className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-2)" }}>
+    <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", marginTop: "var(--space-3)", alignItems: "flex-start", alignContent: "start" }}>
+      <Box className={styles.ghPanel} style={{ flex: "1 1 320px", minWidth: 280 }}>
+        <FormLabel className={styles.panelTitle} style={{ display: "block", marginBottom: "var(--space-2)" }}>
           Assign a Copilot coding agent
-        </label>
-        <p className={styles.fieldHint} style={{ marginTop: 0 }}>
+        </FormLabel>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0 }}>
           Describe a task. It is opened as an issue on {repoRef} and assigned to GitHub&apos;s Copilot coding
           agent, which works on it and opens a pull request.
-        </p>
+        </Typography>
         <TextField
           size="small"
           fullWidth
@@ -71,7 +75,7 @@ export function CopilotTab({
           {copilotBusy ? "Assigning…" : "Assign to Copilot"}
         </Button>
         {copilotTaskMsg && (
-          <p
+          <Typography component="p" variant="inherit"
             className={copilotTaskMsg.kind === "error" ? styles.error : styles.fieldHint}
             style={{ marginTop: "var(--space-2)" }}
           >
@@ -79,36 +83,36 @@ export function CopilotTab({
             {copilotTaskMsg.url && (
               <>
                 {" "}
-                <a href={copilotTaskMsg.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
+                <Link href={copilotTaskMsg.url} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
                   view the issue
-                </a>
+                </Link>
               </>
             )}
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.ghPanel} style={{ flex: "1 1 320px", minWidth: 280 }}>
-        <div className={styles.ghPanelHead}>
-          <label className={styles.panelTitle}>Copilot tasks</label>
-          <div className={styles.ghPanelHeadRight}>
+      <Box className={styles.ghPanel} style={{ flex: "1 1 320px", minWidth: 280 }}>
+        <Box className={styles.ghPanelHead}>
+          <FormLabel className={styles.panelTitle}>Copilot tasks</FormLabel>
+          <Box className={styles.ghPanelHeadRight}>
             {copilotLastLoaded && (
-              <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>updated {formatRelative(copilotLastLoaded)}</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>updated {formatRelative(copilotLastLoaded)}</Box>
             )}
             <Button variant="text" size="small" onClick={reloadCopilotTasks} disabled={copilotTasksState === "loading"}>
               Refresh
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
         {copilotTasksState === "loading" && copilotTasks.length === 0 && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
-            <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading Copilot tasks…</span>
-          </div>
+            <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading Copilot tasks…</Box>
+          </Box>
         )}
-        {copilotTasksState === "error" && <p className={styles.error}>Could not load Copilot tasks.</p>}
+        {copilotTasksState === "error" && <Typography component="p" variant="inherit" className={styles.error}>Could not load Copilot tasks.</Typography>}
         {copilotTasksState === "idle" && copilotTasks.length === 0 && (
-          <p className={styles.fieldHint}>No Copilot tasks yet.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No Copilot tasks yet.</Typography>
         )}
         {copilotTasks.map((t) => {
           const pr = t.pr;
@@ -139,59 +143,59 @@ export function CopilotTab({
                   ? { label: "review required", cls: styles.ghBadgeNeutral }
                   : null;
           return (
-            <div key={t.number} className={styles.ghRow}>
-              <div className={styles.ghRowTop}>
-                <div className={styles.ghRowTitle}>
-                  <a href={t.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRowNum}>
+            <Box key={t.number} className={styles.ghRow}>
+              <Box className={styles.ghRowTop}>
+                <Box className={styles.ghRowTitle}>
+                  <Link href={t.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRowNum}>
                     #{t.number}
-                  </a>
-                  <span style={{ marginLeft: "var(--space-2)" }} className={styles.ghRowName}>{t.title}</span>
-                </div>
-                <span className={`${styles.ghBadge} ${t.state === "OPEN" ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
+                  </Link>
+                  <Box component="span" style={{ marginLeft: "var(--space-2)" }} className={styles.ghRowName}>{t.title}</Box>
+                </Box>
+                <Box component="span" className={`${styles.ghBadge} ${t.state === "OPEN" ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
                   {t.state.toLowerCase()}
-                </span>
-              </div>
-              <div className={styles.ghMeta}>
+                </Box>
+              </Box>
+              <Box className={styles.ghMeta}>
                 opened {formatRelative(t.createdAt)}
                 {t.updatedAt ? ` · updated ${formatRelative(t.updatedAt)}` : ""}
-              </div>
+              </Box>
               {t.labels.length > 0 && (
-                <div className={styles.ghBadges}>
+                <Box className={styles.ghBadges}>
                   {t.labels.map((l) => (
-                    <span key={l} className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{l}</span>
+                    <Box component="span" key={l} className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{l}</Box>
                   ))}
-                </div>
+                </Box>
               )}
               {pr ? (
-                <div className={styles.ghBadges}>
-                  <button
+                <Box className={styles.ghBadges}>
+                  <Button
                     type="button"
                     className={styles.linkButton}
                     onClick={() => openPrInPullsTab(pr.number)}
                     title="Review this pull request in the Pull requests tab"
                   >
                     PR #{pr.number}
-                  </button>
-                  {prBadge && <span className={`${styles.ghBadge} ${prBadge.cls}`}>{prBadge.label}</span>}
-                  {checkBadge && <span className={`${styles.ghBadge} ${checkBadge.cls}`}>{checkBadge.label}</span>}
-                  {reviewBadge && <span className={`${styles.ghBadge} ${reviewBadge.cls}`}>{reviewBadge.label}</span>}
-                  <span className={styles.ghMeta}>
-                    <span style={{ color: "var(--success-ink)" }}>+{pr.additions}</span>{" "}
-                    <span style={{ color: "var(--danger)" }}>-{pr.deletions}</span> · {pr.changedFiles} file{pr.changedFiles === 1 ? "" : "s"}
-                  </span>
-                  <a href={pr.url} target="_blank" rel="noreferrer" className={styles.ghMeta}>
+                  </Button>
+                  {prBadge && <Box component="span" className={`${styles.ghBadge} ${prBadge.cls}`}>{prBadge.label}</Box>}
+                  {checkBadge && <Box component="span" className={`${styles.ghBadge} ${checkBadge.cls}`}>{checkBadge.label}</Box>}
+                  {reviewBadge && <Box component="span" className={`${styles.ghBadge} ${reviewBadge.cls}`}>{reviewBadge.label}</Box>}
+                  <Box component="span" className={styles.ghMeta}>
+                    <Box component="span" style={{ color: "var(--success-ink)" }}>+{pr.additions}</Box>{" "}
+                    <Box component="span" style={{ color: "var(--danger)" }}>-{pr.deletions}</Box> · {pr.changedFiles} file{pr.changedFiles === 1 ? "" : "s"}
+                  </Box>
+                  <Link href={pr.url} target="_blank" rel="noreferrer" className={styles.ghMeta}>
                     GitHub
-                  </a>
-                </div>
+                  </Link>
+                </Box>
               ) : (
-                <div className={styles.ghMeta}>
+                <Box className={styles.ghMeta}>
                   {t.state === "OPEN" ? "No pull request yet — the agent may still be working." : "No pull request."}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           );
         })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

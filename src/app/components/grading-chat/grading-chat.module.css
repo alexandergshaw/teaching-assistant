@@ -163,7 +163,7 @@
   overflow-wrap: anywhere;
 }
 
-.setupDisclosure > summary {
+.setupDisclosure > summary, .setupDisclosure :global(.MuiAccordionSummary-root) {
   cursor: pointer;
   font-weight: 600;
   padding: var(--space-3) 0;

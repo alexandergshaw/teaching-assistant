@@ -43,6 +43,8 @@
 // and Delete table is a ConfirmArmButtons pushed to the far edge of the
 // cluster.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { RefObject } from "react";
 import { Button, IconButton, InputAdornment, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -151,7 +153,7 @@ export default function DiscussionReplyToolbar({
   }));
 
   return (
-    <div className={panelStyles.stickyToolbar}>
+    <Box className={panelStyles.stickyToolbar}>
       <SegmentedToggle
         label="Filter replies by status"
         options={statusOptions}
@@ -159,7 +161,7 @@ export default function DiscussionReplyToolbar({
         onChange={setStatusFilter}
       />
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           type="search"
           size="small"
@@ -192,16 +194,16 @@ export default function DiscussionReplyToolbar({
         {/* F14, extended for the status chip: shown whenever EITHER filter is
             active, denominator always totalCount (F11). */}
         {filterActive && (
-          <span className={styles.fieldHint}>
+          <Box component="span" className={styles.fieldHint}>
             {`Showing ${visibleCount} of ${totalCount} repl${totalCount === 1 ? "y" : "ies"}.`}{" "}
-            <button type="button" className={styles.linkButton} onClick={handleClearFilters}>
+            <Button type="button" className={styles.linkButton} onClick={handleClearFilters}>
               Clear
-            </button>
-          </span>
+            </Button>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           size="small"
           variant="outlined"
@@ -230,7 +232,7 @@ export default function DiscussionReplyToolbar({
         >
           {`Find resources (${findResourcesCount})`}
         </Button>
-        <span className={controls.pushEnd}>
+        <Box component="span" className={controls.pushEnd}>
           <ConfirmArmButtons
             armed={deleteArmed}
             idleLabel="Delete table"
@@ -242,9 +244,9 @@ export default function DiscussionReplyToolbar({
             onCancel={onCancelDelete}
             consequenceId={deleteConsequenceId}
           />
-        </span>
-      </div>
-      {drafting && draftingRemaining > 0 && <p className={styles.fieldHint}>{`Drafting ${draftingRemaining} remaining`}</p>}
-    </div>
+        </Box>
+      </Box>
+      {drafting && draftingRemaining > 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting ${draftingRemaining} remaining`}</Typography>}
+    </Box>
   );
 }

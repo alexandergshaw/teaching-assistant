@@ -45,8 +45,8 @@ export default function RepoGradeProfileSettings({ courseId, organization, colum
   return (
     <Box component="section" className={styles.profileSettings}>
       <Typography variant="subtitle2">Automatic grading profiles</Typography>
-      <p>Save settings for one folder in this course. Automatic checks use the matching folder profile when a run starts.</p>
-      <form className={styles.dashboard} onSubmit={(event) => {
+      <Typography component="p" variant="inherit">Save settings for one folder in this course. Automatic checks use the matching folder profile when a run starts.</Typography>
+      <Box component="form" className={styles.dashboard} onSubmit={(event) => {
         event.preventDefault();
         void openFolder(path);
       }}>
@@ -54,16 +54,16 @@ export default function RepoGradeProfileSettings({ courseId, organization, colum
           onInputChange={(_, value) => setPath(value)}
           renderInput={(params) => <TextField {...params} id={`${id}-folder`} label="Repository folder path" required size="small"
             helperText="Choose a discovered folder or enter its exact path. Loading a profile replaces unsaved edits." />} />
-        <div><Button type="submit" variant="outlined">Load folder profile</Button></div>
-      </form>
-      {load && !result && <p role="status">Loading profile for {load.folder}.</p>}
-      {result && !profileReady && <p role="alert">{PROFILE_ERROR[result.status]}</p>}
-      {load && profileReady && <div key={load.request}>
+        <Box><Button type="submit" variant="outlined">Load folder profile</Button></Box>
+      </Box>
+      {load && !result && <Typography component="p" variant="inherit" role="status">Loading profile for {load.folder}.</Typography>}
+      {result && !profileReady && <Typography component="p" variant="inherit" role="alert">{PROFILE_ERROR[result.status]}</Typography>}
+      {load && profileReady && <Box key={load.request}>
         <ProfileForm courseId={courseId} organization={organization} folder={load.folder}
           initialProfile={result.status === "loaded" ? result.profile : null}
           reload={() => void openFolder(load.folder)} />
         <RepoGradePreparationPolicySettings courseId={courseId} folder={load.folder} />
-      </div>}
+      </Box>}
       </Box>
   );
 }
@@ -114,11 +114,11 @@ export function ProfileForm({ courseId, folder, initialProfile, reload }: {
 
   const saveError = status && status !== "saving" && status !== "saved" ? PROFILE_ERROR[status] : null;
   return (
-    <form className={styles.dashboard} onSubmit={handleSave} aria-labelledby={`${id}-heading`}>
-      <h4 id={`${id}-heading`}>Profile for <code>{folder}</code></h4>
-      <p role="status">{savingProfile ? "Saving profile." : status === "saved" ? "Profile saved."
-        : baseline ? "Saved profile loaded." : "No saved profile for this folder."}</p>
-      <fieldset className={styles.profileFields} disabled={savingProfile}>
+    <Box component="form" className={styles.dashboard} onSubmit={handleSave} aria-labelledby={`${id}-heading`}>
+      <Typography component="h4" variant="subtitle1" id={`${id}-heading`}>Profile for <Box component="code">{folder}</Box></Typography>
+      <Typography component="p" variant="inherit" role="status">{savingProfile ? "Saving profile." : status === "saved" ? "Profile saved."
+        : baseline ? "Saved profile loaded." : "No saved profile for this folder."}</Typography>
+      <Box component="fieldset" className={styles.profileFields} disabled={savingProfile}>
         <TextField select id={`${id}-provider`} label="Grading provider" size="small" value={draft.provider} disabled={savingProfile} onChange={(event) => {
             const provider = event.target.value === "embedded" ? "embedded" : "gemini";
             if (provider === "embedded" && !existingEmbeddedGenerator) setGenerateRubric(false);
@@ -157,19 +157,19 @@ export function ProfileForm({ courseId, folder, initialProfile, reload }: {
         {baseline?.targetBranch && (
           <FormControlLabel control={<Checkbox checked={draft.targetBranch !== null} disabled={savingProfile}
             onChange={(event) => updateDraft({ targetBranch: event.currentTarget.checked ? baseline.targetBranch : null })} />}
-            label={<>Keep saved merge target <code>{baseline.targetBranch}</code>. Clear it to use automatic grading.</>} />
+            label={<>Keep saved merge target <Box component="code">{baseline.targetBranch}</Box>. Clear it to use automatic grading.</>} />
         )}
         {baseline?.useReadmeInstructions && (
           <FormControlLabel control={<Checkbox checked={draft.useReadmeInstructions} disabled={savingProfile}
             onChange={(event) => updateDraft({ useReadmeInstructions: event.currentTarget.checked })} />}
             label="Keep saved README instruction mode. Clear it and enter assignment instructions to use automatic grading." />
         )}
-      </fieldset>
-      {saveError && <p role="alert">{saveError}</p>}
-      <div>
+      </Box>
+      {saveError && <Typography component="p" variant="inherit" role="alert">{saveError}</Typography>}
+      <Box>
         <Button type="submit" variant="contained" disabled={savingProfile || status === "conflict" || incompatibleExecution}>Save folder profile</Button>
         {status === "conflict" && <Button type="button" onClick={reload}>Reload saved profile and discard edits</Button>}
-      </div>
-    </form>
+      </Box>
+    </Box>
   );
 }

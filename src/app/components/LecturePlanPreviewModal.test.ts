@@ -1,3 +1,4 @@
+import Link from "@mui/material/Link";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { isValidElement } from "react";
@@ -49,7 +50,7 @@ function segments(nodes: ReturnType<typeof renderInline>): Array<{ text: string;
     .map((node) => {
       if (isValidElement(node)) {
         const props = node.props as { href: string; children: string };
-        expect(node.type).toBe("a");
+        expect(node.type).toBe(Link);
         expect(props.children).toBe(props.href); // display text always equals the target
         return { text: props.href, isLink: true };
       }

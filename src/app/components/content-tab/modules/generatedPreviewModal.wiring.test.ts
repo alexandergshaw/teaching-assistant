@@ -28,6 +28,7 @@
 // bound" check cannot see), a hardcoded in-header file list that excluded the
 // very component it was meant to police, and a deck-template picker deleted
 // while the test named after it stayed green.
+import { materialHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 import { join } from "path";
@@ -46,7 +47,7 @@ const SECTION_PATH = join(process.cwd(), "src/app/components/content-tab/modules
 const POST_SECTION_PATH = join(process.cwd(), "src/app/components/content-tab/modules/GeneratedPostSection.tsx");
 const PAGE_CSS_PATH = join(process.cwd(), "src/app/page.module.css");
 
-const modulesViewSource = readFileSync(MODULES_VIEW_PATH, "utf8");
+const modulesViewSource = materialHostSource(readFileSync(MODULES_VIEW_PATH, "utf8"));
 const sectionSource = readFileSync(SECTION_PATH, "utf8");
 const pageCss = readFileSync(PAGE_CSS_PATH, "utf8");
 

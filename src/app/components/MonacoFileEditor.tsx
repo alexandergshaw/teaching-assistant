@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import styles from "../page.module.css";
@@ -69,7 +70,7 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
   }, []);
 
   return (
-    <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+    <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
       <Editor
         height={height}
         language={languageForPath(path)}
@@ -77,7 +78,7 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
         onChange={(v) => onChange(v ?? "")}
         theme={theme}
         loading={
-          <div
+          <Box
             style={{
               display: "grid", gridAutoFlow: "column", alignContent: "start",
               alignItems: "center",
@@ -87,9 +88,9 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
               color: "var(--text-secondary)",
             }}
           >
-            <span className={styles.spinner} aria-hidden="true" />
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
             Loading editor…
-          </div>
+          </Box>
         }
         options={{
           // Monaco's own rendering metric (a canvas pixel size passed to a
@@ -108,6 +109,6 @@ export default function MonacoFileEditor({ path, value, onChange, height = "60vh
           readOnly,
         }}
       />
-    </div>
+    </Box>
   );
 }

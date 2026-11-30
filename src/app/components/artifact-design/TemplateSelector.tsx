@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button } from "@mui/material";
 import { isPresetArtifactTemplateId, presetsForKind } from "@/lib/artifact-templates/presets";
 import type { ArtifactTemplate, ArtifactTemplateKind } from "@/lib/artifact-templates/types";
@@ -27,7 +29,7 @@ function TemplateRow({
   onSelect: () => void;
 }) {
   return (
-    <div
+    <Box
       onClick={onSelect}
       style={{
         padding: "var(--space-3)",
@@ -41,11 +43,11 @@ function TemplateRow({
         transition: "border-color var(--transition-fast), box-shadow var(--transition-fast)",
       }}
     >
-      <div style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{template.name || "Untitled"}</div>
+      <Box style={{ fontWeight: 500, fontSize: "var(--font-size-md)" }}>{template.name || "Untitled"}</Box>
       {template.description && (
-        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{template.description}</div>
+        <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>{template.description}</Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -65,9 +67,9 @@ export default function TemplateSelector({
   const selected = [...presets, ...custom].find((t) => t.id === selectedId);
 
   return (
-    <div style={{ width: "280px" }}>
-      <div style={{ marginBottom: "var(--space-4)" }}>
-        <h3
+    <Box style={{ width: "280px" }}>
+      <Box style={{ marginBottom: "var(--space-4)" }}>
+        <Typography component="h3" variant="h6"
           style={{
             marginTop: 0,
             marginBottom: "var(--space-2)",
@@ -79,11 +81,11 @@ export default function TemplateSelector({
           }}
         >
           Presets
-        </h3>
+        </Typography>
         {presets.length === 0 ? (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
             No built-in templates for this kind yet.
-          </div>
+          </Box>
         ) : (
           presets.map((t) => (
             <TemplateRow
@@ -94,10 +96,10 @@ export default function TemplateSelector({
             />
           ))
         )}
-      </div>
+      </Box>
 
-      <div>
-        <h3
+      <Box>
+        <Typography component="h3" variant="h6"
           style={{
             marginTop: 0,
             marginBottom: "var(--space-2)",
@@ -109,15 +111,15 @@ export default function TemplateSelector({
           }}
         >
           Your templates
-        </h3>
+        </Typography>
         {loading ? (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
             Loading…
-          </div>
+          </Box>
         ) : custom.length === 0 ? (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", marginBottom: "var(--space-4)", textAlign: "center", padding: "var(--space-4) 0" }}>
             No custom templates yet.
-          </div>
+          </Box>
         ) : (
           custom.map((t) => (
             <TemplateRow
@@ -128,9 +130,9 @@ export default function TemplateSelector({
             />
           ))
         )}
-      </div>
+      </Box>
 
-      <div style={{ marginTop: "var(--space-6)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+      <Box style={{ marginTop: "var(--space-6)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
         <Button variant="contained" size="small" onClick={onNewTemplate} sx={{ textTransform: "none" }}>
           New template
         </Button>
@@ -154,10 +156,10 @@ export default function TemplateSelector({
             Duplicate
           </Button>
         )}
-      </div>
+      </Box>
 
       {loadError && (
-        <div
+        <Box
           style={{
             marginTop: "var(--space-4)",
             padding: "var(--space-3)",
@@ -169,8 +171,8 @@ export default function TemplateSelector({
           }}
         >
           {loadError}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

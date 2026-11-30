@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect, vi } from "vitest";
 
 import fs from "fs";
@@ -40,7 +41,7 @@ vi.setConfig({ testTimeout: 30_000 });
 // editing a file outside its own allow-list.
 // ---------------------------------------------------------------------------
 
-const readSource = (relPath: string): string => fs.readFileSync(path.resolve(process.cwd(), relPath), "utf-8");
+const readSource = (relPath: string): string => readHostSource(path.resolve(process.cwd(), relPath), "utf-8");
 
 // D5 sabotage checks below read LIVE CODE only, never comments - this
 // feature's own history (this file included) legitimately mentions deleted
@@ -184,7 +185,7 @@ describe("post-questions wiring (Q12)", () => {
       if (!/\.(ts|tsx)$/.test(file) || file === SELF) continue;
       const full = path.join(dir, file);
       if (fs.statSync(full).isDirectory()) continue;
-      const code = liveCodeOnly(fs.readFileSync(full, "utf-8"));
+      const code = liveCodeOnly(readHostSource(full, "utf-8"));
       if (/insertanswer/i.test(code)) offenders.push(file);
     }
     expect(offenders).toEqual([]);

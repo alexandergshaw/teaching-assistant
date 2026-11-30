@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import { getPageAction, revisePageWithAiAction, createPageAction, updatePageAction, deletePageAction } from "../../actions";
@@ -142,25 +145,25 @@ export function PageEditorModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(1100px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>{modalTitle}</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">{modalTitle}</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
         {loading ? (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Loading page…</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading page…</Typography>
+            </Box>
+          </Box>
         ) : loadError ? (
-          <p className={styles.error}>{loadError}</p>
+          <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>
         ) : (
           <>
-            <div className={styles.field}>
+            <Box className={styles.field}>
               <TextField
                 id="content-page-title"
                 type="text"
@@ -171,9 +174,9 @@ export function PageEditorModal({
                 onChange={(e) => setTitle(e.target.value)}
                 label="Title"
               />
-            </div>
+            </Box>
 
-            <div className={styles.field}>
+            <Box className={styles.field}>
               <TextField
                 id="content-page-ai"
                 type="text"
@@ -190,7 +193,7 @@ export function PageEditorModal({
                 }}
                 label="Revise with AI (optional)"
               />
-              <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button
                   type="button"
                   variant="outlined"
@@ -214,19 +217,19 @@ export function PageEditorModal({
                     Undo AI change
                   </Button>
                 )}
-              </div>
-              <p className={styles.fieldHint}>
+              </Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 The revision only edits the draft below — nothing is saved to Canvas until you click Save.
-              </p>
-            </div>
+              </Typography>
+            </Box>
 
-            <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", justifyContent: "start" }}>
-              <div className={styles.field} style={{ minWidth: 280 }}>
-                <label>Page body</label>
+            <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", justifyContent: "start" }}>
+              <Box className={styles.field} style={{ minWidth: 280 }}>
+                <FormLabel>Page body</FormLabel>
                 <HtmlEditor value={body} onChange={setBody} minHeight={260} ariaLabel="Page body" />
-              </div>
-              <div className={styles.field} style={{ minWidth: 280 }}>
-                <label>Live preview</label>
+              </Box>
+              <Box className={styles.field} style={{ minWidth: 280 }}>
+                <FormLabel>Live preview</FormLabel>
                 <iframe
                   title="Page preview"
                   sandbox=""
@@ -239,10 +242,10 @@ export function PageEditorModal({
                     background: "var(--field-background)",
                   }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div
+            <Box
               style={{
                 display: "grid",
                 gap: "var(--space-3)",
@@ -280,12 +283,12 @@ export function PageEditorModal({
                   {deleting ? "Deleting…" : confirmDelete ? "Confirm delete" : "Delete page"}
                 </Button>
               )}
-            </div>
+            </Box>
 
             {note && (
-              <p className={note.kind === "error" ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+              <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
                 {note.text}
-              </p>
+              </Typography>
             )}
           </>
         )}

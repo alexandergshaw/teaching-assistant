@@ -12,6 +12,9 @@
 // restoration after a row removal or a whole-table delete, the throttled
 // capture-status region, the downloadable-log handler).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -260,30 +263,30 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
   const saveAllCount = rawRows.filter(isSaveAllEligible).length;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Message replies</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Message replies</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Screen-record a student inbox while you scroll - the app reads every conversation off the screen and drafts
           a reply to each one.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {notices.length > 0 && (
-        <div role="status" aria-live="polite" className={styles.field}>
+        <Box role="status" aria-live="polite" className={styles.field}>
           {notices.map((n) => (
-            <div key={n.id} className={`${controls.notice} ${controls.noticeDanger}`}>
-              <span>{n.text}</span>
-              <button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
+            <Box key={n.id} className={`${controls.notice} ${controls.noticeDanger}`}>
+              <Box component="span">{n.text}</Box>
+              <Button type="button" className={styles.linkButton} onClick={() => dismissNotice(n.id)}>
                 Dismiss
-              </button>
-            </div>
+              </Button>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
 
       <RunLogRow summary={messageRepliesLogSummaryLine(summarizeMessageRepliesLog(runLog))} onDownload={handleDownloadLog} />
-      {outstandingHint && <p className={styles.fieldHint}>{outstandingHint}</p>}
+      {outstandingHint && <Typography component="p" variant="inherit" className={styles.fieldHint}>{outstandingHint}</Typography>}
 
       <MessageCaptureSettings
         courseId={courseId}
@@ -307,7 +310,7 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
         setThreadExpand={setThreadExpand}
       >
         {knowledgeContextLabel && (
-          <p className={styles.fieldHint}>{`Drafting with Knowledge Base context: ${knowledgeContextLabel}.`}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting with Knowledge Base context: ${knowledgeContextLabel}.`}</Typography>
         )}
         <CarriedKnowledgePages context={knowledgeContext} onChange={setKnowledgeContext} />
         <AddKnowledgePages context={knowledgeContext} onChange={setKnowledgeContext} />
@@ -323,7 +326,7 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
           discussion sibling's own CC1 formula (DiscussionRepliesPanel.tsx)
           bit for bit. buttonVariant.test.ts's frozen per-file count is 1 for
           this panel. */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button
           variant={variantFor(capturing || (primaryAction === null && !drafting))}
           color="primary"
@@ -332,10 +335,10 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
         >
           {capturing ? "Stop capture" : "Start capture"}
         </Button>
-      </div>
-      <p className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</p>
+      </Box>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</Typography>
 
-      <div className={controls.statusRow}>
+      <Box className={controls.statusRow}>
         <video
           ref={previewRef}
           className={`${controls.previewVideo}${capturing ? "" : ` ${controls.previewVideoHidden}`}`}
@@ -345,66 +348,66 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
           playsInline
         />
         {capturing && (
-          <div className={controls.statusText}>
-            <span>{fmt(elapsedSec)}</span>
-            <span>{totalCount === 0 ? "Capturing - 0 threads so far." : `${totalCount} thread${totalCount === 1 ? "" : "s"} found`}</span>
-            {extracting && <span>Reading the screen…</span>}
-            {pendingFrames > 0 && <span>Catching up - scroll a little slower.</span>}
-          </div>
+          <Box className={controls.statusText}>
+            <Box component="span">{fmt(elapsedSec)}</Box>
+            <Box component="span">{totalCount === 0 ? "Capturing - 0 threads so far." : `${totalCount} thread${totalCount === 1 ? "" : "s"} found`}</Box>
+            {extracting && <Box component="span">Reading the screen…</Box>}
+            {pendingFrames > 0 && <Box component="span">Catching up - scroll a little slower.</Box>}
+          </Box>
         )}
-      </div>
+      </Box>
       {stalled && (
-        <p role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={`${controls.notice} ${controls.noticeWarning}`}>
           Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second window while you scroll.
-        </p>
+        </Typography>
       )}
       {!capturing && stoppedSummary && stoppedSummary.found > 0 && (
-        <p className={styles.fieldHint}>{stoppedMessageSummarySentence(stoppedSummary)}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{stoppedMessageSummarySentence(stoppedSummary)}</Typography>
       )}
       {!capturing && stoppedSummary && droppedFrames > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Some of the screen scrolled past faster than it could be read. Scroll back over that section to catch it.
-        </p>
+        </Typography>
       )}
       {recordingUrl && (
-        <p className={styles.fieldHint}>
-          <a href={recordingUrl} download={`message-replies-capture.${videoExtensionFromMimeType(recordingMimeType ?? "")}`}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
+          <Link href={recordingUrl} download={`message-replies-capture.${videoExtensionFromMimeType(recordingMimeType ?? "")}`}>
             {`Download recording (${(recordingBytes / 1048576).toFixed(1)} MB)`}
-          </a>
-        </p>
+          </Link>
+        </Typography>
       )}
       {/* A20/AC7 (RULING Y1, W4, M-G) - see DiscussionRepliesPanel.tsx's own
           comment for the full account; identical shape on this surface. */}
       {lastSessionAutoDownload && recordingBytes > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           This should already be in your Downloads folder - if it isn&apos;t there, use the link above.
-        </p>
+        </Typography>
       )}
 
       {showNeverOpened && (
-        <p className={styles.fieldHint}>No threads yet - start a capture, then scroll through your inbox in the other window.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No threads yet - start a capture, then scroll through your inbox in the other window.</Typography>
       )}
       {showPersistedBanner && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`${totalCount} thread${totalCount === 1 ? "" : "s"} kept from an earlier session. They stay here until you delete the table.`}
-        </p>
+        </Typography>
       )}
-      {showCapturingEmpty && <p className={styles.fieldHint}>Threads appear here as you scroll past them in the other window.</p>}
+      {showCapturingEmpty && <Typography component="p" variant="inherit" className={styles.fieldHint}>Threads appear here as you scroll past them in the other window.</Typography>}
       {showStoppedEmpty && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`Capture stopped after ${fmt(stoppedSummary?.elapsedAtStop ?? elapsedSec)}. No threads were found. Check that you shared the window showing your inbox, and scroll through it while the capture is running.`}
-        </p>
+        </Typography>
       )}
       {copyError && (
-        <div className={`${controls.notice} ${controls.noticeDanger}`}>
-          <span>{copyError}</span>
-          <button type="button" className={styles.linkButton} onClick={() => setCopyError(null)}>
+        <Box className={`${controls.notice} ${controls.noticeDanger}`}>
+          <Box component="span">{copyError}</Box>
+          <Button type="button" className={styles.linkButton} onClick={() => setCopyError(null)}>
             Dismiss
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
 
-      <div className={styles.ghActions} ref={actionsContainerRef} tabIndex={-1}>
+      <Box className={styles.ghActions} ref={actionsContainerRef} tabIndex={-1}>
         {totalCount > 0 && (
           <MessageReplyToolbar
             totalCount={totalCount}
@@ -433,11 +436,11 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
             deleteConsequenceId={DELETE_CONSEQUENCE_ID}
           />
         )}
-      </div>
+      </Box>
       {totalCount > 0 && deleteArmed && (
-        <p id={DELETE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
+        <Typography component="p" variant="inherit" id={DELETE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
           {`This permanently deletes all ${totalCount} row${totalCount === 1 ? "" : "s"}${recordingUrl ? " and the saved recording" : ""}. This cannot be undone.`}
-        </p>
+        </Typography>
       )}
 
       {totalCount > 0 && (
@@ -469,12 +472,12 @@ export default function MessageRepliesPanel({ active }: { active: boolean }) {
         />
       )}
 
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {liveSentence}
-      </span>
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      </Box>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {adhocAnnouncement}
-      </span>
-    </div>
+      </Box>
+    </Box>
   );
 }

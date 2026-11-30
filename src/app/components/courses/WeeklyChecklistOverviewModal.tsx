@@ -62,6 +62,9 @@
 // window is a deliberate FOLLOW-UP, not an oversight; checked state is
 // displayed clearly (a text-labeled badge, not a color-only dot) but can
 // only be changed from the course's own Checklist column.
+import IconButton from "@mui/material/IconButton";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, TextField, Checkbox, FormControlLabel, CircularProgress } from "@mui/material";
 import { listCourseHubAction } from "@/app/actions";
@@ -80,6 +83,7 @@ import { resolveInitialWindowRect, type WindowPos } from "./weekly-checklist-ove
 import { useWindowHeaderDrag } from "@/hooks/useWindowHeaderDrag";
 import styles from "../../page.module.css";
 import tableStyles from "./WeeklyChecklistOverviewModal.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 const SORT_KEY = "ta-weekly-checklist-overview-sort";
 const SEARCH_KEY = "ta-weekly-checklist-overview-search";
@@ -298,15 +302,15 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
   };
 
   return (
-    <div
+    <Box
       ref={containerRef}
       className={styles.selectionChatWindow}
       style={{ left: pos.x, top: pos.y }}
       role="dialog"
       aria-label="Checklist Overview"
     >
-      <div className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
-        <div className={styles.selectionChatHeaderLeft}>
+      <Box className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
+        <Box className={styles.selectionChatHeaderLeft}>
           <ChecklistIcon />
           {/* AC4/AC5: relabeled from "Weekly Checklist Overview" - the
               instructor asked for "checklist," not "weekly checklist,"
@@ -314,10 +318,10 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
               and every internal symbol stay WeeklyChecklist* (see
               weekly-checklist.ts's own AC7 naming note for why renaming
               those buys nothing and costs a real migration/rename risk). */}
-          <span>Checklist Overview</span>
-        </div>
-        <div className={tableStyles.headerActions}>
-          <button
+          <Box component="span">Checklist Overview</Box>
+        </Box>
+        <Box className={tableStyles.headerActions}>
+          <Button
             type="button"
             className={styles.selectionChatClose}
             onClick={refresh}
@@ -326,20 +330,20 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
             title="Refresh - re-fetch the latest checklist data"
           >
             <RefreshIcon />
-          </button>
-          <button type="button" className={styles.selectionChatClose} onClick={onClose} aria-label="Close">
+          </Button>
+          <IconButton type="button" className={styles.selectionChatClose} onClick={onClose} aria-label="Close">
             ×
-          </button>
-        </div>
-      </div>
+          </IconButton>
+        </Box>
+      </Box>
 
-      <p className={styles.selectionChatContext}>
+      <Typography component="p" variant="inherit" className={styles.selectionChatContext}>
         {loadState === "ready" && courses
           ? `${sortedRows.length} of ${allRows.length} item${allRows.length === 1 ? "" : "s"} across ${courses.length} course${courses.length === 1 ? "" : "s"}`
           : "Every checklist item, across every course"}
-      </p>
+      </Typography>
 
-      <div className={tableStyles.toolbar}>
+      <Box className={tableStyles.toolbar}>
         <TextField
           size="small"
           placeholder="Search course or item…"
@@ -359,54 +363,54 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
           }
           label="Hide completed"
         />
-      </div>
+      </Box>
 
-      <div className={tableStyles.windowBody}>
+      <Box className={tableStyles.windowBody}>
         {loadState === "loading" && (
-          <div className={`${tableStyles.stateMessage} ${tableStyles.stateMessageRow}`} role="status" aria-live="polite">
+          <Box className={`${tableStyles.stateMessage} ${tableStyles.stateMessageRow}`} role="status" aria-live="polite">
             <CircularProgress size={18} />
-            <span className={styles.previewMeta}>Loading checklist items…</span>
-          </div>
+            <Box component="span" className={styles.previewMeta}>Loading checklist items…</Box>
+          </Box>
         )}
 
         {loadState === "error" && (
-          <div className={tableStyles.stateMessage}>
-            <p className={`${styles.previewMeta} ${tableStyles.dangerText}`}>
+          <Box className={tableStyles.stateMessage}>
+            <Typography component="p" variant="inherit" className={`${styles.previewMeta} ${tableStyles.dangerText}`}>
               {error ?? "Could not load your courses."}
-            </p>
+            </Typography>
             <Button size="small" variant="outlined" onClick={refresh}>
               Try again
             </Button>
-          </div>
+          </Box>
         )}
 
         {loadState === "ready" && allRows.length === 0 && (
-          <div className={tableStyles.stateMessage}>
-            <p className={styles.previewMeta}>No checklist items yet.</p>
-            <p className={styles.previewMeta}>
+          <Box className={tableStyles.stateMessage}>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>No checklist items yet.</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>
               Add items from a course&apos;s Checklist column in the Courses tab.
-            </p>
-          </div>
+            </Typography>
+          </Box>
         )}
 
         {loadState === "ready" && allRows.length > 0 && sortedRows.length === 0 && (
-          <div className={tableStyles.stateMessage}>
-            <p className={styles.previewMeta}>No items match the current filter.</p>
+          <Box className={tableStyles.stateMessage}>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>No items match the current filter.</Typography>
             {hasActiveFilter && (
-              <button type="button" className={styles.linkButton} onClick={clearFilters}>
+              <Button type="button" className={styles.linkButton} onClick={clearFilters}>
                 Clear filters
-              </button>
+              </Button>
             )}
-          </div>
+          </Box>
         )}
 
         {loadState === "ready" && sortedRows.length > 0 && (
-          <div className={tableStyles.scroller}>
-            <table className={tableStyles.table}>
-              <thead>
-                <tr>
+          <Box className={tableStyles.scroller}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
+              <MuiTableHead>
+                <MuiTableRow>
                   {WEEKLY_CHECKLIST_SORT_FIELDS.map((field) => (
-                    <th
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                       key={field}
                       scope="col"
                       aria-sort={ariaSortFor(field)}
@@ -415,19 +419,19 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
                     >
                       {COLUMN_LABELS[field]}
                       {sortIndicator(field)}
-                    </th>
+                    </MuiTableCell>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </MuiTableRow>
+              </MuiTableHead>
+              <MuiTableBody>
                 {sortedRows.map((row) => (
-                  <tr key={row.key}>
-                    <td className={tableStyles.courseCell} title={row.courseName}>
+                  <MuiTableRow key={row.key}>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={tableStyles.courseCell} title={row.courseName}>
                       {truncateForCell(row.courseName, 60)}
-                    </td>
-                    <td className={tableStyles.itemCell} title={row.label}>
+                    </MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={tableStyles.itemCell} title={row.label}>
                       {truncateForCell(row.label, 60)}
-                    </td>
+                    </MuiTableCell>
                     {/* AC6: one merged "When" column, replacing the old separate
                         Weekday/Time columns - describeWeeklyChecklistDeadline
                         already renders either kind correctly ("Sundays at
@@ -435,27 +439,27 @@ export default function WeeklyChecklistOverviewModal({ onClose }: { onClose: () 
                         one-off), so a one-off item's date is shown honestly
                         instead of its technically-correct-but-useless derived
                         weekday. */}
-                    <td>{row.deadline ? describeWeeklyChecklistDeadline(row.deadline) : "No deadline"}</td>
-                    <td>
-                      <span className={`${styles.ghBadge} ${row.checked ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.deadline ? describeWeeklyChecklistDeadline(row.deadline) : "No deadline"}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+                      <Box component="span" className={`${styles.ghBadge} ${row.checked ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
                         {row.checked ? "Done" : "Open"}
-                      </span>
-                    </td>
-                    <td>
+                      </Box>
+                    </MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                       {row.overdue ? (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Overdue</span>
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Overdue</Box>
                       ) : (
-                        <span className={tableStyles.dash}>-</span>
+                        <Box component="span" className={tableStyles.dash}>-</Box>
                       )}
-                    </td>
-                  </tr>
+                    </MuiTableCell>
+                  </MuiTableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </MuiTableBody>
+            </MuiTable>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

@@ -18,6 +18,11 @@
 // also auto-wires `aria-labelledby` from `<DialogTitle>` via DialogContext
 // (Dialog.js/DialogTitle.js) - verified against @mui/material 9.0.1 source
 // under node_modules/@mui/material.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import MaterialLink from "@mui/material/Link";
 import { useState } from "react";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -112,20 +117,20 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
       maxWidth={false}
       slotProps={{ paper: { className: styles.previewModal } }}
     >
-      <div className={styles.previewHeader}>
-        <div>
+      <Box className={styles.previewHeader}>
+        <Box>
           <DialogTitle sx={{ padding: 0, fontSize: "var(--font-size-lg)", color: "var(--text-primary)", wordBreak: "break-word" }}>
             Recommend textbooks
           </DialogTitle>
-          <p className={styles.previewMeta}>{course.name}</p>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>{course.name}</Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       <DialogContent sx={{ padding: "0 var(--space-4)", overflow: "auto", flex: 1 }}>
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }} role="status" aria-live="polite">
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)" }} role="status" aria-live="polite">
           <Button
             size="small"
             variant="contained"
@@ -138,18 +143,18 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
           {busy && (
             <>
               <CircularProgress size={18} />
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Searching…</span>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Searching…</Box>
             </>
           )}
-        </div>
+        </Box>
 
         {/* AC3: says so plainly and keeps the search button disabled - a
             search is never run against an empty description. */}
         {!description && (
-          <p className={`${styles.fieldHint} ${tableStyles.mt3}`}>
+          <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt3}`}>
             This course has no description recorded yet. Add one before requesting textbook
             recommendations - the search is grounded in the course description.
-          </p>
+          </Typography>
         )}
 
         {/* B4: always mounted (never conditional) so a screen reader
@@ -157,17 +162,17 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
             actually announces the arrival of an error, a notice, or search
             results - the same rule A5 applies to CoursesTable.tsx's own
             status regions. */}
-        <p role="alert" className={`${styles.previewMeta} ${tableStyles.dangerText}`} style={{ margin: error ? "var(--space-3) 0 0" : 0 }}>
+        <Typography component="p" variant="inherit" role="alert" className={`${styles.previewMeta} ${tableStyles.dangerText}`} style={{ margin: error ? "var(--space-3) 0 0" : 0 }}>
           {error ?? ""}
-        </p>
-        <p role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: note ? "var(--space-3) 0 0" : 0 }}>
+        </Typography>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint} style={{ margin: note ? "var(--space-3) 0 0" : 0 }}>
           {note ?? ""}
-        </p>
+        </Typography>
 
         {description && (
           <>
             {results && results.length > 0 && (
-              <ul
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }}
                 className={tableStyles.stackMd}
                 style={{
                   listStyle: "none",
@@ -176,39 +181,39 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
                 }}
               >
                 {results.map((rec, index) => (
-                  <li
+                  <ListItem disablePadding sx={{ display: "list-item" }}
                     key={`${rec.title}-${index}`}
                     style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)" }}
                   >
-                    <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", gap: "var(--space-3)", alignItems: "flex-start" }}>
-                      <div>
+                    <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", gap: "var(--space-3)", alignItems: "flex-start" }}>
+                      <Box>
                         <strong>{rec.title}</strong>
-                        {rec.authors && <p className={styles.previewMeta}>{rec.authors}</p>}
-                      </div>
+                        {rec.authors && <Typography component="p" variant="inherit" className={styles.previewMeta}>{rec.authors}</Typography>}
+                      </Box>
                       {rec.unverified && (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>Link not corroborated</span>
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>Link not corroborated</Box>
                       )}
-                    </div>
+                    </Box>
 
                     {metaLine(rec) && (
-                      <p className={`${styles.previewMeta} ${tableStyles.mt2}`}>
+                      <Typography component="p" variant="inherit" className={`${styles.previewMeta} ${tableStyles.mt2}`}>
                         {metaLine(rec)}
-                      </p>
+                      </Typography>
                     )}
 
-                    {rec.whyItFits && <p className={tableStyles.mt2}>{rec.whyItFits}</p>}
+                    {rec.whyItFits && <Typography component="p" variant="inherit" className={tableStyles.mt2}>{rec.whyItFits}</Typography>}
 
                     {/* AC6: a fabricated/uncorroborated URL is never rendered as a
                         working link - only shown when applyUrlCorroboration kept it. */}
                     {!rec.unverified && rec.url && (
-                      <p className={tableStyles.mt2} style={{ wordBreak: "break-word" }}>
-                        <a href={rec.url} target="_blank" rel="noreferrer" className={styles.linkButton}>
+                      <Typography component="p" variant="inherit" className={tableStyles.mt2} style={{ wordBreak: "break-word" }}>
+                        <MaterialLink href={rec.url} target="_blank" rel="noreferrer" className={styles.linkButton}>
                           {rec.url}
-                        </a>
-                      </p>
+                        </MaterialLink>
+                      </Typography>
                     )}
 
-                    <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
+                    <Box style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
                       <Button
                         size="small"
                         variant="outlined"
@@ -221,31 +226,31 @@ export default function RecommendTextbooksModal({ course, onSaveTextbook, onClos
                       {savingIndex === index && (
                         <>
                           <CircularProgress size={16} />
-                          <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</span>
+                          <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Saving…</Box>
                         </>
                       )}
                       {savedIndex === index && (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Saved to Textbook</span>
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>Saved to Textbook</Box>
                       )}
-                    </div>
-                  </li>
+                    </Box>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
 
             {sources.length > 0 && (
-              <div style={{ marginTop: "var(--space-4)", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-3)" }}>
-                <p className={styles.fieldHint}>Grounding sources</p>
-                <ul className={tableStyles.mt2} style={{ paddingLeft: "var(--space-4)" }}>
+              <Box style={{ marginTop: "var(--space-4)", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-3)" }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Grounding sources</Typography>
+                <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={tableStyles.mt2} style={{ paddingLeft: "var(--space-4)" }}>
                   {sources.map((s, i) => (
-                    <li key={`${s.uri}-${i}`}>
-                      <a href={s.uri} target="_blank" rel="noreferrer" className={styles.linkButton}>
+                    <ListItem disablePadding sx={{ display: "list-item" }} key={`${s.uri}-${i}`}>
+                      <MaterialLink href={s.uri} target="_blank" rel="noreferrer" className={styles.linkButton}>
                         {s.title || s.uri}
-                      </a>
-                    </li>
+                      </MaterialLink>
+                    </ListItem>
                   ))}
-                </ul>
-              </div>
+                </List>
+              </Box>
             )}
           </>
         )}

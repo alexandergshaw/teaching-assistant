@@ -8,6 +8,7 @@
 // otherwise miss entirely - most importantly the Enter-key collision
 // (section 4) and the MUI event-slot trap (section 2), both of which fail
 // SILENTLY (every other gate stays green) if gotten wrong.
+import { materialHostSource } from "@/test/material-host-source";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
@@ -28,8 +29,8 @@ function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").split(/\r?\n/).map((line) => line.replace(/\/\/.*$/, "")).join("\n");
 }
 
-const windowStripped = stripComments(windowSource);
-const popupStripped = stripComments(popupSource);
+const windowStripped = stripComments(materialHostSource(windowSource));
+const popupStripped = stripComments(materialHostSource(popupSource));
 const hookStripped = stripComments(hookSource);
 
 describe("AiChatWindow imports the typeahead popup and hook (group A/B/C seam)", () => {

@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import ListItem from "@mui/material/ListItem";
 import { useMemo, useState } from "react";
 import { Autocomplete, Button, TextField, createFilterOptions } from "@mui/material";
 import Typeahead from "./ui/Typeahead";
@@ -306,20 +309,20 @@ export default function WorkflowBuilder({
   };
 
   return (
-    <div>
-      <div className={styles.form}>
-        <div className={styles.field}>
-          <label>Workflow name</label>
+    <Box>
+      <Box className={styles.form}>
+        <Box className={styles.field}>
+          <FormLabel>Workflow name</FormLabel>
           <TextField
             size="small"
             fullWidth
             value={def.name}
             onChange={(e) => handleNameChange(e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label>Description</label>
+        <Box className={styles.field}>
+          <FormLabel>Description</FormLabel>
           <TextField
             size="small"
             fullWidth
@@ -328,7 +331,7 @@ export default function WorkflowBuilder({
             value={def.description}
             onChange={(e) => handleDescriptionChange(e.target.value)}
           />
-        </div>
+        </Box>
 
         {def.steps.map((step, i) => (
           <StepCard
@@ -356,7 +359,7 @@ export default function WorkflowBuilder({
           />
         ))}
 
-        <div
+        <Box
           style={{
             display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
             gap: "var(--space-2)",
@@ -389,14 +392,14 @@ export default function WorkflowBuilder({
                   if (option) handleAddStep(option.type);
                 }}
                 renderOption={(props, o) => (
-                  <li {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.type}>
-                    <span style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
-                      <span>{o.name}</span>
-                      <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
+                  <ListItem disablePadding sx={{ display: "list-item" }} {...(props as React.HTMLAttributes<HTMLLIElement>)} key={o.type}>
+                    <Box component="span" style={{ display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
+                      <Box component="span">{o.name}</Box>
+                      <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
                         {o.description}
-                      </span>
-                    </span>
-                  </li>
+                      </Box>
+                    </Box>
+                  </ListItem>
                 )}
                 renderInput={(params) => (
                   <TextField
@@ -417,7 +420,7 @@ export default function WorkflowBuilder({
             </>
           )}
 
-          <div style={{ width: "260px" }}>
+          <Box style={{ width: "260px" }}>
             <Typeahead
               options={others.map((w) => ({
                 value: w.id,
@@ -429,7 +432,7 @@ export default function WorkflowBuilder({
               label="Append steps from workflow"
               placeholder="Choose a workflow…"
             />
-          </div>
+          </Box>
           <Button
             size="small"
             variant="outlined"
@@ -439,7 +442,7 @@ export default function WorkflowBuilder({
             Append
           </Button>
 
-          <div style={{ width: "260px" }}>
+          <Box style={{ width: "260px" }}>
             <Typeahead
               options={others.map((w) => ({
                 value: w.id,
@@ -451,7 +454,7 @@ export default function WorkflowBuilder({
               label="Include workflow"
               placeholder="Choose a workflow…"
             />
-          </div>
+          </Box>
           <Button
             size="small"
             variant="outlined"
@@ -460,10 +463,10 @@ export default function WorkflowBuilder({
           >
             Include
           </Button>
-        </div>
+        </Box>
 
         {includeError && (
-          <div
+          <Box
             style={{
               color: "var(--danger)",
               marginTop: "var(--space-2)",
@@ -472,10 +475,10 @@ export default function WorkflowBuilder({
             }}
           >
             {includeError}
-          </div>
+          </Box>
         )}
 
-        <div
+        <Box
           style={{
             marginTop: "var(--space-2)",
             fontSize: "var(--font-size-md)",
@@ -485,7 +488,7 @@ export default function WorkflowBuilder({
         >
           Append copies a snapshot; Include stays linked (runs the source
           workflow steps as they are at run time - later edits apply here). Open an included workflow&apos;s Choose steps to mirror only some of its steps and wire replacements for the outputs of skipped ones.
-        </div>
+        </Box>
 
         <Button
           variant="contained"
@@ -495,8 +498,8 @@ export default function WorkflowBuilder({
         >
           Done
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

@@ -1,7 +1,10 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import { useMemo, useState } from "react";
 import Button from "@mui/material/Button";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 export interface CalendarEventBlock {
   startISO: string;
@@ -143,7 +146,7 @@ export default function WeekCalendar({
 
   if (model.orderedKeys.length === 0) {
     return (
-      <p
+      <Typography component="p" variant="inherit"
         style={{
           margin: 0,
           padding: "var(--space-6) var(--space-4)",
@@ -153,13 +156,13 @@ export default function WeekCalendar({
         }}
       >
         No open times in your working hours over the next couple of weeks.
-      </p>
+      </Typography>
     );
   }
 
   return (
-    <div>
-      <div
+    <Box>
+      <Box
         style={{
           display: "grid", gridAutoFlow: "column", alignContent: "start",
           justifyContent: "space-between",
@@ -170,21 +173,21 @@ export default function WeekCalendar({
         <Button variant="outlined" size="small" onClick={() => setPageOverride(page - 1)} disabled={page <= 0}>
           ‹ Earlier
         </Button>
-        <span style={{ fontSize: "var(--font-size-sm)", color: BUSY_TEXT }}>
+        <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: BUSY_TEXT }}>
           Pick a highlighted time. Shaded blocks are existing events.
-        </span>
+        </Box>
         <Button variant="outlined" size="small" onClick={() => setPageOverride(page + 1)} disabled={page >= maxPage}>
           Later ›
         </Button>
-      </div>
+      </Box>
 
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520, tableLayout: "fixed" }}>
-          <thead>
-            <tr>
-              <th style={{ width: 64 }} />
+      <Box style={{ overflowX: "auto" }}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} style={{ borderCollapse: "collapse", width: "100%", minWidth: 520, tableLayout: "fixed" }}>
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" style={{ width: 64 }} />
               {pageKeys.map((key) => (
-                <th
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
                   key={key}
                   style={{
                     padding: "var(--space-1)",
@@ -201,14 +204,14 @@ export default function WeekCalendar({
                   }}
                 >
                   {model.days.get(key)?.label}
-                </th>
+                </MuiTableCell>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {rows.map((m) => (
-              <tr key={m}>
-                <td
+              <MuiTableRow key={m}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                   style={{
                     // AC1 nearest-token would land on --font-size-2xs (exact
                     // 11px match), but that size is reserved for the tracked-
@@ -225,7 +228,7 @@ export default function WeekCalendar({
                   }}
                 >
                   {m % 60 === 0 ? minuteLabel(m) : ""}
-                </td>
+                </MuiTableCell>
                 {pageKeys.map((key) => {
                   const day = model.days.get(key);
                   const iso = day?.free.get(m);
@@ -234,8 +237,8 @@ export default function WeekCalendar({
 
                   if (iso) {
                     return (
-                      <td key={key} style={{ borderTop: `1px solid ${BORDER}`, padding: "var(--space-1)" }}>
-                        <button
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" key={key} style={{ borderTop: `1px solid ${BORDER}`, padding: "var(--space-1)" }}>
+                        <Button
                           type="button"
                           onClick={() => onSelect(iso)}
                           title={`${slotRangeLabel(m, m + slotMinutes)}${isSelected ? " (selected)" : ""}`}
@@ -263,14 +266,14 @@ export default function WeekCalendar({
                           }}
                         >
                           {slotRangeLabel(m, m + slotMinutes)}
-                        </button>
-                      </td>
+                        </Button>
+                      </MuiTableCell>
                     );
                   }
                   if (busy) {
                     const isStart = busy.start >= m && busy.start < m + slotMinutes;
                     return (
-                      <td
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
                         key={key}
                         style={{
                           borderTop: `1px solid ${BORDER}`,
@@ -287,7 +290,7 @@ export default function WeekCalendar({
                         title={busy.title}
                       >
                         {isStart && (
-                          <span
+                          <Box component="span"
                             style={{
                               display: "block",
                               maxWidth: "100%",
@@ -304,18 +307,18 @@ export default function WeekCalendar({
                             }}
                           >
                             {busy.title}
-                          </span>
+                          </Box>
                         )}
-                      </td>
+                      </MuiTableCell>
                     );
                   }
-                  return <td key={key} style={{ borderTop: `1px solid ${BORDER}`, height: 30 }} />;
+                  return <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" key={key} style={{ borderTop: `1px solid ${BORDER}`, height: 30 }} />;
                 })}
-              </tr>
+              </MuiTableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </MuiTableBody>
+        </MuiTable>
+      </Box>
+    </Box>
   );
 }

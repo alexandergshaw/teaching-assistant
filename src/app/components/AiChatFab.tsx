@@ -1,4 +1,5 @@
 "use client";
+import Box from "@mui/material/Box";
 import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from "react";
 import AiChatWindow from "./AiChatWindow";
 import LiveClassWindow, { LIVE_CLASS_WINDOW_W, LIVE_CLASS_WINDOW_H } from "./live-class/LiveClassWindow";
@@ -825,7 +826,7 @@ export default function AiChatFab() {
           above it would end up tangled in that menu - see the fix for the
           collision this used to have with the topmost dial entry. */}
       {isLiveClassSessionActive(liveClass.phase) && (
-        <div
+        <Box
           className={styles.fabLiveBadge}
           style={{
             ...computeLiveBadgePosition({ right: DIAL_RIGHT, bottom: DIAL_BOTTOM }, FAB_SIZE, LIVE_BADGE_HEIGHT, LIVE_BADGE_GAP),
@@ -834,9 +835,9 @@ export default function AiChatFab() {
           role="status"
           aria-label={`Live class session in progress - ${formatElapsedCompact(liveClass.elapsedSeconds)} elapsed`}
         >
-          <span aria-hidden className={styles.liveRecordingDot} />
-          <span className={styles.fabLiveBadgeTime}>{formatElapsedCompact(liveClass.elapsedSeconds)}</span>
-        </div>
+          <Box component="span" aria-hidden className={styles.liveRecordingDot} />
+          <Box component="span" className={styles.fabLiveBadgeTime}>{formatElapsedCompact(liveClass.elapsedSeconds)}</Box>
+        </Box>
       )}
 
       {/* D5/D8's unread-answer badge: a glance-able count on the FAB itself
@@ -852,14 +853,14 @@ export default function AiChatFab() {
           recording pill beside it, since the two report different things
           and may both be visible at once. */}
       {!liveClassOpen && liveClass.unreadAnswerCount > 0 && (
-        <div
+        <Box
           className={styles.fabUnreadBadge}
           style={computeUnreadBadgePosition({ right: DIAL_RIGHT, bottom: DIAL_BOTTOM }, FAB_SIZE, UNREAD_BADGE_SIZE)}
           role="status"
           aria-label={`${liveClass.unreadAnswerCount} new live class answer${liveClass.unreadAnswerCount === 1 ? "" : "s"} waiting`}
         >
           {liveClass.unreadAnswerCount > 9 ? "9+" : liveClass.unreadAnswerCount}
-        </div>
+        </Box>
       )}
 
       {chatOpen && (

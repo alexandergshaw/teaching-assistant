@@ -7,6 +7,9 @@
 // own. Every value and handler below is owned by useLmsAssignmentPull.ts;
 // GithubGradingPanel.tsx just wires that hook's result into these props.
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -81,8 +84,8 @@ export default function LmsAssignmentPullSection({
   exportRubricNote,
 }: LmsAssignmentPullSectionProps) {
   return (
-    <div className={styles.field}>
-      <label>Pull instructions/rubric from a course assignment (optional)</label>
+    <Box className={styles.field}>
+      <FormLabel>Pull instructions/rubric from a course assignment (optional)</FormLabel>
       <TextField
         select
         size="small"
@@ -98,18 +101,18 @@ export default function LmsAssignmentPullSection({
           </MenuItem>
         ))}
       </TextField>
-      {hubCoursesState === "error" && <p className={styles.error}>Could not load your courses.</p>}
+      {hubCoursesState === "error" && <Typography component="p" variant="inherit" className={styles.error}>Could not load your courses.</Typography>}
 
       {pullCourse && !pullCourseSources.live && !pullCourseSources.export && (
-        <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+        <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
           &quot;{pullCourse.name}&quot; has no live Canvas connection and no saved export - add one on the course tile to pull from it here.
-        </p>
+        </Typography>
       )}
 
       {pullCourse && (pullCourseSources.live || pullCourseSources.export) && (
         <>
           {pullCourseSources.live && pullCourseSources.export && (
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
               <Button
                 type="button"
                 size="small"
@@ -126,11 +129,11 @@ export default function LmsAssignmentPullSection({
               >
                 Saved export
               </Button>
-            </div>
+            </Box>
           )}
 
           {pullSource === "live" && pullCourseSources.live && (
-            <div style={{ marginTop: "var(--space-2)" }}>
+            <Box style={{ marginTop: "var(--space-2)" }}>
               <TextField
                 select
                 size="small"
@@ -146,7 +149,7 @@ export default function LmsAssignmentPullSection({
                   </MenuItem>
                 ))}
               </TextField>
-              {liveAssignmentsError && <p className={styles.error}>{liveAssignmentsError}</p>}
+              {liveAssignmentsError && <Typography component="p" variant="inherit" className={styles.error}>{liveAssignmentsError}</Typography>}
               <Button
                 type="button"
                 variant="contained"
@@ -157,12 +160,12 @@ export default function LmsAssignmentPullSection({
               >
                 {livePulling ? "Pulling…" : "Pull instructions + rubric"}
               </Button>
-              {livePullNote && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{livePullNote}</p>}
-            </div>
+              {livePullNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{livePullNote}</Typography>}
+            </Box>
           )}
 
           {pullSource === "export" && pullCourseSources.export && (
-            <div style={{ marginTop: "var(--space-2)" }}>
+            <Box style={{ marginTop: "var(--space-2)" }}>
               <TextField
                 select
                 size="small"
@@ -178,7 +181,7 @@ export default function LmsAssignmentPullSection({
                   </MenuItem>
                 ))}
               </TextField>
-              {exportContentError && <p className={styles.error}>{exportContentError}</p>}
+              {exportContentError && <Typography component="p" variant="inherit" className={styles.error}>{exportContentError}</Typography>}
               <Button
                 type="button"
                 variant="contained"
@@ -189,17 +192,17 @@ export default function LmsAssignmentPullSection({
               >
                 Pull instructions
               </Button>
-              {exportPullNote && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{exportPullNote}</p>}
+              {exportPullNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{exportPullNote}</Typography>}
 
-              <div style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border-soft)" }}>
-                <label style={{ display: "block", marginBottom: "var(--space-1)" }}>Course rubric (optional)</label>
-                <p style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "0 0 var(--space-1)" }}>
+              <Box style={{ marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border-soft)" }}>
+                <FormLabel style={{ display: "block", marginBottom: "var(--space-1)" }}>Course rubric (optional)</FormLabel>
+                <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", margin: "0 0 var(--space-1)" }}>
                   A course export has no record of which rubric belongs to which assignment - this is every rubric
                   in the export, by title. Pick one only if you judge it matches this assignment; the pairing is
                   your call, not the export&apos;s.
-                </p>
+                </Typography>
                 {exportRubricOptions.length === 0 ? (
-                  <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>This export has no saved rubrics.</p>
+                  <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>This export has no saved rubrics.</Typography>
                 ) : (
                   <>
                     <TextField
@@ -226,14 +229,14 @@ export default function LmsAssignmentPullSection({
                     >
                       Use this rubric
                     </Button>
-                    {exportRubricNote && <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{exportRubricNote}</p>}
+                    {exportRubricNote && <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>{exportRubricNote}</Typography>}
                   </>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

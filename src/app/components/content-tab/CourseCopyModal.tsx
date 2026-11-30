@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState, type RefObject } from "react";
 import {
   bulkDeleteAction,
@@ -388,28 +391,28 @@ export function CourseCopyModal({
     const hasChildren = node.subItems.length > 0;
     const open = expanded.has(node.property);
     return (
-      <div key={node.property} style={{ marginLeft: `calc(${depth} * var(--space-4))` }}>
-        <div style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", padding: "var(--space-1) 0", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box key={node.property} style={{ marginLeft: `calc(${depth} * var(--space-4))` }}>
+        <Box style={{ display: "grid", gap: "var(--space-1)", alignItems: "center", padding: "var(--space-1) 0", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
           {hasChildren ? (
             <IconButton size="small" onClick={() => setExpanded((s) => toggleIn(s, node.property))} aria-label={open ? "Collapse" : "Expand"} sx={{ width: 28, height: 28 }}>
               {open ? "▾" : "▸"}
             </IconButton>
           ) : (
-            <span style={{ width: 28 }} />
+            <Box component="span" style={{ width: 28 }} />
           )}
           <FormControlLabel
             control={<Checkbox size="small" checked={props.has(node.property)} onChange={() => setProps((s) => toggleIn(s, node.property))} />}
             label={
-              <span style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              <Box component="span" style={{ display: "grid", alignItems: "center", gap: "var(--space-1)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                 {node.title}
-                {typeof node.count === "number" && node.count > 0 && <span className={styles.ccCount}>({node.count})</span>}
-              </span>
+                {typeof node.count === "number" && node.count > 0 && <Box component="span" className={styles.ccCount}>({node.count})</Box>}
+              </Box>
             }
             style={{ margin: 0 }}
           />
-        </div>
+        </Box>
         {open && hasChildren && node.subItems.map((c) => renderNode(c, depth + 1))}
-      </div>
+      </Box>
     );
   };
 
@@ -424,40 +427,40 @@ export function CourseCopyModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(640px, 94vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>{focus ? "Copy a page or file from another course" : isExport ? "Copy this course to another" : "Import another course"}</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">{focus ? "Copy a page or file from another course" : isExport ? "Copy this course to another" : "Import another course"}</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {phase === "done" ? (
             <>
-              <p className={styles.fieldHint}>{statusText}</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>{statusText}</Typography>
               <Button variant="contained" size="small" style={{ justifySelf: "start" }} onClick={onDone}>
                 Done
               </Button>
             </>
           ) : phase === "selecting" ? (
             <>
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {isExport && selectedCourses.size > 1
                   ? `Choose the items to copy into all ${selectedCourses.size} selected courses.`
                   : "Choose the individual items to copy."}
-              </p>
+              </Typography>
               {(() => {
                 const shownNodes = focus ? (() => { const f = nodes.filter((n) => n.type === "wiki_pages" || n.type === "attachments" || /wiki_pages|attachments/.test(n.property)); return f.length > 0 ? f : nodes; })() : nodes;
                 return (
                   <>
-                    <div style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", maxHeight: "44vh", overflowY: "auto" }}>
-                      {shownNodes.length === 0 ? <p className={styles.fieldHint}>Canvas returned no selectable items.</p> : shownNodes.map((n) => renderNode(n, 0))}
-                    </div>
-                    {focus && <p className={styles.fieldHint} style={{ margin: 0 }}>Showing this course&apos;s pages and files. Expand a group and tick the items to copy.</p>}
+                    <Box style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", maxHeight: "44vh", overflowY: "auto" }}>
+                      {shownNodes.length === 0 ? <Typography component="p" variant="inherit" className={styles.fieldHint}>Canvas returned no selectable items.</Typography> : shownNodes.map((n) => renderNode(n, 0))}
+                    </Box>
+                    {focus && <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>Showing this course&apos;s pages and files. Expand a group and tick the items to copy.</Typography>}
                   </>
                 );
               })()}
-              <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button variant="contained" size="small" onClick={() => void submitItems()} disabled={running || props.size === 0 || purgeBlocked}>
                   {running
                     ? "Working…"
@@ -465,22 +468,22 @@ export function CourseCopyModal({
                       ? `Copy ${props.size} item${props.size === 1 ? "" : "s"} to ${selectedCourses.size} courses`
                       : `Copy ${props.size} selected`}
                 </Button>
-                {statusText && <span className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</span>}
-              </div>
-              {error && <p className={styles.error}>{error}</p>}
+                {statusText && <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</Box>}
+              </Box>
+              {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
             </>
           ) : (
             <>
-              <div className={styles.field}>
-                <label>{focus ? "Pick a course" : isExport ? "Copy to these courses" : "Import from these courses"}</label>
+              <Box className={styles.field}>
+                <FormLabel>{focus ? "Pick a course" : isExport ? "Copy to these courses" : "Import from these courses"}</FormLabel>
                 {coursesState === "loading" ? (
-                  <p className={styles.fieldHint}>Loading courses…</p>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>Loading courses…</Typography>
                 ) : coursesState === "error" ? (
-                  <p className={styles.error}>{error}</p>
+                  <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
                 ) : courses.length === 0 ? (
-                  <p className={styles.fieldHint}>No other courses on this institution.</p>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>No other courses on this institution.</Typography>
                 ) : (
-                  <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                  <Box style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-2)", display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
                     {courses.map((c) => (
                       <FormControlLabel
                         key={c.id}
@@ -489,21 +492,21 @@ export function CourseCopyModal({
                         style={{ margin: 0 }}
                       />
                     ))}
-                  </div>
+                  </Box>
                 )}
-                <p className={styles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                   {focus ? "Pick the course to copy a page or file from." : (
                     <>
                       {selectedCourses.size} selected.{" "}
                       {isExport ? "This course's content is copied into each." : "Each course's content is copied into this one."}
                     </>
                   )}
-                </p>
-              </div>
+                </Typography>
+              </Box>
 
               {!focus && (
-                <div className={styles.field}>
-                  <label htmlFor="copy-granularity">What to copy</label>
+                <Box className={styles.field}>
+                  <FormLabel htmlFor="copy-granularity">What to copy</FormLabel>
                   <TextField
                     id="copy-granularity"
                     select
@@ -519,11 +522,11 @@ export function CourseCopyModal({
                       Specific items{!isExport && selectedCourses.size > 1 ? " (one source only)" : ""}
                     </MenuItem>
                   </TextField>
-                </div>
+                </Box>
               )}
 
               {granularity === "types" && (
-                <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                   {COURSE_COPY_TYPES.map((t) => (
                     <FormControlLabel
                       key={t.key}
@@ -532,19 +535,19 @@ export function CourseCopyModal({
                       style={{ margin: 0, width: "140px" }}
                     />
                   ))}
-                </div>
+                </Box>
               )}
 
               {granularity === "items" && !focus && (
-                <p className={styles.fieldHint} style={{ margin: 0 }}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                   {isExport
                     ? "Canvas prepares the content first; you'll pick the items, then they're copied into every selected course."
                     : "Canvas prepares the course first; you'll then pick the individual items."}
-                </p>
+                </Typography>
               )}
 
               {!focus && (
-                <div className={styles.field}>
+                <Box className={styles.field}>
                   <FormControlLabel
                     control={<Checkbox size="small" checked={purgeEnabled} onChange={(e) => setPurgeEnabled(e.target.checked)} disabled={running} />}
                     label={isExport ? "Clear destination courses before copying" : "Clear this course before importing"}
@@ -552,7 +555,7 @@ export function CourseCopyModal({
                   />
                   {purgeEnabled && (
                     <>
-                      <div style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                      <Box style={{ display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                         {PURGE_TYPES.map((t) => (
                           <FormControlLabel
                             key={t.key}
@@ -561,23 +564,23 @@ export function CourseCopyModal({
                             style={{ margin: 0, width: "130px" }}
                           />
                         ))}
-                      </div>
+                      </Box>
                       <FormControlLabel
                         control={<Checkbox size="small" checked={purgeConfirm} onChange={(e) => setPurgeConfirm(e.target.checked)} disabled={running} />}
                         label={
-                          <span className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
+                          <Box component="span" className={styles.fieldHint} style={{ margin: 0, color: "var(--danger)" }}>
                             Permanently delete the checked content from {isExport ? "each destination course" : "this course"}{" "}
                             before copying. This cannot be undone.
-                          </span>
+                          </Box>
                         }
                         style={{ marginTop: "var(--space-2)", alignItems: "flex-start" }}
                       />
                     </>
                   )}
-                </div>
+                </Box>
               )}
 
-              <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                 <Button variant="contained" size="small" onClick={() => void start()} disabled={running || selectedCourses.size === 0 || purgeBlocked}>
                   {running
                     ? "Working…"
@@ -587,12 +590,12 @@ export function CourseCopyModal({
                         ? `Copy to ${selectedCourses.size} course${selectedCourses.size === 1 ? "" : "s"}`
                         : "Import to this course"}
                 </Button>
-                {running && statusText && <span className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</span>}
-              </div>
-              {error && coursesState !== "error" && <p className={styles.error}>{error}</p>}
+                {running && statusText && <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>{statusText}</Box>}
+              </Box>
+              {error && coursesState !== "error" && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
             </>
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

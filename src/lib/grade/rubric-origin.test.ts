@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // A40 disclosure half (docs/a40-disclosure-test-notes.md). Covers R3 (the
 // origin written is the scope the rubric ACTUALLY came from), R3g (the
 // handleFileSelect callsite, read as SOURCE TEXT - nothing under vitest
@@ -14,9 +15,9 @@ import {
   FROZEN_RUBRIC_ORIGIN_UNKNOWN,
 } from "./rubric-origin";
 
-const PANEL_SOURCE = fs.readFileSync(
+const PANEL_SOURCE = readHostSource(
   path.join(process.cwd(), "src/app/components/CartridgeDropPanel.tsx"),
-  "utf8"
+  "utf8", true
 );
 
 const ORIGIN_MODULE_SOURCE = fs.readFileSync(path.join(__dirname, "rubric-origin.ts"), "utf8");
@@ -289,7 +290,7 @@ describe("R5: zero added interactions (source-text proxy; see A40-D1)", () => {
     label: 7,
     TextField: 6,
     MenuItem: 4,
-    input: 1,
+    AppInput: 1,
     Button: 4,
     span: 2,
     table: 1,

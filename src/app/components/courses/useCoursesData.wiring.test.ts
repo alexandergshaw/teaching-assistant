@@ -15,7 +15,7 @@ describe("two-phase Courses load wiring", () => {
   });
 
   it("the table body is inert until heavyReady and CoursesTab passes the flag", () => {
-    expect(read("src/app/components/courses/CoursesTable.tsx")).toMatch(/<tbody inert=\{!heavyReady\}>/);
+    expect(read("src/app/components/courses/CoursesTable.tsx")).toMatch(/<MuiTableBody inert=\{!heavyReady\}>/);
     expect(read("src/app/components/CoursesTab.tsx")).toMatch(/heavyReady=\{heavyReady\}/);
   });
 

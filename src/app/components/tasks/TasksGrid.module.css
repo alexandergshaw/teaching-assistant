@@ -106,7 +106,7 @@
 
 .periodCaption { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); color: var(--text-secondary); font-style: italic; }
 
-.emptyState { padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); font-size: var(--font-size-md); }
+.emptyState, :is(td, th).emptyState { padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); font-size: var(--font-size-md); }
 
 .errorBanner {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content);
@@ -217,7 +217,7 @@
 /* ---------------------------------------------------------------------- */
 /* Table shell + density */
 
-.table {
+.table, :is(table).table {
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -230,20 +230,22 @@
   --ttg-note-mark-w: 28px;
 }
 
-.table[data-density="compact"] {
+.table[data-density="compact"], :is(table).table[data-density="compact"] {
   --ttg-row-h: 32px;
   --ttg-note-mark: 12px;
   --ttg-note-mark-w: 24px;
 }
 
-.table[data-density="comfortable"] {
+.table[data-density="comfortable"], :is(table).table[data-density="comfortable"] {
   --ttg-row-h: 44px;
   --ttg-note-mark: 16px;
   --ttg-note-mark-w: 32px;
 }
 
 .table th,
-.table td {
+.table td,
+:is(table).table th,
+:is(table).table td {
   height: var(--ttg-row-h);
   box-sizing: border-box;
   border-bottom: 1px solid var(--border-soft);
@@ -254,7 +256,7 @@
 /* AC15 item 111: vertical dividers only at group boundaries and the frozen
    seam (a shadow there instead - see .scrollShadowLeft), never on every
    column - 40 full-height verticals produce a moire. */
-.groupBoundary { border-left: 1px solid var(--border-soft); }
+.groupBoundary, :is(td, th).groupBoundary { border-left: 1px solid var(--border-soft); }
 
 /* AC15 item 112: no zebra striping (diverges from CoursesTable.module.css's
    :nth-child(even) banding - deliberate, not an oversight: zebra rows
@@ -262,13 +264,17 @@
    five-plus competing greys on top of them). A faint rule every 5 rows keeps
    horizontal tracking legible across a wide matrix without that collision. */
 .table tbody tr:nth-child(5n) td,
-.table tbody tr:nth-child(5n) th { border-bottom-color: color-mix(in srgb, var(--border-soft) 60%, var(--text-secondary) 40%); }
+.table tbody tr:nth-child(5n) th,
+:is(table).table tbody tr:nth-child(5n) td,
+:is(table).table tbody tr:nth-child(5n) th { border-bottom-color: color-mix(in srgb, var(--border-soft) 60%, var(--text-secondary) 40%); }
 
 /* ---------------------------------------------------------------------- */
 /* Header rows (sticky top, z-index 2) and the frozen corner (z-index 3) */
 
 .headerRow1 th,
-.headerRow2 th {
+.headerRow2 th,
+:is(tr).headerRow1 th,
+:is(tr).headerRow2 th {
   position: sticky;
   z-index: 2;
   background: color-mix(in srgb, var(--field-background) 90%, var(--accent) 10%);
@@ -281,11 +287,11 @@
      deliberate divergence from CoursesTable.module.css's uppercase th. */
 }
 
-.headerRow1 th { top: 0; }
-.headerRow2 th { top: var(--ttg-row-h); }
-.groupBandCell { padding: var(--space-1) var(--space-2); }
+.headerRow1 th, :is(tr).headerRow1 th { top: 0; }
+.headerRow2 th, :is(tr).headerRow2 th { top: var(--ttg-row-h); }
+.groupBandCell, :is(td, th).groupBandCell { padding: var(--space-1) var(--space-2); }
 
-.taskHeaderCell {
+.taskHeaderCell, :is(td, th).taskHeaderCell {
   padding: var(--space-1) var(--space-1);
   display: table-cell;
   /* No `position: relative` here - it would be dead weight if added: this
@@ -315,7 +321,7 @@
    header the same height whether or not it currently shows an indicator. */
 .taskHeaderIndicators { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; justify-content: center; gap: var(--space-1); min-height: 11px; color: var(--accent-ink); }
 
-.cornerCell {
+.cornerCell, :is(td, th).cornerCell {
   position: sticky;
   top: 0;
   left: 0;
@@ -358,7 +364,9 @@
 /* Frozen identity + progress columns (body rows, z-index 1) */
 
 .identityCell,
-.progressCell {
+.progressCell,
+:is(td, th).identityCell,
+:is(td, th).progressCell {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -366,7 +374,7 @@
   text-align: left;
 }
 
-.identityCell {
+.identityCell, :is(td, th).identityCell {
   width: 260px;
   min-width: 260px;
   max-width: 260px;
@@ -375,7 +383,7 @@
   font-weight: 500;
 }
 
-.progressCell {
+.progressCell, :is(td, th).progressCell {
   /* N5: read from the same measured custom property the scroll shadow
      uses, instead of a second hardcoded "260px" that could drift from
      .identityCell's own width if that ever changes without this rule being
@@ -427,7 +435,7 @@
 /* ---------------------------------------------------------------------- */
 /* Status / rollup cells (body) */
 
-.statusCell {
+.statusCell, :is(td, th).statusCell {
   /* S13: anchor point for the "more options" trigger below - an absolutely
      positioned child needs an ancestor whose own `position` is not `static`
      to anchor inside the cell rather than escape it, matching the
@@ -440,7 +448,7 @@
   text-align: center;
 }
 
-.rollupCell { width: 72px; min-width: 72px; max-width: 72px; padding: 0; text-align: center; }
+.rollupCell, :is(td, th).rollupCell { width: 72px; min-width: 72px; max-width: 72px; padding: 0; text-align: center; }
 
 .statusButton {
   width: 100%;
@@ -468,7 +476,7 @@
    the glyph still carries the meaning on its own. Toggled by a data
    attribute on .table so every outstanding cell (open/blocked, period-
    scoped) picks it up without a class on every single cell. */
-.table[data-highlight="true"] .statusButton[data-outstanding="true"] {
+.table[data-highlight="true"] .statusButton[data-outstanding="true"], :is(table).table[data-highlight="true"] .statusButton[data-outstanding="true"] {
   background: color-mix(in srgb, var(--warning) 10%, transparent);
 }
 
@@ -595,7 +603,9 @@
 }
 
 .statusCell:hover .cellMenuTrigger,
-.statusCell:focus-within .cellMenuTrigger {
+.statusCell:focus-within .cellMenuTrigger,
+:is(td, th).statusCell:hover .cellMenuTrigger,
+:is(td, th).statusCell:focus-within .cellMenuTrigger {
   opacity: 1;
   pointer-events: auto;
 }
@@ -614,7 +624,9 @@
    attributes the grid sets from mouse/focus tracking (a pure-CSS column
    highlight cannot reach across table cells with no shared ancestor). */
 .table tbody tr[data-row-active="true"] > td,
-.table tbody tr[data-row-active="true"] > th {
+.table tbody tr[data-row-active="true"] > th,
+:is(table).table tbody tr[data-row-active="true"] > td,
+:is(table).table tbody tr[data-row-active="true"] > th {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
@@ -624,12 +636,16 @@
    transparent (showing the generic 6% row tint instead of this opaque-ish
    restoration) on exactly the row being hovered or focused. */
 .table tbody tr[data-row-active="true"] > .identityCell,
-.table tbody tr[data-row-active="true"] > .progressCell {
+.table tbody tr[data-row-active="true"] > .progressCell,
+.table tbody tr[data-row-active="true"] > :is(td, th).identityCell,
+.table tbody tr[data-row-active="true"] > :is(td, th).progressCell {
   background: color-mix(in srgb, var(--card-background) 94%, var(--accent) 6%);
 }
 
 .statusCell[data-col-active="true"],
-.rollupCell[data-col-active="true"] {
+.rollupCell[data-col-active="true"],
+:is(td, th).statusCell[data-col-active="true"],
+:is(td, th).rollupCell[data-col-active="true"] {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
@@ -637,7 +653,9 @@
 /* Footer (sticky bottom, z-index 2; frozen-column intersections z-index 3) */
 
 .footerRow th,
-.footerRow td {
+.footerRow td,
+:is(tr).footerRow th,
+:is(tr).footerRow td {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -651,13 +669,15 @@
 }
 
 .footerRow .identityCell,
-.footerRow .progressCell {
+.footerRow .progressCell,
+.footerRow :is(td, th).identityCell,
+.footerRow :is(td, th).progressCell {
   left: 0;
   z-index: 3;
   text-align: left;
 }
 
-.footerRow .progressCell {
+.footerRow .progressCell, .footerRow :is(td, th).progressCell {
   /* N5: same measured value as the body's own .progressCell rule above. */
   left: var(--ttg-identity-w, 260px);
 }
@@ -692,7 +712,7 @@
    column painting over it, leaving a two-sided ring.
    `.scrollRegion:focus-visible` above already reached the same conclusion
    for the viewport by using a NEGATIVE offset for the same reason. */
-.gridFocusRing:focus-visible {
+.gridFocusRing:focus-visible, :is(td, th).gridFocusRing:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent-ink);
   outline: none;
 }
@@ -881,7 +901,14 @@
   .footerRow th,
   .footerRow td,
   .identityCell,
-  .progressCell {
+  .progressCell,
+  :is(tr).headerRow1 th,
+  :is(tr).headerRow2 th,
+  :is(td, th).cornerCell,
+  :is(tr).footerRow th,
+  :is(tr).footerRow td,
+  :is(td, th).identityCell,
+  :is(td, th).progressCell {
     position: static;
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "@/app/page.module.css";
@@ -9,6 +11,7 @@ import { VOICE_SAMPLE_SCRIPT } from "./constants";
 import { writeClipboardText } from "../ui/clipboard";
 import { visuallyHidden } from "../ui/visuallyHidden";
 import type { UseVoiceCloningReturn } from "./useVoiceCloning";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 interface VoiceRecordingSectionProps {
   voiceCloning: UseVoiceCloningReturn;
@@ -75,13 +78,13 @@ export function VoiceRecordingSection({
   };
 
   return (
-    <details className={styles.adaptDisclosure}>
-      <summary>Record a voice sample</summary>
-      <div className={styles.adaptDisclosureBody}>
-        <fieldset className={controls.section}>
-          <legend className={controls.sectionLegend}>Read</legend>
-          <p className={styles.fieldHint}>Quiet room, mic at a constant distance, natural teaching pace - about 90 seconds.</p>
-          <div
+    <AppDisclosure className={styles.adaptDisclosure} summary={<>Record a voice sample</>}>
+
+      <Box className={styles.adaptDisclosureBody}>
+        <Box component="fieldset" className={controls.section}>
+          <Box component="legend" className={controls.sectionLegend}>Read</Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>Quiet room, mic at a constant distance, natural teaching pace - about 90 seconds.</Typography>
+          <Box
             style={{
               padding: "var(--space-3) var(--space-4)",
               borderRadius: "var(--radius-md)",
@@ -92,24 +95,24 @@ export function VoiceRecordingSection({
             }}
           >
             {VOICE_SAMPLE_SCRIPT}
-          </div>
+          </Box>
           <Button variant="text" size="small" onClick={handleCopySampleText}>
             Copy text
           </Button>
           {sampleCopied && (
-            <span role="status" style={visuallyHidden}>
+            <Box component="span" role="status" style={visuallyHidden}>
               Copied the sample text
-            </span>
+            </Box>
           )}
           {sampleCopyFailed && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Could not copy - select the text and copy it by hand.
-            </p>
+            </Typography>
           )}
-        </fieldset>
+        </Box>
 
-        <fieldset className={controls.section}>
-          <legend className={controls.sectionLegend}>Record</legend>
+        <Box component="fieldset" className={controls.section}>
+          <Box component="legend" className={controls.sectionLegend}>Record</Box>
           <TextField
             select
             label="Microphone"
@@ -139,15 +142,15 @@ export function VoiceRecordingSection({
               Start recording
             </Button>
           ) : (
-            <div className={styles.ghActions}>
-              <span className={controls.recIndicator}>Recording</span>
-              <span className={styles.ghMeta}>
+            <Box className={styles.ghActions}>
+              <Box component="span" className={controls.recIndicator}>Recording</Box>
+              <Box component="span" className={styles.ghMeta}>
                 {Math.floor(sampleElapsed / 60)}:{String(sampleElapsed % 60).padStart(2, "0")}
-              </span>
+              </Box>
               <Button variant="outlined" size="small" onClick={handleStopRecording}>
                 Stop recording
               </Button>
-            </div>
+            </Box>
           )}
           {sampleUrl && (
             <>
@@ -167,23 +170,23 @@ export function VoiceRecordingSection({
                 consequenceId={discardConsequenceId}
               />
               {discardArmed && (
-                <p id={discardConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+                <Typography component="p" variant="inherit" id={discardConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
                   This deletes the recorded sample - you will need to record it again.
-                </p>
+                </Typography>
               )}
-              {sampleSaved === "done" && <span className={styles.ghMeta}>Saved to the Files tab</span>}
-              {sampleSaved === "failed" && <span className={styles.ghMeta}>Library save failed</span>}
+              {sampleSaved === "done" && <Box component="span" className={styles.ghMeta}>Saved to the Files tab</Box>}
+              {sampleSaved === "failed" && <Box component="span" className={styles.ghMeta}>Library save failed</Box>}
             </>
           )}
-        </fieldset>
+        </Box>
 
         {sampleBlob && (
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Create the clone</legend>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Create the clone</Box>
             {/* Field and button are split into their own rows (CC3: a row
                 holds fields OR buttons, never both; this isn't one of the
                 three named fieldRowButton sites). */}
-            <div className={styles.adaptRow}>
+            <Box className={styles.adaptRow}>
               <TextField
                 size="small"
                 label="Voice name"
@@ -192,8 +195,8 @@ export function VoiceRecordingSection({
                 className={controls.fieldGrow}
                 disabled={cloneBusy || !voiceReady}
               />
-            </div>
-            <div className={styles.ghActions}>
+            </Box>
+            <Box className={styles.ghActions}>
               <Button
                 variant="outlined"
                 size="small"
@@ -204,17 +207,17 @@ export function VoiceRecordingSection({
               >
                 {cloneBusy ? "Creating…" : "Create voice clone"}
               </Button>
-            </div>
-            {!voiceReady && <p className={styles.fieldHint}>Requires ELEVENLABS_API_KEY.</p>}
+            </Box>
+            {!voiceReady && <Typography component="p" variant="inherit" className={styles.fieldHint}>Requires ELEVENLABS_API_KEY.</Typography>}
             {cloneError && (
-              <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+              <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                 {cloneError}
-              </p>
+              </Typography>
             )}
-            {cloneNote && <p className={styles.fieldHint}>{cloneNote}</p>}
-          </fieldset>
+            {cloneNote && <Typography component="p" variant="inherit" className={styles.fieldHint}>{cloneNote}</Typography>}
+          </Box>
         )}
-      </div>
-    </details>
+      </Box>
+    </AppDisclosure>
   );
 }

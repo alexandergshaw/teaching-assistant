@@ -19,6 +19,9 @@
 // so a caller that needs the id BEFORE it can call FieldShell (there are
 // none today, but the shape is safer than an opaque internal id) can compute
 // the exact same value.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import type { ReactNode } from "react";
 import type { RuntimeField } from "@/lib/workflows/types";
 import fieldStyles from "../../page.module.css";
@@ -83,8 +86,8 @@ function RequiredMark({ required }: { required: boolean }) {
           after it, and from `required`/`aria-required` on the control
           itself (see FieldControlBinding.required, wired at each call
           site). */}
-      <span aria-hidden="true"> *</span>
-      <span className={panelStyles.visuallyHidden}> (required)</span>
+      <Box component="span" aria-hidden="true"> *</Box>
+      <Box component="span" className={panelStyles.visuallyHidden}> (required)</Box>
     </>
   );
 }
@@ -104,22 +107,22 @@ export function FieldShell({ field, error, variant = "label", children }: FieldS
   const helpAndError = (
     <>
       {field.help && (
-        <p id={helpId} className={fieldStyles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" id={helpId} className={fieldStyles.fieldHint} style={{ margin: 0 }}>
           {field.help}
-        </p>
+        </Typography>
       )}
       {error && (
-        <p id={errorId} className={fieldStyles.error}>
+        <Typography component="p" variant="inherit" id={errorId} className={fieldStyles.error}>
           {error}
-        </p>
+        </Typography>
       )}
     </>
   );
 
   if (variant === "legend") {
     return (
-      <fieldset className={fieldStyles.field} style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}>
-        <legend
+      <Box component="fieldset" className={fieldStyles.field} style={{ border: "none", margin: 0, padding: 0, minWidth: 0 }}>
+        <Box component="legend"
           style={{
             padding: 0,
             margin: 0,
@@ -140,23 +143,23 @@ export function FieldShell({ field, error, variant = "label", children }: FieldS
         >
           {field.label}
           <RequiredMark required={field.required} />
-        </legend>
+        </Box>
         {children(binding)}
         {helpAndError}
-      </fieldset>
+      </Box>
     );
   }
 
   return (
-    <div className={fieldStyles.field}>
+    <Box className={fieldStyles.field}>
       {variant === "label" && (
-        <label htmlFor={id}>
+        <FormLabel htmlFor={id}>
           {field.label}
           <RequiredMark required={field.required} />
-        </label>
+        </FormLabel>
       )}
       {children(binding)}
       {helpAndError}
-    </div>
+    </Box>
   );
 }

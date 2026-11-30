@@ -1,5 +1,7 @@
 "use client";
 
+import Button from "@mui/material/Button";
+import Box from "@mui/material/Box";
 import type { ReactNode } from "react";
 
 // Extracted out of WorkflowPanel.tsx so RunFormFields.tsx (the run form's
@@ -21,7 +23,7 @@ export function DisclosureToggle({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button
       type="button"
       onClick={onClick}
       aria-expanded={open}
@@ -46,7 +48,7 @@ export function DisclosureToggle({
         justifyContent: "start",
       }}
     >
-      <span
+      <Box component="span"
         style={{
           display: "inline-block",
           width: "6px",
@@ -58,8 +60,8 @@ export function DisclosureToggle({
         <svg width="6" height="6" viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M1 2L3 4L5 2" stroke="currentColor" strokeWidth="0.75" />
         </svg>
-      </span>
+      </Box>
       {children}
-    </button>
+    </Button>
   );
 }

@@ -20,6 +20,8 @@
 // what it is handed and returns the whole next value through the matching
 // setter.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 import { Checkbox, FormControlLabel, MenuItem, Slider, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -101,9 +103,9 @@ export default function MessageCaptureSettings({
 
   return (
     <>
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Capture</legend>
-        <div className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Capture</Box>
+        <Box className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
           <TextField
             select
             label="Course"
@@ -120,27 +122,27 @@ export default function MessageCaptureSettings({
               </MenuItem>
             ))}
           </TextField>
-          <div>
+          <Box>
             <FormControlLabel
               control={<Checkbox size="small" checked={saveVideo} onChange={(e) => setSaveVideo(e.target.checked)} />}
               label="Also save the screen recording"
             />
-            <p className={styles.fieldHint}>Applies to the next capture.</p>
-          </div>
-        </div>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>Applies to the next capture.</Typography>
+          </Box>
+        </Box>
         {coursesLoading && (
-          <p role="status" aria-live="polite" className={controls.loadingLine}>
-            <span className={styles.spinner} aria-hidden="true" />
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
             Loading your courses…
-          </p>
+          </Typography>
         )}
-        {coursesError && <p className={styles.fieldHint}>Could not load your courses - drafting still works without one.</p>}
-      </fieldset>
+        {coursesError && <Typography component="p" variant="inherit" className={styles.fieldHint}>Could not load your courses - drafting still works without one.</Typography>}
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Replies</legend>
-        <div className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
-          <div>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Replies</Box>
+        <Box className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
+          <Box>
             <TextField
               select
               label="Each reply should include"
@@ -170,11 +172,11 @@ export default function MessageCaptureSettings({
                 student's question is not guaranteed just because they see a
                 drafted reply. */}
             {!composition.ingredients.includes("answer") && (
-              <p className={styles.fieldHint}>Replies will not try to answer the question directly.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Replies will not try to answer the question directly.</Typography>
             )}
-          </div>
+          </Box>
 
-          <div>
+          <Box>
             <FormControlLabel
               control={
                 <Checkbox
@@ -186,16 +188,16 @@ export default function MessageCaptureSettings({
               }
               label="Open each reply with the student's first name"
             />
-            <p id={ADDRESS_BY_NAME_HINT_ID} className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" id={ADDRESS_BY_NAME_HINT_ID} className={styles.fieldHint}>
               Uses the name as captured off the screen; skips the greeting for a student whose first name can&apos;t
               be read cleanly.
-            </p>
-          </div>
+            </Typography>
+          </Box>
 
-          <div className={controls.sliderBox}>
-            <p id={FORMALITY_LABEL_ID} className={`${styles.ghMeta} ${panelStyles.formalityLabel}`}>
+          <Box className={controls.sliderBox}>
+            <Typography component="p" variant="inherit" id={FORMALITY_LABEL_ID} className={`${styles.ghMeta} ${panelStyles.formalityLabel}`}>
               Formality
-            </p>
+            </Typography>
             <Slider
               value={formalityIndex}
               min={0}
@@ -211,10 +213,10 @@ export default function MessageCaptureSettings({
                 onChangeComposition({ ...composition, formality: formalityStopFromIndex(index) });
               }}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <TextField
             size="small"
             label="Sign off with"
@@ -223,7 +225,7 @@ export default function MessageCaptureSettings({
             value={signoff}
             onChange={(e) => setSignoff(e.target.value)}
           />
-          <div>
+          <Box>
             <TextField
               size="small"
               label="Your name in Canvas"
@@ -236,12 +238,12 @@ export default function MessageCaptureSettings({
                 "answered" - rendered directly under the field it describes,
                 not surfaced separately by the panel. */}
             {instructorName.trim() === "" && (
-              <p className={styles.fieldHint}>Set your Canvas display name so replies you already sent are recognised.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Set your Canvas display name so replies you already sent are recognised.</Typography>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className={styles.adaptRow}>
+        <Box className={styles.adaptRow}>
           <FormControlLabel
             control={<Checkbox size="small" checked={skipAnswered} onChange={(e) => setSkipAnswered(e.target.checked)} />}
             label="Skip answered threads"
@@ -250,9 +252,9 @@ export default function MessageCaptureSettings({
             control={<Checkbox size="small" checked={threadExpand} onChange={(e) => setThreadExpand(e.target.checked)} />}
             label="Show the whole thread"
           />
-        </div>
-        <div className={styles.adaptRow}>
-          <div>
+        </Box>
+        <Box className={styles.adaptRow}>
+          <Box>
             <FormControlLabel
               control={
                 <Checkbox
@@ -265,19 +267,19 @@ export default function MessageCaptureSettings({
               }
               label="Download automatically when recording stops"
             />
-            <p id={AUTO_DOWNLOAD_HINT_ID} className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" id={AUTO_DOWNLOAD_HINT_ID} className={styles.fieldHint}>
               {saveVideo
                 ? "Applies to the next capture."
                 : 'Turn on "Also save the screen recording" first - there is nothing to download otherwise.'}
-            </p>
-          </div>
-        </div>
-      </fieldset>
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Context</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Context</Box>
         {children}
-      </fieldset>
+      </Box>
     </>
   );
 }

@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useRef } from "react";
 import { TextField, Button, CircularProgress, Card, CardContent } from "@mui/material";
 import type { PptxSlide } from "@/lib/pptx";
@@ -86,8 +90,8 @@ export default function GeneratePanel({
 }: GeneratePanelProps) {
   const sourceFileInputRef = useRef<HTMLInputElement>(null);
   return (
-    <div style={{ padding: "var(--space-6)", backgroundColor: "var(--field-bg)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-md)", marginBottom: "var(--space-6)" }}>
-      <h3
+    <Box style={{ padding: "var(--space-6)", backgroundColor: "var(--field-bg)", border: "1px solid var(--border-soft)", borderRadius: "var(--radius-md)", marginBottom: "var(--space-6)" }}>
+      <Typography component="h3" variant="h6"
         style={{
           margin: "0 0 var(--space-4) 0",
           fontSize: "var(--font-size-2xs)",
@@ -98,16 +102,16 @@ export default function GeneratePanel({
         }}
       >
         Generate deck
-      </h3>
+      </Typography>
 
       {!generatedDeck ? (
         <>
-          <div style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-4)", marginBottom: "var(--space-6)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
             {/* A43-S: the ONE source control (C3) - a single field that
                 accepts either a pasted repo reference/URL or an attached
                 file, never both labelled separately. Entirely optional: no
                 new required step, no course prerequisite. */}
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto auto", justifyContent: "start" }}>
               <TextField
                 label="Source (optional)"
                 value={sourceReceipt ? sourceReceipt.name : sourceRepoText}
@@ -149,20 +153,20 @@ export default function GeneratePanel({
                   Attach file
                 </Button>
               )}
-            </div>
+            </Box>
             {sourceBusy && (
-              <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+              <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                 Reading source…
-              </div>
+              </Box>
             )}
             {sourceReceipt && !sourceBusy && (
-              <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+              <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                 {sourceReceipt.characters.toLocaleString()} characters kept
                 {sourceReceipt.truncated ? " (truncated to fit the prompt)" : ""}
-              </div>
+              </Box>
             )}
             {sourceError && (
-              <div style={{ fontSize: "var(--font-size-sm)", color: "var(--danger)" }}>{sourceError}</div>
+              <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--danger)" }}>{sourceError}</Box>
             )}
 
             <TextField
@@ -183,16 +187,16 @@ export default function GeneratePanel({
             />
 
             {selected && selected.loops.map((group) => (
-              <div key={group.id}>
+              <Box key={group.id}>
                 {group.source === "literal" && (
-                  <div style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)" }}>
-                    <div style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                  <Box style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)" }}>
+                    <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                       {group.label}
-                    </div>
+                    </Box>
                     {group.items.length > 0 ? (
-                      <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                      <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
                         {group.items.map((item, i) => (
-                          <span
+                          <Box component="span"
                             key={i}
                             style={{
                               backgroundColor: "var(--field-background)",
@@ -202,15 +206,15 @@ export default function GeneratePanel({
                             }}
                           >
                             {item}
-                          </span>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     ) : (
-                      <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+                      <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                         No items defined
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 )}
 
                 {group.source === "runtime" && (
@@ -228,10 +232,10 @@ export default function GeneratePanel({
                 )}
 
                 {group.source === "courseTopics" && (
-                  <div style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)" }}>
-                    <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
+                  <Box style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)" }}>
+                    <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
                       Course topics not wired yet - type them here
-                    </div>
+                    </Box>
                     <TextField
                       label={group.label}
                       value={loopItems[group.id] || ""}
@@ -242,14 +246,14 @@ export default function GeneratePanel({
                       size="small"
                       placeholder="One topic per line"
                     />
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
 
           {generateError && (
-            <div
+            <Box
               style={{
                 padding: "var(--space-3)",
                 backgroundColor: "var(--danger-surface)",
@@ -261,7 +265,7 @@ export default function GeneratePanel({
               }}
             >
               {generateError}
-            </div>
+            </Box>
           )}
 
           <Button
@@ -271,9 +275,9 @@ export default function GeneratePanel({
             sx={{ textTransform: "none" }}
           >
             {generateBusy ? (
-              <span role="status" aria-live="polite">
+              <Box component="span" role="status" aria-live="polite">
                 <CircularProgress size={16} sx={{ marginRight: "var(--space-2)" }} /> Generating…
-              </span>
+              </Box>
             ) : (
               "Generate deck"
             )}
@@ -281,8 +285,8 @@ export default function GeneratePanel({
         </>
       ) : (
         <>
-          <div style={{ marginBottom: "var(--space-6)" }}>
-            <h4
+          <Box style={{ marginBottom: "var(--space-6)" }}>
+            <Typography component="h4" variant="subtitle1"
               style={{
                 margin: "0 0 var(--space-4) 0",
                 fontSize: "var(--font-size-2xs)",
@@ -293,7 +297,7 @@ export default function GeneratePanel({
               }}
             >
               Preview ({editedSlides.length} slides)
-            </h4>
+            </Typography>
             {editedSlides.map((slide, idx) => {
               // The three TextFields and three Buttons below render directly on
               // this fill. MuiButtonBase's focus-visible outline (theme.ts)
@@ -359,7 +363,7 @@ export default function GeneratePanel({
                           style={{ marginBottom: "var(--space-4)", fontFamily: "monospace" }}
                         />
                       )}
-                      <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                      <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                         <Button
                           variant="contained"
                           size="small"
@@ -376,12 +380,12 @@ export default function GeneratePanel({
                         >
                           Discard
                         </Button>
-                      </div>
+                      </Box>
                     </>
                   ) : (
                     <>
-                      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "start", marginBottom: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
-                        <h5 style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>{slide.title}</h5>
+                      <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "start", marginBottom: "var(--space-3)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+                        <Typography component="h5" variant="subtitle2" style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>{slide.title}</Typography>
                         <Button
                           variant="text"
                           size="small"
@@ -390,16 +394,16 @@ export default function GeneratePanel({
                         >
                           Edit
                         </Button>
-                      </div>
+                      </Box>
                       {slide.bullets.length > 0 && (
-                        <ul style={{ margin: "var(--space-2) 0", paddingLeft: "var(--space-6)", fontSize: "var(--font-size-md)" }}>
+                        <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: "var(--space-2) 0", paddingLeft: "var(--space-6)", fontSize: "var(--font-size-md)" }}>
                           {slide.bullets.map((bullet, i) => (
-                            <li key={i}>{bullet}</li>
+                            <ListItem disablePadding sx={{ display: "list-item" }} key={i}>{bullet}</ListItem>
                           ))}
-                        </ul>
+                        </List>
                       )}
                       {slide.code && (
-                        <div
+                        <Box
                           style={{
                             marginTop: "var(--space-3)",
                             padding: "var(--space-3)",
@@ -415,9 +419,9 @@ export default function GeneratePanel({
                             color: "var(--text-secondary)",
                           }}
                         >
-                          {slide.codeLanguage && <div style={{ fontSize: "var(--font-size-xs)", fontWeight: 500, marginBottom: "var(--space-1)" }}>{slide.codeLanguage.toUpperCase()}</div>}
-                          <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{slide.code}</pre>
-                        </div>
+                          {slide.codeLanguage && <Box style={{ fontSize: "var(--font-size-xs)", fontWeight: 500, marginBottom: "var(--space-1)" }}>{slide.codeLanguage.toUpperCase()}</Box>}
+                          <Box component="pre" style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{slide.code}</Box>
+                        </Box>
                       )}
                     </>
                   )}
@@ -425,15 +429,15 @@ export default function GeneratePanel({
               </Card>
               );
             })}
-          </div>
+          </Box>
 
           {/* A43-C wave C2: the conversational ask box (docs/a43-c-scope.md
               section 10/11). ONE optional control - no mode switch, no
               required step before Download/Save/Regenerate below (C-BUDGET).
               Keyboard-submittable (Enter submits, matching a single-line
               TextField's default behavior). */}
-          <div style={{ marginBottom: "var(--space-6)" }}>
-            <h4
+          <Box style={{ marginBottom: "var(--space-6)" }}>
+            <Typography component="h4" variant="subtitle1"
               style={{
                 margin: "0 0 var(--space-3) 0",
                 fontSize: "var(--font-size-2xs)",
@@ -444,8 +448,8 @@ export default function GeneratePanel({
               }}
             >
               Ask for a change
-            </h4>
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
+            </Typography>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "flex-start", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) auto", justifyContent: "start" }}>
               <TextField
                 label="e.g., make slide 2 punchier"
                 value={askDraft}
@@ -468,16 +472,16 @@ export default function GeneratePanel({
                 sx={{ textTransform: "none", whiteSpace: "nowrap" }}
               >
                 {askBusy ? (
-                  <span role="status" aria-live="polite">
+                  <Box component="span" role="status" aria-live="polite">
                     <CircularProgress size={14} sx={{ marginRight: "var(--space-2)" }} /> Asking…
-                  </span>
+                  </Box>
                 ) : (
                   "Ask"
                 )}
               </Button>
-            </div>
+            </Box>
             {askOutcome && (
-              <div
+              <Box
                 style={{
                   marginTop: "var(--space-3)",
                   padding: "var(--space-3)",
@@ -490,9 +494,9 @@ export default function GeneratePanel({
               >
                 {askOutcome.text}
                 {askOutcome.retryable && " Try again."}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {generateError && (
             // The fit report's refusal (docs/a43-scope.md section 7.3/11.4):
@@ -501,7 +505,7 @@ export default function GeneratePanel({
             // through fillDeckTemplateFileAction), so it must render here,
             // beside those buttons - the Generate-time block above never
             // reaches this branch, since generatedDeck is already set here.
-            <div
+            <Box
               style={{
                 padding: "var(--space-3)",
                 backgroundColor: "var(--danger-surface)",
@@ -513,11 +517,11 @@ export default function GeneratePanel({
               }}
             >
               {generateError}
-            </div>
+            </Box>
           )}
 
           {draftNote && (
-            <div
+            <Box
               style={{
                 padding: "var(--space-3)",
                 marginBottom: "var(--space-4)",
@@ -533,10 +537,10 @@ export default function GeneratePanel({
               }}
             >
               {draftNote.text}
-            </div>
+            </Box>
           )}
 
-          <div style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-4)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button
               variant="contained"
               size="small"
@@ -563,7 +567,7 @@ export default function GeneratePanel({
             >
               {savingDraft ? "Saving…" : "Save a copy to Files"}
             </Button>
-          </div>
+          </Box>
 
           <Button
             variant="outlined"
@@ -575,6 +579,6 @@ export default function GeneratePanel({
           </Button>
         </>
       )}
-    </div>
+    </Box>
   );
 }

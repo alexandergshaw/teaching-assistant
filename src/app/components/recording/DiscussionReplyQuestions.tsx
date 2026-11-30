@@ -36,6 +36,10 @@
 // item's own Remove click still finds somewhere to land once this renders
 // null on the next commit.
 
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@mui/material";
 import styles from "../../page.module.css";
@@ -183,7 +187,7 @@ function DiscussionReplyQuestionsImpl({
     // visible heading away specifically because this aria-label would name
     // the block, losing it in Safari/VoiceOver would leave the questions and
     // the resources lists merged into one undifferentiated run of items.
-    <ul
+    <List component="ul" disablePadding sx={{ listStyle: "revert" }}
       role="list"
       className={`${panelStyles.resourceList} ${panelStyles.questionList}`}
       aria-label={`Questions in the post by ${authorName}`}
@@ -199,17 +203,17 @@ function DiscussionReplyQuestionsImpl({
         const inReply = hasAnswer && replyContainsAnswer(reply, item.answer);
         const display = questionAnswerDisplay(hasAnswer, inReply);
         return (
-          <li key={item.question} className={`${panelStyles.resourceItem} ${panelStyles.resourceItemStacked}`}>
-            <div className={`${panelStyles.resourceItem} ${panelStyles.resourceItemTop}`}>
-              <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{questionBadgeLabel(item)}</span>
+          <ListItem disablePadding sx={{ display: "list-item" }} key={item.question} className={`${panelStyles.resourceItem} ${panelStyles.resourceItemStacked}`}>
+            <Box className={`${panelStyles.resourceItem} ${panelStyles.resourceItemTop}`}>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{questionBadgeLabel(item)}</Box>
               {display.badgeLabel && (
                 // A4: both `In the reply` and `Not in the reply` are neutral
                 // - hand-deleting an answer out of a drafted reply is a
                 // supported workflow, never badged as a problem. Never
                 // ghBadgeDanger, never ghBadgeAccent.
-                <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{display.badgeLabel}</span>
+                <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>{display.badgeLabel}</Box>
               )}
-              <span className={styles.ghRowName}>{item.question}</span>
+              <Box component="span" className={styles.ghRowName}>{item.question}</Box>
               {display.showCopy && (
                 <Button
                   size="small"
@@ -230,23 +234,23 @@ function DiscussionReplyQuestionsImpl({
               >
                 <CloseIcon />
               </IconButton>
-            </div>
-            {display.showAnswerText && <p className={panelStyles.answerText}>{item.answer}</p>}
+            </Box>
+            {display.showAnswerText && <Typography component="p" variant="inherit" className={panelStyles.answerText}>{item.answer}</Typography>}
             {item.needsYou && (
               // A4: orthogonal to the answer-location column above - an item
               // can show `In the reply` (or `Not in the reply`) AND
               // `Needs you` together, since a partial answer and a course-
               // fact gap can both be true of the same question.
-              <div className={`${panelStyles.resourceItem} ${panelStyles.resourceItemTop}`}>
-                <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>{QUESTION_BADGE_LABELS.needsYou}</span>
-                <p className={styles.fieldHint}>{item.needsYou}</p>
-              </div>
+              <Box className={`${panelStyles.resourceItem} ${panelStyles.resourceItemTop}`}>
+                <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>{QUESTION_BADGE_LABELS.needsYou}</Box>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>{item.needsYou}</Typography>
+              </Box>
             )}
-            {copiedQuestion === item.question && <p className={`${styles.ghMeta} ${panelStyles.metaTight}`}>Copied the answer.</p>}
-          </li>
+            {copiedQuestion === item.question && <Typography component="p" variant="inherit" className={`${styles.ghMeta} ${panelStyles.metaTight}`}>Copied the answer.</Typography>}
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }
 

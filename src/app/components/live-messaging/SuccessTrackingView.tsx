@@ -15,6 +15,10 @@
 // selection (selectionFor keys it by institution) but KEEPS the draft
 // (useMessagingDraft is not keyed by institution).
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import { checkInstitutionsAction } from "@/app/actions";
 import { useInstitutionSelection } from "@/lib/institutions";
@@ -36,6 +40,7 @@ import SuccessTrackingTable from "./SuccessTrackingTable";
 import { useLiveEnrollments } from "./useLiveEnrollments";
 import { useMessagingDraft } from "./useMessagingDraft";
 import styles from "./SuccessTracking.module.css";
+import { AppSelect } from "@/app/components/ui/AppFormField";
 
 interface ConnectionCheck {
   key: string;
@@ -108,11 +113,11 @@ export default function SuccessTrackingView() {
   }, [enrollments.rows, selection, institution]);
 
   return (
-    <div className={styles.stack}>
-      <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>Institution</span>
-          <select
+    <Box className={styles.stack}>
+      <Box className={styles.toolbar}>
+        <FormLabel className={styles.field}>
+          <Box component="span" className={styles.fieldLabel}>Institution</Box>
+          <AppSelect
             className={styles.select}
             value={institution}
             disabled={connected.length === 0}
@@ -124,45 +129,45 @@ export default function SuccessTrackingView() {
                 {code}
               </option>
             ))}
-          </select>
-        </label>
+          </AppSelect>
+        </FormLabel>
         {institution ? (
-          <button type="button" className={styles.button} onClick={enrollments.reload}>
+          <Button type="button" className={styles.button} onClick={enrollments.reload}>
             Refresh
-          </button>
+          </Button>
         ) : null}
-      </div>
+      </Box>
 
       {!checked && instKey ? (
-        <p className={styles.hint} role="status">
+        <Typography component="p" variant="inherit" className={styles.hint} role="status">
           Checking your Canvas connections...
-        </p>
+        </Typography>
       ) : null}
       {(!instKey || checked) && connected.length === 0 ? (
-        <div className={styles.noticeBanner} role="status">
+        <Box className={styles.noticeBanner} role="status">
           {emptyStateMessage(institutions, check ? check.owner : null)}
-        </div>
+        </Box>
       ) : null}
 
       {enrollments.listError ? (
-        <div className={styles.errorBanner} role="alert">
+        <Box className={styles.errorBanner} role="alert">
           {`Could not load courses: ${enrollments.listError}`}
-        </div>
+        </Box>
       ) : null}
       {enrollments.failed > 0 ? (
-        <div className={styles.errorBanner} role="alert">
+        <Box className={styles.errorBanner} role="alert">
           {`${enrollments.failed} of ${enrollments.totalCourses} courses could not be loaded; the rest are shown.`}
-        </div>
+        </Box>
       ) : null}
       {enrollments.partial > 0 ? (
-        <div className={styles.noticeBanner} role="status">
+        <Box className={styles.noticeBanner} role="status">
           {`${enrollments.partial} courses loaded with some columns unavailable (grades, missing work or sections).`}
-        </div>
+        </Box>
       ) : null}
       {enrollments.status === "loading" ? (
-        <p className={styles.hintMuted} role="status">
+        <Typography component="p" variant="inherit" className={styles.hintMuted} role="status">
           {`Loading courses... ${enrollments.totalCourses - enrollments.pending} of ${enrollments.totalCourses} done.`}
-        </p>
+        </Typography>
       ) : null}
 
       {institution ? (
@@ -185,6 +190,6 @@ export default function SuccessTrackingView() {
           onClose={() => setModalFor(null)}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

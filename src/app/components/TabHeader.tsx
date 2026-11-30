@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import styles from "../page.module.css";
 
 /** The standard heading for a top-level tab: an accent eyebrow, a title, and an
@@ -13,10 +15,10 @@ export default function TabHeader({
   subtitle?: string;
 }) {
   return (
-    <header className={styles.header}>
-      <span className={styles.eyebrow}>{eyebrow}</span>
-      <h1>{title}</h1>
-      {subtitle ? <p>{subtitle}</p> : null}
-    </header>
+    <Box component="header" className={styles.header}>
+      <Box component="span" className={styles.eyebrow}>{eyebrow}</Box>
+      <Typography component="h1" variant="h4">{title}</Typography>
+      {subtitle ? <Typography component="p" variant="inherit">{subtitle}</Typography> : null}
+    </Box>
   );
 }

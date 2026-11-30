@@ -1,3 +1,4 @@
+import Typography from "@mui/material/Typography";
 import type { SubmissionZipClassification } from "@/lib/grade/types";
 import styles from "../../page.module.css";
 
@@ -24,8 +25,8 @@ export default function SubmissionClassificationBadge({
 }) {
   if (!classification) return null;
   return (
-    <p className={styles.ghMeta} role="status" data-zip-kind={classification.kind}>
+    <Typography component="p" variant="inherit" className={styles.ghMeta} role="status" data-zip-kind={classification.kind}>
       Latest zip upload: {describe(classification)}
-    </p>
+    </Typography>
   );
 }

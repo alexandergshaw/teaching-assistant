@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import { listGithubModelsAction, copilotChatAction } from "../actions";
 import type { GithubModel, ModelUsage, ChatMessage } from "@/lib/github-models";
@@ -75,9 +77,9 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
   };
 
   return (
-    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", height: "60vh", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
-      <div style={{ padding: "var(--space-2)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
-        <span style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>Copilot chat</span>
+    <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", height: "60vh", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
+      <Box style={{ padding: "var(--space-2)", borderBottom: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
+        <Box component="span" style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>Copilot chat</Box>
         <TextField
           select
           size="small"
@@ -92,30 +94,30 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
             <MenuItem key={m.id} value={m.id}>{m.name || m.id}</MenuItem>
           ))}
         </TextField>
-      </div>
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--space-2)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
-        {messages.length === 0 && <p className={styles.fieldHint}>Ask about {filePath}. The file contents are sent as context.</p>}
+      </Box>
+      <Box ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: "var(--space-2)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
+        {messages.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>Ask about {filePath}. The file contents are sent as context.</Typography>}
         {messages.map((m, i) => (
-          <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "90%" }}>
-            <div style={{ fontSize: "var(--font-size-2xs)", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>{m.role === "user" ? "You" : "Copilot"}</div>
-            <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--font-size-md)", background: m.role === "user" ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "color-mix(in srgb, var(--field-border) 30%, transparent)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-1) var(--space-2)" }}>{m.content}</div>
-          </div>
+          <Box key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "90%" }}>
+            <Box style={{ fontSize: "var(--font-size-2xs)", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>{m.role === "user" ? "You" : "Copilot"}</Box>
+            <Box style={{ whiteSpace: "pre-wrap", fontSize: "var(--font-size-md)", background: m.role === "user" ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "color-mix(in srgb, var(--field-border) 30%, transparent)", border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-1) var(--space-2)" }}>{m.content}</Box>
+          </Box>
         ))}
         {busy && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
             <CircularProgress size={16} />
-            <span className={styles.fieldHint}>Thinking…</span>
-          </div>
+            <Box component="span" className={styles.fieldHint}>Thinking…</Box>
+          </Box>
         )}
-        {error && <p className={styles.error}>{error}</p>}
-      </div>
+        {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+      </Box>
       {usage && (
-        <div style={{ padding: "var(--space-1) var(--space-2)", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
+        <Box style={{ padding: "var(--space-1) var(--space-2)", borderTop: "1px solid var(--field-border)", fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }}>
           {usage.totalTokens != null ? `${usage.totalTokens} tokens` : ""}
           {usage.rateLimitRemaining != null ? ` - ${usage.rateLimitRemaining}${usage.rateLimitLimit ? `/${usage.rateLimitLimit}` : ""} requests left` : ""}
-        </div>
+        </Box>
       )}
-      <div style={{ padding: "var(--space-2)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+      <Box style={{ padding: "var(--space-2)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         <TextField
           size="small"
           fullWidth
@@ -133,7 +135,7 @@ export default function CopilotChatPanel({ filePath, fileContent }: CopilotChatP
           disabled={busy || !model}
         />
         <Button variant="contained" size="small" onClick={send} disabled={busy || !model || !input.trim()}>Send</Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

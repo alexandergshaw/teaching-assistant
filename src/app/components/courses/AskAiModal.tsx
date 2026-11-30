@@ -3,6 +3,8 @@
 // The "Ask AI" window opened from a course row: a question box answered
 // against the facts the app already holds for that course.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
 import { Button, TextField, CircularProgress } from "@mui/material";
 import { askAboutCourseAction } from "@/app/actions";
@@ -73,17 +75,17 @@ export default function AskAiModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <h3>Ask AI</h3>
-            <p className={styles.previewMeta}>{course.name}</p>
-          </div>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="h3" variant="h6">Ask AI</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>{course.name}</Typography>
+          </Box>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ padding: "0 var(--space-4)" }}>
+        <Box style={{ padding: "0 var(--space-4)" }}>
           <TextField
             size="small"
             fullWidth
@@ -95,15 +97,15 @@ export default function AskAiModal({
             onChange={(e) => setQuestion(e.target.value)}
             disabled={busy}
           />
-          <p className={`${styles.previewMeta} ${tableStyles.mt2}`}>
+          <Typography component="p" variant="inherit" className={`${styles.previewMeta} ${tableStyles.mt2}`}>
             This course&apos;s recorded facts - its schedule, dates, textbook, and description,
             plus its roster, weekly checklist, and grades-due date, each only when set - are
             included and used where the question calls for them. General teaching questions draw
             on that same information plus standard practice.
-          </p>
-          <div className={`${tableStyles.rowSm} ${tableStyles.mt2}`}>
+          </Typography>
+          <Box className={`${tableStyles.rowSm} ${tableStyles.mt2}`}>
             {SUGGESTIONS.map((s) => (
-              <button
+              <Button
                 key={s}
                 type="button"
                 className={styles.linkButton}
@@ -114,10 +116,10 @@ export default function AskAiModal({
                 }}
               >
                 {s}
-              </button>
+              </Button>
             ))}
-          </div>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-3)" }}>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-3)" }}>
             <Button
               size="small"
               variant="contained"
@@ -130,24 +132,24 @@ export default function AskAiModal({
             {busy && (
               <>
                 <CircularProgress size={18} />
-                <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Asking…</span>
+                <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Asking…</Box>
               </>
             )}
-          </div>
+          </Box>
           {error && (
-            <p className={`${styles.previewMeta} ${tableStyles.dangerLink} ${tableStyles.mt2}`}>
+            <Typography component="p" variant="inherit" className={`${styles.previewMeta} ${tableStyles.dangerLink} ${tableStyles.mt2}`}>
               {error}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
 
-        <div className={styles.previewContent} style={{ overflow: "auto" }}>
+        <Box className={styles.previewContent} style={{ overflow: "auto" }}>
           {answer && (
-            <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: "var(--font-size-md)" }}>
+            <Box component="pre" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: "var(--font-size-md)" }}>
               {answer}
-            </pre>
+            </Box>
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

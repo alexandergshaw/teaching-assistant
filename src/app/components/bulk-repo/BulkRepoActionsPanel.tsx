@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useCallback } from "react";
 import { useRepoSelection } from "./hooks/useRepoSelection";
 import { useCopilotAgents } from "./hooks/useCopilotAgents";
@@ -104,7 +105,7 @@ export default function BulkRepoActionsPanel({ repos, active = true }: BulkRepoA
   }, [handlePreviewPrs, selectedRepos]);
 
   return (
-    <div className={styles.form} style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-5)" }}>
+    <Box className={styles.form} style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-5)" }}>
       <RepoSelector
         filterText={filterText}
         onFilterChange={setFilterText}
@@ -158,6 +159,6 @@ export default function BulkRepoActionsPanel({ repos, active = true }: BulkRepoA
         onMergePrs={handleMergePrs}
         onCancelMerge={handleCancelMerge}
       />
-    </div>
+    </Box>
   );
 }

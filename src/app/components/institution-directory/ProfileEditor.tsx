@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { Button, MenuItem, TextField } from "@mui/material";
 import { useState } from "react";
 import type { InstitutionDirectoryProfile, InstitutionDirectoryRecord } from "@/lib/institution-directory";
@@ -61,7 +64,7 @@ export default function ProfileEditor({
   );
 
   return (
-    <form
+    <Box component="form"
       id="institution-profile-editor"
       aria-label={record ? `Edit ${record.profile.acronym}` : "Add institution"}
       onSubmit={(event) => { event.preventDefault(); onSave(draft); }}
@@ -85,17 +88,17 @@ export default function ProfileEditor({
       {field("facultyPortalUrl", "Faculty portal URL", "url")}
       {field("websiteUrl", "Institution website URL", "url")}
       {field("department", "Department")}
-      <p className="field-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
+      <Typography component="p" variant="inherit" className="field-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
         In Bitwarden, save the institution login and set its Website URI to match one of these links. Open the matching link and use the Bitwarden browser extension to fill it. Set up and unlock the extension there; this app cannot see whether it is installed, unlocked, or signed in.
-        {" "}<a href="https://bitwarden.com/help/getting-started-browserext/" target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "password-manager-help")}>Set up the Bitwarden extension</a>
-        {" "}<a href="https://bitwarden.com/help/auto-fill-browser/" target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "password-manager-help")}>Use browser autofill</a>.
+        {" "}<Link href="https://bitwarden.com/help/getting-started-browserext/" target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "password-manager-help")}>Set up the Bitwarden extension</Link>
+        {" "}<Link href="https://bitwarden.com/help/auto-fill-browser/" target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "password-manager-help")}>Use browser autofill</Link>.
         This directory stores links only, never passwords or vault secrets.
-      </p>
-      {error && <p role="alert" style={{ color: "var(--danger)", gridColumn: "1 / -1" }}>{error}</p>}
-      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", gridColumn: "1 / -1" }}>
+      </Typography>
+      {error && <Typography component="p" variant="inherit" role="alert" style={{ color: "var(--danger)", gridColumn: "1 / -1" }}>{error}</Typography>}
+      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", gridColumn: "1 / -1" }}>
         <Button type="submit" variant="contained" disabled={busy}>{busy ? "Saving…" : "Save institution"}</Button>
         <Button type="button" onClick={onCancel} disabled={busy}>Cancel</Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   );
 }

@@ -10,6 +10,8 @@
 // markdown-ish string that buildDocxFromPlainText later renders, so text is
 // the one representation they all share - and the one the model can revise.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
 import { Button, TextField, CircularProgress } from "@mui/material";
 import { reviseDocumentAction } from "@/app/actions";
@@ -110,20 +112,20 @@ export default function DocumentPreviewModal({
       restoreFocusRef={restoreFocusRef}
       fallbackFocusRefs={fallbackFocusRefs}
     >
-        <div className={styles.previewHeader}>
-          <div>
-            <h3>{name}</h3>
-            <p className={styles.previewMeta}>
+        <Box className={styles.previewHeader}>
+          <Box>
+            <Typography component="h3" variant="h6">{name}</Typography>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>
               {meta || "Document"}
               {dirty ? " - unsaved changes" : ""}
-            </p>
-          </div>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+            </Typography>
+          </Box>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", padding: "0 var(--space-4)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", padding: "0 var(--space-4)", alignContent: "start" }}>
           <Button size="small" variant="text" onClick={() => setEditing((v) => !v)} sx={{ textTransform: "none" }}>
             {editing ? "Preview" : "Edit"}
           </Button>
@@ -156,9 +158,9 @@ export default function DocumentPreviewModal({
               Revert
             </Button>
           )}
-        </div>
+        </Box>
 
-        <div className={styles.previewContent} style={{ overflow: "auto" }}>
+        <Box className={styles.previewContent} style={{ overflow: "auto" }}>
           {editing ? (
             <TextField
               multiline
@@ -169,15 +171,15 @@ export default function DocumentPreviewModal({
               slotProps={{ input: { style: { fontFamily: "var(--font-mono, monospace)", fontSize: "var(--font-size-md)" } } }}
             />
           ) : draft.trim() === "" ? (
-            <p className={styles.previewMeta}>This document has no text to preview.</p>
+            <Typography component="p" variant="inherit" className={styles.previewMeta}>This document has no text to preview.</Typography>
           ) : (
-            <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-md)" }}>
+            <Box component="pre" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontSize: "var(--font-size-md)" }}>
               {draft}
-            </pre>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
           <TextField
             size="small"
             fullWidth
@@ -189,7 +191,7 @@ export default function DocumentPreviewModal({
             onChange={(e) => setInstructions(e.target.value)}
             disabled={busy !== null}
           />
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
             <Button
               size="small"
               variant="contained"
@@ -201,22 +203,22 @@ export default function DocumentPreviewModal({
             </Button>
             {busy === "revise" && <CircularProgress size={18} />}
             {!onSave && (
-              <span className={styles.previewMeta}>
+              <Box component="span" className={styles.previewMeta}>
                 This document cannot be saved from here - download the result instead.
-              </span>
+              </Box>
             )}
-          </div>
+          </Box>
           {error && (
-            <p className={styles.previewMeta} style={{ color: "var(--danger)", marginTop: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ color: "var(--danger)", marginTop: "var(--space-2)" }}>
               {error}
-            </p>
+            </Typography>
           )}
           {note && !error && (
-            <p className={styles.previewMeta} style={{ marginTop: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.previewMeta} style={{ marginTop: "var(--space-2)" }}>
               {note}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
     </ModalShell>
   );
 }

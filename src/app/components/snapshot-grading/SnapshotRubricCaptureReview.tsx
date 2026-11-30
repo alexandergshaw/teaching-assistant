@@ -35,6 +35,8 @@
 // (already tabIndex={-1}, focusable) root is strictly better than leaving it
 // on <body>.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type RefObject } from "react";
 import { Button, TextField } from "@mui/material";
 import { ModalShell } from "../ui/ModalShell";
@@ -66,20 +68,20 @@ export default function SnapshotRubricCaptureReview({
     <ModalShell label="Review captured rubric" onDismiss={onCancel} restoreFocusRef={restoreFocusRef}>
       {/* Confirm is FIRST in DOM order - see this file's header comment. No
           disabled/loading prop, ever (constraint 1 above). */}
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button variant="contained" onClick={() => onConfirm(draft)}>
           Confirm - use this transcript as the rubric
         </Button>
         <Button variant="outlined" onClick={onCancel}>
           Cancel
         </Button>
-      </div>
+      </Box>
 
-      <p className={controls.notice}>
+      <Typography component="p" variant="inherit" className={controls.notice}>
         This screen capture was sent to Google&apos;s Gemini API (generativelanguage.googleapis.com) to transcribe
         it. Review the transcript against the image below before confirming - Confirm replaces the current rubric
         text with whatever is in the box.
-      </p>
+      </Typography>
 
       {/* eslint-disable-next-line @next/next/no-img-element -- a transient data: URI review image, never persisted */}
       <img

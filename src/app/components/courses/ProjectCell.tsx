@@ -6,6 +6,8 @@
 // kickoff workflow's step deliberately never clears one, so that a run which
 // simply leaves its box empty cannot wipe a plan the whole term depends on.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 import { Button, TextField, CircularProgress } from "@mui/material";
 import {
@@ -24,6 +26,7 @@ import {
 import type { Course } from "@/lib/supabase/courses";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export function ProjectCell({
   course,
@@ -105,20 +108,20 @@ export function ProjectCell({
   const set = hasProject(project);
 
   return (
-    <td>
-      <div className={styles.courseResourceHead}>
-        <span className={styles.courseResourceLabel}>Course project</span>
-        <span className={set ? styles.courseResourceValue : styles.courseResourceEmpty}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+      <Box className={styles.courseResourceHead}>
+        <Box component="span" className={styles.courseResourceLabel}>Course project</Box>
+        <Box component="span" className={set ? styles.courseResourceValue : styles.courseResourceEmpty}>
           {describeProject(project)}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={`${tableStyles.rowStart} ${tableStyles.mt1}`}>
-        <button type="button" className={styles.linkButton} onClick={() => setEditing((v) => !v)}>
+      <Box className={`${tableStyles.rowStart} ${tableStyles.mt1}`}>
+        <Button type="button" className={styles.linkButton} onClick={() => setEditing((v) => !v)}>
           {editing ? "Close" : set ? "Edit" : "Set up"}
-        </button>
+        </Button>
         {set && (
-          <button
+          <Button
             type="button"
             className={styles.linkButton}
             onClick={() =>
@@ -130,12 +133,12 @@ export function ProjectCell({
             }
           >
             Preview
-          </button>
+          </Button>
         )}
-      </div>
+      </Box>
 
       {editing && (
-        <div className={`${tableStyles.stackXs} ${tableStyles.mt2}`}>
+        <Box className={`${tableStyles.stackXs} ${tableStyles.mt2}`}>
           <TextField
             size="small"
             fullWidth
@@ -147,7 +150,7 @@ export function ProjectCell({
             onChange={(e) => setDefinition(e.target.value)}
             disabled={busy !== null}
           />
-          <div className={tableStyles.rowSm}>
+          <Box className={tableStyles.rowSm}>
             <Button
               size="small"
               variant="contained"
@@ -167,32 +170,32 @@ export function ProjectCell({
               {set ? "Rebuild plan" : "Generate plan"}
             </Button>
             {set && (
-              <button
+              <Button
                 type="button"
                 className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                 disabled={busy !== null}
                 onClick={() => void handleClear()}
               >
                 Clear project
-              </button>
+              </Button>
             )}
             {busy !== null && (
               <>
                 <CircularProgress size={16} />
-                <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
+                <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-muted)" }}>
                   {busy === "generate" ? "Generating…" : "Clearing…"}
-                </span>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
           {!weeks && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Set the course&apos;s week count first - milestones are placed one per week.
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       )}
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

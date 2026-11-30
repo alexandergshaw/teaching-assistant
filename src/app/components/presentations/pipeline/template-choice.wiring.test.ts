@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readHostSource } from "@/test/material-host-source";
 import { describe, expect, it, vi } from "vitest";
 import ts from "typescript";
 import { pipelineTemplateFailureCategory, resolveTemplateForDownload } from "./template-choice";
@@ -6,7 +6,7 @@ import { pipelineTemplateFailureCategory, resolveTemplateForDownload } from "./t
 // Execute actual handler declarations with isolated dependencies; no component is rendered.
 function callerFunction(name: string, bindings: Record<string, unknown>) {
   if (name === "handleDownload" && !("downloadLock" in bindings)) bindings = { ...bindings, downloadLock: { current: false } };
-  const source = ts.createSourceFile("PipelineTab.tsx", readFileSync("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile("PipelineTab.tsx", readHostSource("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   let declaration: ts.FunctionDeclaration | undefined;
   function visit(node: ts.Node) {
     if (ts.isFunctionDeclaration(node) && node.name?.text === name) declaration = node;
@@ -20,7 +20,7 @@ function callerFunction(name: string, bindings: Record<string, unknown>) {
 
 describe("pipeline saved-template caller wiring", () => {
   it("clears an existing selection when the empty option is chosen, unless locked", async () => {
-    const source = ts.createSourceFile("PipelineTemplatePicker.tsx", readFileSync("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const source = ts.createSourceFile("PipelineTemplatePicker.tsx", readHostSource("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let declaration: ts.FunctionDeclaration | undefined;
     const visit = (node: ts.Node) => { if (ts.isFunctionDeclaration(node) && node.name?.text === "selectLibrary") declaration = node; ts.forEachChild(node, visit); };
     visit(source);
@@ -35,8 +35,8 @@ describe("pipeline saved-template caller wiring", () => {
     expect(clear).toHaveBeenCalledOnce();
   });
   it("carries the selected choice through a fresh identity resolution into positional fill", () => {
-    const caller = readFileSync("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8");
-    const picker = readFileSync("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
+    const caller = readHostSource("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8");
+    const picker = readHostSource("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
     expect(caller).toContain("resolveTemplateForDownload(choiceAtStart, pipelineLibraryActions)");
     expect(caller).toContain("downloadDeckPptx(deck, resolution.source.sourceFileId, () => revision === pipelineRevision.current && selectionGeneration === templateChoiceGeneration.current && !templatePendingRef.current, reviewFill)");
     expect(caller).toContain("fillDeckTemplateFileAction(templateFileId");
@@ -60,8 +60,8 @@ describe("pipeline saved-template caller wiring", () => {
   });
 
   it("routes rejected library action promises through the same visible selection-error result", () => {
-    const choice = readFileSync("src/app/components/presentations/pipeline/template-choice.ts", "utf8");
-    const picker = readFileSync("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
+    const choice = readHostSource("src/app/components/presentations/pipeline/template-choice.ts", "utf8");
+    const picker = readHostSource("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
     expect(choice).toMatch(/try \{[\s\S]*?Promise\.all\(\[actions\.getLibrary\(libraryId\), actions\.reuseLibrary\(libraryId\)\]\)[\s\S]*?catch \{/);
     expect(choice).toContain("Your current template choice was kept.");
     expect(picker).toContain('if ("error" in result) {');
@@ -70,7 +70,7 @@ describe("pipeline saved-template caller wiring", () => {
   });
 
   it("offers a reload that invalidates the prior list request", () => {
-    const picker = readFileSync("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
+    const picker = readHostSource("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
     expect(picker).toContain("Reload saved libraries");
     expect(picker).toContain("setRefreshVersion((version) => version + 1)");
     expect(picker).toContain("}, [refreshVersion]);");
@@ -78,8 +78,8 @@ describe("pipeline saved-template caller wiring", () => {
   });
 
   it("invalidates held library lookups during picker unmount cleanup", () => {
-    const choice = readFileSync("src/app/components/presentations/pipeline/template-choice.ts", "utf8");
-    const picker = readFileSync("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
+    const choice = readHostSource("src/app/components/presentations/pipeline/template-choice.ts", "utf8");
+    const picker = readHostSource("src/app/components/presentations/pipeline/PipelineTemplatePicker.tsx", "utf8");
     expect(picker).toContain("gate.current.invalidate();");
     expect(picker).toContain("onResolutionPendingChange(false);");
     expect(picker).toContain("resolveLibraryChoiceIfCurrent(libraryId, libraryActions, gate.current, generation");
@@ -175,7 +175,7 @@ describe("pipeline saved-template caller wiring", () => {
     templatePendingRef.current = true; generation.current++;
     finish(); await pending;
     expect(setDownloadError).toHaveBeenCalledWith("selection changed");
-    const source = readFileSync("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8");
+    const source = readHostSource("src/app/components/presentations/pipeline/PipelineTab.tsx", "utf8");
     expect(source).toContain("templatePendingRef.current = pending; if (pending) templateChoiceGeneration.current += 1");
   });
   it("does not send a whole-deck instruction for stale slides", async () => {

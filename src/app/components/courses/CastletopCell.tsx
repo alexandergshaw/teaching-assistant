@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState, type ReactNode } from "react";
 import Button from "@mui/material/Button";
 import Popover from "@mui/material/Popover";
@@ -12,6 +13,7 @@ import { base64ToBlob } from "@/lib/workflows/registry-helpers";
 import { uploadCourseFile, getCourseZipUrl, removeCourseZip } from "@/lib/course-files";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface CastletopCellProps {
   course: Course;
@@ -198,25 +200,25 @@ export function CastletopCell({ course, onCourseUpdated, menu }: CastletopCellPr
     : "Not set";
 
   return (
-    <td style={{ minWidth: 200 }}>
-      <div className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
-        <span className={course.castletopFiles.length > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 200 }}>
+      <Box className={`${tableStyles.stackXs} ${tableStyles.alignStart}`}>
+        <Box component="span" className={course.castletopFiles.length > 0 ? styles.courseResourceValue : styles.courseResourceEmpty}>
           {summary}
-        </span>
-        <button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
+        </Box>
+        <Button type="button" className={styles.linkButton} onClick={(e) => setAnchorEl(e.currentTarget)}>
           Manage
-        </button>
-      </div>
+        </Button>
+      </Box>
       <Popover
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
       >
-        <div className={tableStyles.popoverBody}>
-          <div className={styles.courseResourceHead}>
-            <span className={styles.courseResourceLabel}>Castletop</span>
-          </div>
+        <Box className={tableStyles.popoverBody}>
+          <Box className={styles.courseResourceHead}>
+            <Box component="span" className={styles.courseResourceLabel}>Castletop</Box>
+          </Box>
 
           <Button
             variant="outlined"
@@ -228,7 +230,7 @@ export function CastletopCell({ course, onCourseUpdated, menu }: CastletopCellPr
             {generating ? "Generating…" : "Generate"}
           </Button>
 
-          <div className={`${tableStyles.stackSm} ${tableStyles.mb3}`}>
+          <Box className={`${tableStyles.stackSm} ${tableStyles.mb3}`}>
             <TextField
               label="Instructor"
               size="small"
@@ -283,62 +285,62 @@ export function CastletopCell({ course, onCourseUpdated, menu }: CastletopCellPr
               fullWidth
               variant="outlined"
             />
-          </div>
+          </Box>
 
           {course.castletopFiles.length === 0 ? (
-            <span className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
+            <Box component="span" className={`${styles.courseResourceEmpty} ${tableStyles.mt2}`} style={{ display: "block" }}>
               No files yet.
-            </span>
+            </Box>
           ) : (
-            <div className={tableStyles.mt4}>
+            <Box className={tableStyles.mt4}>
               {course.castletopFiles.map((file) => (
-                <div key={file.path} className={tableStyles.fileListRow}>
-                  <div className={tableStyles.fileRowHead}>
-                    <span className={tableStyles.fileRowName}>
+                <Box key={file.path} className={tableStyles.fileListRow}>
+                  <Box className={tableStyles.fileRowHead}>
+                    <Box component="span" className={tableStyles.fileRowName}>
                       {file.name} - {(file.size / 1048576).toFixed(1)} MB
-                    </span>
-                    <span className={tableStyles.fileRowMeta}>
+                    </Box>
+                    <Box component="span" className={tableStyles.fileRowMeta}>
                       {new Date(file.addedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div className={tableStyles.fileRowActions}>
-                    <button
+                    </Box>
+                  </Box>
+                  <Box className={tableStyles.fileRowActions}>
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       onClick={() => handleDownloadFile(file.path, file.name)}
                     >
                       Download
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={`${styles.linkButton} ${tableStyles.dangerLink}`}
                       disabled={removingPath === file.path}
                       onClick={() => handleRemoveFile(file.path)}
                     >
                       {removingPath === file.path ? "Removing…" : "Remove"}
-                    </button>
-                  </div>
-                </div>
+                    </Button>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
 
           {popoverError && (
-            <div className={tableStyles.errorNote}>
+            <Box className={tableStyles.errorNote}>
               {popoverError}
-            </div>
+            </Box>
           )}
 
           {generationNotes.length > 0 && (
-            <div className={tableStyles.noteText}>
+            <Box className={tableStyles.noteText}>
               {generationNotes.map((note, i) => (
-                <div key={i}>{note}</div>
+                <Box key={i}>{note}</Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </Popover>
-      {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-    </td>
+      {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+    </MuiTableCell>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./login.module.css";
 
@@ -11,7 +13,7 @@ import styles from "./login.module.css";
  */
 export function LogoMark() {
   return (
-    <span className={styles.mark} aria-hidden="true">
+    <Box component="span" className={styles.mark} aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path
           d="M12 3 1.5 8 12 13l8.5-4.05V14"
@@ -28,7 +30,7 @@ export function LogoMark() {
           strokeLinejoin="round"
         />
       </svg>
-    </span>
+    </Box>
   );
 }
 
@@ -56,21 +58,21 @@ interface AuthCardProps {
  */
 export default function AuthCard({ title, subtitle, children, footnote }: AuthCardProps) {
   return (
-    <main className={styles.page}>
-      <section className={styles.card}>
-        <div className={styles.brand}>
+    <Box component="main" className={styles.page}>
+      <Box component="section" className={styles.card}>
+        <Box className={styles.brand}>
           <LogoMark />
-          <span className={styles.brandName}>Teaching Assistant</span>
-        </div>
+          <Box component="span" className={styles.brandName}>Teaching Assistant</Box>
+        </Box>
 
-        <h1 className={styles.title}>{title}</h1>
-        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+        <Typography component="h1" variant="h4" className={styles.title}>{title}</Typography>
+        {subtitle ? <Typography component="p" variant="inherit" className={styles.subtitle}>{subtitle}</Typography> : null}
 
         {children}
 
-        {footnote ? <p className={styles.footnote}>{footnote}</p> : null}
-      </section>
-    </main>
+        {footnote ? <Typography component="p" variant="inherit" className={styles.footnote}>{footnote}</Typography> : null}
+      </Box>
+    </Box>
   );
 }
 
@@ -100,9 +102,9 @@ export function AuthAlert({ message }: { message: string | null }) {
   }
 
   return (
-    <p ref={ref} role="alert" tabIndex={-1} className={styles.error}>
+    <Typography component="p" variant="inherit" ref={ref} role="alert" tabIndex={-1} className={styles.error}>
       {message}
-    </p>
+    </Typography>
   );
 }
 

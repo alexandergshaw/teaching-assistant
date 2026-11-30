@@ -344,7 +344,7 @@ fieldset.section + fieldset.section {
 }
 
 /* CC14: the <th>Actions header right-aligns to match .rowActions. */
-.rowActionsHeader {
+.rowActionsHeader, :is(td, th).rowActionsHeader {
   text-align: right;
 }
 

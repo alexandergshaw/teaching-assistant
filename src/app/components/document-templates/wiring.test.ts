@@ -18,7 +18,7 @@ describe("document template panel wiring", () => {
     expect(source).toContain("previewReviewedDocument(upload, opened?.id, proposal)");
     expect(source).toContain('onClick={() => void downloadReviewed()}>Download reviewed proposal DOCX');
     expect(source).toContain("downloadDocumentTemplateAction(opened!.id, kind, values)");
-    expect(source).not.toMatch(/upload && <button[^>]*downloadReviewed/);
+    expect(source).not.toMatch(/upload && <(?:button|Button)[^>]*downloadReviewed/);
   });
   it("keeps the reviewed proposal on failed save and only resets after persisted read succeeds", () => {
     const source = stripComments(readFileSync("src/app/components/document-templates/index.tsx", "utf8"));
@@ -28,13 +28,15 @@ describe("document template panel wiring", () => {
   it("associates every processing-disabled fill input with the visible busy status", () => {
     const source = stripComments(readFileSync("src/app/components/document-templates/index.tsx", "utf8"));
     const fillStart = source.indexOf('aria-labelledby="document-fill-heading"');
-    const fillEnd = source.indexOf("</section>", fillStart);
+    const fillEnd = source.indexOf('aria-labelledby="document-library-heading"', fillStart);
+    expect(fillStart).toBeGreaterThan(-1);
+    expect(fillEnd).toBeGreaterThan(fillStart);
     const fillPanel = source.slice(fillStart, fillEnd);
-    const fillInputs = [...fillPanel.matchAll(/<input\b[^>]*disabled=\{busy\}[^>]*>/g)].map(([input]) => input);
+    const fillInputs = [...fillPanel.matchAll(/<(?:input|AppInput)\b[^>]*disabled=\{busy\}[^>]*>/g)].map(([input]) => input);
     expect(fillInputs.length).toBeGreaterThan(0);
     for (const input of fillInputs) {
       expect(input).toContain('aria-describedby={busy ? "document-template-status"');
     }
-    expect(source).toContain('<p id="document-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</p>');
+    expect(source).toContain('<Typography component="p" variant="inherit" id="document-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</Typography>');
   });
 });

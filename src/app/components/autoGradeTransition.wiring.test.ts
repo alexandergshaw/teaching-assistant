@@ -1,3 +1,5 @@
+import { readFileSync } from "fs";
+import { readHostSource } from "@/test/material-host-source";
 // A15 - Live Feed Auto Grade never showed as pending because
 // GradingTab.tsx's handleAutoGrade called formAction(fd) from a bare
 // onClick, outside startTransition, so React's dispatchActionState took the
@@ -10,7 +12,6 @@
 // NO LINE NUMBERS ANYWHERE BELOW. The fix shifts every line after the old
 // handler by a few lines, so every anchor here is a literal string.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 // A42: the local stripComments below was a regex pair blind to a `/*` opened
 // inside a string literal (e.g. accept="image/*") whose matching `*/` lies
@@ -96,8 +97,8 @@ function openingTagAround(text: string, attrIdx: number): string {
   return text.slice(tagStart);
 }
 
-const gtSource = stripComments(readFileSync(GRADING_TAB_PATH, "utf8"));
-const lfSource = stripComments(readFileSync(LIVE_FEED_PATH, "utf8"));
+const gtSource = stripComments(readHostSource(GRADING_TAB_PATH, "utf8"));
+const lfSource = stripComments(readHostSource(LIVE_FEED_PATH, "utf8"));
 
 // HANDLER = the brace body of `const handleAutoGrade`.
 const handlerNameIdx = gtSource.indexOf("const handleAutoGrade");
@@ -360,7 +361,7 @@ describe("W4-8: the stop control is not buried under its own results", () => {
 // not the run REFERENCE. A third source reader, comments stripped like the
 // two above it, so a comment cannot satisfy or defeat either clause.
 const GRADING_RESULTS_PATH = join(process.cwd(), "src/app/components/GradingResults.tsx");
-const grSource = stripComments(readFileSync(GRADING_RESULTS_PATH, "utf8"));
+const grSource = stripComments(readHostSource(GRADING_RESULTS_PATH, "utf8"));
 
 describe("F9 clause 2: GradingResults' reset guard uses runResetKey, not a bare run reference", () => {
   it("runResetKey( appears exactly once, and the file contains no run !== prevRun", () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
 import { Fragment, type ReactNode, type RefObject } from "react";
 import Button from "@mui/material/Button";
 
@@ -45,6 +47,7 @@ import { ProjectCell } from "./ProjectCell";
 import { WeeklyChecklistCell } from "./WeeklyChecklistCell";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
 
 // AC9's two blocking conditions, worded short enough for a badge next to the
 // course name (the full-sentence versions live in WeeklyChecklistCell.tsx,
@@ -212,7 +215,7 @@ export default function CourseRow({
             options={[...MODALITY_OPTIONS]}
             display={
               modalityLabel(course.modality) ? (
-                <span className={styles.courseResourceValue}>{modalityLabel(course.modality)}</span>
+                <Box component="span" className={styles.courseResourceValue}>{modalityLabel(course.modality)}</Box>
               ) : undefined
             }
             onSave={save("modality")}
@@ -233,13 +236,13 @@ export default function CourseRow({
   <EditableCell
             kind="date"
             rawValue={course.startDate ?? ""}
-            display={course.startDate ? <span className={styles.courseResourceValue}>{new Date(`${course.startDate}T00:00:00`).toLocaleDateString()}</span> : undefined}
+            display={course.startDate ? <Box component="span" className={styles.courseResourceValue}>{new Date(`${course.startDate}T00:00:00`).toLocaleDateString()}</Box> : undefined}
             onSave={save("startDate")}
             actions={
               (lms || importable) ? (
-                <span className={styles.courseResourceActions}>
+                <Box component="span" className={styles.courseResourceActions}>
                   {lms && (
-                    <button
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       disabled={busy("startDate")}
@@ -249,10 +252,10 @@ export default function CourseRow({
                       }}
                     >
                       {busy("startDate") ? "Loading…" : "From LMS"}
-                    </button>
+                    </Button>
                   )}
                   {importable && (
-                    <button
+                    <Button
                       type="button"
                       className={styles.linkButton}
                       disabled={busy("startDate")}
@@ -262,9 +265,9 @@ export default function CourseRow({
                       }}
                     >
                       {busy("startDate") ? "Loading…" : "From import"}
-                    </button>
+                    </Button>
                   )}
-                </span>
+                </Box>
               ) : undefined
             }
             menu={cellMenuFor("startDate")}
@@ -278,9 +281,9 @@ export default function CourseRow({
         onSave={save("weeks")}
         actions={
           (lms || importable) ? (
-            <span className={styles.courseResourceActions}>
+            <Box component="span" className={styles.courseResourceActions}>
               {lms && (
-                <button
+                <Button
                   type="button"
                   className={styles.linkButton}
                   disabled={busy("weeks")}
@@ -290,10 +293,10 @@ export default function CourseRow({
                   }}
                 >
                   {busy("weeks") ? "Loading…" : "From LMS"}
-                </button>
+                </Button>
               )}
               {importable && (
-                <button
+                <Button
                   type="button"
                   className={styles.linkButton}
                   disabled={busy("weeks")}
@@ -303,9 +306,9 @@ export default function CourseRow({
                   }}
                 >
                   {busy("weeks") ? "Loading…" : "From import"}
-                </button>
+                </Button>
               )}
-            </span>
+            </Box>
           ) : undefined
         }
         menu={cellMenuFor("weeks")}
@@ -327,9 +330,9 @@ export default function CourseRow({
             rawValue={course.githubOrg ?? ""}
             placeholder="e.g. my-university-org"
             display={course.githubOrg ? (
-              <a className={styles.courseResourceValue} href={`https://github.com/${course.githubOrg}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+              <Link className={styles.courseResourceValue} href={`https://github.com/${course.githubOrg}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
                 {course.githubOrg}
-              </a>
+              </Link>
             ) : undefined}
             onSave={save("githubOrg")}
             menu={cellMenuFor("githubOrg")}
@@ -360,7 +363,7 @@ export default function CourseRow({
         placeholder="Title, author, edition, ISBN…"
         onSave={save("textbook")}
         actions={
-          <button
+          <Button
             type="button"
             className={styles.linkButton}
             aria-label={`Extract from photo for ${course.name}`}
@@ -370,7 +373,7 @@ export default function CourseRow({
             }}
           >
             Extract from photo
-          </button>
+          </Button>
         }
         menu={cellMenuFor("textbook")}
       />
@@ -394,9 +397,9 @@ export default function CourseRow({
             rawValue={integrationsToText(course)}
             display={
               course.integrations.length > 0 ? (
-                <span className={styles.courseResourceValue}>
+                <Box component="span" className={styles.courseResourceValue}>
                   {course.integrations.length} integration{course.integrations.length !== 1 ? "s" : ""} - {truncateForCell(course.integrations[0].name, 30)}
-                </span>
+                </Box>
               ) : undefined
             }
             emptyLabel="None"
@@ -410,11 +413,11 @@ export default function CourseRow({
   <EditableCell
             kind="multiline"
             rawValue={course.description ?? ""}
-            display={course.description ? <span className={styles.courseResourceValue}>{truncateForCell(course.description, 80)}</span> : undefined}
+            display={course.description ? <Box component="span" className={styles.courseResourceValue}>{truncateForCell(course.description, 80)}</Box> : undefined}
             emptyLabel="Not set"
             onSave={save("description")}
             actions={
-              <button
+              <Button
                 type="button"
                 className={styles.linkButton}
                 aria-label={`Recommend textbooks for ${course.name}`}
@@ -424,7 +427,7 @@ export default function CourseRow({
                 }}
               >
                 Recommend textbooks
-              </button>
+              </Button>
             }
             menu={cellMenuFor("description")}
           />
@@ -445,9 +448,9 @@ export default function CourseRow({
             ]}
             display={
               course.courseKind ? (
-                <span className={styles.courseResourceValue}>
+                <Box component="span" className={styles.courseResourceValue}>
                   {COURSE_KINDS.find((k) => k.value === course.courseKind)?.label ?? course.courseKind}
-                </span>
+                </Box>
               ) : undefined
             }
             onSave={save("courseKind")}
@@ -498,7 +501,7 @@ export default function CourseRow({
   <EditableCell
             kind="multiline"
             rawValue={course.topicOutline ?? ""}
-            display={course.topicOutline ? <span className={styles.courseResourceValue}>{truncateForCell(course.topicOutline, 80)}</span> : undefined}
+            display={course.topicOutline ? <Box component="span" className={styles.courseResourceValue}>{truncateForCell(course.topicOutline, 80)}</Box> : undefined}
             placeholder="Paste topic outline from Cengage, uCertify, etc."
             emptyLabel="Not set"
             onSave={save("topicOutline")}
@@ -519,7 +522,7 @@ export default function CourseRow({
   <EditableCell
             kind="date"
             rawValue={course.endDate ?? ""}
-            display={course.endDate ? <span className={styles.courseResourceValue}>{new Date(`${course.endDate}T00:00:00`).toLocaleDateString()}</span> : undefined}
+            display={course.endDate ? <Box component="span" className={styles.courseResourceValue}>{new Date(`${course.endDate}T00:00:00`).toLocaleDateString()}</Box> : undefined}
             onSave={save("endDate")}
             menu={cellMenuFor("endDate")}
           />
@@ -571,7 +574,7 @@ export default function CourseRow({
       <EditableCell
         kind="multiline"
         rawValue={course.instructorBio ?? ""}
-        display={course.instructorBio ? <span className={styles.courseResourceValue}>{truncateForCell(course.instructorBio, 80)}</span> : undefined}
+        display={course.instructorBio ? <Box component="span" className={styles.courseResourceValue}>{truncateForCell(course.instructorBio, 80)}</Box> : undefined}
         placeholder="A short bio for students - background, interests, teaching philosophy…"
         emptyLabel="Not set - no About Your Instructor document generated"
         onSave={save("instructorBio")}
@@ -588,7 +591,7 @@ export default function CourseRow({
             options={[...EMAIL_CLIENT_OPTIONS]}
             display={
               emailClientLabel(course.emailClient) ? (
-                <span className={styles.courseResourceValue}>{emailClientLabel(course.emailClient)}</span>
+                <Box component="span" className={styles.courseResourceValue}>{emailClientLabel(course.emailClient)}</Box>
               ) : undefined
             }
             onSave={save("emailClient")}
@@ -601,7 +604,7 @@ export default function CourseRow({
             rawValue={course.classLengthMinutes !== null ? String(course.classLengthMinutes) : ""}
             display={
               course.classLengthMinutes !== null ? (
-                <span className={styles.courseResourceValue}>{course.classLengthMinutes} min</span>
+                <Box component="span" className={styles.courseResourceValue}>{course.classLengthMinutes} min</Box>
               ) : undefined
             }
             placeholder="75"
@@ -640,71 +643,71 @@ export default function CourseRow({
   const calendarBlockers = courseCalendarBlockers(course, googleCalendarConnected);
 
   return (
-    <tr ref={rowRef} className={highlighted ? tableStyles.rowHighlighted : undefined}>
-      <td className={tableStyles.stickyName} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
+    <MuiTableRow ref={rowRef} className={highlighted ? tableStyles.rowHighlighted : undefined}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" className={tableStyles.stickyName} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
         <EditableCell
           kind="text"
           rawValue={course.name}
           display={
-            <span className={`${styles.courseResourceValue} ${tableStyles.courseNameStrong}`}>
+            <Box component="span" className={`${styles.courseResourceValue} ${tableStyles.courseNameStrong}`}>
               {course.name}
-              {notifTotal > 0 && <span className={`${styles.navBadge} ${tableStyles.notifBadgeInline}`} title="Outstanding LMS notifications">{notifTotal}</span>}
-            </span>
+              {notifTotal > 0 && <Box component="span" className={`${styles.navBadge} ${tableStyles.notifBadgeInline}`} title="Outstanding LMS notifications">{notifTotal}</Box>}
+            </Box>
           }
           onSave={save("name")}
           menu={cellMenuFor("name")}
         />
         {calendarBlockers.length > 0 && (
-          <div className={tableStyles.calendarBlockerList}>
+          <Box className={tableStyles.calendarBlockerList}>
             {calendarBlockers.map((blocker) => (
-              <span key={blocker} className={`${styles.ghBadge} ${styles.ghBadgeWarning} ${tableStyles.badgeBlock}`}>
+              <Box component="span" key={blocker} className={`${styles.ghBadge} ${styles.ghBadgeWarning} ${tableStyles.badgeBlock}`}>
                 {CALENDAR_BLOCKER_BADGE_TEXT[blocker]}
-              </span>
+              </Box>
             ))}
-          </div>
+          </Box>
         )}
-      </td>
+      </MuiTableCell>
 
       {visibleColumns.map((id) => (
         <Fragment key={id}>
           {heavyReadReady(heavyReady, id) ? (
             cells[id]
           ) : (
-            <td aria-busy="true" style={{ minWidth: COLUMN_MIN_WIDTHS[id], color: "var(--text-muted)" }}>
-              <span aria-label="Loading">...</span>
-            </td>
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" aria-busy="true" style={{ minWidth: COLUMN_MIN_WIDTHS[id], color: "var(--text-muted)" }}>
+              <Box component="span" aria-label="Loading">...</Box>
+            </MuiTableCell>
           )}
         </Fragment>
       ))}
 
-      <td>
-        <div className={tableStyles.rowActions}>
-          <button type="button" className={styles.linkButton} onClick={() => onNavigate("course-planning", course)}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+        <Box className={tableStyles.rowActions}>
+          <Button type="button" className={styles.linkButton} onClick={() => onNavigate("course-planning", course)}>
             Syllabus builder
-          </button>
-          <button type="button" className={styles.linkButton} onClick={() => onNavigate("version-control", course)}>
+          </Button>
+          <Button type="button" className={styles.linkButton} onClick={() => onNavigate("version-control", course)}>
             Version control
-          </button>
-          <button type="button" className={styles.linkButton} onClick={() => onNavigate("workflows", course)}>
+          </Button>
+          <Button type="button" className={styles.linkButton} onClick={() => onNavigate("workflows", course)}>
             Workflows
-          </button>
+          </Button>
           <Button type="button" variant="text" size="small" className={styles.linkButton} disabled={!heavyReady}
             sx={{ minWidth: 0, p: 0, textTransform: "none" }} onClick={() => onEdit(course)}>
             Edit
           </Button>
-          <button
+          <Button
             type="button"
             className={`${styles.linkButton} ${tableStyles.dangerLink}`}
             disabled={deleteBusy}
             onClick={() => onDelete(course)}
           >
             {deleteBusy ? "Deleting…" : "Delete"}
-          </button>
-          <button type="button" className={styles.linkButton} onClick={() => onAskAi(course)}>
+          </Button>
+          <Button type="button" className={styles.linkButton} onClick={() => onAskAi(course)}>
             Ask AI
-          </button>
-        </div>
-      </td>
-    </tr>
+          </Button>
+        </Box>
+      </MuiTableCell>
+    </MuiTableRow>
   );
 }

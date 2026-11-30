@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Button, TextField, MenuItem } from "@mui/material";
 import type { CanvasModule } from "@/lib/canvas-modules";
 import CoursePicker from "../CoursePicker";
@@ -46,11 +47,11 @@ export function BulkSelectionBar({
   onDelete,
 }: BulkSelectionBarProps) {
   return (
-    <div className={styles.bulkBar}>
-      <div className={styles.bulkBarHead}>
-        <span className={styles.bulkCount}>
+    <Box className={styles.bulkBar}>
+      <Box className={styles.bulkBarHead}>
+        <Box component="span" className={styles.bulkCount}>
           {selectedCount} file{selectedCount === 1 ? "" : "s"} selected
-        </span>
+        </Box>
         <Button
           variant="outlined"
           size="small"
@@ -59,11 +60,11 @@ export function BulkSelectionBar({
         >
           Clear
         </Button>
-      </div>
+      </Box>
       {!bulkAdd && (
-        <div className={styles.bulkRow}>
-          <span className={styles.bulkLabel}>Files</span>
-          <span className={styles.bulkField}>
+        <Box className={styles.bulkRow}>
+          <Box component="span" className={styles.bulkLabel}>Files</Box>
+          <Box component="span" className={styles.bulkField}>
             <Button
               variant="outlined"
               size="small"
@@ -76,7 +77,7 @@ export function BulkSelectionBar({
             >
               Add to module…
             </Button>
-          </span>
+          </Box>
           <Button
             variant="outlined"
             size="small"
@@ -85,14 +86,14 @@ export function BulkSelectionBar({
           >
             {bulkDeleteConfirmLabel(confirmBulkDelete, selectedCount)}
           </Button>
-        </div>
+        </Box>
       )}
       {bulkAdd && (
-        <div className={styles.bulkRow} style={{ alignItems: "flex-start", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
+        <Box className={styles.bulkRow} style={{ alignItems: "flex-start", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", alignContent: "start" }}>
           {!activeInstitution ? (
-            <div className={styles.fieldHint}>
+            <Box className={styles.fieldHint}>
               Pick an institution in the top bar first.
-            </div>
+            </Box>
           ) : (
             <>
               <CoursePicker
@@ -128,7 +129,7 @@ export function BulkSelectionBar({
                       ]
                     )}
                   </TextField>
-                  <div style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+                  <Box style={{ marginTop: "var(--space-2)", display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
                     <Button
                       variant="contained"
                       size="small"
@@ -148,13 +149,13 @@ export function BulkSelectionBar({
                     >
                       Cancel
                     </Button>
-                  </div>
+                  </Box>
                 </>
               )}
             </>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

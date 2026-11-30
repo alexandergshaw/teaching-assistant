@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { TextField, MenuItem, FormControlLabel, Checkbox, Button, IconButton } from "@mui/material";
 import {
   TECHNICAL_APTITUDES,
@@ -34,7 +36,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
   const modeHint = TEST_MODES.find((m) => m.value === spec.mode)?.hint ?? "";
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <TextField
         label="Goal"
         size="small"
@@ -76,7 +78,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         ))}
       </TextField>
 
-      <div style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-4)", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
         <TextField
           select
           label="Technical aptitude"
@@ -121,10 +123,10 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
           onChange={(e) => set("minutes", Math.max(0, Number(e.target.value) || 0))}
           helperText="Time allowed."
         />
-      </div>
+      </Box>
 
-      <div>
-        <div
+      <Box>
+        <Box
           style={{
             display: "grid",
             alignItems: "center",
@@ -134,7 +136,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
             gridAutoColumns: "minmax(0, max-content)",
           }}
         >
-          <h4
+          <Typography component="h4" variant="subtitle1"
             style={{
               margin: 0,
               fontSize: "var(--font-size-2xs)",
@@ -145,20 +147,20 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
             }}
           >
             Sections
-          </h4>
-          <span style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+          </Typography>
+          <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
             {testQuestionCount(spec)} question(s), {testTotalPoints(spec)} point(s) total
-          </span>
-        </div>
+          </Box>
+        </Box>
 
         {spec.sections.length === 0 && (
-          <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-4) 0", marginBottom: "var(--space-2)" }}>
+          <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-muted)", textAlign: "center", padding: "var(--space-4) 0", marginBottom: "var(--space-2)" }}>
             No sections yet - a test with no sections generates no questions.
-          </div>
+          </Box>
         )}
 
         {spec.sections.map((section, i) => (
-          <div key={i} style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto", justifyContent: "start" }}>
+          <Box key={i} style={{ display: "grid", gap: "var(--space-2)", marginBottom: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto", justifyContent: "start" }}>
             <TextField
               select
               label="Question kind"
@@ -209,7 +211,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
             >
               x
             </IconButton>
-          </div>
+          </Box>
         ))}
 
         <Button
@@ -223,7 +225,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         >
           Add section
         </Button>
-      </div>
+      </Box>
 
       <ListFieldEditor
         label="Allowed resources"
@@ -233,7 +235,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
         onChange={(items) => set("allowedResources", items)}
       />
 
-      <div style={{ display: "grid", gap: "var(--space-6)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box style={{ display: "grid", gap: "var(--space-6)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -254,7 +256,7 @@ export default function TestSpecEditor({ spec, disabled, onChange }: TestSpecEdi
           }
           label="Include a study guide"
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

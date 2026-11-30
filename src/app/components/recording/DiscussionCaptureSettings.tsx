@@ -26,6 +26,8 @@
 // (discussion-table-view.test.ts:757-765 pins them there) - this component
 // only takes the derived booleans/callbacks/id across the boundary.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 import { Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -108,13 +110,13 @@ export default function DiscussionCaptureSettings({
 }: DiscussionCaptureSettingsProps) {
   return (
     <>
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Capture</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Capture</Box>
         {/* Fixer pass finding 4: pairs a 37.7px select with the "Also save
             the screen recording" checkbox + its hint paragraph (a taller
             composite block) - `.rowTop` keeps their top edges aligned
             instead of bottom-aligning to the taller block. */}
-        <div className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
+        <Box className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
           <TextField
             select
             label="Course"
@@ -131,16 +133,16 @@ export default function DiscussionCaptureSettings({
               </MenuItem>
             ))}
           </TextField>
-          <div>
+          <Box>
             <FormControlLabel
               control={<Checkbox size="small" checked={saveVideo} onChange={(e) => setSaveVideo(e.target.checked)} />}
               label="Also save the screen recording"
             />
-            <p className={styles.fieldHint}>Applies to the next capture.</p>
-          </div>
-        </div>
-        <div className={styles.adaptRow}>
-          <div>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>Applies to the next capture.</Typography>
+          </Box>
+        </Box>
+        <Box className={styles.adaptRow}>
+          <Box>
             <FormControlLabel
               control={
                 <Checkbox
@@ -153,25 +155,25 @@ export default function DiscussionCaptureSettings({
               }
               label="Download automatically when recording stops"
             />
-            <p id={AUTO_DOWNLOAD_HINT_ID} className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" id={AUTO_DOWNLOAD_HINT_ID} className={styles.fieldHint}>
               {saveVideo
                 ? "Applies to the next capture."
                 : 'Turn on "Also save the screen recording" first - there is nothing to download otherwise.'}
-            </p>
-          </div>
-        </div>
+            </Typography>
+          </Box>
+        </Box>
         {coursesLoading && (
-          <p role="status" aria-live="polite" className={controls.loadingLine}>
-            <span className={styles.spinner} aria-hidden="true" />
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
             Loading your courses…
-          </p>
+          </Typography>
         )}
-        {coursesError && <p className={styles.fieldHint}>Could not load your courses - drafting still works without one.</p>}
-      </fieldset>
+        {coursesError && <Typography component="p" variant="inherit" className={styles.fieldHint}>Could not load your courses - drafting still works without one.</Typography>}
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Replies</legend>
-        <div className={styles.ghActions}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Replies</Box>
+        <Box className={styles.ghActions}>
           <SegmentedToggle label="Replying to" showLabel value={audience} onChange={setAudience} options={AUDIENCE_OPTIONS} />
           {/* AC61: the slot keeps its layout box even while hidden (visibility,
               not conditional rendering) so this row does not shift sideways the
@@ -179,7 +181,7 @@ export default function DiscussionCaptureSettings({
               count - Redraft is a whole-table action and must stay available
               (and visible) even while the current filter happens to show
               nothing. */}
-          <div className={panelStyles.reservedSlot} style={{ visibility: totalCount > 0 ? "visible" : "hidden" }} aria-hidden={totalCount === 0}>
+          <Box className={panelStyles.reservedSlot} style={{ visibility: totalCount > 0 ? "visible" : "hidden" }} aria-hidden={totalCount === 0}>
             <ConfirmArmButtons
               armed={redraftArmed}
               idleLabel="Redraft every reply"
@@ -191,23 +193,23 @@ export default function DiscussionCaptureSettings({
               onCancel={onCancelRedraft}
               consequenceId={redraftConsequenceId}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
         {redraftArmed && (
-          <p id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+          <Typography component="p" variant="inherit" id={redraftConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
             This overwrites every reply in the table, including ones you edited by hand.
-          </p>
+          </Typography>
         )}
         <DiscussionReplyControls composition={composition} onChange={onChangeComposition} />
-      </fieldset>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Context</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Context</Box>
         {children}
-      </fieldset>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Resources</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Resources</Box>
         <DiscussionResourceSettings
           resourceKinds={resourceKinds}
           onChangeResourceKinds={onChangeResourceKinds}
@@ -215,7 +217,7 @@ export default function DiscussionCaptureSettings({
           videoLengthMaxMinutes={videoLengthMaxMinutes}
           onChangeVideoLength={onChangeVideoLength}
         />
-      </fieldset>
+      </Box>
     </>
   );
 }

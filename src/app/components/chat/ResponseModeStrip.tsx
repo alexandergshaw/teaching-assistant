@@ -3,6 +3,7 @@
 // Thin leaf for the FAB chat's response-mode control (ASK-AI-VOICE-TOGGLE W2).
 // Lives outside AiChatWindow because that file sits near the 1000-line ceiling.
 // Composes the house SegmentedToggle; never MUI ToggleButtonGroup.
+import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import MuiLink from "@mui/material/Link";
 import { guardRecordingRouteNavigation } from "@/lib/recording-route-guard";
@@ -26,7 +27,7 @@ export default function ResponseModeStrip({
   showSampleLink = false,
 }: ResponseModeStripProps) {
   return (
-    <div className={styles.selectionChatContext}>
+    <Box className={styles.selectionChatContext}>
       <SegmentedToggle<ChatResponseMode>
         label="Response style"
         showLabel
@@ -38,12 +39,12 @@ export default function ResponseModeStrip({
         ]}
       />
       {voiceDisabled && showSampleLink && (
-        <div className={`${styles.toneStatusChip} ${styles.toneStatusChipMuted}`}>
+        <Box className={`${styles.toneStatusChip} ${styles.toneStatusChipMuted}`}>
           <MuiLink component={NextLink} underline="none" href="/account/voice-style" onNavigate={(event) => guardRecordingRouteNavigation("/account/voice-style", event)} className={styles.toneStatusChipLink}>
             Add a writing sample to draft in your voice
           </MuiLink>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

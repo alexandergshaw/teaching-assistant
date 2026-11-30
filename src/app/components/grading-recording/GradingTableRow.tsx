@@ -32,6 +32,8 @@
 // DiscussionReplyRow.tsx's own `lastReplyForArm` check) - signature-based,
 // never a timer.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { memo, useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -58,6 +60,7 @@ import ConfirmArmButtons from "../ui/ConfirmArmButtons";
 // field is a separate small export rather than folded into the default one.
 import AssessmentFeedbackFields, { AssessmentScoreField } from "../assessment-shared/AssessmentFeedbackFields";
 import AssessmentStateBadge from "../assessment-shared/AssessmentStateBadge";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
 
 /** R3a's four states, rendered honestly - "no-roster" gets its OWN neutral
  *  wording ("No roster to check"), never the "unmatched" copy, so it can
@@ -182,24 +185,24 @@ function GradingTableRowImpl({
 
   return (
     <>
-      <tr className={rowStyles.summaryRow}>
-        <th scope="row">{row.studentName}</th>
-        <td>
-          <span className={`${styles.ghBadge} ${styles[matchBadge.variant]}`}>{matchBadge.label}</span>
+      <MuiTableRow className={rowStyles.summaryRow}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row">{row.studentName}</MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+          <Box component="span" className={`${styles.ghBadge} ${styles[matchBadge.variant]}`}>{matchBadge.label}</Box>
           {showCandidates && (
-            <p className={rowStyles.rosterCandidates}>
+            <Typography component="p" variant="inherit" className={rowStyles.rosterCandidates}>
               {row.nameMatch === "ambiguous" ? "Could be: " : "Roster: "}
               {row.rosterCandidates.join(", ")}
-            </p>
+            </Typography>
           )}
-        </td>
-        <td>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           <AssessmentStateBadge state={row.state} userEdited={row.userEdited} />
           {/* CC11 / AC17a-style discipline (recording/DiscussionReplyRow.tsx):
               a field-level line, never a full .notice card or role="alert" -
               several rows can fail at once and an assertive interruption per
               row is exactly the defect that convention avoids. */}
-          {row.state === "failed" && row.error && <p className={rowStyles.rowErrorText}>{row.error}</p>}
+          {row.state === "failed" && row.error && <Typography component="p" variant="inherit" className={rowStyles.rowErrorText}>{row.error}</Typography>}
           {/* A38 wave 2 (AC-6): a divergence hint, never a full notice card
               or role="alert" - the same per-row, non-interrupting treatment
               the failed-grade error text immediately above already uses.
@@ -207,12 +210,12 @@ function GradingTableRowImpl({
               (rowHasRubricDivergence's own contract) - never renders for a
               row that has not yet been successfully graded. */}
           {rubricDiverged && (
-            <p className={rowStyles.rowErrorText}>
+            <Typography component="p" variant="inherit" className={rowStyles.rowErrorText}>
               Graded against an earlier rubric - the rubric has changed since this row was last scored.
-            </p>
+            </Typography>
           )}
-        </td>
-        <td>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           <AssessmentScoreField
             rowId={row.id}
             displayName={row.studentName}
@@ -220,12 +223,12 @@ function GradingTableRowImpl({
             disabledPlaceholder={row.state === "pending"}
             onEditField={onEditField}
           />
-        </td>
-        <td>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           {/* CC14: right-docked action cluster, matching
               DiscussionReplyRow.tsx's own `.ghActions .rowActions` wrapper -
               layered on top of styles.ghActions rather than replacing it. */}
-          <div className={`${styles.ghActions} ${rowStyles.rowActions}`}>
+          <Box className={`${styles.ghActions} ${rowStyles.rowActions}`}>
             {/* A38 wave 1 (docs/a38-scope.md section 4.4): the per-row grade
                 control - constructive action first, ahead of Remove/Mark
                 late (this cluster's own order). Not rendered at all when
@@ -345,37 +348,37 @@ function GradingTableRowImpl({
               </Button>
             )}
             {gradingRowSubmissionTimeStatus(row) === "marked-late" && (
-              <span className={styles.fieldHint}>Marked late</span>
+              <Box component="span" className={styles.fieldHint}>Marked late</Box>
             )}
-          </div>
+          </Box>
           {row.userEdited && removeArmed && (
-            <p id={removeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+            <Typography component="p" variant="inherit" id={removeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
               {`This removes ${row.studentName}'s row and the feedback you edited.`}
-            </p>
+            </Typography>
           )}
           {/* A38 wave 2 (AC-3, DECISION 2): the consequence line ConfirmArmButtons'
               confirm button describes via aria-describedby - names what pressing
               Confirm spends, never a vague "are you sure". */}
           {requiresGradeConfirm && gradeArmed && (
-            <p id={gradeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
+            <Typography component="p" variant="inherit" id={gradeConsequenceId} role="status" aria-live="polite" className={controls.consequence}>
               {`This grades ${row.studentName}'s submission - one more model call.`}
-            </p>
+            </Typography>
           )}
-        </td>
-      </tr>
+        </MuiTableCell>
+      </MuiTableRow>
 
-      <tr className={rowStyles.bodyRow}>
-        <td colSpan={GRADING_TABLE_COLUMN_COUNT}>
-          <div className={rowStyles.rowBody}>
-            <div className={rowStyles.submissionBlock}>
-              <div className={rowStyles.blockHead}>
+      <MuiTableRow className={rowStyles.bodyRow}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={GRADING_TABLE_COLUMN_COUNT}>
+          <Box className={rowStyles.rowBody}>
+            <Box className={rowStyles.submissionBlock}>
+              <Box className={rowStyles.blockHead}>
                 {/* G-R2 (docs/a8r-scope.md section 5): the CONFIRMED kind
                     only - never row.suggestedSubmissionKind (the call-site
                     canary, submission-kind-callsites.structure.test.ts,
                     pins that this file may read the suggestion only to
                     OFFER a confirmation, in kindConfirmLabel below, never to
                     compose this label itself). */}
-                <span className={styles.ghMeta}>{submissionKindLabel(row.submissionKind)}</span>
+                <Box component="span" className={styles.ghMeta}>{submissionKindLabel(row.submissionKind)}</Box>
                 {/* CUE-2/section 3: offered only while unconfirmed and the
                     model actually suggested something - a text button,
                     matching "Remove"/"Mark late" (buttonVariant.test.ts's
@@ -393,7 +396,7 @@ function GradingTableRowImpl({
                     {`Confirm: ${submissionKindLabel(row.suggestedSubmissionKind)}`}
                   </Button>
                 )}
-              </div>
+              </Box>
               {/* The BASIS is the CUE, not the text (docs/a8r-scope.md
                   section 6) - a slice of the submission restated would be a
                   rubber stamp, since the full text already renders one block
@@ -401,7 +404,7 @@ function GradingTableRowImpl({
                   once confirmed, the row's own label already says what it
                   needs to. */}
               {row.submissionKind === "unknown" && row.suggestedSubmissionKind !== "unknown" && row.submissionKindCue.trim() !== "" && (
-                <p className={rowStyles.kindCue}>{`Basis: ${row.submissionKindCue}`}</p>
+                <Typography component="p" variant="inherit" className={rowStyles.kindCue}>{`Basis: ${row.submissionKindCue}`}</Typography>
               )}
               {/* WCAG 2.1.1: a scrollable region must itself be a keyboard
                   stop, and role="group" gives a bare scroller a role that
@@ -409,17 +412,17 @@ function GradingTableRowImpl({
                   recording/DiscussionReplyRow.tsx applies to its own post
                   scroller (that file's own comment has the full account of
                   why a plain <div> cannot be named). */}
-              <div
+              <Box
                 className={rowStyles.submissionCell}
                 tabIndex={0}
                 role="group"
                 aria-label={`${submissionKindLabel(row.submissionKind)} from ${row.studentName}`}
               >
                 {row.submissionText}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className={rowStyles.feedbackBlock}>
+            <Box className={rowStyles.feedbackBlock}>
               <AssessmentFeedbackFields
                 rowId={row.id}
                 displayName={row.studentName}
@@ -428,10 +431,10 @@ function GradingTableRowImpl({
                 onCopyError={onCopyError}
                 joinCopyText={joinFeedback}
               />
-            </div>
-          </div>
-        </td>
-      </tr>
+            </Box>
+          </Box>
+        </MuiTableCell>
+      </MuiTableRow>
     </>
   );
 }

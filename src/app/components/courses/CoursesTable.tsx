@@ -4,6 +4,10 @@
 // sticky (frozen) name column, every column sortable (name plus every
 // optional column - the former row-expansion cards are columns too), a
 // column-visibility dropdown, and per-row inline editing (CourseRow).
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useId, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import Select from "@mui/material/Select";
@@ -49,6 +53,8 @@ import CourseRow from "./CourseRow";
 import CellMenu, { type CellMenuItem } from "./CellMenu";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import { AppTextarea } from "@/app/components/ui/AppFormField";
 
 const SORT_KEY = "ta-courses-sort";
 const COLUMNS_KEY = "ta-courses-columns";
@@ -503,7 +509,7 @@ export default function CoursesTable({
           because a plain className cannot reliably out-rank a class from a
           different, separately-bundled stylesheet; 0 needs no token (AC3
           treats it as a trivial 4px multiple). */}
-      <div className={`${styles.adaptActionBar} ${tableStyles.actionBar}`} style={{ marginTop: 0 }}>
+      <Box className={`${styles.adaptActionBar} ${tableStyles.actionBar}`} style={{ marginTop: 0 }}>
         <Button variant="contained" size="small" onClick={onNewCourse}>
           New course
         </Button>
@@ -548,9 +554,9 @@ export default function CoursesTable({
           />
         )}
         {totalCourseCount > 0 && searchColumn !== "all" && !heavyReadReady(heavyReady, searchColumn) && (
-          <span role="status" style={{ fontSize: "0.8125rem" }}>
+          <Box component="span" role="status" style={{ fontSize: "0.8125rem" }}>
             Still loading content - searching {CELL_COLUMN_LABELS[searchColumn]} once it finishes
-          </span>
+          </Box>
         )}
         <Button variant="text" size="small" onClick={(e) => setColumnsMenuAnchor(e.currentTarget)}>
           Columns
@@ -591,7 +597,7 @@ export default function CoursesTable({
             );
           })}
         </Menu>
-      </div>
+      </Box>
 
       {/* A5: permanently mounted (never conditional) so a screen reader
           registers the region before the first mutation and actually
@@ -599,84 +605,84 @@ export default function CoursesTable({
           below. Holds only the sentence - the visible summary block's own
           Undo/Dismiss buttons live outside it (see the two blocks below) so
           their labels never run into the same announcement. */}
-      <div className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
+      <Box className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
         {copyAllAnnouncement}
-      </div>
+      </Box>
 
       {/* F4/AC41: "Copy all" confirmation, or its clipboard-failure fallback -
           a visible, dismissible status rather than only a screen-reader
           announcement, so a clipboard denial is never silent. */}
       {(copyAllStatus || copyAllFallback) && (
-        <div className={tableStyles.copyStatusBlock}>
+        <Box className={tableStyles.copyStatusBlock}>
           {copyAllStatus && (
-            <div className={tableStyles.rowSm}>
-              <p className={styles.fieldHint}>
+            <Box className={tableStyles.rowSm}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Copied {CELL_COLUMN_LABELS[copyAllStatus.column]} for {copyAllStatus.count} course{copyAllStatus.count === 1 ? "" : "s"} to the clipboard.
-              </p>
+              </Typography>
               {/* B7: two "Dismiss" buttons can be on screen at once (this one
                   and the copy-result one below) - aria-label distinguishes
                   them for anyone browsing by control name. */}
-              <button type="button" className={styles.linkButton} aria-label="Dismiss copy-all confirmation" onClick={() => setCopyAllStatus(null)}>
+              <Button type="button" className={styles.linkButton} aria-label="Dismiss copy-all confirmation" onClick={() => setCopyAllStatus(null)}>
                 Dismiss
-              </button>
-            </div>
+              </Button>
+            </Box>
           )}
           {copyAllFallback && (
-            <div className={tableStyles.stackXs}>
-              <p className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
+            <Box className={tableStyles.stackXs}>
+              <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
                 Could not copy {CELL_COLUMN_LABELS[copyAllFallback.column]} to the clipboard automatically. Select the text below and copy it manually.
-              </p>
-              <textarea
+              </Typography>
+              <AppTextarea
                 readOnly
                 aria-label={`${CELL_COLUMN_LABELS[copyAllFallback.column]} text to copy`}
                 value={copyAllFallback.text}
                 onFocus={(e) => e.currentTarget.select()}
                 className={tableStyles.copyFallbackArea}
               />
-              <button type="button" className={styles.linkButton} aria-label="Dismiss clipboard-copy fallback" onClick={() => setCopyAllFallback(null)}>
+              <Button type="button" className={styles.linkButton} aria-label="Dismiss clipboard-copy fallback" onClick={() => setCopyAllFallback(null)}>
                 Dismiss
-              </button>
-            </div>
+              </Button>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
 
       {/* A5: see the comment on the copy-all announcement above - same
           always-mounted idiom, same "sentence only" separation from the
           visible block's Undo/Dismiss buttons. */}
-      <div className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
+      <Box className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
         {copyResultAnnouncement}
-      </div>
+      </Box>
 
       {/* F3/AC27-AC28/U1: the last copy-to-other-cells (or undo) result. */}
       {copyResult && (
-        <div className={tableStyles.copyStatusBlock}>
-          <div className={tableStyles.rowSm}>
-            <p className={styles.fieldHint}>
+        <Box className={tableStyles.copyStatusBlock}>
+          <Box className={tableStyles.rowSm}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               {copyResultAnnouncement}
-            </p>
+            </Typography>
             {undoState && undoState.column === copyResult.column && (
-              <button type="button" className={styles.linkButton} disabled={undoBusy} onClick={() => void runUndo()}>
+              <Button type="button" className={styles.linkButton} disabled={undoBusy} onClick={() => void runUndo()}>
                 {undoBusy ? "Undoing…" : "Undo"}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               className={styles.linkButton}
               aria-label={copyResult.action === "undo" ? "Dismiss undo result" : "Dismiss copy result"}
               onClick={() => setCopyResult(null)}
             >
               Dismiss
-            </button>
-          </div>
+            </Button>
+          </Box>
           {copyResult.errors.length > 0 && (
-            <ul className={tableStyles.resultList}>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={tableStyles.resultList}>
               {copyResult.errors.map((e) => (
-                <li key={e.courseName} className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={e.courseName} className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
                   {e.courseName}: {e.error}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           {/* RCA-1: a weeklyChecklist copy/undo's calendar-sync failures - the
               local save for these already succeeded (they are never in
@@ -685,68 +691,68 @@ export default function CoursesTable({
               calendar could not be updated: ...") rather than as a failure of
               the copy/undo itself. */}
           {copyResult.calendarNotices.length > 0 && (
-            <ul className={tableStyles.resultList}>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={tableStyles.resultList}>
               {copyResult.calendarNotices.map((n) => (
-                <li key={n.courseName} className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={n.courseName} className={`${styles.fieldHint} ${tableStyles.dangerLink}`}>
                   {n.courseName}: Checklist saved, but the calendar could not be updated: {n.error}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
-        </div>
+        </Box>
       )}
 
-      <div className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
+      <Box className={tableStyles.focusAnnouncement} role="status" aria-live="polite">
         {highlightedCourse ? `Showing ${highlightedCourse.name}.` : ""}
-      </div>
+      </Box>
 
       {loading && (
-        <div className={styles.finalizedLoading} role="status" aria-live="polite" style={{ alignItems: "center", gap: "var(--space-2)" }}>
+        <Box className={styles.finalizedLoading} role="status" aria-live="polite" style={{ alignItems: "center", gap: "var(--space-2)" }}>
           <CircularProgress size={22} />
-          <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading courses…</span>
-        </div>
+          <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading courses…</Box>
+        </Box>
       )}
 
       {!loading && totalCourseCount === 0 && (
-        <p className={styles.fieldHint}>No courses yet. Choose &ldquo;New course&rdquo; to bundle your first one.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No courses yet. Choose &ldquo;New course&rdquo; to bundle your first one.</Typography>
       )}
 
       {!loading && totalCourseCount > 0 && courses.length === 0 && (
-        <p className={styles.fieldHint}>No courses match &ldquo;{search.trim()}&rdquo;.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No courses match &ldquo;{search.trim()}&rdquo;.</Typography>
       )}
 
       {!loading && courses.length > 0 && (
-        <div className={tableStyles.scroller}>
-          <table className={tableStyles.table}>
-            <thead>
-              <tr>
+        <Box className={tableStyles.scroller}>
+          <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
+            <MuiTableHead>
+              <MuiTableRow>
                 {/* F4/AC35-AC36: the header hamburger sits alongside the sort
                     text, not inside it - CellMenu already stopPropagations
                     its own click/mousedown/keydown, so its button never
                     reaches this th's onClick and never sorts (verified
                     against CellMenu.tsx's own stopBubble wiring). */}
-                <th className={tableStyles.sortableHeader} onClick={() => applySort("name")} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
-                  <span className={tableStyles.headerLabel}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" className={tableStyles.sortableHeader} onClick={() => applySort("name")} style={{ minWidth: COLUMN_MIN_WIDTHS.name }}>
+                  <Box component="span" className={tableStyles.headerLabel}>
                     Name{sortIndicator("name")}
-                  </span>
-                  <span className={tableStyles.cellMenu}>
+                  </Box>
+                  <Box component="span" className={tableStyles.cellMenu}>
                     <CellMenu label="Name" items={headerMenuItems("name")} />
-                  </span>
-                </th>
+                  </Box>
+                </MuiTableCell>
                 {orderedVisibleColumns.map((id) => (
-                  <th key={id} className={tableStyles.sortableHeader} onClick={() => applySort(id)} style={{ minWidth: COLUMN_MIN_WIDTHS[id] }}>
-                    <span className={tableStyles.headerLabel}>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" key={id} className={tableStyles.sortableHeader} onClick={() => applySort(id)} style={{ minWidth: COLUMN_MIN_WIDTHS[id] }}>
+                    <Box component="span" className={tableStyles.headerLabel}>
                       {CELL_COLUMN_LABELS[id]}{sortIndicator(id)}
-                    </span>
-                    <span className={tableStyles.cellMenu}>
+                    </Box>
+                    <Box component="span" className={tableStyles.cellMenu}>
                       <CellMenu label={CELL_COLUMN_LABELS[id]} items={headerMenuItems(id)} />
-                    </span>
-                  </th>
+                    </Box>
+                  </MuiTableCell>
                 ))}
-                <th style={{ minWidth: COLUMN_MIN_WIDTHS.actions }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody inert={!heavyReady}>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" style={{ minWidth: COLUMN_MIN_WIDTHS.actions }}>Actions</MuiTableCell>
+              </MuiTableRow>
+            </MuiTableHead>
+            <MuiTableBody inert={!heavyReady}>
               {sorted.map((c) => (
                 <CourseRow
                   key={c.id}
@@ -789,9 +795,9 @@ export default function CoursesTable({
                   heavyReady={heavyReady}
                 />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </MuiTableBody>
+          </MuiTable>
+        </Box>
       )}
 
       {/* F3/AC25: the copy-to-other-cells confirmation - names the column,
@@ -808,15 +814,15 @@ export default function CoursesTable({
                 it when the caller passes it explicitly (see above). Without
                 this wrapper's id on the Dialog, these two sentences (the
                 entire consequence of the action) are never announced. */}
-            <div id={copyDialogDescriptionId}>
-              <p className={`${styles.fieldHint} ${tableStyles.copyValueLine}`}>
+            <Box id={copyDialogDescriptionId}>
+              <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.copyValueLine}`}>
                 Value: {copyPlan.summary}
-              </p>
-              <p>
+              </Typography>
+              <Typography component="p" variant="inherit">
                 This will overwrite {CELL_COLUMN_LABELS[copyRequest.column]} on {copyTargetCount} other course
                 {copyTargetCount === 1 ? "" : "s"} currently in view with the value above.
-              </p>
-            </div>
+              </Typography>
+            </Box>
           </DialogContent>
           <DialogActions>
             <Button variant="text" size="small" disabled={copyBusy} onClick={closeCopyDialog}>

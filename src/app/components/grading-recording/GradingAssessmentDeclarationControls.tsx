@@ -60,6 +60,8 @@
 // and that is a gap (gradingAuthoritativeTool returning null), never a
 // false violation.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { MenuItem, TextField } from "@mui/material";
 import controls from "../recording/RecordingControls.module.css";
 import styles from "../../page.module.css";
@@ -183,15 +185,15 @@ export default function GradingAssessmentDeclarationControls({
   };
 
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Deadline and grading tool (for missing-work tracking)</legend>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Deadline and grading tool (for missing-work tracking)</Box>
       {view.disabled && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Select or type an assessment above before declaring its deadline or grading tool - there is nothing to
           declare against yet.
-        </p>
+        </Typography>
       )}
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           select
           label="Kind of work"
@@ -217,19 +219,19 @@ export default function GradingAssessmentDeclarationControls({
           disabled={view.disabled || !view.workKind}
           slotProps={{ inputLabel: { shrink: true } }}
         />
-      </div>
+      </Box>
       {!view.disabled && !view.workKind && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No deadline or grading tool declared for this assessment yet - without them, who has not submitted this
           assessment cannot be answered. Choose what kind of work this is to get started.
-        </p>
+        </Typography>
       )}
       {!view.disabled && view.workKind && !view.deadline && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No deadline declared - without one, who has not submitted this assessment cannot be answered.
-        </p>
+        </Typography>
       )}
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           label="Authoritative grading tool for this kind of work"
           size="small"
@@ -239,20 +241,20 @@ export default function GradingAssessmentDeclarationControls({
           disabled={view.disabled || !view.workKind}
           placeholder="e.g. Screen recording (this app), Canvas SpeedGrader"
         />
-      </div>
+      </Box>
       {!view.disabled && view.workKind && !view.declaredTool && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           No grading tool declared for this kind of work in this course - missing-work detection needs one tool
           declared as the complete record for it.
-        </p>
+        </Typography>
       )}
       {view.violation && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`} role="status" aria-live="polite">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="status" aria-live="polite">
           This assessment&apos;s declared grading tool is &quot;{view.declaredTool}&quot;, but its submissions are
           being graded here, in {GRADING_RECORDING_TOOL_NAME}. Its missing-work count is wrong until the declaration
           is fixed.
-        </p>
+        </Typography>
       )}
-    </fieldset>
+    </Box>
   );
 }

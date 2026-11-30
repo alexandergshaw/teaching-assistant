@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import {
@@ -216,34 +218,34 @@ export function RubricBuilderModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(760px, 95vw)", maxWidth: "none" }}
     >
-        <div className={styles.previewHeader}>
-          <h3>{editing ? "Edit rubric" : "New rubric"}</h3>
-          <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+        <Box className={styles.previewHeader}>
+          <Typography component="h3" variant="h6">{editing ? "Edit rubric" : "New rubric"}</Typography>
+          <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </Box>
 
-        <div style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-          <div className={styles.field}>
-            <label htmlFor="rubric-title">Title</label>
+        <Box style={{ display: "grid", gap: "var(--space-3)", maxHeight: "68vh", overflowY: "auto", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+          <Box className={styles.field}>
+            <FormLabel htmlFor="rubric-title">Title</FormLabel>
             <TextField id="rubric-title" type="text" size="small" fullWidth value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Essay rubric" />
-          </div>
+          </Box>
 
-          {loading && <p className={styles.fieldHint} style={{ margin: 0 }}>Loading rubric…</p>}
+          {loading && <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>Loading rubric…</Typography>}
 
           {!editing && (
             <>
-              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-                <span className={styles.bulkLabel} style={{ minWidth: 0 }}>Mode</span>
+              <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                <Box component="span" className={styles.bulkLabel} style={{ minWidth: 0 }}>Mode</Box>
                 <Button variant={mode === "percent" ? "contained" : "outlined"} size="small" onClick={() => setMode("percent")}>
                   Percentage
                 </Button>
                 <Button variant={mode === "points" ? "contained" : "outlined"} size="small" onClick={() => setMode("points")}>
                   Points
                 </Button>
-              </div>
+              </Box>
 
-              <p className={styles.fieldHint} style={{ margin: 0 }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
                 {assignments.length > 0
                   ? mode === "percent"
                     ? `Criteria are percentages; on apply they are scaled to each of the ${assignments.length} selected assignment${assignments.length === 1 ? "'s" : "s'"} point total (one scaled rubric per assignment, so different totals are handled).`
@@ -251,16 +253,16 @@ export function RubricBuilderModal({
                   : mode === "percent"
                     ? "No assignments selected — a single out-of-100 rubric will be created to associate later."
                     : "No assignments selected — the rubric will be created and available to associate later."}
-              </p>
+              </Typography>
             </>
           )}
 
           {criteria.map((c, ci) => (
-            <div key={c.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-              <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
-                <span className={styles.ccCount}>Criterion {ci + 1}</span>
-                <span style={{ minWidth: 0 }} />
-                <span className={styles.bulkField}>
+            <Box key={c.key} style={{ border: "1px solid var(--card-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+              <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+                <Box component="span" className={styles.ccCount}>Criterion {ci + 1}</Box>
+                <Box component="span" style={{ minWidth: 0 }} />
+                <Box component="span" className={styles.bulkField}>
                   <TextField
                     type="number"
                     size="small"
@@ -272,14 +274,14 @@ export function RubricBuilderModal({
                     }}
                     aria-label={`Criterion ${ci + 1} ${mode === "percent" ? "percent" : "points"}`}
                   />
-                  <span className={styles.ccCount}>{unit}</span>
-                </span>
+                  <Box component="span" className={styles.ccCount}>{unit}</Box>
+                </Box>
                 {criteria.length > 1 && (
                   <Button variant="outlined" size="small" color="error" onClick={() => removeCriterion(c.key)}>
                     Remove
                   </Button>
                 )}
-              </div>
+              </Box>
               <TextField
                 type="text"
                 size="small"
@@ -288,9 +290,9 @@ export function RubricBuilderModal({
                 value={c.description}
                 onChange={(e) => patchCrit(c.key, { description: e.target.value })}
               />
-              <span className={styles.ccCount}>Rating tiers</span>
+              <Box component="span" className={styles.ccCount}>Rating tiers</Box>
               {c.ratings.map((r) => (
-                <div key={r.key} style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
+                <Box key={r.key} style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start", containerType: "inline-size" }}>
                   <Box sx={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start", "& > .MuiTextField-root": { width: "100%" }, "@container (min-width: 340px)": { gridTemplateColumns: `minmax(0, 1fr) auto${c.ratings.length > 1 ? " auto" : ""}`, justifyItems: "stretch" } }}>
                     <TextField
                       type="text"
@@ -300,7 +302,7 @@ export function RubricBuilderModal({
                       value={r.description}
                       onChange={(e) => patchRating(c.key, r.key, { description: e.target.value })}
                     />
-                    <span className={styles.bulkField}>
+                    <Box component="span" className={styles.bulkField}>
                       <TextField
                         type="number"
                         size="small"
@@ -309,8 +311,8 @@ export function RubricBuilderModal({
                         onChange={(e) => patchRating(c.key, r.key, { points: Number(e.target.value) })}
                         aria-label="Tier value"
                       />
-                      <span className={styles.ccCount}>{unit}</span>
-                    </span>
+                      <Box component="span" className={styles.ccCount}>{unit}</Box>
+                    </Box>
                     {c.ratings.length > 1 && (
                       <IconButton size="small" title="Remove tier" aria-label="Remove tier" onClick={() => removeRating(c.key, r.key)}>
                         &times;
@@ -327,24 +329,24 @@ export function RubricBuilderModal({
                     onChange={(e) => patchRating(c.key, r.key, { longDescription: e.target.value })}
                     aria-label="Tier description"
                   />
-                </div>
+                </Box>
               ))}
               <Button variant="outlined" size="small" style={{ justifySelf: "start" }} onClick={() => addRating(c.key)}>
                 Add tier
               </Button>
-            </div>
+            </Box>
           ))}
 
-          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="outlined" size="small" onClick={addCriterion}>
               Add criterion
             </Button>
-            <span className={styles.fieldHint} style={{ margin: 0 }}>
+            <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
               Overall rubric: {total}{unit}{mode === "percent" ? " (aim for 100%)" : " (sum of criteria)"}
-            </span>
-          </div>
+            </Box>
+          </Box>
 
-          <div style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-3)", alignItems: "center", paddingTop: "var(--space-2)", borderTop: "1px solid var(--card-border)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
             <Button variant="contained" size="small" onClick={() => void handleCreate()} disabled={saving || loading || !title.trim()}>
               {saving
                 ? "Saving…"
@@ -354,9 +356,9 @@ export function RubricBuilderModal({
                     ? "Create & associate"
                     : "Create rubric"}
             </Button>
-          </div>
-          {note && <p className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</p>}
-        </div>
+          </Box>
+          {note && <Typography component="p" variant="inherit" className={note.kind === "error" ? styles.error : styles.fieldHint}>{note.text}</Typography>}
+        </Box>
     </ModalShell>
   );
 }

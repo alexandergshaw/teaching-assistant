@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -156,7 +158,7 @@ export default function DocStructureEditor({
   };
 
   return (
-    <div
+    <Box
       onClick={() => onClose()}
       style={{
         position: "fixed",
@@ -169,7 +171,7 @@ export default function DocStructureEditor({
         padding: "var(--space-4)",
       }}
     >
-      <div
+      <Box
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(680px, 96vw)",
@@ -186,8 +188,8 @@ export default function DocStructureEditor({
         tabIndex={-1}
         ref={containerRef}
       >
-        <div style={{ padding: "var(--space-3) var(--space-5)", borderBottom: "1px solid var(--field-border)" }}>
-          <div
+        <Box style={{ padding: "var(--space-3) var(--space-5)", borderBottom: "1px solid var(--field-border)" }}>
+          <Box
             style={{
               fontSize: "var(--font-size-2xs)",
               fontWeight: 700,
@@ -199,18 +201,18 @@ export default function DocStructureEditor({
               gap: "var(--space-2)",
             }}
           >
-            <span>Document structure · {title}</span>
-            {progress && <span style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</span>}
-          </div>
-          <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+            <Box component="span">Document structure · {title}</Box>
+            {progress && <Box component="span" style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</Box>}
+          </Box>
+          <Box style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
             Give the file a title and mark its section headings, then save back to Canvas.
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-5)", overflowY: "auto" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-5)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <p role="status" aria-live="polite" style={{ color: "var(--text-secondary)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
-              <span
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ color: "var(--text-secondary)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
+              <Box component="span"
                 aria-hidden="true"
                 style={{
                   width: 16,
@@ -223,10 +225,10 @@ export default function DocStructureEditor({
                 }}
               />
               Loading document…
-            </p>
+            </Typography>
           ) : (
             <>
-              <div style={{ marginBottom: "var(--space-4)" }}>
+              <Box style={{ marginBottom: "var(--space-4)" }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -245,11 +247,11 @@ export default function DocStructureEditor({
                   error={!titleTrimmed}
                   sx={{ "& .MuiOutlinedInput-root": { fontSize: "var(--font-size-md)" } }}
                 />
-              </div>
+              </Box>
 
               {paragraphs.length > 0 && (
                 <>
-                  <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1)" }}>
+                  <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-1)" }}>
                     <FormControlLabel
                       control={<Checkbox checked={allSelected} onChange={toggleSelectAll} size="small" aria-label="Select all lines" />}
                       label="Headings"
@@ -262,10 +264,10 @@ export default function DocStructureEditor({
                     >
                       Suggest headings
                     </Button>
-                  </div>
+                  </Box>
 
                   {selected.size > 0 && (
-                    <div
+                    <Box
                       style={{
                         display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
                         alignItems: "center",
@@ -277,9 +279,9 @@ export default function DocStructureEditor({
                         marginBottom: "var(--space-1)",
                       }}
                     >
-                      <span style={{ fontSize: "var(--font-size-sm)", fontWeight: 600, color: "var(--text-secondary)" }}>
+                      <Box component="span" style={{ fontSize: "var(--font-size-sm)", fontWeight: 600, color: "var(--text-secondary)" }}>
                         {selected.size} selected — set to
-                      </span>
+                      </Box>
                       {LEVELS.map((l) => (
                         <Button
                           key={l.value}
@@ -299,16 +301,16 @@ export default function DocStructureEditor({
                       >
                         Clear
                       </Button>
-                    </div>
+                    </Box>
                   )}
 
-                  <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)" }}>
+                  <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)" }}>
                     {paragraphs.map((p, i) => {
                       const lvl = levelOf(p);
                       const isHeading = /^Heading[1-9]$/.test(lvl);
                       const isSelected = selected.has(p.id);
                       return (
-                        <div
+                        <Box
                           key={p.id}
                           style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "center", padding: "var(--space-1) var(--space-2)", borderTop: i === 0 ? "none" : "1px solid var(--border-soft)", background: isSelected ? "var(--accent-surface)" : undefined }}
                         >
@@ -319,12 +321,12 @@ export default function DocStructureEditor({
                             size="small"
                             sx={{ flexShrink: 0 }}
                           />
-                          <span
+                          <Box component="span"
                             title={p.text}
                             style={{ flex: 1, minWidth: 0, fontSize: "var(--font-size-md)", color: isHeading ? "var(--text-primary)" : "var(--text-secondary)", fontWeight: isHeading ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                           >
                             {p.text}
-                          </span>
+                          </Box>
                           <TextField
                             select
                             value={lvl}
@@ -339,22 +341,22 @@ export default function DocStructureEditor({
                               </MenuItem>
                             ))}
                           </TextField>
-                        </div>
+                        </Box>
                       );
                     })}
-                  </div>
+                  </Box>
                 </>
               )}
-              {error && <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</p>}
+              {error && <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</Typography>}
             </>
           )}
-        </div>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
-          <span style={{ fontSize: "var(--font-size-sm)", color: headingCount > 0 ? "var(--success)" : "var(--warning)" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-4)", borderTop: "1px solid var(--field-border)", display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
+          <Box component="span" style={{ fontSize: "var(--font-size-sm)", color: headingCount > 0 ? "var(--success)" : "var(--warning)" }}>
             {headingCount > 0 ? `${headingCount} heading${headingCount === 1 ? "" : "s"} marked` : "No headings marked yet"}
-          </span>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+          </Box>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button
               variant="outlined"
               size="small"
@@ -379,9 +381,9 @@ export default function DocStructureEditor({
             >
               {stage === "saving" ? "Saving…" : "Save to Canvas"}
             </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

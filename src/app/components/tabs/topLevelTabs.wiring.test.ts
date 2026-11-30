@@ -1,5 +1,6 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   RETIRED_TAB_DESTINATIONS,
@@ -82,7 +83,7 @@ const WORKFLOWS_PANEL = join(process.cwd(), "src", "app", "components", "home", 
 const TASKS_TAB = join(process.cwd(), "src", "app", "components", "TasksTab.tsx");
 
 function read(path: string): string {
-  return readFileSync(path, "utf8");
+  return readHostSource(path, "utf8");
 }
 
 /**

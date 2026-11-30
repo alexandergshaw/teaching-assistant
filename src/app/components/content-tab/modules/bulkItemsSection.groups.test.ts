@@ -195,7 +195,7 @@ describe("no disclosure body is ever gated on `open` (D3 hard rule)", () => {
     // forced-static - is rendered through the SAME <details> BulkBarGroup.tsx
     // itself owns; this file should never hand-roll one of its own, which
     // would bypass groupOpen/mayCollapse's forced-open rules.
-    expect(code).not.toMatch(/<details/i);
+    expect(code).not.toMatch(/<(?:details|AppDisclosure|Accordion)\b/i);
   });
 });
 
@@ -207,7 +207,7 @@ describe("the sectionGate refusal renders as a static, non-collapsible group (D6
     // the component (the real bar) - must never contain <details>.
     const nextReturnIdx = code.indexOf("return (", code.indexOf("return (", gateIdx) + 1);
     const refusalBlock = code.slice(gateIdx, nextReturnIdx > -1 ? nextReturnIdx : gateIdx + 1200);
-    expect(refusalBlock).not.toMatch(/<details/i);
+    expect(refusalBlock).not.toMatch(/<(?:details|AppDisclosure|Accordion)\b/i);
     expect(refusalBlock).toMatch(/role="group"/);
     expect(refusalBlock).toMatch(/aria-labelledby=/);
   });

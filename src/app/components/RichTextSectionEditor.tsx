@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment } from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
@@ -85,19 +87,19 @@ export function RichTextSectionEditor({
   style?: CSSProperties;
 }) {
   return (
-    <div
+    <Box
       className={`${styles.rteSectionList}${bordered ? ` ${styles.rteSectionListBordered}` : ""}`}
       style={{ maxHeight, ...style }}
     >
       <FormattingToolbar />
       {sections.map((s) => (
         <Fragment key={s.key}>
-          {s.heading && <p className={styles.rteSectionHeading}>{s.heading}</p>}
-          <div className={styles.rteSectionRow} id={s.id}>
-            <div className={styles.rteSectionMain}>
+          {s.heading && <Typography component="p" variant="inherit" className={styles.rteSectionHeading}>{s.heading}</Typography>}
+          <Box className={styles.rteSectionRow} id={s.id}>
+            <Box className={styles.rteSectionMain}>
               {(s.label || s.style) && (
-                <div className={styles.rteSectionTop}>
-                  {s.label && <span className={styles.rteSectionLabel}>{s.label}</span>}
+                <Box className={styles.rteSectionTop}>
+                  {s.label && <Box component="span" className={styles.rteSectionLabel}>{s.label}</Box>}
                   {s.style && (
                     <TextField
                       select
@@ -115,7 +117,7 @@ export function RichTextSectionEditor({
                       ))}
                     </TextField>
                   )}
-                </div>
+                </Box>
               )}
               <RichTextEditor
                 value={s.spans}
@@ -124,9 +126,9 @@ export function RichTextSectionEditor({
                 placeholder={s.placeholder}
                 ariaLabel={s.ariaLabel}
               />
-            </div>
+            </Box>
             {s.actions && s.actions.length > 0 && (
-              <div className={styles.rteSectionActions}>
+              <Box className={styles.rteSectionActions}>
                 {s.actions.map((a) => (
                   <Button
                     key={a.key}
@@ -142,11 +144,11 @@ export function RichTextSectionEditor({
                     {a.label}
                   </Button>
                 ))}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </Fragment>
       ))}
-    </div>
+    </Box>
   );
 }

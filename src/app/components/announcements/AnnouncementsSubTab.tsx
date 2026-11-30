@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import TabHeader from "../TabHeader";
 import InstitutionSwitcher from "../InstitutionSwitcher";
 import AnnouncementsPanel from "../canvas-tab/announcements-panel";
@@ -17,18 +19,18 @@ import styles from "../../page.module.css";
 // the section reports which inner view it is showing.
 export default function AnnouncementsSubTab({ view }: { view: AnnouncementsView }) {
   return (
-    <section aria-label="Announcements" data-announcements-view={view}>
+    <Box component="section" aria-label="Announcements" data-announcements-view={view}>
       <TabHeader
         eyebrow="Tools"
         title="Announcements"
         subtitle="Post a Canvas announcement or message a whole course."
       />
-      <div className={styles.field}>
-        <label>Institution</label>
+      <Box className={styles.field}>
+        <FormLabel>Institution</FormLabel>
         <InstitutionSwitcher metric="both" />
-      </div>
+      </Box>
       <AnnouncementsPanel />
       <BulkCourseMessagePanel />
-    </section>
+    </Box>
   );
 }

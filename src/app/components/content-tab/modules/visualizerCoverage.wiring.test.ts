@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // "Visualizer coverage" bulk bar row - placement/wiring guard.
 //
 // docs/visualizer-coverage-from-selection-acceptance-criteria.md (Contract 4
@@ -28,16 +29,15 @@
 // assertions have forced contorted implementations before" note
 // (source-text-tests-overspecify).
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
 const MODULES_VIEW_PATH = join(process.cwd(), "src/app/components/content-tab/ModulesView.tsx");
 const ROW_PATH = join(process.cwd(), "src/app/components/content-tab/modules/VisualizerCoverageSection.tsx");
 const HOOK_PATH = join(process.cwd(), "src/app/components/content-tab/modules/useVisualizerCoverage.ts");
 
-const modulesViewSource = readFileSync(MODULES_VIEW_PATH, "utf8");
-const rowSource = readFileSync(ROW_PATH, "utf8");
-const hookSource = readFileSync(HOOK_PATH, "utf8");
+const modulesViewSource = readHostSource(MODULES_VIEW_PATH, "utf8");
+const rowSource = readHostSource(ROW_PATH, "utf8");
+const hookSource = readHostSource(HOOK_PATH, "utf8");
 
 /** Source with line/block comments stripped, so a name mentioned only in
  * prose (e.g. this very file's own header, or the hook's/row's own header

@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Typography from "@mui/material/Typography";
 import { Button, MenuItem, TextField, Checkbox, FormControlLabel, Autocomplete } from "@mui/material";
 import Typeahead from "../ui/Typeahead";
 import SourcePolicyEditor from "./SourcePolicyEditor";
@@ -366,7 +370,7 @@ export function RuntimeFieldInput({
     return (
       <FieldShell field={field}>
         {({ id, required, "aria-describedby": ariaDescribedBy }) => (
-          <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
+          <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "column", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", justifyContent: "start" }}>
             <TextField
               id={id}
               required={required}
@@ -391,7 +395,7 @@ export function RuntimeFieldInput({
               <MenuItem value="weeks">weeks</MenuItem>
               <MenuItem value="months">months</MenuItem>
             </TextField>
-          </div>
+          </Box>
         )}
       </FieldShell>
     );
@@ -534,9 +538,9 @@ export function RuntimeFieldInput({
               Upload files
             </Button>
             {files.length > 0 && (
-              <ul className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 var(--space-4)" }}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 var(--space-4)" }}>
                 {files.map((f, idx) => (
-                  <li
+                  <ListItem disablePadding sx={{ display: "list-item" }}
                     key={idx}
                     style={{
                       display: "grid",
@@ -548,7 +552,7 @@ export function RuntimeFieldInput({
                     }}
                   >
                     {f.name}
-                    <button
+                    <Button type="submit"
                       className={styles.linkButton}
                       onClick={() => {
                         uploads.setFiles((prev) => ({
@@ -563,10 +567,10 @@ export function RuntimeFieldInput({
                       style={{ padding: 0, marginLeft: "var(--space-1)" }}
                     >
                       x
-                    </button>
-                  </li>
+                    </Button>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
           </>
         )}
@@ -598,11 +602,11 @@ export function RuntimeFieldInput({
               }
             />
             {lmsModuleFromExport && (
-              <p className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "var(--space-2) 0 0 0" }}>
                 {lmsModuleCanvasUrl
                   ? "The live LMS is unavailable - these modules come from the course's LMS export."
                   : "No live LMS connection - these modules come from the course's LMS export."}
-              </p>
+              </Typography>
             )}
           </>
         )}
@@ -610,19 +614,19 @@ export function RuntimeFieldInput({
     );
   } else if (field.type === "courseList") {
     return (
-      <div key={field.fieldKey} className={styles.field}>
-        <p className={styles.fieldHint}>
+      <Box key={field.fieldKey} className={styles.field}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {field.label}: this input can only come from a previous step.
-        </p>
-      </div>
+        </Typography>
+      </Box>
     );
   } else {
     return (
-      <div key={field.fieldKey} className={styles.field}>
-        <p className={styles.fieldHint}>
+      <Box key={field.fieldKey} className={styles.field}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {field.label}: this input can only come from a previous step.
-        </p>
-      </div>
+        </Typography>
+      </Box>
     );
   }
 }

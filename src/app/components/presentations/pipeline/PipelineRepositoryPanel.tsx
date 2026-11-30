@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, TextField, Typography } from "@mui/material";
 import { reviewPresentationRepositoryAction, publishPresentationRepositoryAction, refreshPresentationCopilotTaskAction, startPresentationCopilotTaskAction } from "@/app/actions/presentation-repository";
@@ -152,12 +153,12 @@ export default function PipelineRepositoryPanel({ input, disabled }: Props) {
       finally { setBusy(false); }
     });
   }
-  return <section aria-label="Private deck repository" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+  return <Box component="section" aria-label="Private deck repository" style={{ display: "grid", gap: 12, gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
     <Typography variant="h6">Private deck repository</Typography>
     <Typography variant="body2">Publish committed slide content, notes, code, graphics, applied objectives, PPTX, manifest and a standalone renderer. Unsaved edits and regeneration candidates are excluded. Optional source text is excluded by default. Maximum package: 8 MiB.</Typography>
     {input?.templateSelected && <Alert severity="warning">This package discloses the complete original template to GitHub, including notes, hidden or unused slides, layouts, themes, images and embedded assets. The frozen renderer applies the same title/bullet paragraph fill as Download .pptx; generated notes, code and graphics remain in deck.json and are not added to the template slides.</Alert>}
     <FormControlLabel control={<Checkbox checked={includeContext} disabled={busy} onChange={e => { setIncludeContext(e.target.checked); setReviewed(null); }} />} label="Include the displayed context and extracted source text in the private repository" />
-    {includeContext && <pre style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>{JSON.stringify(input?.context, null, 2)}</pre>}
+    {includeContext && <Box component="pre" style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>{JSON.stringify(input?.context, null, 2)}</Box>}
     <TextField label="New private repository name" value={name} slotProps={{ htmlInput: { maxLength: 80 } }} disabled={busy} onChange={e => { setName(e.target.value); setReviewed(null); }} />
     <Button onClick={review} disabled={!canPublish}>Review publishing account and package</Button>
     {isReviewed && <Alert severity="info">Confirm private creation under {login}/{name.trim()}. Review the slide preview and applied objectives above. This sends that frozen package to GitHub, including notes and the complete original template when selected. Original template digest: {reviewed?.templateDigest ?? "none"}. No task or merge is authorized by this action.</Alert>}
@@ -184,10 +185,10 @@ export default function PipelineRepositoryPanel({ input, disabled }: Props) {
       <Alert severity="warning">A {taskIntent.kind} Copilot task submission may have reached GitHub. Check the task page/repository before retrying; the app will not automatically submit it again. Pending snapshot {taskIntent.snapshotId.slice(0, 12)} at {taskIntent.baseCommit.slice(0, 12)}.</Alert>
       <Button disabled={busy} onClick={() => { try { localStorage.removeItem(TASK_INTENT_STORAGE); setTaskIntent(null); setMessage("Pending task cleared at your direction. Check GitHub first to avoid duplicate work."); } catch { setMessage("Could not clear the pending task intent from browser storage."); } }}>I checked GitHub; clear pending task</Button>
     </>}
-    {tasks.map(task => <div key={task.id}>
+    {tasks.map(task => <Box key={task.id}>
       <Typography variant="body2">{task.kind === "initial" ? "Initial generation" : "Follow-up regeneration"} task: {task.state}; requested base {task.baseCommit.slice(0, 12)}</Typography>
       <Button component="a" href={task.url} target="_blank" rel="noopener noreferrer">Open Copilot task</Button>
       <Button disabled={busy} onClick={() => void refreshTaskStatus(task)}>Refresh task status</Button>
-    </div>)}
-  </section>;
+    </Box>)}
+  </Box>;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Autocomplete, Checkbox, FormControlLabel, TextField, MenuItem } from "@mui/material";
 import Typeahead from "./ui/Typeahead";
 import SourcePolicyEditor from "./workflows/SourcePolicyEditor";
@@ -51,7 +53,7 @@ export default function WorkflowScopeControl({
     const isAll = value.trim() === ALL_SCOPE;
     const selected = isAll ? [] : value.split("\n").map((s) => s.trim()).filter(Boolean);
     return (
-      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+      <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
         <FormControlLabel
           control={
             <Checkbox size="small" checked={isAll} onChange={(e) => onVal(e.target.checked ? ALL_SCOPE : "")} />
@@ -72,7 +74,7 @@ export default function WorkflowScopeControl({
             )}
           />
         )}
-      </div>
+      </Box>
     );
   };
 
@@ -80,7 +82,7 @@ export default function WorkflowScopeControl({
   const labelStyle = { fontSize: "var(--font-size-md)", fontWeight: 500 };
 
   return (
-    <div
+    <Box
       style={{
         border: "1px solid var(--field-border)",
         borderRadius: "var(--radius-sm)",
@@ -91,14 +93,14 @@ export default function WorkflowScopeControl({
         gap: "var(--space-2)",
       }}
     >
-      <span style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>This workflow is for</span>
-      <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+      <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-md)" }}>This workflow is for</Box>
+      <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
         Set the targets once - every step uses them, so a scheduled or triggered run needs no prompt. Leave a field blank to be asked for it at run time.
-      </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
-        <div style={cell}>
-          <span style={labelStyle}>Institution</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+      </Typography>
+      <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Institution</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <FormControlLabel
               control={
                 <Checkbox
@@ -124,10 +126,10 @@ export default function WorkflowScopeControl({
                 noOptionsText="No institutions"
               />
             )}
-          </div>
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Course tiles</span>
+          </Box>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Course tiles</Box>
           {listPicker(
             scope.hubCourse ?? "",
             (v) => set({ hubCourse: v }),
@@ -135,13 +137,13 @@ export default function WorkflowScopeControl({
             "All course tiles",
             hubCourses === null
           )}
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Canvas courses</span>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Canvas courses</Box>
           {institutionAll ? (
-            <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
               Taken from each institution automatically when running for all institutions.
-            </p>
+            </Typography>
           ) : activeInstitution ? (
             listPicker(
               scope.lmsCourse ?? "",
@@ -151,13 +153,13 @@ export default function WorkflowScopeControl({
               lmsCourseOptions === null
             )
           ) : (
-            <p style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
               Pick an institution in the top bar to choose live courses.
-            </p>
+            </Typography>
           )}
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>GitHub orgs</span>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>GitHub orgs</Box>
           {listPicker(
             scope.org ?? "",
             (v) => set({ org: v }),
@@ -165,10 +167,10 @@ export default function WorkflowScopeControl({
             "All organizations",
             orgs === null
           )}
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Looking ahead</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Looking ahead</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             {(() => {
               const { value: displayValue, unit: displayUnit } = decomposeCanonicalDays(
                 scope.lookahead ?? ""
@@ -193,7 +195,7 @@ export default function WorkflowScopeControl({
                 }
               };
               return (
-                <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
+                <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", alignItems: "flex-start" }}>
                   <TextField
                     type="number"
                     size="small"
@@ -216,17 +218,17 @@ export default function WorkflowScopeControl({
                     <MenuItem value="weeks">weeks</MenuItem>
                     <MenuItem value="months">months</MenuItem>
                   </TextField>
-                </div>
+                </Box>
               );
             })()}
-            <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every step that looks ahead (deadlines, weekly generators).
-            </p>
-          </div>
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Modules ahead</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+            </Typography>
+          </Box>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Modules ahead</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <TextField
               type="number"
               size="small"
@@ -243,14 +245,14 @@ export default function WorkflowScopeControl({
               slotProps={{ htmlInput: { min: 0 } }}
               sx={{ width: 80 }}
             />
-            <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every step that targets a module offset.
-            </p>
-          </div>
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Concepts</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+            </Typography>
+          </Box>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Concepts</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <TextField
               multiline
               minRows={3}
@@ -263,23 +265,23 @@ export default function WorkflowScopeControl({
               size="small"
               sx={{ flex: 1 }}
             />
-            <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every step that targets concepts to loop over.
-            </p>
-          </div>
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Material sources</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+            </Typography>
+          </Box>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Material sources</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             <SourcePolicyEditor value={scope.sourcePolicy ?? ""} onChange={(v) => set({ sourcePolicy: v })} />
-            <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every lecture-building step&apos;s material-source policy.
-            </p>
-          </div>
-        </div>
-        <div style={cell}>
-          <span style={labelStyle}>Current module</span>
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
+            </Typography>
+          </Box>
+        </Box>
+        <Box style={cell}>
+          <Box component="span" style={labelStyle}>Current module</Box>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)" }}>
             {/* A live module picker would need a single concrete course tile
                 chosen at scope level, but "Course tiles" above supports one,
                 several, or all - so this is a name instead: it is matched by
@@ -295,12 +297,12 @@ export default function WorkflowScopeControl({
                 set({ lmsModule: name.trim() ? nameModuleValue(name) : "" });
               }}
             />
-            <p className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <Typography component="p" variant="inherit" className="fieldHint" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
               Fills every module input, matched by name wherever the step reads modules. Blank leaves each step to resolve its own current module.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

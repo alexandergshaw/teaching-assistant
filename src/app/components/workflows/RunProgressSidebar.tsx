@@ -23,6 +23,11 @@
 // lifted to WorkflowsTab, and this run-progress sidebar's collapsed state
 // follows the same rule rather than growing WorkflowPanel's already-large
 // prop list.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useState } from "react";
 import { stepStatusBadgeClass, stepStatusLabel } from "./RunStepCard";
 import { countSettledSteps, describeRunProgressAnnouncement, type ActiveStepLocation } from "./run-progress-sidebar";
@@ -76,8 +81,8 @@ export function RunProgressSidebar({ groups, stepNames, waitingFor }: RunProgres
   const announcement = describeRunProgressAnnouncement(groups, stepNames, waitingFor);
 
   return (
-    <aside className={panelStyles.runProgressSidebar} aria-label="Run progress">
-      <div className={panelStyles.runProgressCard}>
+    <Box component="aside" className={panelStyles.runProgressSidebar} aria-label="Run progress">
+      <Box className={panelStyles.runProgressCard}>
         {/* A locally-fitted disclosure header rather than a reuse of
             DisclosureToggle (Steps/Run history/Schedule & trigger's shared
             control): that component hard-codes a `borderTop` + `marginTop`
@@ -87,22 +92,22 @@ export function RunProgressSidebar({ groups, stepNames, waitingFor }: RunProgres
             list either way, so rather than fight its fixed spacing, this
             mirrors the SAME chevron idiom (identical SVG, identical
             rotation) without it. */}
-        <button
+        <Button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           className={panelStyles.runProgressToggle}
         >
-          <span
+          <Box component="span"
             className={panelStyles.runProgressChevron}
             style={{ transform: open ? "rotate(0deg)" : "rotate(-90deg)" }}
           >
             <svg width="6" height="6" viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M1 2L3 4L5 2" stroke="currentColor" strokeWidth="0.75" />
             </svg>
-          </span>
+          </Box>
           Run progress ({settled}/{total} steps)
-        </button>
+        </Button>
 
         {/* Narrow, deliberately quiet aria-live region: this text only
             changes when the currently-running (or currently-waiting) step
@@ -111,9 +116,9 @@ export function RunProgressSidebar({ groups, stepNames, waitingFor }: RunProgres
             visually hidden because the step list right below it already
             shows the same information to sighted users; screen reader users
             get it announced instead of having to navigate to find it. */}
-        <p className={panelStyles.visuallyHidden} aria-live="polite" aria-atomic="true">
+        <Typography component="p" variant="inherit" className={panelStyles.visuallyHidden} aria-live="polite" aria-atomic="true">
           {announcement ?? ""}
-        </p>
+        </Typography>
 
         {open &&
           groups.map((group, g) => {
@@ -121,35 +126,35 @@ export function RunProgressSidebar({ groups, stepNames, waitingFor }: RunProgres
               ? composedGroupLabel(group.courseName ?? "", group.institution)
               : group.institution;
             return (
-              <div key={group.courseId ?? group.institution ?? g}>
-                {groupLabel && <div className={panelStyles.runProgressGroupLabel}>{groupLabel}</div>}
-                <ol className={panelStyles.runProgressList} aria-label={groupLabel ? `Steps for ${groupLabel}` : "Steps"}>
+              <Box key={group.courseId ?? group.institution ?? g}>
+                {groupLabel && <Box className={panelStyles.runProgressGroupLabel}>{groupLabel}</Box>}
+                <List component="ol" disablePadding sx={{ listStyle: "revert" }} className={panelStyles.runProgressList} aria-label={groupLabel ? `Steps for ${groupLabel}` : "Steps"}>
                   {group.steps.map((step, i) => {
                     const isWaiting = waitingFor?.groupIndex === g && waitingFor?.stepIndex === i;
                     const isCurrent = isWaiting || step.status === "running";
                     return (
-                      <li
+                      <ListItem disablePadding sx={{ display: "list-item" }}
                         key={i}
                         className={panelStyles.runProgressStepRow}
                         aria-current={isCurrent ? "step" : undefined}
                       >
-                        <span className={panelStyles.runProgressStepIndex}>{i + 1}</span>
-                        <span className={panelStyles.runProgressStepName}>{stepNames[i] ?? ""}</span>
-                        <span
+                        <Box component="span" className={panelStyles.runProgressStepIndex}>{i + 1}</Box>
+                        <Box component="span" className={panelStyles.runProgressStepName}>{stepNames[i] ?? ""}</Box>
+                        <Box component="span"
                           className={`${pageStyles.ghBadge} ${
                             isWaiting ? pageStyles.ghBadgeWarning : stepStatusBadgeClass(step.status)
                           }`}
                         >
                           {isWaiting ? "Needs input" : stepStatusLabel(step.status)}
-                        </span>
-                      </li>
+                        </Box>
+                      </ListItem>
                     );
                   })}
-                </ol>
-              </div>
+                </List>
+              </Box>
             );
           })}
-      </div>
-    </aside>
+      </Box>
+    </Box>
   );
 }

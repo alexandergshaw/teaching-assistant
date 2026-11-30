@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Button, TextField, MenuItem } from "@mui/material";
@@ -15,7 +16,7 @@ import type { SubmissionRepoFile } from "@/lib/submission-repo";
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
   loading: () => (
-    <div style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</div>
+    <Box style={{ padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading editor…</Box>
   ),
 });
 
@@ -93,39 +94,39 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
   }
 
   if (state.status === "loading") {
-    return <span className={styles.fieldHint} role="status" aria-live="polite">Loading code from GitHub…</span>;
+    return <Box component="span" className={styles.fieldHint} role="status" aria-live="polite">Loading code from GitHub…</Box>;
   }
 
   if (state.status === "error") {
     return (
-      <div>
-        <div className={styles.error}>{state.error}</div>
+      <Box>
+        <Box className={styles.error}>{state.error}</Box>
         <Button variant="outlined" size="small" onClick={() => void load()} style={{ marginTop: "var(--space-1)" }}>
           Try again
         </Button>
-      </div>
+      </Box>
     );
   }
 
   const selectedFile = state.files.find((f) => f.path === selectedPath) ?? state.files[0];
 
   return (
-    <div>
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", marginBottom: "var(--space-2)" }}>
-        <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>
+    <Box>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", marginBottom: "var(--space-2)" }}>
+        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>
           Live from GitHub - may not be the code this draft was graded against
-        </span>
-        <span className={styles.fieldHint} style={{ margin: 0 }}>
+        </Box>
+        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
           {state.repo} @ {state.ref.slice(0, 12)}
-        </span>
+        </Box>
         {state.truncated && (
-          <span className={styles.fieldHint} style={{ margin: 0 }}>
+          <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
             (repository trimmed to fit size limits)
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
+      <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))" }}>
         <TextField
           select
           size="small"
@@ -142,7 +143,7 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
         <Button variant="contained" size="small" onClick={() => void handleRun()} disabled={running}>
           {running ? "Running…" : "Run"}
         </Button>
-      </div>
+      </Box>
 
       {selectedFile && (
         <MonacoFileEditor
@@ -155,14 +156,14 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
       )}
 
       {(runResult || runError) && (
-        <div style={{ marginTop: "var(--space-3)", borderTop: "1px solid var(--border-soft)", paddingTop: "var(--space-3)" }}>
-          <p className={styles.previewMeta}>
+        <Box style={{ marginTop: "var(--space-3)", borderTop: "1px solid var(--border-soft)", paddingTop: "var(--space-3)" }}>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             Code execution{runResult && !runResult.error ? ` (${runResult.language})` : ""}
-          </p>
+          </Typography>
           {runError ? (
-            <p className={styles.previewNotice}>{runError}</p>
+            <Typography component="p" variant="inherit" className={styles.previewNotice}>{runError}</Typography>
           ) : runResult?.error ? (
-            <p className={styles.previewNotice}>The code runner could not execute this submission: {runResult.error}</p>
+            <Typography component="p" variant="inherit" className={styles.previewNotice}>The code runner could not execute this submission: {runResult.error}</Typography>
           ) : runResult ? (
             <>
               <Typography component="p" className={styles.previewMeta}>
@@ -170,22 +171,22 @@ export default function SubmissionCodePanel({ submissionUrl }: { submissionUrl: 
               </Typography>
               {runResult.compileOutput && runResult.compileOutput.trim() && (
                 <>
-                  <p className={styles.previewMeta}>Compiler output</p>
-                  <pre className={styles.previewContent}>{runResult.compileOutput}</pre>
+                  <Typography component="p" variant="inherit" className={styles.previewMeta}>Compiler output</Typography>
+                  <Box component="pre" className={styles.previewContent}>{runResult.compileOutput}</Box>
                 </>
               )}
-              <p className={styles.previewMeta}>Output (stdout)</p>
-              <pre className={styles.previewContent}>{runResult.stdout || "(none)"}</pre>
+              <Typography component="p" variant="inherit" className={styles.previewMeta}>Output (stdout)</Typography>
+              <Box component="pre" className={styles.previewContent}>{runResult.stdout || "(none)"}</Box>
               {runResult.stderr && runResult.stderr.trim() && (
                 <>
-                  <p className={styles.previewMeta}>Errors (stderr)</p>
-                  <pre className={styles.previewContent}>{runResult.stderr}</pre>
+                  <Typography component="p" variant="inherit" className={styles.previewMeta}>Errors (stderr)</Typography>
+                  <Box component="pre" className={styles.previewContent}>{runResult.stderr}</Box>
                 </>
               )}
             </>
           ) : null}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

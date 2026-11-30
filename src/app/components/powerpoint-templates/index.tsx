@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Pagination, TextField } from "@mui/material";
 import { uploadPowerPointTemplateAction, analyzePowerPointTemplateAction, listPowerPointTemplateLibrariesAction,
@@ -241,92 +245,92 @@ function PowerPointTemplatesSession({ onUseInSlideDeckCreation, active, userId }
     if (!preserveName) setName(next.name.replace(/\.pptx$/i, "").slice(0, 160));
   }
   if (!recoveryReady) return <Alert severity="info" role="status">Checking for an unsaved PowerPoint draft...</Alert>;
-  return <div className={styles.page}>
-    <p className={styles.helperText}>Unsaved names and classifications can be recovered in this browser for this account. Recovery is cleared on sign-out. Source files and slide text are not saved here.</p>
+  return <Box className={styles.page}>
+    <Typography component="p" variant="inherit" className={styles.helperText}>Unsaved names and classifications can be recovered in this browser for this account. Recovery is cleared on sign-out. Source files and slide text are not saved here.</Typography>
     {recoveryMessage && <Alert severity="info">{recoveryMessage}</Alert>}
     {recoveryBlocked && <Alert severity="warning">New edits cannot be recovered until the previous recovery record is resolved. <Button size="small" onClick={() => { try { localStorage.removeItem(recoveryKey(userId)); setRecoveryBlocked(false); setRecoveryMessage(""); } catch { setRecoveryWriteFailed(true); } }}>Discard old recovery record</Button></Alert>}
     {recoveryWriteFailed && <Alert severity="warning">Draft recovery could not be saved in this browser. Keep this page open until your changes are saved.</Alert>}
-    <div className={styles.workspace}>
-      <section className={styles.panel} aria-labelledby="ppt-template-heading">
-        <header className={styles.panelHeader}>
-          <div><h2 id="ppt-template-heading" className={styles.panelTitle}>Add a presentation</h2><p className={styles.panelDescription}>Upload a deck, then classify the extracted slides.</p></div>
-        </header>
-        <div className={styles.formStack}>
+    <Box className={styles.workspace}>
+      <Box component="section" className={styles.panel} aria-labelledby="ppt-template-heading">
+        <Box component="header" className={styles.panelHeader}>
+          <Box><Typography component="h2" variant="h5" id="ppt-template-heading" className={styles.panelTitle}>Add a presentation</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Upload a deck, then classify the extracted slides.</Typography></Box>
+        </Box>
+        <Box className={styles.formStack}>
           <TextField label={savedId ? "Library name" : "Template name"} value={name} slotProps={{ htmlInput: { maxLength: 160, "aria-describedby": busy ? "ppt-template-status" : undefined } }} disabled={busy} onChange={event => { setName(event.target.value); setDirty(true); }} />
           <Button component="label" variant="outlined" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined}>Choose PowerPoint source (.pptx)<input type="file" accept=".pptx" hidden disabled={busy} onChange={event => {
             const next = event.target.files?.[0]; event.target.value = "";
             if (next) { if (dirty && (file || sourceId || definition)) setPending({ kind: "file", file: next }); else selectFile(next); }
           }} /></Button>
-          {file && <p className={styles.helperText}>Selected: {file.name}</p>}
+          {file && <Typography component="p" variant="inherit" className={styles.helperText}>Selected: {file.name}</Typography>}
           {file && <FormControlLabel control={<Checkbox checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />} label="Use this upload as a template" />}
-          {savedId && !file && <p className={styles.helperText}>Using the source saved with this library. Choose a file to start a different template.</p>}
+          {savedId && !file && <Typography component="p" variant="inherit" className={styles.helperText}>Using the source saved with this library. Choose a file to start a different template.</Typography>}
           <Button variant={definition ? "outlined" : "contained"} type="button" disabled={busy || (!sourceId && (!file || !confirmed)) || !name.trim()} aria-describedby={busy ? "ppt-template-status" : "ppt-analyze-reason"} onClick={() => { if (definition && dirty) setPending({ kind: "analyze", mode: "auto" }); else void analyze(); }}>
             {savedId ? "Reanalyze saved source" : sourceId ? "Retry analysis" : "Upload and analyze"}
           </Button>
           <Button variant="outlined" type="button" disabled={busy || (!sourceId && (!file || !confirmed)) || !name.trim()} onClick={() => { if (definition && dirty) setPending({ kind: "analyze", mode: "manual" }); else void analyze("manual"); }}>Classify manually</Button>
-          <p id="ppt-analyze-reason" className={styles.helperText}>{sourceId ? "Reanalysis uses the existing source and replaces the current classifications." : "To analyze, choose a .pptx file, confirm it as a template, and enter a name."}</p>
-        </div>
-      </section>
+          <Typography component="p" variant="inherit" id="ppt-analyze-reason" className={styles.helperText}>{sourceId ? "Reanalysis uses the existing source and replaces the current classifications." : "To analyze, choose a .pptx file, confirm it as a template, and enter a name."}</Typography>
+        </Box>
+      </Box>
 
-      <section className={styles.panel} aria-labelledby="ppt-library-heading">
-        <header className={styles.panelHeader}>
-          <div><h2 id="ppt-library-heading" className={styles.panelTitle}>Saved libraries</h2><p className={styles.panelDescription}>Reopen a deck’s saved slide classifications.</p></div>
+      <Box component="section" className={styles.panel} aria-labelledby="ppt-library-heading">
+        <Box component="header" className={styles.panelHeader}>
+          <Box><Typography component="h2" variant="h5" id="ppt-library-heading" className={styles.panelTitle}>Saved libraries</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Reopen a deck’s saved slide classifications.</Typography></Box>
           <Button variant="outlined" type="button" disabled={busy || librariesLoading} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void refreshLibraries()}>Reload saved libraries</Button>
-        </header>
-        {librariesLoading && <p className={styles.helperText} role="status">Loading saved libraries...</p>}
+        </Box>
+        {librariesLoading && <Typography component="p" variant="inherit" className={styles.helperText} role="status">Loading saved libraries...</Typography>}
         {librariesError && <Alert severity="error">{librariesError}</Alert>}
         {librariesTruncated && <Alert severity="warning">Only the most recently updated 5,000 library records are loaded. Search covers this partial list; older libraries may be missing.</Alert>}
         {librariesSnapshotUncertain && <Alert severity="info">Libraries were loaded in batches. Changes made while loading may not appear; reload if a library is missing.</Alert>}
-        {!librariesLoading && librariesLoaded && !libraries.length && <p className={styles.emptyState}>No saved libraries yet.</p>}
+        {!librariesLoading && librariesLoaded && !libraries.length && <Typography component="p" variant="inherit" className={styles.emptyState}>No saved libraries yet.</Typography>}
         {!!libraries.length && <TextField label="Search saved libraries" value={libraryQuery} onChange={(event) => { setLibraryQuery(event.target.value); setLibraryPage(1); }} size="small" fullWidth />}
-        {!!libraries.length && <p className={styles.helperText} role="status">{libraryResults.matches} matching {libraryResults.matches === 1 ? "library" : "libraries"}.</p>}
-        {!!libraries.length && libraryResults.matches === 0 && <p className={styles.emptyState}>No libraries match this search.</p>}
-        {!!libraryResults.items.length && <ul className={styles.libraryList}>{libraryResults.items.map(library => <li key={library.id}>
+        {!!libraries.length && <Typography component="p" variant="inherit" className={styles.helperText} role="status">{libraryResults.matches} matching {libraryResults.matches === 1 ? "library" : "libraries"}.</Typography>}
+        {!!libraries.length && libraryResults.matches === 0 && <Typography component="p" variant="inherit" className={styles.emptyState}>No libraries match this search.</Typography>}
+        {!!libraryResults.items.length && <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.libraryList}>{libraryResults.items.map(library => <ListItem disablePadding sx={{ display: "list-item" }} key={library.id}>
           <Button variant="text" fullWidth type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => { if (dirty) setPending({ kind: "open", id: library.id }); else void open(library.id); }}>{libraryDisplayName(library, libraries)} - Open</Button>
-        </li>)}</ul>}
+        </ListItem>)}</List>}
         {libraryResults.pages > 1 && <Pagination count={libraryResults.pages} page={libraryResults.current} onChange={(_, page) => setLibraryPage(page)} disabled={busy} aria-label="Saved library pages" />}
-      </section>
+      </Box>
 
-      {definition && <section className={`${styles.panel} ${styles.reviewPanel}`} aria-labelledby="ppt-review-heading">
-        <header className={styles.panelHeader}>
-          <div><h2 id="ppt-review-heading" className={styles.panelTitle}>Review source slides</h2><p className={styles.panelDescription}>Assign a role to each slide. Saving updates the library; the manifest download creates a local JSON copy.</p></div>
-          <p className={styles.roleSummary}>Absent roles: {absentRoles(definition).join(", ") || "none"}.</p>
-        </header>
+      {definition && <Box component="section" className={`${styles.panel} ${styles.reviewPanel}`} aria-labelledby="ppt-review-heading">
+        <Box component="header" className={styles.panelHeader}>
+          <Box><Typography component="h2" variant="h5" id="ppt-review-heading" className={styles.panelTitle}>Review source slides</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Assign a role to each slide. Saving updates the library; the manifest download creates a local JSON copy.</Typography></Box>
+          <Typography component="p" variant="inherit" className={styles.roleSummary}>Absent roles: {absentRoles(definition).join(", ") || "none"}.</Typography>
+        </Box>
         {manualReview && <Alert severity="info">All slides started as other for manual review. Assign the roles you want before saving.</Alert>}
         <TextField label="Search source slides" helperText="Search slide number or extracted text." size="small" fullWidth value={slideQuery} onChange={event => { setSlideQuery(event.target.value); setSlidePage(1); }} />
-        <p className={styles.helperText} role="status">{visibleSlides.length ? `Showing ${((effectiveSlidePage - 1) * 6) + 1}-${Math.min(effectiveSlidePage * 6, visibleSlides.length)} of ${visibleSlides.length} matching slides.` : "No slides match this search."}</p>
-        <div className={styles.slideGrid}>{sourceSlidePage(visibleSlides, effectiveSlidePage).map(slide => <article className={styles.slideCard} key={slide.id}>
-          <div className={styles.slideHeading}><h3>Source slide {slide.ordinal}</h3><small>{slide.id}</small></div>
-          <pre className={styles.slideText}>{slide.text || "No extracted text. Visual content has not been classified."}</pre>
+        <Typography component="p" variant="inherit" className={styles.helperText} role="status">{visibleSlides.length ? `Showing ${((effectiveSlidePage - 1) * 6) + 1}-${Math.min(effectiveSlidePage * 6, visibleSlides.length)} of ${visibleSlides.length} matching slides.` : "No slides match this search."}</Typography>
+        <Box className={styles.slideGrid}>{sourceSlidePage(visibleSlides, effectiveSlidePage).map(slide => <Box component="article" className={styles.slideCard} key={slide.id}>
+          <Box className={styles.slideHeading}><Typography component="h3" variant="h6">Source slide {slide.ordinal}</Typography><Typography component="small" variant="caption">{slide.id}</Typography></Box>
+          <Box component="pre" className={styles.slideText}>{slide.text || "No extracted text. Visual content has not been classified."}</Box>
           <TextField select fullWidth label={`Role for source slide ${slide.ordinal}`} slotProps={{ select: { "aria-describedby": busy ? "ppt-template-status" : !slide.text.trim() ? `ppt-role-reason-${slide.ordinal}` : undefined } }} disabled={busy} value={slide.role} onChange={event => {
             setDefinition(previous => previous && ({ ...previous, slides: previous.slides.map(item => item.id === slide.id ? { ...item, role: event.target.value as typeof item.role } : item) })); setDirty(true);
           }}>{SLIDE_ROLES.map(role => <MenuItem key={role} value={role}>{role}</MenuItem>)}</TextField>
-          {!slide.text.trim() && <p id={`ppt-role-reason-${slide.ordinal}`} className={styles.helperText}>No text or image preview is available. You may assign a role, but this slide cannot be filled by the positional writer.</p>}
-        </article>)}</div>
+          {!slide.text.trim() && <Typography component="p" variant="inherit" id={`ppt-role-reason-${slide.ordinal}`} className={styles.helperText}>No text or image preview is available. You may assign a role, but this slide cannot be filled by the positional writer.</Typography>}
+        </Box>)}</Box>
         {visibleSlides.length > 6 && <Pagination count={Math.ceil(visibleSlides.length / 6)} page={effectiveSlidePage} onChange={(_, page) => setSlidePage(page)} disabled={busy} aria-label="Source slide pages" />}
-        <div className={styles.actionRow}>
-          <button className={savedId ? styles.secondaryButton : styles.primaryButton} type="button" disabled={busy || !name.trim()} aria-describedby={busy ? "ppt-template-status" : !name.trim() ? "ppt-save-reason" : undefined} onClick={() => void save()}>Save classifications</button>
-          <button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => {
+        <Box className={styles.actionRow}>
+          <Button className={savedId ? styles.secondaryButton : styles.primaryButton} type="button" disabled={busy || !name.trim()} aria-describedby={busy ? "ppt-template-status" : !name.trim() ? "ppt-save-reason" : undefined} onClick={() => void save()}>Save classifications</Button>
+          <Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => {
             const started = templateOperationStartedAt();
             try { downloadTemplate(btoa(unescape(encodeURIComponent(JSON.stringify(definition, null, 2)))), "application/json", "reviewed-classifications.json"); diagnostic("download", started); }
             catch { const result = failure(null, "PPT_DOWNLOAD"); setError(result); diagnostic("download", started, result); }
-          }}>Download reviewed manifest</button>
-        </div>
-        {!name.trim() && <p id="ppt-save-reason" className={styles.helperText}>Enter a template name before saving classifications.</p>}
-      </section>}
+          }}>Download reviewed manifest</Button>
+        </Box>
+        {!name.trim() && <Typography component="p" variant="inherit" id="ppt-save-reason" className={styles.helperText}>Enter a template name before saving classifications.</Typography>}
+      </Box>}
 
-      {savedId && <section className={`${styles.panel} ${styles.reviewPanel}`} aria-label="Saved template actions">
-        <header className={styles.panelHeader}><div><h2 className={styles.panelTitle}>Use or download this template</h2><p className={styles.panelDescription}>Reuse sends the original deck to Slide Deck Creation. Downloads save a local copy or manifest.</p></div></header>
-        <div className={styles.actionRow}>
+      {savedId && <Box component="section" className={`${styles.panel} ${styles.reviewPanel}`} aria-label="Saved template actions">
+        <Box component="header" className={styles.panelHeader}><Box><Typography component="h2" variant="h5" className={styles.panelTitle}>Use or download this template</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Reuse sends the original deck to Slide Deck Creation. Downloads save a local copy or manifest.</Typography></Box></Box>
+        <Box className={styles.actionRow}>
           <Button variant="contained" type="button" disabled={busy || dirty || !onUseInSlideDeckCreation} aria-describedby={busy ? "ppt-template-status" : dirty || !onUseInSlideDeckCreation ? "ppt-reuse-reason" : undefined} onClick={() => void reuse()}>Use in Slide Deck Creation</Button>
-          <button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void download("original")}>Download original .pptx</button>
-          <button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void download("manifest")}>Download saved manifest</button>
-        </div>
-        {(dirty || !onUseInSlideDeckCreation) && <p id="ppt-reuse-reason" className={styles.helperText}>{dirty ? "Save your changes before using this template." : "Slide Deck Creation is unavailable from this view."}</p>}
-      </section>}
-    </div>
-    <p id="ppt-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</p>
-    {error && <p className={styles.error} role="alert">{error.error} ({error.code})</p>}
+          <Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void download("original")}>Download original .pptx</Button>
+          <Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "ppt-template-status" : undefined} onClick={() => void download("manifest")}>Download saved manifest</Button>
+        </Box>
+        {(dirty || !onUseInSlideDeckCreation) && <Typography component="p" variant="inherit" id="ppt-reuse-reason" className={styles.helperText}>{dirty ? "Save your changes before using this template." : "Slide Deck Creation is unavailable from this view."}</Typography>}
+      </Box>}
+    </Box>
+    <Typography component="p" variant="inherit" id="ppt-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</Typography>
+    {error && <Typography component="p" variant="inherit" className={styles.error} role="alert">{error.error} ({error.code})</Typography>}
     <Dialog open={Boolean(pending)} onClose={() => setPending(null)} aria-labelledby="ppt-discard-title"><DialogTitle id="ppt-discard-title">Discard unsaved changes?</DialogTitle><DialogContent>The current template name and slide classifications have unsaved changes.</DialogContent><DialogActions><Button onClick={() => setPending(null)}>Cancel</Button><Button variant="contained" onClick={() => { const next = pending; setPending(null); if (!next) return; if (next.kind === "file") selectFile(next.file); else if (next.kind === "open") void open(next.id); else void analyze(next.mode); }}>Discard changes</Button></DialogActions></Dialog>
-  </div>;
+  </Box>;
 }

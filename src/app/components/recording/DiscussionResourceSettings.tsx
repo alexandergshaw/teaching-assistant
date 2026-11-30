@@ -14,6 +14,8 @@
 // WHOLE next value, exactly matching setResourceKinds/setVideoLengthPreference's
 // own signatures.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { TextField, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
 import panelStyles from "./DiscussionRepliesPanel.module.css";
@@ -48,7 +50,7 @@ export default function DiscussionResourceSettings({
     // Fixer pass finding 4: pairs a 37.7px select with the min/max-length
     // group (a taller composite block) - `.rowTop` keeps their top edges
     // aligned instead of bottom-aligning to the taller block.
-    <div className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
+    <Box className={`${styles.adaptRow} ${panelStyles.rowTop}`}>
       <TextField
         select
         label="Eligible resource kinds"
@@ -84,8 +86,8 @@ export default function DiscussionResourceSettings({
           class) and widening it inline from 260px to 320px. Its own class,
           at the 260px value it actually used before that reuse widened
           it. */}
-      <div className={panelStyles.videoLengthGroup}>
-        <div className={styles.adaptRow}>
+      <Box className={panelStyles.videoLengthGroup}>
+        <Box className={styles.adaptRow}>
           <TextField
             type="number"
             label="Min video length (min)"
@@ -110,7 +112,7 @@ export default function DiscussionResourceSettings({
             slotProps={{ htmlInput: { min: 0, "aria-describedby": VIDEO_LENGTH_HINT_ID } }}
             className={controls.fieldSm}
           />
-        </div>
+        </Box>
         {/* FIX 3: shown INSTEAD of the ordinary hint, never alongside it -
             the inverted-range message is the more urgent, actionable thing
             to say when it applies, and this keeps only one line under the
@@ -119,21 +121,21 @@ export default function DiscussionResourceSettings({
             doc comment for why the instructor sees this instead of a quiet
             swap. */}
         {rangeInverted ? (
-          <p id={VIDEO_LENGTH_HINT_ID} className={panelStyles.videoLengthError}>
+          <Typography component="p" variant="inherit" id={VIDEO_LENGTH_HINT_ID} className={panelStyles.videoLengthError}>
             Min video length is greater than max - swap them or clear one, or this preference will be dropped when
             searching for resources.
-          </p>
+          </Typography>
         ) : (
           /* SURVEY FINDING, stated to the instructor too, not just in code
              comments: the resource search has no way to confirm a video's
              actual runtime, so this is labelled and described as a
              preference throughout - never as a guarantee. */
-          <p id={VIDEO_LENGTH_HINT_ID} className={panelStyles.videoLengthHint}>
+          <Typography component="p" variant="inherit" id={VIDEO_LENGTH_HINT_ID} className={panelStyles.videoLengthHint}>
             Preferred video length, not a guarantee - search results do not always confirm how long a video actually
             runs.
-          </p>
+          </Typography>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

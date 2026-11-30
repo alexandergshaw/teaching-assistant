@@ -25,6 +25,8 @@
 // Keyboard-reachable commit: Enter in any row field commits the whole cell
 // (mirrors WeeklyChecklistCell's Enter-to-add), Escape cancels - no mouse
 // trip to a separate Save button is required to finish editing.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -39,6 +41,7 @@ import {
 import { truncateForCell } from "@/lib/courses-table-helpers";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 export interface BreaksCellProps {
   course: Course;
@@ -115,25 +118,25 @@ export default function BreaksCell({ course, onSave, menu }: BreaksCellProps) {
 
   if (!editing) {
     return (
-      <td onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
         {description ? (
-          <span className={styles.courseResourceValue}>{truncateForCell(description, 60)}</span>
+          <Box component="span" className={styles.courseResourceValue}>{truncateForCell(description, 60)}</Box>
         ) : (
-          <span className={styles.courseResourceEmpty}>None</span>
+          <Box component="span" className={styles.courseResourceEmpty}>None</Box>
         )}
-        {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-      </td>
+        {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+      </MuiTableCell>
     );
   }
 
   return (
-    <td data-cell-editing="true" style={{ minWidth: 320 }}>
-      <div className={styles.tileEditor}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 320 }}>
+      <Box className={styles.tileEditor}>
         {rows ? (
           <>
-            <div className={tableStyles.stackSm}>
+            <Box className={tableStyles.stackSm}>
               {rows.map((r, i) => (
-                <div key={i} className={tableStyles.rowStart}>
+                <Box key={i} className={tableStyles.rowStart}>
                   <TextField
                     size="small"
                     label="Start"
@@ -180,33 +183,33 @@ export default function BreaksCell({ course, onSave, menu }: BreaksCellProps) {
                   >
                     Remove
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
-            <div className={tableStyles.mt2}>
-              <button type="button" className={styles.linkButton} onClick={addRow}>
+            </Box>
+            <Box className={tableStyles.mt2}>
+              <Button type="button" className={styles.linkButton} onClick={addRow}>
                 Add break
-              </button>
-            </div>
+              </Button>
+            </Box>
             {issues.length > 0 && (
-              <div className={tableStyles.mt2}>
+              <Box className={tableStyles.mt2}>
                 {issues.map((issue, i) => (
-                  <p key={i} className={`${styles.fieldHint} ${tableStyles.issueLine}`}>
+                  <Typography component="p" variant="inherit" key={i} className={`${styles.fieldHint} ${tableStyles.issueLine}`}>
                     {issue.message}
-                  </p>
+                  </Typography>
                 ))}
-              </div>
+              </Box>
             )}
             {hasIncompleteRow && issues.length === 0 && (
-              <p className={`${styles.fieldHint} ${tableStyles.mt2Only}`}>
+              <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt2Only}`}>
                 Every break needs both a start and an end date.
-              </p>
+              </Typography>
             )}
-            <p className={`${styles.fieldHint} ${tableStyles.mt2Only}`}>
-              <button type="button" className={styles.linkButton} onClick={switchToRawText}>
+            <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt2Only}`}>
+              <Button type="button" className={styles.linkButton} onClick={switchToRawText}>
                 Edit as plain text instead
-              </button>
-            </p>
+              </Button>
+            </Typography>
           </>
         ) : (
           <TextField
@@ -220,15 +223,15 @@ export default function BreaksCell({ course, onSave, menu }: BreaksCellProps) {
             placeholder="Week 8 - Spring Break; Nov 27-29 - Thanksgiving"
           />
         )}
-        <div className={styles.tileEditorActions}>
+        <Box className={styles.tileEditorActions}>
           <Button variant="contained" size="small" disabled={saving || !canSave} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={cancel}>
             Cancel
           </Button>
-        </div>
-      </div>
-    </td>
+        </Box>
+      </Box>
+    </MuiTableCell>
   );
 }

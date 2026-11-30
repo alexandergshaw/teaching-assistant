@@ -1,4 +1,5 @@
 "use client";
+import { Box, Button, FormLabel, Link, List, ListItem, MenuItem, TextField, Typography } from "@mui/material";
 
 import { startTransition, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import {
@@ -35,13 +36,11 @@ import GradingPictureField from "./grading/GradingPictureField";
 import { useWholeRunDiagnostic } from "./grading/useWholeRunDiagnostic";
 import ReplySectionInsertField from "./grading/ReplySectionInsertField";
 import { useOneUploadRun } from "./grading/useOneUploadRun";
-import Button from "@mui/material/Button";
 import OneUploadToggle from "./grading/OneUploadToggle";
 import GradingCoursePicker from "./GradingCoursePicker";
 import { describeCanvasRetrieval } from "./grading/canvasRetrieveMessage";
-import TextField from "@mui/material/TextField";
-import MenuItem from "@mui/material/MenuItem";
 import styles from "../page.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type GradingMode = "zip" | "canvas" | "livefeed" | "github";
 
@@ -269,9 +268,9 @@ export default function GradingTab({
   const showContextFields = source === "zip" || canvasRetrieved;
 
   return (
-    <div className={styles.form}>
-      <div className={styles.field}>
-        <label htmlFor="grade-source">Grade from</label>
+    <Box className={styles.form}>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="grade-source">Grade from</FormLabel>
         <TextField
           select
           size="small"
@@ -285,34 +284,34 @@ export default function GradingTab({
           <MenuItem value="livefeed">Live Feed{totalNeedsGrading > 0 ? ` (${totalNeedsGrading})` : ""}</MenuItem>
           <MenuItem value="github">GitHub Repo</MenuItem>
         </TextField>
-      </div>
+      </Box>
 
       {source !== "livefeed" && pending && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <div>
-            <p className={styles.loadingTitle}>Grading In Progress</p>
-            <p className={styles.loadingText}>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading In Progress</Typography>
+            <Typography component="p" variant="inherit" className={styles.loadingText}>
               {selectedProvider === "gemini"
                 ? "Reviewing submissions now. This can take a moment for larger archives."
                 : "Running the grading checks now. This usually only takes a moment."}
-            </p>
-          </div>
-        </div>
+            </Typography>
+          </Box>
+        </Box>
       )}
 
       {(uploadRejection || state.error || incrementalError) && (
-        <p role="alert" className={styles.error}>
+        <Typography component="p" variant="inherit" role="alert" className={styles.error}>
           {uploadRejection || state.error || incrementalError}
-        </p>
+        </Typography>
       )}
 
       {isCanvasCredentialRequiredError(state.error) && (
-        <p className={styles.fieldHint}>
-          <a href={CANVAS_CREDENTIAL_CTA_HREF} className={styles.lfLink}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
+          <Link href={CANVAS_CREDENTIAL_CTA_HREF} className={styles.lfLink}>
             {CANVAS_CREDENTIAL_CTA_LABEL}
-          </a>
-        </p>
+          </Link>
+        </Typography>
       )}
 
       {source === "github" ? (
@@ -335,7 +334,7 @@ export default function GradingTab({
           }}
         />
       ) : (
-      <form
+      <Box component="form"
         className={styles.form}
         onSubmit={(event) => {
           // A39 wave 4c, step S5: action={formAction} deleted (W4-9b);
@@ -354,24 +353,24 @@ export default function GradingTab({
       >
         <input type="hidden" name="provider" value={selectedProvider} />
         {source === "zip" ? (
-          <div className={styles.field}>
-            <label htmlFor="student-submissions">Student Submissions</label>
-            <div className={styles.fileField}>
-              <input
+          <Box className={styles.field}>
+            <FormLabel htmlFor="student-submissions">Student Submissions</FormLabel>
+            <Box className={styles.fileField}>
+              <AppInput
                 id="student-submissions"
                 name="studentSubmissions"
                 type="file"
                 accept={STUDENT_SUBMISSIONS_ACCEPT}
                 onChange={handleUploadFileChange}
               />
-              <p>Upload a zip archive of student submissions, or a single student&apos;s file (a document, text file, or image) to grade it on its own.</p>
+              <Typography component="p" variant="inherit">Upload a zip archive of student submissions, or a single student&apos;s file (a document, text file, or image) to grade it on its own.</Typography>
               <OneUploadToggle checked={oneUpload.mode} onToggle={oneUpload.setMode} statusText={oneUpload.statusLine} active={oneUploadActive} label={oneUpload.label} onLabelChange={oneUpload.setLabel} />
               <GradingCoursePicker />
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <div className={styles.field}>
-            <label htmlFor="canvas-url">Canvas URL</label>
+          <Box className={styles.field}>
+            <FormLabel htmlFor="canvas-url">Canvas URL</FormLabel>
             <TextField
               size="small"
               fullWidth
@@ -397,7 +396,7 @@ export default function GradingTab({
             >
               {canvasMeta.status === "loading" ? "Retrieving…" : "Retrieve from Canvas"}
             </Button>
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               {canvasUrlKind === "discussion"
                 ? `Detected: discussion board. Each student's posts and replies are pulled via the Canvas API and graded with the ${graderLabel}.`
                 : canvasUrlKind === "assignment"
@@ -405,22 +404,22 @@ export default function GradingTab({
                   : canvasUrl.trim()
                     ? "Unrecognized Canvas URL. Expecting a link like …/courses/123/discussion_topics/456 or …/courses/123/assignments/456."
                     : `Paste a Canvas discussion or assignment link, then retrieve it. The type is detected automatically and graded with the ${graderLabel}.`}
-            </p>
+            </Typography>
             {canvasMeta.status !== "idle" && (
-              <p
+              <Typography component="p" variant="inherit"
                 className={styles.fieldHint}
                 style={{ color: canvasMeta.status === "error" ? "var(--danger)" : undefined }}
               >
                 {canvasMeta.message}
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
         )}
 
         {showContextFields && (
           <>
-            <div className={styles.field}>
-              <label htmlFor="assignment-instructions">Assignment Instructions</label>
+            <Box className={styles.field}>
+              <FormLabel htmlFor="assignment-instructions">Assignment Instructions</FormLabel>
               <TextField
                 multiline
                 minRows={10}
@@ -434,11 +433,11 @@ export default function GradingTab({
                 placeholder="Paste the assignment brief, requirements, and any special directions."
               />
               {source === "zip" && (<GradingPictureField kind="assignment description" provider={selectedProvider} onExtracted={setAssignmentInstructions} />)}
-            </div>
+            </Box>
 
             {(source === "zip" || rubric.trim()) && (
-              <div className={styles.field}>
-                <label htmlFor="rubric">Rubric</label>
+              <Box className={styles.field}>
+                <FormLabel htmlFor="rubric">Rubric</FormLabel>
                 <TextField
                   multiline
                   minRows={10}
@@ -454,27 +453,27 @@ export default function GradingTab({
                 <ReplySectionInsertField rubric={rubric} onChange={setRubric} />
                 {source === "zip" && (<GradingPictureField kind="rubric" provider={selectedProvider} onExtracted={setRubric} />)}
                 {rubricOrigin && source === "zip" && (
-                  <p className={styles.fieldHint}>{rubricOrigin}</p>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>{rubricOrigin}</Typography>
                 )}
-              </div>
+              </Box>
             )}
           </>
         )}
 
         {selectedProvider === "other" && (
-          <div className={styles.field}>
-            <label htmlFor="rubric-file">Rubric file (CSV/JSON)</label>
-            <input
+          <Box className={styles.field}>
+            <FormLabel htmlFor="rubric-file">Rubric file (CSV/JSON)</FormLabel>
+            <AppInput
               id="rubric-file"
               name="rubricFile"
               type="file"
               accept=".csv,.json,application/json,text/csv"
             />
-            <p>
+            <Typography component="p" variant="inherit">
               Upload a check-based rubric for the deterministic grader (for example the
               rubric.csv produced by Course materials), or paste one in the Rubric box above.
-            </p>
-          </div>
+            </Typography>
+          </Box>
         )}
 
         <Button
@@ -485,24 +484,24 @@ export default function GradingTab({
         >
           {pending || incrementalRunning ? (
             <>
-              <span className={styles.btnSpinner} aria-hidden="true" />
+              <Box component="span" className={styles.btnSpinner} aria-hidden="true" />
               Grading…
             </>
           ) : (
             "Start Review"
           )}
         </Button>
-      </form>
+      </Box>
       )}
 
       {/* W4-8: before the results table; a sibling of the `pending &&` span
           above (A6 requires no `||` there). */}
       {source !== "livefeed" && incrementalRunning && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <p className={styles.loadingTitle}>{progressLine}</p>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Typography component="p" variant="inherit" className={styles.loadingTitle}>{progressLine}</Typography>
           <Button variant="outlined" size="small" onClick={cancelIncrementalRun} disabled={phase === "stopping"}>Stop grading</Button>
-        </div>
+        </Box>
       )}
 
       {/* A39 incremental-fill W5 (architecture 7.2, F13): the terminal
@@ -510,14 +509,14 @@ export default function GradingTab({
           gated on the SENTENCE EXISTING, never on a row existing, so it
           survives after the pool ends even when zero rows ever arrived. */}
       {source !== "livefeed" && terminalLine && (
-        <p className={styles.emptyState} role="status" aria-live="polite">{terminalLine}</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState} role="status" aria-live="polite">{terminalLine}</Typography>
       )}
 
       {testState.result && (
-        <p style={{ marginTop: "var(--space-2)", color: "var(--success-ink)" }}>Gemini responded: {testState.result}</p>
+        <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-2)", color: "var(--success-ink)" }}>Gemini responded: {testState.result}</Typography>
       )}
       {testState.error && (
-        <p style={{ marginTop: "var(--space-2)", color: "var(--danger)" }}>Gemini error: {testState.error}</p>
+        <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-2)", color: "var(--danger)" }}>Gemini error: {testState.error}</Typography>
       )}
 
       {/* F12 (docs/a39-fill-waves.md W5): total over all six phases - false
@@ -525,11 +524,11 @@ export default function GradingTab({
           sentence above), true only for idle/complete with a zero-result
           non-null run. */}
       {source !== "livefeed" && shouldShowEmptyState(phase, displayRun) && (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           {source === "zip"
             ? "No supported submission files were found in the zip archive."
             : "Nothing left to grade here. Every submission has already been graded, or no one has submitted yet."}
-        </p>
+        </Typography>
       )}
 
       {/* A39 incremental-fill W5 (architecture 10): extracted to
@@ -537,14 +536,14 @@ export default function GradingTab({
       {state.generatedRubric && <GeneratedRubricCard generatedRubric={state.generatedRubric} />}
 
       {state.warnings && state.warnings.length > 0 && (
-        <section className={styles.checklistCard}>
-          <h2>Grading Notes</h2>
-          <ul>
+        <Box component="section" className={styles.checklistCard}>
+          <Typography component="h2" variant="h5">Grading Notes</Typography>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }}>
             {state.warnings.map((item, index) => (
-              <li key={`grading-warning-${index + 1}`}>{item}</li>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={`grading-warning-${index + 1}`}>{item}</ListItem>
             ))}
-          </ul>
-        </section>
+          </List>
+        </Box>
       )}
 
       {/* A39 incremental-fill W5 (owner-walk item 6): RubricProvenance is NOT
@@ -601,16 +600,16 @@ export default function GradingTab({
           }}
           banner={
             gradingTarget ? (
-              <div className={styles.gradingBanner}>
+              <Box className={styles.gradingBanner}>
                 Grading <strong>{gradingTarget.title}</strong>
                 {gradingTarget.courseName ? ` — ${gradingTarget.courseName}` : ""}
-              </div>
+              </Box>
             ) : undefined
           }
         />
       )}
 
       <CartridgeDropPanel />
-    </div>
+    </Box>
   );
 }

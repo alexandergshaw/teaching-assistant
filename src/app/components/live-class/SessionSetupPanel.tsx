@@ -5,12 +5,17 @@
 // override (U6). Every control here is already persisted by
 // useLiveClassSettings under its own "ta-live-*" keys.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { Button, MenuItem, TextField } from "@mui/material";
 import { floatingWindowSelectSlotProps } from "../ui/floating-window-menu";
 import styles from "../../page.module.css";
 import type { UseLiveClassSettingsReturn } from "./useLiveClassSettings";
 import type { Device } from "../recording/types";
 import type { TranscriptionOverride } from "./types";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { AppCheckbox } from "@/app/components/ui/AppFormField";
 
 interface SessionSetupPanelProps {
   settings: UseLiveClassSettingsReturn;
@@ -38,16 +43,16 @@ export default function SessionSetupPanel({
   const neitherPathSupported = !supportsWebSpeech && !supportsSegmented;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Session setup</h2>
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Session setup</Typography>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           Choose the course and (optionally) the module this class covers, then pick a microphone. These stay fixed
           for the whole session.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-2)" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-2)" }}>
         <TextField
           select
           slotProps={floatingWindowSelectSlotProps}
@@ -104,32 +109,32 @@ export default function SessionSetupPanel({
             </MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
 
       {settings.courseId && !settings.modulesSupported && (
-        <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
           This course tile has no live LMS connection, so no module list is available - the session will use
           course-level material instead.
-        </p>
+        </Typography>
       )}
-      {settings.moduleOptionsError && <p className={styles.error}>{settings.moduleOptionsError}</p>}
-      {settings.coursesError && <p className={styles.error}>{settings.coursesError}</p>}
+      {settings.moduleOptionsError && <Typography component="p" variant="inherit" className={styles.error}>{settings.moduleOptionsError}</Typography>}
+      {settings.coursesError && <Typography component="p" variant="inherit" className={styles.error}>{settings.coursesError}</Typography>}
 
       {mics.length === 0 && (
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Microphones appear here after the browser grants access.
-          </p>
+          </Typography>
           <Button variant="outlined" size="small" onClick={() => void requestMicAccess()}>
             Grant access
           </Button>
-        </div>
+        </Box>
       )}
-      {micError && <p className={styles.error}>{micError}</p>}
+      {micError && <Typography component="p" variant="inherit" className={styles.error}>{micError}</Typography>}
 
-      <details className={styles.adaptDisclosure}>
-        <summary>Transcription</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+      <AppDisclosure className={styles.adaptDisclosure} summary={<>Transcription</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
           <TextField
             select
             slotProps={floatingWindowSelectSlotProps}
@@ -147,74 +152,74 @@ export default function SessionSetupPanel({
               Audio-segment fallback only{!supportsSegmented ? " (not supported in this browser)" : ""}
             </MenuItem>
           </TextField>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Web Speech (Chrome/Edge) transcribes with the lowest latency and uses the browser&apos;s default input
             device - it cannot target a specific microphone. The audio-segment fallback records from the
             microphone chosen above, in ~15 second clips, and works in any browser that supports MediaRecorder and
             AudioContext.
-          </p>
+          </Typography>
 
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
-            <label style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-              <input
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-2)", alignItems: "center" }}>
+            <FormLabel style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+              <AppCheckbox
                 type="checkbox"
                 checked={settings.noiseSuppression}
                 onChange={(e) => settings.setNoiseSuppression(e.target.checked)}
               />
               Noise suppression
-            </label>
-            <label style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-              <input
+            </FormLabel>
+            <FormLabel style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+              <AppCheckbox
                 type="checkbox"
                 checked={settings.echoCancellation}
                 onChange={(e) => settings.setEchoCancellation(e.target.checked)}
               />
               Echo cancellation
-            </label>
-            <label style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-              <input
+            </FormLabel>
+            <FormLabel style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+              <AppCheckbox
                 type="checkbox"
                 checked={settings.autoGain}
                 onChange={(e) => settings.setAutoGain(e.target.checked)}
               />
               Auto gain
-            </label>
-          </div>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+            </FormLabel>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             These default to off (unlike the Recording tab) - they are tuned for one presenter close to the mic and
             tend to suppress a student speaking from across the room. They only apply to the audio-segment
             fallback; Web Speech controls its own capture.
-          </p>
-        </div>
-      </details>
+          </Typography>
+        </Box>
+      </AppDisclosure>
 
-      <details className={styles.adaptDisclosure}>
-        <summary>Notifications</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
-          <label style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-            <input
+      <AppDisclosure className={styles.adaptDisclosure} summary={<>Notifications</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+          <FormLabel style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+            <AppCheckbox
               type="checkbox"
               checked={settings.answerSound}
               onChange={(e) => settings.setAnswerSound(e.target.checked)}
             />
             Play a sound when a new answer arrives
-          </label>
-          <p className={styles.fieldHint} style={{ margin: 0 }}>
+          </FormLabel>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
             Off by default - a classroom is exactly where an unexpected noise is unwelcome. A short generated tone,
             never a sound file, and it never plays for an answer you already saw.
-          </p>
-        </div>
-      </details>
+          </Typography>
+        </Box>
+      </AppDisclosure>
 
       {neitherPathSupported && (
-        <p className={styles.error}>
+        <Typography component="p" variant="inherit" className={styles.error}>
           This browser supports neither transcription path (no Web Speech API, and no MediaRecorder/AudioContext
           support). Live Class Mode needs Chrome or Edge.
-        </p>
+        </Typography>
       )}
-      {startError && <p className={styles.error}>{startError}</p>}
+      {startError && <Typography component="p" variant="inherit" className={styles.error}>{startError}</Typography>}
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           variant="contained"
           onClick={onStart}
@@ -222,7 +227,7 @@ export default function SessionSetupPanel({
         >
           {starting ? "Starting…" : "Start live class"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -25,6 +25,7 @@
 // did - this comment exists so a future edit does not "tidy" them into one
 // slot and silently break a handler that has not been added yet.
 
+import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 import { Button, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -171,7 +172,7 @@ export default function AssessmentFeedbackFields({
       {/* The one control the sibling reply-row idiom has and this row
           lacked. The visible label is stable (WCAG 2.5.3 Label in Name) -
           only the icon and title swap on copy. */}
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           size="small"
           variant="outlined"
@@ -182,16 +183,16 @@ export default function AssessmentFeedbackFields({
         >
           Copy feedback
         </Button>
-      </div>
+      </Box>
       {/* The visible label never swaps (WCAG 2.5.3), and the icon-only
           swap it does get is invisible to assistive tech - this
           throttle-free, single-fire live region announces the same
           confirmation for the same COPY_RESET_MS window the icon shows
           it. */}
       {copied && (
-        <span role="status" aria-live="polite" style={visuallyHidden}>
+        <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
           {`Copied feedback for ${displayName}`}
-        </span>
+        </Box>
       )}
     </>
   );

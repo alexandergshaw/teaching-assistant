@@ -8,6 +8,7 @@ import {
   formatStartupRepositoryCoverage, nextStartupTableSort, orderStartupStatuses, sortStartupCourses, STARTUP_STATUS,
   type StartupSortColumn, type StartupTableSort,
 } from "./startup-table";
+import { Box as MuiTableBox } from "@mui/material";
 
 const COLUMNS: ReadonlyArray<{ id: StartupSortColumn; label: string }> = [
   { id: "class", label: "Class" },
@@ -38,7 +39,7 @@ export function RepoGradesStartupTable({ courses, headingId, classQueue }: {
   return (
     <TableContainer>
       <Table size="small" aria-labelledby={headingId} aria-describedby={classQueue?.descriptionId}>
-        <caption>Sorting by startup status uses the most urgent status in each class.</caption>
+        <MuiTableBox component="caption">Sorting by startup status uses the most urgent status in each class.</MuiTableBox>
         <TableHead>
           <TableRow>
             {COLUMNS.map(({ id, label }) => {

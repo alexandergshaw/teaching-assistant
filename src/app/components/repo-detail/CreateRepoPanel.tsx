@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Checkbox from "@mui/material/Checkbox";
@@ -53,7 +56,7 @@ export function CreateRepoPanel({
   handleCreateFromTemplate: () => void;
 }) {
   return (
-    <div className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
+    <Box className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
       <TextField
         size="small"
         fullWidth
@@ -70,7 +73,7 @@ export function CreateRepoPanel({
         onChange={(e) => setCreateDescription(e.target.value)}
         onKeyDown={submitOnEnter(handleCreateRepo)}
       />
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-4)", alignContent: "start" }}>
         <FormControlLabel
           control={<Checkbox size="small" checked={createPrivate} onChange={(e) => setCreatePrivate(e.target.checked)} />}
           label="Private"
@@ -83,9 +86,9 @@ export function CreateRepoPanel({
           control={<Checkbox size="small" checked={createFromTemplate} onChange={(e) => setCreateFromTemplate(e.target.checked)} />}
           label="Create from a template repo"
         />
-      </div>
+      </Box>
       {createFromTemplate ? (
-        <div>
+        <Box>
           <Typeahead
             options={repos.map((r) => ({ value: r.fullName, label: r.fullName, hint: r.isTemplate ? "template" : undefined }))}
             value={templateSource}
@@ -94,11 +97,11 @@ export function CreateRepoPanel({
             noOptionsText="No repositories"
           />
           {templateSource && !repos.find((r) => r.fullName === templateSource)?.isTemplate && (
-            <p className={styles.fieldHint} style={{ color: "var(--warning)", marginTop: "var(--space-1)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ color: "var(--warning)", marginTop: "var(--space-1)" }}>
               This repo isn&apos;t marked as a template yet — creating will mark it as a template first.
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       ) : (
         <TextField
           size="small"
@@ -126,32 +129,32 @@ export function CreateRepoPanel({
               : "Create repository"}
       </Button>
       {createMsg && (
-        <p style={{ fontSize: "var(--font-size-md)", color: createMsg.startsWith("Error") ? "var(--danger)" : "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+        <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: createMsg.startsWith("Error") ? "var(--danger)" : "var(--text-secondary)", marginTop: "var(--space-1)" }}>
           {createMsg}
-        </p>
+        </Typography>
       )}
       {createResult && (
-        <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
-          <p style={{ margin: 0 }}>
+        <Box style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginTop: "var(--space-1)" }}>
+          <Typography component="p" variant="inherit" style={{ margin: 0 }}>
             Created{" "}
-            <a href={createResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
+            <Link href={createResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
               {createResult.fullName}
-            </a>
-          </p>
+            </Link>
+          </Typography>
           {createResult.issueUrl && (
-            <p style={{ margin: "var(--space-1) 0 0" }}>
+            <Typography component="p" variant="inherit" style={{ margin: "var(--space-1) 0 0" }}>
               Copilot is building it —{" "}
-              <a href={createResult.issueUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
+              <Link href={createResult.issueUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)" }}>
                 view the issue
-              </a>
+              </Link>
               .
-            </p>
+            </Typography>
           )}
           {createResult.copilotNote && (
-            <p style={{ margin: "var(--space-1) 0 0", color: "var(--warning)" }}>{createResult.copilotNote}</p>
+            <Typography component="p" variant="inherit" style={{ margin: "var(--space-1) 0 0", color: "var(--warning)" }}>{createResult.copilotNote}</Typography>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -13,6 +13,8 @@
 //
 // Presentation only (AC-G item 241) - every chip's text and the decision of
 // which constraints are "active" is computed by the caller.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { ALL_FILTER, describeTaskColumnFilters, type TaskColumnFilters } from "@/lib/course-tasks-view";
 import type { TaskDefinition } from "@/lib/course-tasks";
 import styles from "./TasksGrid.module.css";
@@ -75,29 +77,29 @@ export default function TasksFilterChips({
   if (chips.length === 0) return null;
 
   return (
-    <div className={styles.filterChipRow} role="group" aria-label="Active filters">
+    <Box className={styles.filterChipRow} role="group" aria-label="Active filters">
       {chips.map((chip) => (
-        <span key={chip.key} className={styles.filterChip}>
-          <span className={styles.filterChipLabel}>{chip.label}</span>
-          <button
+        <Box component="span" key={chip.key} className={styles.filterChip}>
+          <Box component="span" className={styles.filterChipLabel}>{chip.label}</Box>
+          <Button
             type="button"
             className={styles.filterChipRemove}
             onClick={chip.onRemove}
             aria-label={`Remove filter: ${chip.label}`}
           >
             <RemoveGlyph />
-          </button>
-        </span>
+          </Button>
+        </Box>
       ))}
       {/* item 226: "Clear all filters" appears once two or more constraints
           are active, and resets ONLY the filters - never the sort, the
           column-visibility set, or density, which are separate controls
           with their own chips/menus. */}
       {chips.length >= 2 && (
-        <button type="button" className={styles.filterChipClearAll} onClick={onClearAll}>
+        <Button type="button" className={styles.filterChipClearAll} onClick={onClearAll}>
           Clear all filters
-        </button>
+        </Button>
       )}
-    </div>
+    </Box>
   );
 }

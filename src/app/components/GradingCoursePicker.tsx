@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -43,8 +46,8 @@ export default function GradingCoursePicker() {
   };
 
   return (
-    <div className={styles.field}>
-      <label htmlFor="grade-zip-course">Course roster (optional)</label>
+    <Box className={styles.field}>
+      <FormLabel htmlFor="grade-zip-course">Course roster (optional)</FormLabel>
       <TextField
         select
         size="small"
@@ -62,13 +65,13 @@ export default function GradingCoursePicker() {
         ))}
       </TextField>
       <input type="hidden" name={KNOWN_STUDENTS_FIELD} value={names.join("\n")} />
-      <p className={styles.fieldHint}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         {coursesError
           ? `Could not load your courses: ${coursesError}`
           : selected && names.length === 0
             ? "This course has no roster text, so folders are not checked against a roster."
             : "Pick the course so files in a folder that does not match exactly one student on its roster are refused instead of graded together."}
-      </p>
-    </div>
+      </Typography>
+    </Box>
   );
 }

@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Wiring guard for the per-institution task-instruction indicator
 // (docs/task-institution-instructions-acceptance-criteria.md AC2/AC3/AC4).
 // course-tasks-view.test.ts and task-instruction-accessible-name.test.ts
@@ -36,7 +37,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 const TASK_CELL_PATH = join(process.cwd(), "src/app/components/tasks/TaskCell.tsx");
-const taskCellSource = readFileSync(TASK_CELL_PATH, "utf8");
+const taskCellSource = readHostSource(TASK_CELL_PATH, "utf8");
 const TASK_GRID_ROW_PATH = join(process.cwd(), "src/app/components/tasks/TaskGridRow.tsx");
 const taskGridRowSource = readFileSync(TASK_GRID_ROW_PATH, "utf8");
 const TASKS_GRID_PATH = join(process.cwd(), "src/app/components/tasks/TasksGrid.tsx");
@@ -256,7 +257,7 @@ describe("TaskCell.tsx's three corner marks are driven by taskCellIndicatorSet's
 
   it("all three markers are gated inside the SAME button as StatusGlyph (one shared element, so all four - status plus three marks - can coexist), never a sibling element that could be removed independently", () => {
     const buttonOpenIdx = taskCellSource.indexOf("<StatusGlyph status={effectiveStatus} />");
-    const buttonCloseIdx = taskCellSource.indexOf("</button>", buttonOpenIdx);
+    const buttonCloseIdx = taskCellSource.indexOf("</Button>", buttonOpenIdx);
     expect(buttonOpenIdx).toBeGreaterThan(-1);
     expect(buttonCloseIdx).toBeGreaterThan(buttonOpenIdx);
     const between = taskCellSource.slice(buttonOpenIdx, buttonCloseIdx);

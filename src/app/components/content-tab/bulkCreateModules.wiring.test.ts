@@ -132,11 +132,12 @@ describe("BulkCreateModulesModal.tsx's create loop only writes 'create' entries 
   });
 
   it("the apply button's disabled state reads plan.error and plan.createCount, not a hand-rolled duplicate condition", () => {
-    const buttonIdx = modalSource.indexOf("<Button");
-    const closeIdx = modalSource.indexOf("</Button>", buttonIdx);
-    // The FIRST <Button> in the file is the modal's own header-adjacent close
-    // control is a plain <button>, not <Button>; the apply button is the only
-    // MUI <Button> in this file, so the first match is it.
+    const handlerIdx = modalSource.indexOf("onClick={handleApply}");
+    expect(handlerIdx).toBeGreaterThan(-1);
+    const buttonIdx = modalSource.lastIndexOf("<Button", handlerIdx);
+    const closeIdx = modalSource.indexOf("</Button>", handlerIdx);
+    expect(buttonIdx).toBeGreaterThan(-1);
+    expect(closeIdx).toBeGreaterThan(handlerIdx);
     const body = modalSource.slice(buttonIdx, closeIdx);
     expect(body).toContain("disabled={applying || !!plan.error || plan.createCount === 0}");
   });

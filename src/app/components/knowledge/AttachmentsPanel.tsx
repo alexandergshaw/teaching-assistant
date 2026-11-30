@@ -22,6 +22,10 @@
 // the only thing that can actually place text into the textarea this
 // component does not own.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import {
@@ -248,19 +252,19 @@ export default function AttachmentsPanel({
   };
 
   return (
-    <div className={kbStyles.attachmentsPanel}>
-      <button
+    <Box className={kbStyles.attachmentsPanel}>
+      <Button
         type="button"
         className={kbStyles.attachmentsToggle}
         aria-expanded={open}
         onClick={onToggleOpen}
       >
-        <span className={open ? kbStyles.attachmentsChevronOpen : kbStyles.attachmentsChevron} aria-hidden="true" />
+        <Box component="span" className={open ? kbStyles.attachmentsChevronOpen : kbStyles.attachmentsChevron} aria-hidden="true" />
         Attachments {attachments !== null ? `(${count})` : ""}
-      </button>
+      </Button>
 
       {open && (
-        <div
+        <Box
           className={kbStyles.attachmentsBody}
           onDragOver={(e) => {
             if (uploading || atCap) return;
@@ -285,7 +289,7 @@ export default function AttachmentsPanel({
               : undefined
           }
         >
-          <div className={kbStyles.attachmentsUploadRow}>
+          <Box className={kbStyles.attachmentsUploadRow}>
             <Button
               size="small"
               variant="outlined"
@@ -302,39 +306,39 @@ export default function AttachmentsPanel({
               disabled={uploading || atCap}
               style={{ display: "none" }}
             />
-            <span className={styles.fieldHint} style={{ margin: 0 }}>
+            <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
               Drag files here or use Attach files. Any file type, up to{" "}
               {formatByteSize(MAX_ATTACHMENT_SIZE_BYTES)} each, {MAX_ATTACHMENTS_PER_PAGE} per page.
-            </span>
-          </div>
+            </Box>
+          </Box>
 
           {atCap && (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               {attachmentCountCapMessage()}
-            </p>
+            </Typography>
           )}
-          {loadError && <p className={styles.error}>{loadError}</p>}
-          {actionError && <p className={styles.error}>{actionError}</p>}
+          {loadError && <Typography component="p" variant="inherit" className={styles.error}>{loadError}</Typography>}
+          {actionError && <Typography component="p" variant="inherit" className={styles.error}>{actionError}</Typography>}
 
           {attachments === null ? (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               Loading attachments…
-            </p>
+            </Typography>
           ) : attachments.length === 0 ? (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               No files attached yet.
-            </p>
+            </Typography>
           ) : (
-            <ul className={kbStyles.attachmentsList}>
+            <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={kbStyles.attachmentsList}>
               {attachments.map((attachment) => (
-                <li key={attachment.id} className={kbStyles.attachmentRow}>
-                  <div className={kbStyles.attachmentInfo}>
-                    <span className={kbStyles.attachmentName} title={attachment.fileName}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={attachment.id} className={kbStyles.attachmentRow}>
+                  <Box className={kbStyles.attachmentInfo}>
+                    <Box component="span" className={kbStyles.attachmentName} title={attachment.fileName}>
                       {attachment.fileName}
-                    </span>
-                    <span className={kbStyles.attachmentMeta}>{formatByteSize(attachment.sizeBytes)}</span>
-                  </div>
-                  <div className={kbStyles.attachmentActions}>
+                    </Box>
+                    <Box component="span" className={kbStyles.attachmentMeta}>{formatByteSize(attachment.sizeBytes)}</Box>
+                  </Box>
+                  <Box className={kbStyles.attachmentActions}>
                     {editing && (
                       <Button size="small" onClick={() => onInsert(attachment)}>
                         Insert
@@ -362,12 +366,12 @@ export default function AttachmentsPanel({
                           ? "Confirm"
                           : "Remove"}
                     </Button>
-                  </div>
-                </li>
+                  </Box>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
-        </div>
+        </Box>
       )}
 
       {previewAttachment && (
@@ -379,6 +383,6 @@ export default function AttachmentsPanel({
           restoreFocusRef={previewTriggerRef}
         />
       )}
-    </div>
+    </Box>
   );
 }

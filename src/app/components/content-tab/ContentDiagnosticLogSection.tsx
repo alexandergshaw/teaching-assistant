@@ -24,6 +24,9 @@
 // summary/download row renders unconditionally, and the pure module's own
 // summary line always states that recording is active (see
 // contentDiagnosticLogSummaryLine's own header).
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useState } from "react";
 import { triggerFileDownload } from "../course-planning/utils";
 import RunLogRow from "../recording/RunLogRow";
@@ -95,34 +98,34 @@ export default function ContentDiagnosticLogSection({
   };
 
   return (
-    <div className={styles.bulkRow}>
+    <Box className={styles.bulkRow}>
       <RunLogRow summary={contentDiagnosticLogSummaryLine(summary)} onDownload={handleDownload} />
       {recent.length > 0 && (
-        <ul style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: "var(--space-1) 0 0", padding: 0, listStyle: "none", gridColumn: "1 / -1" }}>
           {recent.map((entry, index) => (
             // The key pairs the timestamp with the operation and the index
             // within this rendered slice: two entries CAN share a
             // millisecond, so `at` alone is not unique.
-            <li
+            <ListItem disablePadding sx={{ display: "list-item" }}
               key={`${entry.at}-${entry.operation}-${index}`}
               className={styles.bulkHint}
               style={{ minWidth: 0 }}
             >
               {formatEntryTime(entry.at)} - {describeEntryLine(entry)}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {log.entries.length > recent.length && (
-        <span className={styles.bulkHint}>
+        <Box component="span" className={styles.bulkHint}>
           Showing the {recent.length} most recent of {log.entries.length} - download the log for the full record.
-        </span>
+        </Box>
       )}
       {announcement && (
-        <span role="status" aria-live="polite" className={styles.bulkHint}>
+        <Box component="span" role="status" aria-live="polite" className={styles.bulkHint}>
           {announcement}
-        </span>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

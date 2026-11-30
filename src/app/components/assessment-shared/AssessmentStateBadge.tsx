@@ -12,6 +12,7 @@
 // not part of this component's two-prop signature and rendering it here
 // would require threading a field this badge has no other use for.
 
+import Box from "@mui/material/Box";
 import styles from "../../page.module.css";
 import rowStyles from "../grading-recording/GradingTable.module.css";
 import type { AssessmentRowState } from "./assessment-row";
@@ -35,9 +36,9 @@ export default function AssessmentStateBadge({ state, userEdited }: AssessmentSt
   const stateBadge = STATE_BADGE[state];
   return (
     <>
-      <span className={`${styles.ghBadge} ${styles[stateBadge.variant]}`}>{stateBadge.label}</span>
+      <Box component="span" className={`${styles.ghBadge} ${styles[stateBadge.variant]}`}>{stateBadge.label}</Box>
       {userEdited && (
-        <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral} ${rowStyles.badgeGap}`}>Yours</span>
+        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral} ${rowStyles.badgeGap}`}>Yours</Box>
       )}
     </>
   );

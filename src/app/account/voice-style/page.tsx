@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
 import TopBar from "../../components/TopBar";
 import {
@@ -13,6 +17,7 @@ import {
 import { setVoiceId, clearVoiceId } from "@/lib/voice-id";
 import { WRITING_STYLE_PROMPTS, PROMPT_PREFIX, RESPONSE_PREFIX } from "@/lib/writing-style-prompts";
 import styles from "../security/security.module.css";
+import { AppInput, AppSelect, AppTextarea } from "@/app/components/ui/AppFormField";
 
 type UserStyle = {
   voiceId: string | null;
@@ -311,28 +316,28 @@ export default function VoiceStylePage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Voice & Style</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Voice & Style</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Customize your narration voice and writing style for all generated content.
-          </p>
+          </Typography>
 
-          {error && <p role="alert" className={styles.error}>{error}</p>}
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
+          {notice && <Typography component="p" variant="inherit" className={styles.notice}>{notice}</Typography>}
 
           {loading ? (
-            <div className={styles.loadingRow} role="status" aria-live="polite">
-              <span className={styles.spinner} aria-hidden="true" />
-              <span>Loading your settings…</span>
-            </div>
+            <Box className={styles.loadingRow} role="status" aria-live="polite">
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
+              <Box component="span">Loading your settings…</Box>
+            </Box>
           ) : (
             <>
               {/* Voice Card */}
-              <div className={styles.section}>
-                <p className={styles.sectionTitle}>Your Voice</p>
+              <Box className={styles.section}>
+                <Typography component="p" variant="inherit" className={styles.sectionTitle}>Your Voice</Typography>
 
-                <div className={styles.empty}>
+                <Box className={styles.empty}>
                   {userStyle?.voiceId ? (
                     <>
                       <strong>Selected voice:</strong> {userStyle.voiceSampleName || userStyle.voiceId}
@@ -340,23 +345,23 @@ export default function VoiceStylePage() {
                   ) : (
                     <>Using the default voice</>
                   )}
-                </div>
+                </Box>
 
                 {userStyle?.hasVoiceSample && sampleUrl && (
-                  <div className={styles.stack}>
-                    <p className={styles.label}>Recorded sample</p>
+                  <Box className={styles.stack}>
+                    <Typography component="p" variant="inherit" className={styles.label}>Recorded sample</Typography>
                     <audio controls className={styles.audioPlayer} src={sampleUrl} />
-                  </div>
+                  </Box>
                 )}
 
-                <div className={styles.stack}>
-                  <label className={styles.label} htmlFor="voice-upload">
+                <Box className={styles.stack}>
+                  <FormLabel className={styles.label} htmlFor="voice-upload">
                     Upload a voice sample
-                  </label>
-                  <p className={styles.help}>
+                  </FormLabel>
+                  <Typography component="p" variant="inherit" className={styles.help}>
                     Audio file (30 seconds to 3 minutes of clear speech); max 7 MB total.
-                  </p>
-                  <input
+                  </Typography>
+                  <AppInput
                     id="voice-upload"
                     type="file"
                     accept="audio/*"
@@ -364,77 +369,77 @@ export default function VoiceStylePage() {
                     onChange={handleVoiceFileSelect}
                     className={styles.input}
                   />
-                </div>
+                </Box>
 
                 {voiceUploadedFiles.length > 0 && (
-                  <div className={styles.stack}>
-                    <p className={styles.help}>
+                  <Box className={styles.stack}>
+                    <Typography component="p" variant="inherit" className={styles.help}>
                       {voiceUploadedFiles.length} file(s) selected. Name your voice:
-                    </p>
-                    <input
+                    </Typography>
+                    <AppInput
                       type="text"
                       className={`${styles.input} ${styles.spacedTop}`}
                       placeholder="e.g., My Voice"
                       value={voiceName}
                       onChange={(e) => setVoiceName(e.target.value)}
                     />
-                  </div>
+                  </Box>
                 )}
 
-                <div className={styles.row}>
+                <Box className={styles.row}>
                   {voiceUploadedFiles.length > 0 ? (
-                    <button
+                    <Button
                       type="button"
                       className={styles.primary}
                       onClick={handleCreateVoiceClone}
                       disabled={busy}
                     >
                       {busy ? "Creating…" : "Create and select clone"}
-                    </button>
+                    </Button>
                   ) : null}
 
                   {userStyle?.voiceId && (
                     <>
-                      <button
+                      <Button
                         type="button"
                         className={styles.secondary}
                         onClick={handleTestVoice}
                         disabled={busy || testingVoice}
                       >
                         {testingVoice ? "Testing…" : "Test my voice"}
-                      </button>
+                      </Button>
 
-                      {userStyle.hasVoiceSample && <button
+                      {userStyle.hasVoiceSample && <Button
                         type="button"
                         className={styles.remove}
                         onClick={handleRemoveVoice}
                         disabled={busy}
                       >
                         {removeVoiceArmed ? "Confirm clear" : "Clear saved clone"}
-                      </button>}
+                      </Button>}
                     </>
                   )}
-                </div>
+                </Box>
 
-                <p className={styles.tip}>
+                <Typography component="p" variant="inherit" className={styles.tip}>
                   Workflow narration (including scheduled weekly runs) uses this voice automatically.
-                </p>
-              </div>
+                </Typography>
+              </Box>
 
               {/* Writing Card */}
-              <div className={styles.section}>
-                <p className={styles.sectionTitle}>Your Writing</p>
+              <Box className={styles.section}>
+                <Typography component="p" variant="inherit" className={styles.sectionTitle}>Your Writing</Typography>
 
-                <p className={styles.help}>
+                <Typography component="p" variant="inherit" className={styles.help}>
                   Respond to two or three prompts in your natural voice. The prompts themselves are
                   stripped before your style is learned.
-                </p>
+                </Typography>
 
-                <div className={styles.stack}>
-                  <label htmlFor="prompt-select" className={styles.label}>
+                <Box className={styles.stack}>
+                  <FormLabel htmlFor="prompt-select" className={styles.label}>
                     Writing prompt
-                  </label>
-                  <select
+                  </FormLabel>
+                  <AppSelect
                     id="prompt-select"
                     className={styles.input}
                     value={selectedPromptIndex === null ? "" : selectedPromptIndex}
@@ -450,22 +455,22 @@ export default function VoiceStylePage() {
                         {prompt}
                       </option>
                     ))}
-                  </select>
-                  <button
+                  </AppSelect>
+                  <Button
                     type="button"
                     className={`${styles.secondary} ${styles.spacedTop}`}
                     onClick={handleInsertPrompt}
                     disabled={selectedPromptIndex === null || selectedPromptIndex < 0}
                   >
                     Insert prompt
-                  </button>
-                </div>
+                  </Button>
+                </Box>
 
-                <div className={styles.stack}>
-                  <label htmlFor="writing-sample" className={styles.label}>
+                <Box className={styles.stack}>
+                  <FormLabel htmlFor="writing-sample" className={styles.label}>
                     Your writing sample
-                  </label>
-                  <textarea
+                  </FormLabel>
+                  <AppTextarea
                     id="writing-sample"
                     className={styles.input}
                     rows={12}
@@ -473,49 +478,49 @@ export default function VoiceStylePage() {
                     value={writingText}
                     onChange={(e) => setWritingText(e.target.value)}
                   />
-                  <div className={`${styles.help} ${styles.charCountRow}`}>
-                    <span>
+                  <Box className={`${styles.help} ${styles.charCountRow}`}>
+                    <Box component="span">
                       Character count: {charCount.toLocaleString()} / 20,000
-                    </span>
-                    <div className={styles.progressTrack}>
-                      <div
+                    </Box>
+                    <Box className={styles.progressTrack}>
+                      <Box
                         className={`${styles.progressFill}${charPercentage > 100 ? ` ${styles.progressFillOver}` : ""}`}
                         style={{ width: `${Math.min(charPercentage, 100)}%` }}
                       />
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
-                <p className={styles.help}>
+                <Typography component="p" variant="inherit" className={styles.help}>
                   Your writing style is used in: announcements, message replies, student nudges,
                   lecture scripts, and generated documents.
-                </p>
+                </Typography>
 
-                <div className={styles.row}>
-                  <button
+                <Box className={styles.row}>
+                  <Button
                     type="button"
                     className={styles.primary}
                     onClick={() => void handleSaveWritingSample()}
                     disabled={busy}
                   >
                     {busy ? "Saving…" : "Save"}
-                  </button>
+                  </Button>
                   {userStyle?.writingSample && (
-                    <button
+                    <Button
                       type="button"
                       className={styles.secondary}
                       onClick={handleClearWritingSample}
                       disabled={busy}
                     >
                       Clear
-                    </button>
+                    </Button>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             </>
           )}
-        </section>
-      </main>
+        </Box>
+      </Box>
     </>
   );
 }

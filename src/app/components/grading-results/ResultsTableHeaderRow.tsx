@@ -7,6 +7,7 @@
 // same Button variant/size/sx, same sort-arrow glyphs (via the `sortLabel`
 // prop, computed by useResultsSort.ts exactly as it was computed inline
 // before).
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import { TableRow, TableCell } from "@mui/material";
 import { sortColumnKey, type SortColumn, type SortDirection } from "./gradingResultsHelpers";
@@ -40,7 +41,7 @@ export function ResultsTableHeaderRow({ rubricAreaNames, sortState, onSort, sort
           onClick={() => onSort({ kind: "student" })}
           sx={{ minWidth: 0, textTransform: "none", color: "inherit", fontWeight: 600, p: "var(--space-1) var(--space-1)" }}
         >
-          Student <span>{sortLabel({ kind: "student" })}</span>
+          Student <Box component="span">{sortLabel({ kind: "student" })}</Box>
         </Button>
       </TableCell>
       <TableCell component="th" scope="col" aria-sort={ariaSortFor({ kind: "files" })}>
@@ -50,7 +51,7 @@ export function ResultsTableHeaderRow({ rubricAreaNames, sortState, onSort, sort
           onClick={() => onSort({ kind: "files" })}
           sx={{ minWidth: 0, textTransform: "none", color: "inherit", fontWeight: 600, p: "var(--space-1) var(--space-1)" }}
         >
-          Files <span>{sortLabel({ kind: "files" })}</span>
+          Files <Box component="span">{sortLabel({ kind: "files" })}</Box>
         </Button>
       </TableCell>
       {rubricAreaNames.map((area) => (
@@ -61,7 +62,7 @@ export function ResultsTableHeaderRow({ rubricAreaNames, sortState, onSort, sort
             onClick={() => onSort({ kind: "rubric", area })}
             sx={{ minWidth: 0, textTransform: "none", color: "inherit", fontWeight: 600, p: "var(--space-1) var(--space-1)" }}
           >
-            {area} <span>{sortLabel({ kind: "rubric", area })}</span>
+            {area} <Box component="span">{sortLabel({ kind: "rubric", area })}</Box>
           </Button>
         </TableCell>
       ))}
@@ -72,7 +73,7 @@ export function ResultsTableHeaderRow({ rubricAreaNames, sortState, onSort, sort
           onClick={() => onSort({ kind: "total" })}
           sx={{ minWidth: 0, textTransform: "none", color: "inherit", fontWeight: 600, p: "var(--space-1) var(--space-1)" }}
         >
-          Total <span>{sortLabel({ kind: "total" })}</span>
+          Total <Box component="span">{sortLabel({ kind: "total" })}</Box>
         </Button>
       </TableCell>
       <TableCell component="th" scope="col" aria-sort={ariaSortFor({ kind: "overall" })}>
@@ -82,7 +83,7 @@ export function ResultsTableHeaderRow({ rubricAreaNames, sortState, onSort, sort
           onClick={() => onSort({ kind: "overall" })}
           sx={{ minWidth: 0, textTransform: "none", color: "inherit", fontWeight: 600, p: "var(--space-1) var(--space-1)" }}
         >
-          Feedback <span>{sortLabel({ kind: "overall" })}</span>
+          Feedback <Box component="span">{sortLabel({ kind: "overall" })}</Box>
         </Button>
       </TableCell>
     </TableRow>

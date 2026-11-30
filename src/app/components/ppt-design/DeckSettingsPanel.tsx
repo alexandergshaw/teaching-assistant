@@ -1,7 +1,11 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { TextField, Collapse, Select, MenuItem, Slider } from "@mui/material";
 import type { DeckTemplate } from "@/lib/decks/types";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 interface DeckSettingsPanelProps {
   selected: DeckTemplate;
@@ -21,8 +25,8 @@ export default function DeckSettingsPanel({
   isReadOnly,
 }: DeckSettingsPanelProps) {
   return (
-    <div style={{ marginBottom: "var(--space-6)" }}>
-      <div
+    <Box style={{ marginBottom: "var(--space-6)" }}>
+      <Box
         onClick={() => onSettingsOpenChange(!settingsOpen)}
         style={{
           display: "grid",
@@ -36,10 +40,10 @@ export default function DeckSettingsPanel({
           justifyContent: "start",
         }}
       >
-        <span style={{ fontSize: "var(--font-size-lg)", marginRight: "var(--space-2)", color: "var(--text-secondary)" }} aria-hidden="true">
+        <Box component="span" style={{ fontSize: "var(--font-size-lg)", marginRight: "var(--space-2)", color: "var(--text-secondary)" }} aria-hidden="true">
           {settingsOpen ? ">" : "v"}
-        </span>
-        <h3
+        </Box>
+        <Typography component="h3" variant="h6"
           style={{
             margin: 0,
             fontSize: "var(--font-size-2xs)",
@@ -50,10 +54,10 @@ export default function DeckSettingsPanel({
           }}
         >
           Deck settings
-        </h3>
-      </div>
+        </Typography>
+      </Box>
       <Collapse in={settingsOpen}>
-        <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           <TextField
             label="Name"
             value={selected.name}
@@ -90,8 +94,8 @@ export default function DeckSettingsPanel({
           />
           {!isReadOnly && (
             <>
-              <div style={{ marginTop: "var(--space-6)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--field-border)" }}>
-                <h4
+              <Box style={{ marginTop: "var(--space-6)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--field-border)" }}>
+                <Typography component="h4" variant="subtitle1"
                   style={{
                     margin: "0 0 var(--space-4) 0",
                     fontSize: "var(--font-size-2xs)",
@@ -102,12 +106,12 @@ export default function DeckSettingsPanel({
                   }}
                 >
                   Theme
-                </h4>
-                <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                </Typography>
+                <Box style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+                  <Box>
+                    <FormLabel style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                       Background
-                    </label>
+                    </FormLabel>
                     <Select
                       value={selected.theme.backgroundKind}
                       onChange={(e) => {
@@ -122,20 +126,21 @@ export default function DeckSettingsPanel({
                       <MenuItem value="gradient">Gradient</MenuItem>
                       <MenuItem value="classic">Classic (navy)</MenuItem>
                     </Select>
-                  </div>
+                  </Box>
 
                   {selected.theme.backgroundKind === "classic" ? (
-                    <div style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
+                    <Box style={{ padding: "var(--space-3)", backgroundColor: "var(--surface-muted)", borderRadius: "var(--radius-xs)", fontSize: "var(--font-size-sm)", color: "var(--text-secondary)" }}>
                       Classic uses the app&apos;s built-in navy styling.
-                    </div>
+                    </Box>
                   ) : (
                     <>
-                      <div>
-                        <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                      <Box>
+                        <FormLabel style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                           {selected.theme.backgroundKind === "gradient" ? "Gradient start" : "Background color"}
-                        </label>
-                        <input
+                        </FormLabel>
+                        <AppInput
                           type="color"
+                          aria-label={selected.theme.backgroundKind === "gradient" ? "Gradient start" : "Background color"}
                           value={selected.theme.backgroundColor}
                           onChange={(e) => {
                             onUpdateTheme({
@@ -150,16 +155,17 @@ export default function DeckSettingsPanel({
                             cursor: "pointer",
                           }}
                         />
-                      </div>
+                      </Box>
 
                       {selected.theme.backgroundKind === "gradient" && (
                         <>
-                          <div>
-                            <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                          <Box>
+                            <FormLabel style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                               Gradient end
-                            </label>
-                            <input
+                            </FormLabel>
+                            <AppInput
                               type="color"
+                              aria-label="Gradient end"
                               value={selected.theme.backgroundColor2}
                               onChange={(e) => {
                                 onUpdateTheme({
@@ -174,12 +180,12 @@ export default function DeckSettingsPanel({
                                 cursor: "pointer",
                               }}
                             />
-                          </div>
+                          </Box>
 
-                          <div>
-                            <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                          <Box>
+                            <FormLabel style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                               Angle: {selected.theme.gradientAngle}°
-                            </label>
+                            </FormLabel>
                             <Slider
                               value={selected.theme.gradientAngle}
                               onChange={(e, val) => {
@@ -191,16 +197,17 @@ export default function DeckSettingsPanel({
                               max={360}
                               step={15}
                             />
-                          </div>
+                          </Box>
                         </>
                       )}
 
-                      <div>
-                        <label style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
+                      <Box>
+                        <FormLabel style={{ display: "block", fontSize: "var(--font-size-sm)", fontWeight: 500, marginBottom: "var(--space-2)" }}>
                           Text color
-                        </label>
-                        <input
+                        </FormLabel>
+                        <AppInput
                           type="color"
+                          aria-label="Text color"
                           value={selected.theme.fontColor}
                           onChange={(e) => {
                             onUpdateTheme({
@@ -215,9 +222,9 @@ export default function DeckSettingsPanel({
                             cursor: "pointer",
                           }}
                         />
-                      </div>
+                      </Box>
 
-                      <div
+                      <Box
                         style={{
                           marginTop: "var(--space-2)",
                           padding: "var(--space-4)",
@@ -231,15 +238,15 @@ export default function DeckSettingsPanel({
                         }}
                       >
                         Preview
-                      </div>
+                      </Box>
                     </>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             </>
           )}
-        </div>
+        </Box>
       </Collapse>
-    </div>
+    </Box>
   );
 }

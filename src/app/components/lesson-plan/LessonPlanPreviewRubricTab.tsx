@@ -1,9 +1,14 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { Button, IconButton, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 import { parseGeneratedRubric } from "../../utils/rubric";
 import type { LessonPlanPreviewIcons } from "./types";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 type LessonPlanPreviewRubricTabProps = {
   rubricPreview: string | null;
@@ -37,12 +42,12 @@ export default function LessonPlanPreviewRubricTab({
   const { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon } = icons;
 
   return (
-    <div className={styles.assignmentContent}>
+    <Box className={styles.assignmentContent}>
       {rubricPreview ? (
         <>
-          <div className={styles.fieldLabelRow}>
-            <p className={styles.assignmentSectionLabel}>Grading Rubric</p>
-            <div className={styles.syllabusSectionActions}>
+          <Box className={styles.fieldLabelRow}>
+            <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Grading Rubric</Typography>
+            <Box className={styles.syllabusSectionActions}>
               <IconButton
                 size="small"
                 title={copiedKey === "rubric" ? "Copied" : "Copy"}
@@ -81,10 +86,10 @@ export default function LessonPlanPreviewRubricTab({
               >
                 <PencilIcon />
               </IconButton>
-            </div>
-          </div>
+            </Box>
+          </Box>
           {editingLessonField === "rubric" ? (
-            <div className={styles.fieldEditWrap}>
+            <Box className={styles.fieldEditWrap}>
               <TextField
                 fullWidth
                 multiline
@@ -94,7 +99,7 @@ export default function LessonPlanPreviewRubricTab({
                 onChange={(event) => onFieldDraftChange(event.target.value)}
                 autoFocus
               />
-              <div className={styles.fieldEditActions}>
+              <Box className={styles.fieldEditActions}>
                 <Button
                   variant="contained"
                   size="small"
@@ -109,56 +114,56 @@ export default function LessonPlanPreviewRubricTab({
                 >
                   Cancel
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           ) : (() => {
             const rows = parseGeneratedRubric(rubricPreview);
             return rows ? (
-              <table className={styles.generatedRubricTable}>
-                <thead>
-                  <tr>
-                    <th>Area</th>
-                    <th>Weight</th>
-                    <th>Performance Levels</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.generatedRubricTable}>
+                <MuiTableHead>
+                  <MuiTableRow>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Area</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Weight</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Performance Levels</MuiTableCell>
+                  </MuiTableRow>
+                </MuiTableHead>
+                <MuiTableBody>
                   {rows.map((row: typeof rows[0], index: number) => (
-                    <tr key={index}>
-                      <td>{row.area}</td>
-                      <td>
+                    <MuiTableRow key={index}>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.area}</MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                         {row.weight.endsWith("%")
                           ? row.weight
                           : `${row.weight}%`}
-                      </td>
-                      <td>
+                      </MuiTableCell>
+                      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                         {row.subcategories.length > 0 ? (
-                          <ul className={styles.rubricSubcategoryList}>
+                          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.rubricSubcategoryList}>
                             {row.subcategories.map((subcategory: typeof row.subcategories[0]) => (
-                              <li key={subcategory.label}>
+                              <ListItem disablePadding sx={{ display: "list-item" }} key={subcategory.label}>
                                 <strong>{subcategory.label}:</strong>{" "}
                                 {subcategory.description}
-                              </li>
+                              </ListItem>
                             ))}
-                          </ul>
+                          </List>
                         ) : (
                           row.description
                         )}
-                      </td>
-                    </tr>
+                      </MuiTableCell>
+                    </MuiTableRow>
                   ))}
-                </tbody>
-              </table>
+                </MuiTableBody>
+              </MuiTable>
             ) : (
-              <pre className={styles.generatedRubricBody}>{rubricPreview}</pre>
+              <Box component="pre" className={styles.generatedRubricBody}>{rubricPreview}</Box>
             );
           })()}
         </>
       ) : (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           Rubric generation failed — try regenerating.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

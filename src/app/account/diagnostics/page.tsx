@@ -1,5 +1,10 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import MaterialList from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useState } from "react";
 import TopBar from "../../components/TopBar";
 import CoursePicker from "../../components/CoursePicker";
@@ -290,22 +295,22 @@ export default function DiagnosticsPage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className={styles.title}>Diagnostics</h1>
-          <p className={styles.subtitle}>
+      <Box component="main" className={styles.page}>
+        <Box component="section" className={styles.card}>
+          <Typography component="h1" variant="h4" className={styles.title}>Diagnostics</Typography>
+          <Typography component="p" variant="inherit" className={styles.subtitle}>
             Inspect a course&apos;s Canvas content migrations and their underlying jobs, so a stuck import is
             something you can actually see instead of only suspect.
-          </p>
+          </Typography>
 
-          <p className={styles.tip}>
+          <Typography component="p" variant="inherit" className={styles.tip}>
             Canvas offers no way to delete a content migration once it is created. The only lever available is
             cancelling the migration&apos;s own job - and only while that job is still queued or running. A
             migration row you cancel stays in Canvas&apos;s list forever; there is nothing this screen (or Canvas
             itself) can do to remove it.
-          </p>
+          </Typography>
 
-          {notice && <p className={styles.notice}>{notice}</p>}
+          {notice && <Typography component="p" variant="inherit" className={styles.notice}>{notice}</Typography>}
 
           {/* Placed FIRST, above the Canvas-import-jobs tool: the owner asked
               for a download of "everything that has happened on the app in
@@ -319,13 +324,13 @@ export default function DiagnosticsPage() {
 
           <ConnectivitySection />
 
-          <div className={styles.section}>
-            <p className={styles.sectionTitle}>Canvas import jobs</p>
+          <Box className={styles.section}>
+            <Typography component="p" variant="inherit" className={styles.sectionTitle}>Canvas import jobs</Typography>
 
             {institutions.length === 0 ? (
-              <p className={styles.emptyState}>
+              <Typography component="p" variant="inherit" className={styles.emptyState}>
                 No school is configured yet. Add one from the Settings menu, then come back here to pick a course.
-              </p>
+              </Typography>
             ) : (
               <>
                 {/* onDiagnostic was simply not being passed here, so a course
@@ -342,32 +347,32 @@ export default function DiagnosticsPage() {
                   }
                 />
 
-                <div className={styles.row}>
-                  <button
+                <Box className={styles.row}>
+                  <Button
                     type="button"
                     className={styles.secondary}
                     onClick={refresh}
                     disabled={!courseUrl || loadState === "loading"}
                   >
                     {loadState === "loading" ? "Loading…" : "Refresh"}
-                  </button>
-                </div>
+                  </Button>
+                </Box>
 
                 {!courseUrl ? (
-                  <p className={styles.emptyState}>Choose a course above to see its Canvas import jobs.</p>
+                  <Typography component="p" variant="inherit" className={styles.emptyState}>Choose a course above to see its Canvas import jobs.</Typography>
                 ) : loadState === "error" ? (
-                  <p role="alert" className={styles.error}>
+                  <Typography component="p" variant="inherit" role="alert" className={styles.error}>
                     {error}
-                  </p>
+                  </Typography>
                 ) : loadState === "loading" && migrations.length === 0 ? (
-                  <div className={styles.loadingRow} role="status" aria-live="polite">
-                    <span className={styles.spinner} aria-hidden="true" />
-                    <span>Loading…</span>
-                  </div>
+                  <Box className={styles.loadingRow} role="status" aria-live="polite">
+                    <Box component="span" className={styles.spinner} aria-hidden="true" />
+                    <Box component="span">Loading…</Box>
+                  </Box>
                 ) : migrations.length === 0 ? (
-                  <p className={styles.emptyState}>No content migrations found for this course.</p>
+                  <Typography component="p" variant="inherit" className={styles.emptyState}>No content migrations found for this course.</Typography>
                 ) : (
-                  <ul className={styles.factorList}>
+                  <MaterialList component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
                     {migrations.map((row) => {
                       const progressEntry = row.progressUrl ? progress[row.progressUrl] : undefined;
                       const progressFailure = row.progressUrl ? progressErrors[row.progressUrl] : undefined;
@@ -376,73 +381,73 @@ export default function DiagnosticsPage() {
                       const isBusy = cancelBusyId === row.id;
 
                       return (
-                        <li key={row.id} className={styles.migrationRow}>
-                          <div className={styles.migrationHeader}>
-                            <span className={styles.factorName}>
+                        <ListItem disablePadding sx={{ display: "list-item" }} key={row.id} className={styles.migrationRow}>
+                          <Box className={styles.migrationHeader}>
+                            <Box component="span" className={styles.factorName}>
                               #{row.id} - {row.migrationType}
-                              <span className={styles.migrationBadge}>{row.workflowState}</span>
-                            </span>
+                              <Box component="span" className={styles.migrationBadge}>{row.workflowState}</Box>
+                            </Box>
                             {verdict.cancellable && !isConfirming && (
-                              <button
+                              <Button
                                 type="button"
                                 className={styles.remove}
                                 onClick={() => requestCancel(row.id)}
                                 disabled={isBusy}
                               >
                                 Cancel job
-                              </button>
+                              </Button>
                             )}
-                          </div>
+                          </Box>
 
-                          <p className={styles.help}>
+                          <Typography component="p" variant="inherit" className={styles.help}>
                             {describeProgress(row, progressEntry, progressFailure)} Created{" "}
                             {formatRelative(row.createdAt) || "at an unknown time"}.
                             {row.migrationIssuesCount > 0 &&
                               ` ${row.migrationIssuesCount} migration issue${row.migrationIssuesCount === 1 ? "" : "s"} reported.`}
-                          </p>
+                          </Typography>
 
-                          <p className={styles.migrationSentence}>{verdict.sentence}</p>
+                          <Typography component="p" variant="inherit" className={styles.migrationSentence}>{verdict.sentence}</Typography>
 
                           {isConfirming && (
-                            <div className={styles.cancelBox}>
-                              <p>
+                            <Box className={styles.cancelBox}>
+                              <Typography component="p" variant="inherit">
                                 {verdict.kind === "running"
                                   ? "This job is currently running - cancelling it now may leave partially imported " +
                                     "content in the course. "
                                   : "This stops the queued job before it runs. "}
                                 This does not remove the migration from Canvas&apos;s list; Canvas has no delete for
                                 it. Cancel the job anyway?
-                              </p>
-                              <div className={styles.row}>
-                                <button
+                              </Typography>
+                              <Box className={styles.row}>
+                                <Button
                                   type="button"
                                   className={styles.remove}
                                   onClick={() => confirmCancel(row.id)}
                                   disabled={isBusy}
                                 >
                                   {isBusy ? "Cancelling…" : "Yes, cancel job"}
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
                                   className={styles.secondary}
                                   onClick={abandonCancel}
                                   disabled={isBusy}
                                 >
                                   Never mind
-                                </button>
-                              </div>
-                            </div>
+                                </Button>
+                              </Box>
+                            </Box>
                           )}
-                        </li>
+                        </ListItem>
                       );
                     })}
-                  </ul>
+                  </MaterialList>
                 )}
               </>
             )}
-          </div>
-        </section>
-      </main>
+          </Box>
+        </Box>
+      </Box>
     </>
   );
 }

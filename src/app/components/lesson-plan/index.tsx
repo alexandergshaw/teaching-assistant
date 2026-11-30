@@ -56,8 +56,8 @@ export default function LessonPlanPreview({
   } = useLessonPlanPreviewState();
 
   return (
-    <div className={styles.previewBackdrop} onClick={onClose}>
-      <section
+    <Box className={styles.previewBackdrop} onClick={onClose}>
+      <Box component="section"
         className={styles.lessonPreviewModal}
         role="dialog"
         aria-modal="true"
@@ -84,7 +84,7 @@ export default function LessonPlanPreview({
         />
 
         {lessonPlanPreviewTabs.filter(({ id }) => id !== previewTab).map(({ id }) => (
-          <div key={id} role="tabpanel" hidden id={`${tabsId}-panel-${id}`} aria-labelledby={`${tabsId}-tab-${id}`} />
+          <Box key={id} role="tabpanel" hidden id={`${tabsId}-panel-${id}`} aria-labelledby={`${tabsId}-tab-${id}`} />
         ))}
         <Box role="tabpanel" id={`${tabsId}-panel-${previewTab}`} aria-labelledby={`${tabsId}-tab-${previewTab}`} tabIndex={0}
           sx={{ display: "grid", alignContent: "start", gridAutoFlow: "row", flex: 1, minHeight: 0 }}>
@@ -192,7 +192,7 @@ export default function LessonPlanPreview({
           onAttach={onAttach}
           onSelectedCourseChange={setSelectedCourse}
         />
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

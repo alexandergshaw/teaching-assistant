@@ -57,6 +57,8 @@
 // seeding, ordering and quota-fallback rules a deletion surviving a reload
 // depends on.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -171,6 +173,7 @@ import {
   type GradingRecordingLogGradingRun,
 } from "./grading-recording-log";
 import { triggerFileDownload } from "../course-planning/utils";
+import { Box as MuiDisclosureBox } from "@mui/material";
 
 // STORAGE KEY CANARY (grading-rows.test.ts's own "grading-recording persisted
 // key canary" - self-contained, since recording-split.structure.test.ts's
@@ -698,15 +701,15 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
   const throttledLiveSentence = useThrottledLiveSentence(captureLiveSentence);
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Grading and feedback (from a recording)</h2>
-        <p className={styles.adaptPanelSubtitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Grading and feedback (from a recording)</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
           Screen-record yourself walking through student submissions - the app reads them off the screen and scores
           them against a rubric you provide. Nothing here is bound to a student record or posted to an LMS; it is a
           working surface to review, edit, and copy from.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {/* docs/DEV_LOOP.md: "a downloadable log ... displayed in a prominent
           location". Placed immediately under the header, before every other
@@ -738,7 +741,7 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
           all of it is the collapsible Setup region. onToggle only records a
           change that differs from the rendered state, so React's own open
           updates are not saved as a user choice. */}
-      <details
+      <MuiDisclosureBox component="details"
         className={styles.adaptDisclosure}
         open={setupOpen}
         onToggle={(e) => {
@@ -748,10 +751,10 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
           saveSetupOpen(next);
         }}
       >
-        <summary>
+        <MuiDisclosureBox component="summary">
           Setup{rubricText ? " - rubric set" : " - no rubric yet"}
-        </summary>
-        <div className={styles.adaptDisclosureBody}>
+        </MuiDisclosureBox>
+        <Box className={styles.adaptDisclosureBody}>
           <GradingCaptureSettings
             courseId={courseId}
             setCourseId={setCourseId}
@@ -776,8 +779,8 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
           <GradingRubricField rubric={rubric} uploadButtonRef={rubricUploadRef} />
 
           <GradingRecordingContextPanel knowledgeContext={knowledgeContext} setKnowledgeContext={setKnowledgeContext} />
-        </div>
-      </details>
+        </Box>
+      </MuiDisclosureBox>
 
       {/* CC1: the run row - the primary is the next step, and a live capture
           beats everything (Stop capture is primary while capturing). Grading
@@ -786,7 +789,7 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
           visible reason instead of today's post-click-only refusal - the
           refusal path in handleGradeAll (checkGradingReadiness) still runs
           and still covers the "no submissions" case. */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button
           variant={variantFor(capturing || gradingRows.totalCount === 0)}
           color="primary"
@@ -805,7 +808,7 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
         >
           {gradingBusy ? "Grading…" : "Grade submissions"}
         </Button>
-      </div>
+      </Box>
       <GradingRecordingCaptureStatus
         capturing={capturing}
         extracting={extracting}
@@ -831,7 +834,7 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
         return (
           trendsEntry &&
           hasTrendableResults(trendsEntry) && (
-            <div className={styles.field}>
+            <Box className={styles.field}>
               <ClassTrendsPanel entry={trendsEntry} defaultExpanded />
               {/* A16-3 (docs/a16-plan.md 5.5.2/9.3, ruling 20): disclosed,
                   never prevented - this table is course-scoped but not
@@ -839,11 +842,11 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
                   submissions click genuinely can cover more than one
                   assessment label. */}
               {lastRunCohort && cohortLabelSpread(lastRunCohort) && (
-                <p className={styles.fieldHint}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>
                   This run graded submissions from more than one assessment label - the trends above combine them.
-                </p>
+                </Typography>
               )}
-            </div>
+            </Box>
           )
         );
       })()}
@@ -877,6 +880,6 @@ export default function GradingRecordingPanel({ active }: { active: boolean }) {
           restoreFocusRef={rubricUploadRef}
         />
       )}
-    </div>
+    </Box>
   );
 }

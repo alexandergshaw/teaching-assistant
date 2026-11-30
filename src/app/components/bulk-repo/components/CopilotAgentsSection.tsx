@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { Button, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 import type { CopilotRow } from "../hooks/useCopilotAgents";
@@ -41,8 +44,8 @@ export function CopilotAgentsSection({
   onCancelAgentCheck,
 }: CopilotAgentsSectionProps) {
   return (
-    <div>
-      <h3 style={{ margin: "0 0 var(--space-3)" }}>Start Copilot agents</h3>
+    <Box>
+      <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-3)" }}>Start Copilot agents</Typography>
 
       <TextField
         size="small"
@@ -67,7 +70,7 @@ export function CopilotAgentsSection({
         sx={{ mb: "var(--space-3)" }}
       />
 
-      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
         <Button
           type="button"
           variant="contained"
@@ -82,16 +85,16 @@ export function CopilotAgentsSection({
             Cancel
           </Button>
         )}
-      </div>
+      </Box>
 
       {copilotRows.length > 0 && (
-        <div style={{ marginTop: "var(--space-3)" }}>
+        <Box style={{ marginTop: "var(--space-3)" }}>
           {copilotRunning && (
-            <p style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
               Starting {copilotRows.filter((r) => r.status !== "pending").length} of {copilotRows.length}…
-            </p>
+            </Typography>
           )}
-          <div
+          <Box
             style={{
               maxHeight: 240,
               overflowY: "auto",
@@ -101,7 +104,7 @@ export function CopilotAgentsSection({
             }}
           >
             {copilotRows.map((row) => (
-              <div
+              <Box
                 key={row.repo}
                 style={{
                   display: "grid", gridAutoFlow: "column", alignContent: "start",
@@ -113,8 +116,8 @@ export function CopilotAgentsSection({
                   borderBottom: "1px solid var(--field-border)",
                 }}
               >
-                <span style={{ flex: 1, fontFamily: "monospace" }}>{row.repo}</span>
-                <span
+                <Box component="span" style={{ flex: 1, fontFamily: "monospace" }}>{row.repo}</Box>
+                <Box component="span"
                   className={`${styles.ghBadge} ${
                     row.status === "done"
                       ? styles.ghBadgeSuccess
@@ -126,31 +129,31 @@ export function CopilotAgentsSection({
                   }`}
                 >
                   {row.status}
-                </span>
+                </Box>
                 {row.detail && row.status === "done" && (
-                  <a href={row.detail} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)", fontSize: "var(--font-size-xs)" }}>
+                  <Link href={row.detail} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)", fontSize: "var(--font-size-xs)" }}>
                     View
-                  </a>
+                  </Link>
                 )}
                 {row.detail && row.status === "failed" && (
-                  <span style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }} title={row.detail}>
+                  <Box component="span" style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)" }} title={row.detail}>
                     {row.detail.split("\n")[0].slice(0, 40)}…
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
-      <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+      <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
         Each repo gets a Copilot coding-agent task with these instructions.
-      </p>
+      </Typography>
 
-      <div style={{ marginTop: "var(--space-5)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
-        <h4 style={{ margin: "0 0 var(--space-3)" }}>Running agents</h4>
+      <Box style={{ marginTop: "var(--space-5)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+        <Typography component="h4" variant="subtitle1" style={{ margin: "0 0 var(--space-3)" }}>Running agents</Typography>
 
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
           <Button
             type="button"
             variant="outlined"
@@ -165,21 +168,21 @@ export function CopilotAgentsSection({
               Cancel
             </Button>
           )}
-        </div>
+        </Box>
 
         {checkedAt !== null && (
-          <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
             Checked at {new Date(checkedAt).toLocaleString()}{!lastRunManual && " (auto)"}
-          </p>
+          </Typography>
         )}
 
         {Object.entries(agentStatus).length > 0 ? (
           <AgentStatusList agentStatus={agentStatus} />
         ) : checkedAt !== null ? (
-          <p className={styles.fieldHint}>No agent tasks found.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No agent tasks found.</Typography>
         ) : null}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -189,7 +192,7 @@ interface AgentStatusListProps {
 
 function AgentStatusList({ agentStatus }: AgentStatusListProps) {
   return (
-    <div
+    <Box
       style={{
         maxHeight: 400,
         overflowY: "auto",
@@ -199,17 +202,17 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
       }}
     >
       {Object.entries(agentStatus).map(([repo, tasks]) => (
-        <div key={repo}>
-          <div style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)", color: "var(--text-primary)" }}>
-            <span style={{ fontFamily: "monospace" }}>{repo}</span>
-          </div>
+        <Box key={repo}>
+          <Box style={{ fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-2)", color: "var(--text-primary)" }}>
+            <Box component="span" style={{ fontFamily: "monospace" }}>{repo}</Box>
+          </Box>
 
           {tasks.length === 0 ? (
-            <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
+            <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", marginBottom: "var(--space-3)" }}>
               No agent tasks found.
-            </p>
+            </Typography>
           ) : (
-            <div style={{ marginBottom: "var(--space-3)", marginLeft: "var(--space-3)" }}>
+            <Box style={{ marginBottom: "var(--space-3)", marginLeft: "var(--space-3)" }}>
               {tasks.map((task) => {
                 const taskState =
                   task.state === "OPEN" && (!task.pr || task.pr.isDraft)
@@ -226,7 +229,7 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                   task.pr?.state === "MERGED" ? styles.ghBadgeMerged : styles.ghBadgeNeutral;
 
                 return (
-                  <div
+                  <Box
                     key={task.number}
                     style={{
                       display: "grid", alignContent: "start",
@@ -238,8 +241,8 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                       borderBottom: "1px solid var(--field-border)",
                     }}
                   >
-                    <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
-                      <a
+                    <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
+                      <Link
                         href={task.htmlUrl}
                         target="_blank"
                         rel="noreferrer"
@@ -250,14 +253,14 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                         }}
                       >
                         #{task.number} {task.title}
-                      </a>
-                      <span className={`${styles.ghBadge} ${stateBadgeClass}`}>{taskState}</span>
-                    </div>
+                      </Link>
+                      <Box component="span" className={`${styles.ghBadge} ${stateBadgeClass}`}>{taskState}</Box>
+                    </Box>
 
                     {task.pr && (
-                      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)", marginLeft: "var(--space-2)" }}>
-                        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
-                          <a
+                      <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-1)", marginLeft: "var(--space-2)" }}>
+                        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
+                          <Link
                             href={task.pr.url}
                             target="_blank"
                             rel="noreferrer"
@@ -268,10 +271,10 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                             }}
                           >
                             PR #{task.pr.number}
-                          </a>
+                          </Link>
 
                           {task.pr.checks && (
-                            <span
+                            <Box component="span"
                               className={`${styles.ghBadge} ${
                                 task.pr.checks === "SUCCESS"
                                   ? styles.ghBadgeSuccess
@@ -287,11 +290,11 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                                   : task.pr.checks === "PENDING" || task.pr.checks === "EXPECTED"
                                     ? "CI running"
                                     : "CI unknown"}
-                            </span>
+                            </Box>
                           )}
 
                           {task.pr.reviewDecision && (
-                            <span
+                            <Box component="span"
                               className={`${styles.ghBadge} ${
                                 task.pr.reviewDecision === "APPROVED"
                                   ? styles.ghBadgeSuccess
@@ -303,11 +306,11 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                                 : task.pr.reviewDecision === "CHANGES_REQUESTED"
                                   ? "Changes requested"
                                   : "Review required"}
-                            </span>
+                            </Box>
                           )}
-                        </div>
+                        </Box>
 
-                        <div
+                        <Box
                           className={styles.ghMetaMono}
                           style={{
                             fontSize: "var(--font-size-xs)",
@@ -317,16 +320,16 @@ function AgentStatusList({ agentStatus }: AgentStatusListProps) {
                           +{task.pr.additions} -{task.pr.deletions} ({task.pr.changedFiles} files)
                           {" updated "}
                           {new Date(task.pr.updatedAt).toLocaleString()}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }

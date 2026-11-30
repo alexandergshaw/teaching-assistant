@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import { sandboxUrls, codespacesUrl, type BackendInfo } from "@/lib/frontend-detect";
 import type { GithubRepo } from "@/lib/github";
@@ -19,45 +22,45 @@ export function RepoHeaderCard({
 }) {
   if (!selectedRepoInfo) return null;
   return (
-    <div className={styles.ghRepoHead}>
-      <div className={styles.ghBadges}>
-        <a href={selectedRepoInfo.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRepoName}>
+    <Box className={styles.ghRepoHead}>
+      <Box className={styles.ghBadges}>
+        <Link href={selectedRepoInfo.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRepoName}>
           {selectedRepoInfo.fullName}
-        </a>
-        <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>
+        </Link>
+        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>
           {selectedRepoInfo.private ? "Private" : "Public"}
-        </span>
+        </Box>
         {selectedRepoInfo.isTemplate && (
-          <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Template</span>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Template</Box>
         )}
         {selectedRepoInfo.archived && (
-          <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>Archived</span>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>Archived</Box>
         )}
-      </div>
+      </Box>
       {selectedRepoInfo.description && (
-        <p className={styles.ghMeta} style={{ margin: "var(--space-1) 0 0" }}>{selectedRepoInfo.description}</p>
+        <Typography component="p" variant="inherit" className={styles.ghMeta} style={{ margin: "var(--space-1) 0 0" }}>{selectedRepoInfo.description}</Typography>
       )}
-      <div className={styles.ghMetaRow} style={{ marginTop: "var(--space-1)" }}>
-        <span className={styles.ghMetaMono}>default: {selectedRepoInfo.defaultBranch}</span>
-        {selectedRepoInfo.updatedAt && <span>updated {formatRelative(selectedRepoInfo.updatedAt)}</span>}
-      </div>
+      <Box className={styles.ghMetaRow} style={{ marginTop: "var(--space-1)" }}>
+        <Box component="span" className={styles.ghMetaMono}>default: {selectedRepoInfo.defaultBranch}</Box>
+        {selectedRepoInfo.updatedAt && <Box component="span">updated {formatRelative(selectedRepoInfo.updatedAt)}</Box>}
+      </Box>
       {frontendChecked && frontend && (
-        <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
-          <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{frontend.framework}</span>
+        <Box style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{frontend.framework}</Box>
           <Button size="small" variant="outlined" component="a" href={sandboxUrls(selectedRepoInfo.fullName).stackblitz} target="_blank" rel="noreferrer">
             Spin up in StackBlitz
           </Button>
           <Button size="small" variant="outlined" component="a" href={sandboxUrls(selectedRepoInfo.fullName).codesandbox} target="_blank" rel="noreferrer">
             CodeSandbox
           </Button>
-          <p className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
             Boots the app&apos;s dev server in your browser (WebContainers). Private repos ask you to sign in to the sandbox with GitHub once.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       )}
       {frontendChecked && backend && (
-        <div style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
-          <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{backend.framework}</span>
+        <Box style={{ marginTop: "var(--space-3)", display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>{backend.framework}</Box>
           {backend.runtime === "node" ? (
             <>
               <Button size="small" variant="outlined" component="a" href={sandboxUrls(selectedRepoInfo.fullName).stackblitz} target="_blank" rel="noreferrer">
@@ -69,9 +72,9 @@ export function RepoHeaderCard({
               <Button size="small" variant="outlined" component="a" href={codespacesUrl(selectedRepoInfo.fullName)} target="_blank" rel="noreferrer">
                 Codespaces
               </Button>
-              <p className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
                 Boots the API in your browser (WebContainers) or a cloud dev environment.
-              </p>
+              </Typography>
             </>
           ) : (
             <>
@@ -81,13 +84,13 @@ export function RepoHeaderCard({
               <Button size="small" variant="outlined" component="a" href={codespacesUrl(selectedRepoInfo.fullName)} target="_blank" rel="noreferrer">
                 Codespaces
               </Button>
-              <p className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, marginLeft: "auto", fontSize: "var(--font-size-sm)" }}>
                 Python APIs need a real VM: CodeSandbox Devboxes run free in the cloud; Codespaces uses your GitHub account. Start command: {backend.devCommand}
-              </p>
+              </Typography>
             </>
           )}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { Checkbox, FormControlLabel, Button, TextField } from "@mui/material";
 import styles from "../../../page.module.css";
 
@@ -27,8 +30,8 @@ export function RepoSelector({
   onRemoveRepo,
 }: RepoSelectorProps) {
   return (
-    <div>
-      <h3 style={{ margin: "0 0 var(--space-3)" }}>Select repositories</h3>
+    <Box>
+      <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-3)" }}>Select repositories</Typography>
       <TextField
         size="small"
         fullWidth
@@ -39,7 +42,7 @@ export function RepoSelector({
         sx={{ mb: "var(--space-3)" }}
       />
 
-      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-2)", alignItems: "center" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-2)", alignItems: "center" }}>
         <Button size="small" variant="text" onClick={onSelectAll} disabled={shown.length === 0}>
           {allShownSelected ? "Clear all shown" : "Select all shown"}
         </Button>
@@ -48,9 +51,9 @@ export function RepoSelector({
             Clear
           </Button>
         )}
-      </div>
+      </Box>
 
-      <div
+      <Box
         style={{
           maxHeight: 240,
           overflowY: "auto",
@@ -60,7 +63,7 @@ export function RepoSelector({
         }}
       >
         {shown.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", margin: 0 }}>No repositories match.</p>
+          <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", margin: 0 }}>No repositories match.</Typography>
         ) : (
           shown.map((repo) => (
             <FormControlLabel
@@ -73,29 +76,29 @@ export function RepoSelector({
                   onChange={(e) => onToggleRepo(repo, e.target.checked)}
                 />
               }
-              label={<span style={{ fontSize: "var(--font-size-md)", fontFamily: "monospace" }}>{repo}</span>}
+              label={<Box component="span" style={{ fontSize: "var(--font-size-md)", fontFamily: "monospace" }}>{repo}</Box>}
             />
           ))
         )}
-      </div>
+      </Box>
 
       {selectedRepos.size > 0 && (
-        <div style={{ marginTop: "var(--space-3)" }}>
-          <label style={{ display: "block", fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-1)", color: "var(--text-primary)" }}>
+        <Box style={{ marginTop: "var(--space-3)" }}>
+          <FormLabel style={{ display: "block", fontSize: "var(--font-size-md)", fontWeight: 500, marginBottom: "var(--space-1)", color: "var(--text-primary)" }}>
             Selected repositories ({selectedRepos.size})
-          </label>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-1)" }}>
+          </FormLabel>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignContent: "start", gap: "var(--space-1)" }}>
             {[...selectedRepos].sort().map((repo) => {
               const displayName = repo.includes("/") ? repo.split("/")[1] : repo;
               return (
-                <span
+                <Box component="span"
                   key={repo}
                   className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}
                   style={{ display: "inline-grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-1)", paddingRight: "var(--space-1)" }}
                   title={repo}
                 >
                   {displayName}
-                  <button
+                  <Button
                     type="button"
                     aria-label={`Remove ${repo}`}
                     onClick={() => onRemoveRepo(repo)}
@@ -115,18 +118,18 @@ export function RepoSelector({
                     }}
                   >
                     x
-                  </button>
-                </span>
+                  </Button>
+                </Box>
               );
             })}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
       {selectedRepos.size === 0 && (
-        <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
           No repositories selected.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

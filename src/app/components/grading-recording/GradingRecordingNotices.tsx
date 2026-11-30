@@ -16,6 +16,9 @@
 // counter. The droppedFramesTotal gate below is the exact one
 // GradingRecordingPanel.wiring.test.ts pins - now against THIS file - and the
 // panel's droppedFramesTotal binding on this element is pinned there too.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
 import { isDangerNotice, type GradingExtractionOutcome } from "./grading-extraction-outcome";
@@ -49,29 +52,29 @@ export default function GradingRecordingNotices({
   const unreadText = ledgerUnreadNotice(ledger);
   if (!(droppedFramesTotal > 0 || gapText || unreadText || frameEncodeNotice || gradeError || rowError || notices.length > 0)) return null;
   return (
-    <div role="status" aria-live="polite" className={styles.field}>
+    <Box role="status" aria-live="polite" className={styles.field}>
       {droppedFramesTotal > 0 && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>
           Reading fell behind the capture, so some frames were skipped. Scroll back over that section to catch it.
-        </p>
+        </Typography>
       )}
-      {gapText && <p className={`${controls.notice} ${controls.noticeDanger}`}>{gapText}</p>}
-      {unreadText && <p className={`${controls.notice} ${controls.noticeDanger}`}>{unreadText}</p>}
-      {frameEncodeNotice && <p className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</p>}
-      {gradeError && <p className={`${controls.notice} ${controls.noticeDanger}`}>{gradeError}</p>}
+      {gapText && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{gapText}</Typography>}
+      {unreadText && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{unreadText}</Typography>}
+      {frameEncodeNotice && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{frameEncodeNotice}</Typography>}
+      {gradeError && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{gradeError}</Typography>}
       {/* The single-row grade path's own refusal/error - kept separate from
           `gradeError` (the bulk path's) so neither clobbers the other, and
           surfaced through the SAME notice region rather than a second live
           region (docs/a38-scope.md section 4.5's "no new live region" rule). */}
-      {rowError && <p className={`${controls.notice} ${controls.noticeDanger}`}>{rowError}</p>}
+      {rowError && <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`}>{rowError}</Typography>}
       {notices.map((n) => (
-        <p key={n.id} className={isDangerNotice(n.kind) ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
+        <Typography component="p" variant="inherit" key={n.id} className={isDangerNotice(n.kind) ? `${controls.notice} ${controls.noticeDanger}` : controls.notice}>
           {n.text}{" "}
-          <button type="button" className={styles.linkButton} onClick={() => onDismiss(n.id)}>
+          <Button type="button" className={styles.linkButton} onClick={() => onDismiss(n.id)}>
             Dismiss
-          </button>
-        </p>
+          </Button>
+        </Typography>
       ))}
-    </div>
+    </Box>
   );
 }

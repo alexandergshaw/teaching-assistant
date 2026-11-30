@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 
 import { useEffect, useState } from "react";
@@ -13,6 +16,8 @@ import type { UseBackgroundEffectReturn } from "./useBackgroundEffect";
 import type { UsePipWebcamReturn } from "./usePipWebcam";
 import type { UseTitleCardsReturn } from "./useTitleCards";
 import type { DirHandle } from "@/lib/backup-dir";
+import { Box as MuiDisclosureBox } from "@mui/material";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 interface SourceDevicesPanelProps {
   devices: UseDevicesReturn["devices"];
@@ -168,14 +173,14 @@ export default function SourceDevicesPanel({
   }, [localStorage]);
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>Source and devices</h2>
-      </div>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>Source and devices</Typography>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Source</legend>
-        <div className={styles.adaptRow}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Source</Box>
+        <Box className={styles.adaptRow}>
           <TextField
             select
             label="Source"
@@ -257,9 +262,9 @@ export default function SourceDevicesPanel({
             <MenuItem value="720">720p</MenuItem>
             <MenuItem value="1080">1080p</MenuItem>
           </TextField>
-        </div>
+        </Box>
         {source === "screen" && screenAudioDisabled && (
-          <p id="screen-audio-disabled-hint" className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" id="screen-audio-disabled-hint" className={styles.fieldHint}>
             {/* S1 fix: render the real reason useRecorder.ts computed
                 (screenAudioNotice), rather than restating a hard-coded string
                 that only ever matches AC5's THIRD row. That fixed string was
@@ -269,33 +274,33 @@ export default function SourceDevicesPanel({
                 once. Falls back to the same third-row copy only if the caller
                 has not wired screenAudioNotice through yet. */}
             {screenAudioNotice ?? "This browser does not share system audio. Your microphone is still being recorded."}
-          </p>
+          </Typography>
         )}
         {devices.cameras.length > 0 && (
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {devices.cameras.length} camera{devices.cameras.length === 1 ? "" : "s"}, {devices.mics.length} mic{devices.mics.length === 1 ? "" : "s"} detected
             {cameraId
               ? ` - using: ${devices.cameras.find((d) => d.deviceId === cameraId)?.label ?? "previous camera (reselect)"}`
               : " - no camera selected yet"}
-          </p>
+          </Typography>
         )}
         {(devices.cameras.length === 0 || devices.mics.length === 0) && (
-          <div className={styles.ghActions}>
-            <p className={styles.fieldHint}>
+          <Box className={styles.ghActions}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Cameras and microphones appear here after the browser grants access.
-            </p>
+            </Typography>
             <Button variant="outlined" size="small" onClick={() => void requestAccess()}>
               Grant access
             </Button>
-          </div>
+          </Box>
         )}
-      </fieldset>
+      </Box>
 
       {/* AC27: the headline feature gets its own always-visible group, not
           hidden behind a disclosure the user has to know to open. */}
       {source === "screen" && (
-        <fieldset className={controls.section}>
-          <legend className={controls.sectionLegend}>Webcam bubble</legend>
+        <Box component="fieldset" className={controls.section}>
+          <Box component="legend" className={controls.sectionLegend}>Webcam bubble</Box>
           <FormControlLabel
             control={
               <Checkbox
@@ -307,7 +312,7 @@ export default function SourceDevicesPanel({
             label="Webcam bubble"
           />
           {pipEnabled && (
-            <div className={styles.adaptRow}>
+            <Box className={styles.adaptRow}>
               <TextField
                 select
                 label="Bubble shape"
@@ -344,12 +349,12 @@ export default function SourceDevicesPanel({
                 <MenuItem value="tr">Top right</MenuItem>
                 <MenuItem value="tl">Top left</MenuItem>
               </TextField>
-            </div>
+            </Box>
           )}
-        </fieldset>
+        </Box>
       )}
 
-      <details
+      <MuiDisclosureBox component="details"
         className={styles.adaptDisclosure}
         open={optionsOpen}
         onToggle={(e) => {
@@ -364,11 +369,11 @@ export default function SourceDevicesPanel({
           }
         }}
       >
-        <summary>Recording options</summary>
-        <div className={styles.adaptDisclosureBody}>
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Audio processing</legend>
-            <div className={styles.adaptRow}>
+        <MuiDisclosureBox component="summary">Recording options</MuiDisclosureBox>
+        <Box className={styles.adaptDisclosureBody}>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Audio processing</Box>
+            <Box className={styles.adaptRow}>
               <FormControlLabel
                 control={<Checkbox size="small" checked={noiseSuppression} onChange={(e) => { userPickedRef.current = true; setNoiseSuppression(e.target.checked); }} />}
                 label="Noise suppression"
@@ -381,12 +386,12 @@ export default function SourceDevicesPanel({
                 control={<Checkbox size="small" checked={autoGain} onChange={(e) => { userPickedRef.current = true; setAutoGain(e.target.checked); }} />}
                 label="Auto gain"
               />
-            </div>
-          </fieldset>
+            </Box>
+          </Box>
 
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Timing</legend>
-            <div className={styles.adaptRow}>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Timing</Box>
+            <Box className={styles.adaptRow}>
               <FormControlLabel
                 control={
                   <Checkbox
@@ -411,12 +416,12 @@ export default function SourceDevicesPanel({
                 <MenuItem value="15">15 min</MenuItem>
                 <MenuItem value="30">30 min</MenuItem>
               </TextField>
-            </div>
-          </fieldset>
+            </Box>
+          </Box>
 
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Appearance</legend>
-            <div className={styles.adaptRow}>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Appearance</Box>
+            <Box className={styles.adaptRow}>
               <FormControlLabel
                 control={
                   <Checkbox
@@ -460,20 +465,20 @@ export default function SourceDevicesPanel({
                   e.target.value = "";
                 }}
               />
-            </div>
-            {bgStatus === "loading" && <span className={styles.ghMeta} role="status" aria-live="polite">Loading background model…</span>}
-            {bgStatus === "failed" && <span className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>Background effects unavailable (model failed to load)</span>}
-            {bgMode !== "none" && bgStatus === "ready" && <span className={styles.ghMeta}>Effect is applied to the recording; the preview stays raw.</span>}
-          </fieldset>
+            </Box>
+            {bgStatus === "loading" && <Box component="span" className={styles.ghMeta} role="status" aria-live="polite">Loading background model…</Box>}
+            {bgStatus === "failed" && <Box component="span" className={styles.ghMeta} style={{ color: "var(--warning-ink)" }}>Background effects unavailable (model failed to load)</Box>}
+            {bgMode !== "none" && bgStatus === "ready" && <Box component="span" className={styles.ghMeta}>Effect is applied to the recording; the preview stays raw.</Box>}
+          </Box>
 
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Backup</legend>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Backup</Box>
             {!backupSupported() ? (
-              <p className={styles.fieldHint}>Automatic backup needs Chrome or Edge (File System Access API). Takes can still be downloaded manually.</p>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Automatic backup needs Chrome or Edge (File System Access API). Takes can still be downloaded manually.</Typography>
             ) : backupDir ? (
               <>
-                <span className={styles.ghMeta}>Backing up to: <strong>{backupDir.name}</strong></span>
-                <div className={styles.ghActions}>
+                <Box component="span" className={styles.ghMeta}>Backing up to: <strong>{backupDir.name}</strong></Box>
+                <Box className={styles.ghActions}>
                   <Button
                     variant="outlined"
                     size="small"
@@ -498,7 +503,7 @@ export default function SourceDevicesPanel({
                   >
                     Clear
                   </Button>
-                </div>
+                </Box>
               </>
             ) : (
               <>
@@ -516,20 +521,20 @@ export default function SourceDevicesPanel({
                 >
                   Choose backup folder
                 </Button>
-                <p className={styles.fieldHint}>Every finished recording is automatically saved there.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Every finished recording is automatically saved there.</Typography>
               </>
             )}
-          </fieldset>
+          </Box>
 
-          <fieldset className={controls.section}>
-            <legend className={controls.sectionLegend}>Cards</legend>
+          <Box component="fieldset" className={controls.section}>
+            <Box component="legend" className={controls.sectionLegend}>Cards</Box>
             <FormControlLabel
               control={<Checkbox checked={cardsOn} onChange={(e) => setCardsOn(e.target.checked)} size="small" disabled={source === "audio"} />}
               label="Add title and closing cards"
             />
             {cardsOn && (
               <>
-                <div className={styles.adaptRow}>
+                <Box className={styles.adaptRow}>
                   <TextField
                     label="Title"
                     value={cardTitle}
@@ -563,33 +568,33 @@ export default function SourceDevicesPanel({
                     <MenuItem value="3">3 s</MenuItem>
                     <MenuItem value="5">5 s</MenuItem>
                   </TextField>
-                  <label className={styles.ghMeta}>
+                  <FormLabel className={styles.ghMeta}>
                     Background
-                    <input
+                    <AppInput
                       type="color"
                       value={cardBg}
                       onChange={(e) => setCardBg(e.target.value)}
                       style={{ width: 32, height: 28, marginLeft: "var(--space-1)", border: "none", background: "transparent", cursor: "pointer" }}
                       aria-label="Card background color"
                     />
-                  </label>
-                  <label className={styles.ghMeta}>
+                  </FormLabel>
+                  <FormLabel className={styles.ghMeta}>
                     Text
-                    <input
+                    <AppInput
                       type="color"
                       value={cardText}
                       onChange={(e) => setCardText(e.target.value)}
                       style={{ width: 32, height: 28, marginLeft: "var(--space-1)", border: "none", background: "transparent", cursor: "pointer" }}
                       aria-label="Card text color"
                     />
-                  </label>
-                </div>
-                <p className={styles.fieldHint}>Cards are added around your video: the title card records first (mic muted) and a notice on the preview counts down until your video starts; the closing card is appended after you press Stop.</p>
+                  </FormLabel>
+                </Box>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Cards are added around your video: the title card records first (mic muted) and a notice on the preview counts down until your video starts; the closing card is appended after you press Stop.</Typography>
               </>
             )}
-          </fieldset>
-        </div>
-      </details>
-    </div>
+          </Box>
+        </Box>
+      </MuiDisclosureBox>
+    </Box>
   );
 }

@@ -36,6 +36,11 @@
 // evaluated, which differs between the server prerender of this Client
 // Component and the browser, and printing it would be a hydration mismatch
 // for no benefit.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { readManualRepoGradeDiagnostics, manualRepoGradeDropped } from "@/app/components/repo-grades/manualRepoGradeDiagnostics";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
@@ -60,6 +65,7 @@ import {
   type SessionDiagnosticEntry,
 } from "@/lib/session-diagnostic-log";
 import styles from "../security/security.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 const RECENT_COUNT = 8;
 
@@ -153,75 +159,75 @@ export default function SessionLogSection({ currentInstitution, currentCourse }:
   };
 
   return (
-    <div className={styles.section}>
-      <p className={styles.sectionTitle}>Session log</p>
-      <p className={styles.help}>
+    <Box className={styles.section}>
+      <Typography component="p" variant="inherit" className={styles.sectionTitle}>Session log</Typography>
+      <Typography component="p" variant="inherit" className={styles.help}>
         A record of what this app tried to do since the page was loaded, and how each attempt turned out - including
         the real error message behind a failure, which the screen that reported it does not always keep. Download it
         and send it when something goes wrong.
-      </p>
-      <p className={styles.help}>Exports include repository names, GitHub links, and statuses from the recent background runs and manual attempts in this tab. Manual entries are limited to the newest 2,000; dropped counts are included. Coverage is marked partial or unavailable when it cannot be proven complete.</p>
+      </Typography>
+      <Typography component="p" variant="inherit" className={styles.help}>Exports include repository names, GitHub links, and statuses from the recent background runs and manual attempts in this tab. Manual entries are limited to the newest 2,000; dropped counts are included. Coverage is marked partial or unavailable when it cannot be proven complete.</Typography>
 
       <RunLogRow summary={sessionDiagnosticRequiresReload() ? "Session log paused after account change; reload to resume." : sessionDiagnosticLogSummaryLine(summary)} onDownload={handleDownload} />
 
-      <p className={styles.help}>{sessionDiagnosticRequiresReload() ? "The session log paused after an account change. Reload this page to resume recording; events in the meantime are not included." : sessionDiagnosticCoverageLine()}</p>
+      <Typography component="p" variant="inherit" className={styles.help}>{sessionDiagnosticRequiresReload() ? "The session log paused after an account change. Reload this page to resume recording; events in the meantime are not included." : sessionDiagnosticCoverageLine()}</Typography>
 
-      <p className={styles.tip}>
+      <Typography component="p" variant="inherit" className={styles.tip}>
         This log is held in memory for this page session only and is never saved anywhere - not on this device and not
         on a server. Reloading the page, or opening the app in another tab, starts an empty one, so an empty file means
         &quot;nothing has been recorded since this page loaded&quot;, not &quot;nothing has ever gone wrong&quot;.
-      </p>
+      </Typography>
 
-      <div className={styles.row}>
-        <button type="button" className={styles.secondary} onClick={() => bumpRefresh((v) => v + 1)}>
+      <Box className={styles.row}>
+        <Button type="button" className={styles.secondary} onClick={() => bumpRefresh((v) => v + 1)}>
           Refresh log
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {recent.length > 0 ? (
-        <ul className={styles.factorList}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
           {recent.map((entry, index) => (
             // The key pairs the timestamp with the operation and the index
             // within this rendered slice: two entries CAN share a
             // millisecond, so `at` alone is not unique.
-            <li key={`${entry.at}-${entry.surface}-${entry.operation}-${index}`} className={styles.rowDetail}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={`${entry.at}-${entry.surface}-${entry.operation}-${index}`} className={styles.rowDetail}>
               {formatEntryTime(entry.at)} - {describeEntryLine(entry)}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       ) : (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           Nothing recorded yet in this page session. The covered areas listed above are watching.
-        </p>
+        </Typography>
       )}
 
       {state.entries.length > recent.length && (
-        <p className={styles.help}>
+        <Typography component="p" variant="inherit" className={styles.help}>
           Showing the {recent.length} most recent of {state.entries.length} - download the log for the full record.
-        </p>
+        </Typography>
       )}
 
-      <details>
-        <summary className={styles.help}>What this log does and does not cover</summary>
-        <ul className={styles.factorList}>
+      <AppDisclosure summary={<>What this log does and does not cover</>} summaryClassName={styles.help}>
+
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.factorList}>
           {SESSION_DIAGNOSTIC_COVERAGE.map((row) => (
-            <li key={row.surface} className={styles.rowDetail}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={row.surface} className={styles.rowDetail}>
               Covered - {SESSION_DIAGNOSTIC_SURFACE_LABELS[row.surface]}: {row.covers}
-            </li>
+            </ListItem>
           ))}
           {SESSION_DIAGNOSTIC_NOT_COVERED.map((row) => (
-            <li key={row} className={styles.rowDetail}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={row} className={styles.rowDetail}>
               Not instrumented - {row}
-            </li>
+            </ListItem>
           ))}
-        </ul>
-      </details>
+        </List>
+      </AppDisclosure>
 
       {announcement && (
-        <p role="status" aria-live="polite" className={styles.help}>
+        <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.help}>
           {announcement}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

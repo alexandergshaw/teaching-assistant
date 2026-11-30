@@ -1,5 +1,8 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import type { RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -12,6 +15,8 @@ import { RichTextSectionEditor } from "../RichTextSectionEditor";
 import { spansToPlainText } from "../RichTextEditor";
 import type { AdaptSection } from "./types";
 import { LS_KEYS } from "./types";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type PickedTemplate = { id: string; name: string; fileName: string; base64: string } | null;
 
@@ -138,24 +143,24 @@ export default function SyllabusMode({
 }: SyllabusModeProps) {
   return (
     <>
-      <p className={styles.adaptIntro}>
+      <Typography component="p" variant="inherit" className={styles.adaptIntro}>
         Upload a previous offering&apos;s syllabus and (optionally) a zip of the course&apos;s codebase.
         The AI finds the class-specific parts that need your input, you confirm or edit them, and the new
         syllabus is written back into the original Word file — so its formatting matches exactly.
-      </p>
+      </Typography>
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <p className={styles.adaptPanelTitle}>
-            <span className={styles.adaptPanelStep}>1</span> Start from a base
-          </p>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelTitle}>
+            <Box component="span" className={styles.adaptPanelStep}>1</Box> Start from a base
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             Reuse a saved template or upload a former syllabus. Its exact formatting is preserved — only class-specific text changes.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className={styles.field}>
-          <label>Syllabus template</label>
+        <Box className={styles.field}>
+          <FormLabel>Syllabus template</FormLabel>
           <SyllabusTemplateLibrary
             activeTemplateId={pickedTemplate?.id ?? null}
             onUse={(t) => {
@@ -164,19 +169,19 @@ export default function SyllabusMode({
             }}
           />
           {pickedTemplate && (
-            <p className={styles.adaptTemplateNote}>
+            <Typography component="p" variant="inherit" className={styles.adaptTemplateNote}>
               Using template: <strong>{pickedTemplate.name}</strong>{" "}
-              <button type="button" className={styles.linkButton} onClick={() => onPickedTemplateChange(null)}>
+              <Button type="button" className={styles.linkButton} onClick={() => onPickedTemplateChange(null)}>
                 clear
-              </button>
-            </p>
+              </Button>
+            </Typography>
           )}
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="adaptSyllabusFile">Or upload a former syllabus (.docx)</label>
-          <div className={styles.fileField}>
-            <input
+        <Box className={styles.field}>
+          <FormLabel htmlFor="adaptSyllabusFile">Or upload a former syllabus (.docx)</FormLabel>
+          <Box className={styles.fileField}>
+            <AppInput
               id="adaptSyllabusFile"
               type="file"
               accept=".docx"
@@ -185,22 +190,22 @@ export default function SyllabusMode({
                 if (adaptSyllabusRef.current?.files?.[0]) onPickedTemplateChange(null);
               }}
             />
-            <p>Word .docx only. The new syllabus keeps its exact formatting; only class-specific text changes.</p>
-          </div>
-        </div>
-      </div>
+            <Typography component="p" variant="inherit">Word .docx only. The new syllabus keeps its exact formatting; only class-specific text changes.</Typography>
+          </Box>
+        </Box>
+      </Box>
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <p className={styles.adaptPanelTitle}>
-            <span className={styles.adaptPanelStep}>2</span> Course details
-          </p>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelTitle}>
+            <Box component="span" className={styles.adaptPanelStep}>2</Box> Course details
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             All optional — but the more you fill in, the less you&apos;ll need to edit afterward.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className={styles.adaptFieldGrid2}>
+        <Box className={styles.adaptFieldGrid2}>
           <TextField
             id="adaptCourseName"
             label="Course name"
@@ -227,9 +232,9 @@ export default function SyllabusMode({
               localStorage.setItem(LS_KEYS.adaptCourseCode, e.target.value);
             }}
           />
-        </div>
+        </Box>
 
-        <div className={styles.adaptFieldGrid2}>
+        <Box className={styles.adaptFieldGrid2}>
           <TextField
             id="adaptInstructorName"
             label="Instructor name"
@@ -256,7 +261,7 @@ export default function SyllabusMode({
               localStorage.setItem(LS_KEYS.adaptInstructorEmail, e.target.value);
             }}
           />
-        </div>
+        </Box>
 
         <TextField
           id="adaptDescription"
@@ -273,7 +278,7 @@ export default function SyllabusMode({
           }}
         />
 
-        <div className={styles.field}>
+        <Box className={styles.field}>
           <TextField
             id="adaptStartDate"
             label="Course start date"
@@ -287,12 +292,12 @@ export default function SyllabusMode({
             }}
             slotProps={{ inputLabel: { shrink: true } }}
           />
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Include the year — used to compute the schedule. Not assumed from the old syllabus.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className={styles.adaptFieldGrid3}>
+        <Box className={styles.adaptFieldGrid3}>
           <TextField
             id="adaptMeetingDays"
             label="Meeting days"
@@ -332,25 +337,25 @@ export default function SyllabusMode({
               localStorage.setItem(LS_KEYS.adaptLocation, e.target.value);
             }}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <p className={styles.adaptPanelTitle}>
-            <span className={styles.adaptPanelStep}>3</span> Supporting materials
-          </p>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelTitle}>
+            <Box component="span" className={styles.adaptPanelStep}>3</Box> Supporting materials
+          </Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             Optional. Give the AI the textbook details and the course codebase so its suggestions are accurate and class-specific.
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="adaptTextbookImages">Textbook / required materials</label>
-          <div className={styles.fileField}>
-            <input id="adaptTextbookImages" type="file" accept="image/*" multiple ref={textbookImagesRef} />
-            <p>Upload one or more screenshots of the textbook / required-materials details; the AI reads them and fills the syllabus textbook section.</p>
-          </div>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="adaptTextbookImages">Textbook / required materials</FormLabel>
+          <Box className={styles.fileField}>
+            <AppInput id="adaptTextbookImages" type="file" accept="image/*" multiple ref={textbookImagesRef} />
+            <Typography component="p" variant="inherit">Upload one or more screenshots of the textbook / required-materials details; the AI reads them and fills the syllabus textbook section.</Typography>
+          </Box>
           <TextField
             id="adaptTextbookText"
             label="…or paste the details as text"
@@ -365,31 +370,31 @@ export default function SyllabusMode({
               localStorage.setItem(LS_KEYS.adaptTextbookText, e.target.value);
             }}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="adaptZipFile">Course codebase</label>
-          <div className={styles.fileField}>
-            <input id="adaptZipFile" type="file" accept=".zip" ref={adaptZipRef} disabled={!!adaptRepo.trim()} />
-            <p>A zip of the course&apos;s codebase so the AI can suggest accurate, class-specific values.</p>
-          </div>
-          <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>or select one of your GitHub repositories:</p>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="adaptZipFile">Course codebase</FormLabel>
+          <Box className={styles.fileField}>
+            <AppInput id="adaptZipFile" type="file" accept=".zip" ref={adaptZipRef} disabled={!!adaptRepo.trim()} />
+            <Typography component="p" variant="inherit">A zip of the course&apos;s codebase so the AI can suggest accurate, class-specific values.</Typography>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>or select one of your GitHub repositories:</Typography>
           <GithubRepoPicker value={adaptRepo} onChange={onAdaptRepoChange} disabled={adaptStatus === "analyzing"} branch={adaptBranch} onBranchChange={onAdaptBranchChange} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      {adaptError && !adaptSections && <p className={styles.error}>{adaptError}</p>}
+      {adaptError && !adaptSections && <Typography component="p" variant="inherit" className={styles.error}>{adaptError}</Typography>}
 
       {adaptStatus === "analyzing" && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <div className={styles.spinner} />
-          <div>
-            <p className={styles.loadingTitle}>Analyzing your syllabus…</p>
-            <p className={styles.loadingText}>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box className={styles.spinner} />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Analyzing your syllabus…</Typography>
+            <Typography component="p" variant="inherit" className={styles.loadingText}>
               Reading the document, scanning any codebase you provided, and drafting the class-specific fields. This can take a moment.
-            </p>
-          </div>
-        </div>
+            </Typography>
+          </Box>
+        </Box>
       )}
 
       <Button
@@ -403,16 +408,16 @@ export default function SyllabusMode({
 
       {adaptSections && adaptSections.length > 0 && (
         <>
-          <div className={styles.adaptSectionsHeader}>
-            <p className={styles.adaptSectionsHeading}>
+          <Box className={styles.adaptSectionsHeader}>
+            <Typography component="p" variant="inherit" className={styles.adaptSectionsHeading}>
               {adaptSections.length} section{adaptSections.length === 1 ? "" : "s"} — edit, regenerate with AI, add, or delete any of them
-            </p>
+            </Typography>
             {adaptSections.some((s) => s.isField) && (
               <Button variant="outlined" size="small" onClick={onJumpToNextField}>
                 Jump to next field ({adaptSections.filter((s) => s.isField).length})
               </Button>
             )}
-          </div>
+          </Box>
 
           <RichTextSectionEditor
             bordered
@@ -453,7 +458,7 @@ export default function SyllabusMode({
             }))}
           />
 
-          <div className={styles.adaptActionBar}>
+          <Box className={styles.adaptActionBar}>
             <Button
               variant="contained"
               size="small"
@@ -479,18 +484,18 @@ export default function SyllabusMode({
             >
               {savingCourse ? "Saving…" : "Save as course"}
             </Button>
-          </div>
+          </Box>
 
           {saveNote && (
-            <p className={saveNote.kind === "error" ? styles.error : styles.fieldHint}>{saveNote.text}</p>
+            <Typography component="p" variant="inherit" className={saveNote.kind === "error" ? styles.error : styles.fieldHint}>{saveNote.text}</Typography>
           )}
-          {adaptError && <p className={styles.error}>{adaptError}</p>}
+          {adaptError && <Typography component="p" variant="inherit" className={styles.error}>{adaptError}</Typography>}
 
-          <details className={styles.adaptDisclosure}>
-            <summary>Add to a Canvas module</summary>
-            <div className={styles.adaptDisclosureBody}>
-              <div className={styles.adaptRow}>
-                <div className={styles.field} style={{ flex: "1 1 280px", margin: 0 }}>
+          <AppDisclosure className={styles.adaptDisclosure} summary={<>Add to a Canvas module</>}>
+
+            <Box className={styles.adaptDisclosureBody}>
+              <Box className={styles.adaptRow}>
+                <Box className={styles.field} style={{ flex: "1 1 280px", margin: 0 }}>
                   <TextField
                     id="placeCourseUrl"
                     label="Course URL"
@@ -507,14 +512,14 @@ export default function SyllabusMode({
                       }
                     }}
                   />
-                </div>
+                </Box>
                 <Button variant="contained" size="small" onClick={onLoadPlaceModules} disabled={placeBusy !== "idle"}>
                   {placeBusy === "loading" ? "Loading…" : "Load modules"}
                 </Button>
-              </div>
+              </Box>
               {placeModules && (
-                <div className={styles.adaptRow}>
-                  <div className={styles.field} style={{ flex: "1 1 240px", margin: 0 }}>
+                <Box className={styles.adaptRow}>
+                  <Box className={styles.field} style={{ flex: "1 1 240px", margin: 0 }}>
                     <TextField
                       id="placeModule"
                       label="Module"
@@ -529,8 +534,8 @@ export default function SyllabusMode({
                         <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>
                       ))}
                     </TextField>
-                  </div>
-                  <div className={styles.field} style={{ width: 110, margin: 0 }}>
+                  </Box>
+                  <Box className={styles.field} style={{ width: 110, margin: 0 }}>
                     <TextField
                       id="placePosition"
                       label="Position"
@@ -542,7 +547,7 @@ export default function SyllabusMode({
                       value={placePosition}
                       onChange={(e) => onPlacePositionChange(e.target.value)}
                     />
-                  </div>
+                  </Box>
                   <Button
                     variant="contained"
                     size="small"
@@ -551,27 +556,27 @@ export default function SyllabusMode({
                   >
                     {placeBusy === "adding" ? "Adding…" : "Add to module"}
                   </Button>
-                </div>
+                </Box>
               )}
               {placeNote && (
-                <p className={placeNote.kind === "error" ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+                <Typography component="p" variant="inherit" className={placeNote.kind === "error" ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
                   {placeNote.text}
-                </p>
+                </Typography>
               )}
-            </div>
-          </details>
+            </Box>
+          </AppDisclosure>
         </>
       )}
 
-      <div className={styles.adaptPanel}>
-        <div className={styles.adaptPanelHeader}>
-          <p className={styles.adaptPanelTitle}>Finalized syllabi</p>
-          <p className={styles.adaptPanelSubtitle}>
+      <Box className={styles.adaptPanel}>
+        <Box className={styles.adaptPanelHeader}>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelTitle}>Finalized syllabi</Typography>
+          <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>
             Your saved, completed syllabi. Download or remove them any time — use &ldquo;Save to library&rdquo; above to add the one you just built.
-          </p>
-        </div>
+          </Typography>
+        </Box>
         <FinalizedSyllabusLibrary reloadToken={savedReloadToken} />
-      </div>
+      </Box>
     </>
   );
 }

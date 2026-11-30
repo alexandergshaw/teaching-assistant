@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useLegacyRecordingStorage } from "@/app/components/recording/legacy-recording-storage";
 
 import { useEffect, useState } from "react";
@@ -7,6 +9,7 @@ import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "../../page.module.css";
 import controls from "./RecordingControls.module.css";
 import type { UseLectureScriptReturn } from "./useLectureScript";
+import { Box as MuiDisclosureBox } from "@mui/material";
 
 // docs/recording-controls-ux-acceptance-criteria.md CC10: this disclosure's
 // open state persists under this exact key, mirroring SourceDevicesPanel's
@@ -75,7 +78,7 @@ export default function LectureScriptPanel({
   }, [localStorage]);
 
   return (
-    <details
+    <MuiDisclosureBox component="details"
       className={styles.adaptDisclosure}
       open={open}
       onToggle={(e) => {
@@ -89,10 +92,10 @@ export default function LectureScriptPanel({
         }
       }}
     >
-      <summary>Lecture script and teleprompter</summary>
-      <div className={styles.adaptDisclosureBody}>
-        <p className={styles.adaptPanelSubtitle}>Draft a teleprompter-ready script with AI, edit it, then read it while you record.</p>
-        <div className={styles.adaptRow}>
+      <MuiDisclosureBox component="summary">Lecture script and teleprompter</MuiDisclosureBox>
+      <Box className={styles.adaptDisclosureBody}>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>Draft a teleprompter-ready script with AI, edit it, then read it while you record.</Typography>
+        <Box className={styles.adaptRow}>
           <TextField
             label="Topic"
             value={scriptTopic}
@@ -132,7 +135,7 @@ export default function LectureScriptPanel({
           >
             {scriptBusy ? "Writing…" : script ? "Regenerate" : "Generate script"}
           </Button>
-        </div>
+        </Box>
         <TextField
           label="Objectives / notes (optional)"
           value={scriptObjectives}
@@ -143,7 +146,7 @@ export default function LectureScriptPanel({
           size="small"
         />
         {scriptError && (
-          <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{scriptError}</p>
+          <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{scriptError}</Typography>
         )}
         {script && (
           <>
@@ -156,8 +159,8 @@ export default function LectureScriptPanel({
               onChange={(e) => setScript(e.target.value)}
               size="small"
             />
-            <div className={styles.ghActions}>
-              <span className={styles.ghMeta}>{script.trim().split(/\s+/).length} words · ~{Math.max(1, Math.round(script.trim().split(/\s+/).length / 140))} min at speaking pace</span>
+            <Box className={styles.ghActions}>
+              <Box component="span" className={styles.ghMeta}>{script.trim().split(/\s+/).length} words · ~{Math.max(1, Math.round(script.trim().split(/\s+/).length / 140))} min at speaking pace</Box>
               <Button
                 variant="text"
                 size="small"
@@ -179,12 +182,12 @@ export default function LectureScriptPanel({
               >
                 Teleprompter
               </Button>
-            </div>
+            </Box>
             {/* CC3: a row holds fields OR buttons, never both - the Text
                 size select is a field and gets its own .adaptRow under the
                 Copy/Teleprompter button row. */}
             {prompterOn && (
-              <div className={styles.adaptRow}>
+              <Box className={styles.adaptRow}>
                 <TextField
                   select
                   size="small"
@@ -197,11 +200,11 @@ export default function LectureScriptPanel({
                   <MenuItem value="md">Medium</MenuItem>
                   <MenuItem value="lg">Large</MenuItem>
                 </TextField>
-              </div>
+              </Box>
             )}
           </>
         )}
-      </div>
-    </details>
+      </Box>
+    </MuiDisclosureBox>
   );
 }

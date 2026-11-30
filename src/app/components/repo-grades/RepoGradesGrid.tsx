@@ -34,6 +34,7 @@
 // network) and hands the resulting STRING to `ColumnHeaderControls`, which
 // never calls it itself. Same "render what a pure function decided, resolve
 // nothing here" posture as the rest of this file.
+import { ListItem } from "@mui/material";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Autocomplete, Box, Checkbox, Collapse, Link, ListItemText, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField, Typography, createFilterOptions } from "@mui/material";
 import { collectRubricOrder, rubricSlotHeight } from "./rubricAlignment";
@@ -62,6 +63,7 @@ import type { CanvasAssignmentBrief } from "@/lib/canvas";
 import styles from "./repo-grades.module.css";
 import dashboardStyles from "./repo-grades-dashboard.module.css";
 import pageStyles from "../../page.module.css";
+import { Box as MuiTableBox } from "@mui/material";
 
 /**
  * U12.52 / the fairness fix's other half: the ONE place a column's
@@ -338,8 +340,8 @@ function ColumnHeaderControls({
   const activeRequests = activeTargetRequests(columnRequests);
 
   return (
-    <div className={styles.columnHeader}>
-      <div className={styles.actionHeading}>
+    <Box className={styles.columnHeader}>
+      <Box className={styles.actionHeading}>
         <TableSortLabel
           component="button"
           active={folderSortActive}
@@ -349,7 +351,7 @@ function ColumnHeaderControls({
           aria-label={`Sort by ${label} score`}
           title={`${label} — sort by saved percentage`}
         >
-          <span className={styles.columnTitle}>{label}</span>
+          <Box component="span" className={styles.columnTitle}>{label}</Box>
         </TableSortLabel>
         <TargetRequestChip request={activeRequests[0] ?? latestTargetRequest(columnRequests)} />
         <RepoGradeActionsMenu label={`Folder actions: ${folderName}`}>
@@ -392,11 +394,11 @@ function ColumnHeaderControls({
             </MenuItem>,
           ]}
         </RepoGradeActionsMenu>
-      </div>
+      </Box>
       {column.folder && column.folder !== label && (
-        <span className={`${dashboardStyles.matrixMeta} ${styles.columnFolder}`} title={column.folder}>{column.folder}</span>
+        <Box component="span" className={`${dashboardStyles.matrixMeta} ${styles.columnFolder}`} title={column.folder}>{column.folder}</Box>
       )}
-      <span id={queueStatusId} className={styles.postReason} role="status">
+      <Box component="span" id={queueStatusId} className={styles.postReason} role="status">
         {gradingThisColumn && <>
           {queue?.folderState === "paused" && "Folder queue paused. "}
           {queue?.folderState === "stopping" && "Folder queue stopped. "}
@@ -405,8 +407,8 @@ function ColumnHeaderControls({
           {!!queue?.running && ` ${queue.running} in progress will finish.`}
           {!!queue?.stopped && ` ${queue.stopped} stopped before starting.`}
         </>}
-      </span>
-      {busy && <span className={styles.postReason} role="status">Posting to Canvas…</span>}
+      </Box>
+      {busy && <Box component="span" className={styles.postReason} role="status">Posting to Canvas…</Box>}
       <Collapse in={folderOptionsOpen} timeout={0} sx={{ width: "100%" }}>
         <Autocomplete size="small" fullWidth options={assignments}
           value={assignments.find((assignment) => assignment.id === column.assignmentId)
@@ -419,13 +421,13 @@ function ColumnHeaderControls({
           noOptionsText="No matching assignments"
           renderOption={(props, assignment) => {
             const { key, ...optionProps } = props;
-            return <li key={key} {...optionProps}>{assignment.name} (ID: {assignment.id})</li>;
+            return <ListItem disablePadding sx={{ display: "list-item" }} key={key} {...optionProps}>{assignment.name} (ID: {assignment.id})</ListItem>;
           }}
           renderInput={(params) => <TextField {...params} placeholder="Search assignments"
             slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, "aria-label": `Canvas assignment for the ${column.folder} column` } }} />}
         />
       </Collapse>
-    </div>
+    </Box>
   );
 }
 
@@ -514,9 +516,9 @@ export default function RepoGradesGrid({
 
   if (gradebookRows.length === 0 && visibleColumns.length === 0) {
     return (
-      <p className={pageStyles.emptyState}>
+      <Typography component="p" variant="inherit" className={pageStyles.emptyState}>
         {loading ? "Loading gradebook…" : emptyStateMessage ?? "No repositories or assignment results to display."}
-      </p>
+      </Typography>
     );
   }
 
@@ -535,10 +537,10 @@ export default function RepoGradesGrid({
   return (<>
     <Table ref={tableRef} stickyHeader size="small" className={styles.grid} role="table" aria-label="Repository gradebook by student and assignment"
       aria-busy={loading} style={{ "--rg-assignment-count": visibleColumns.length } as CSSProperties}>
-      <colgroup>
-        <col className={styles.studentTrack} />
-        {visibleColumns.length > 0 && <col span={visibleColumns.length} />}
-      </colgroup>
+      <MuiTableBox component="colgroup">
+        <MuiTableBox component="col" className={styles.studentTrack} />
+        {visibleColumns.length > 0 && <MuiTableBox component="col" span={visibleColumns.length} />}
+      </MuiTableBox>
       <TableHead role="rowgroup">
         <TableRow role="row">
           <TableCell component="th" scope="col" role="columnheader" className={styles.studentColumn}
@@ -557,7 +559,7 @@ export default function RepoGradesGrid({
             return (
               <TableCell component="th" scope="col" role="columnheader" key={folder}
                 aria-sort={sortAriaValue(folderSortActive, sort.direction)}>
-                <div className={styles.columnSelectionHeading}>
+                <Box className={styles.columnSelectionHeading}>
                 <Checkbox size="small" className={styles.selectionCheckbox} checked={columnTargets.length > 0 && selectedCount === columnTargets.length}
                   indeterminate={selectedCount > 0 && selectedCount < columnTargets.length} disabled={!folder || columnTargets.length === 0}
                   onChange={() => onToggleGradeCells(columnTargets)}
@@ -590,19 +592,19 @@ export default function RepoGradesGrid({
                     onSortChange={onSortChange}
                   />
                 ) : (
-                  <div className={styles.actionHeading}><TableSortLabel component="button" active={folderSortActive} direction={folderSortActive ? sort.direction : "asc"}
+                  <Box className={styles.actionHeading}><TableSortLabel component="button" active={folderSortActive} direction={folderSortActive ? sort.direction : "asc"}
                     className={styles.sortHeaderButton}
                     aria-label={`Sort by ${label} score`}
                     title={`${label} — sort by saved percentage`}
                     onClick={() => onSortChange(toggleRepoGradeSort(sort, "folder", folder))}>
-                    <span className={styles.columnTitle}>{label}</span>
+                    <Box component="span" className={styles.columnTitle}>{label}</Box>
                   </TableSortLabel>
                     <RepoTargetGradeActions label={`Folder actions: ${folder || "Repository root"}`}
                       requests={findTargetRequests(targetRequests, targetCourseId, folder, null)} available={durableGradeAvailable}
                       pending={durableGradePending} root={!folder} onStart={() => onGradeColumn(folder)} onControl={onControlTarget} />
-                  </div>
+                  </Box>
                 )}
-                </div>
+                </Box>
               </TableCell>
             );
           })}
@@ -613,12 +615,12 @@ export default function RepoGradesGrid({
           <TableRow role="row" key={key}>
             <TableCell component="th" scope="row" role="rowheader" className={styles.studentColumn}>
               {name && <strong>{name}</strong>}
-              {!repos.length && <span className={dashboardStyles.matrixMeta}>No linked repository</span>}
+              {!repos.length && <Box component="span" className={dashboardStyles.matrixMeta}>No linked repository</Box>}
               {repos.map((repo) => {
                 const rowTargets = visibleColumns.filter(({ folder }) => !!folder).map(({ folder }) => ({ repo: repo.name, folder }));
                 const rowCount = rowTargets.filter(({ folder }) => selectedGradeCells.has(gradeSelectionKey(repo.name, folder))).length;
                 return <Box key={repo.name}>
-                <div className={styles.repoSelectionRow}>
+                <Box className={styles.repoSelectionRow}>
                   <Checkbox size="small" className={styles.selectionCheckbox} checked={rowTargets.length > 0 && rowCount === rowTargets.length}
                     indeterminate={rowCount > 0 && rowCount < rowTargets.length} disabled={!rowTargets.length}
                     onChange={() => onToggleGradeCells(rowTargets)}
@@ -626,7 +628,7 @@ export default function RepoGradesGrid({
                   <RepoGradebookIdentity repo={repo.name} row={repo.active} linked={name !== null}
                     selectedFolder={selectedFolder} selected={selected}
                     onToggleSelected={onToggleSelected} />
-                </div>
+                </Box>
                 {attentionReasons?.has(repo.name.toLowerCase()) && <Box sx={{ borderLeft: 3, borderColor: "warning.main", pl: 1, mt: 1 }}>
                   <Typography component="p" variant="caption" color="text.primary" sx={{ fontWeight: "bold" }}>Needs attention</Typography>
                   {attentionReasons.get(repo.name.toLowerCase())?.map((reason) => <Typography key={reason}
@@ -638,8 +640,8 @@ export default function RepoGradesGrid({
             {visibleColumns.map(({ folder, label }) => {
               return (
                 <TableCell role="cell" key={folder}>
-                  <span className={styles.cellColumnLabel} aria-hidden="true">{label}</span>
-                  {!repos.length && <span className={dashboardStyles.matrixMeta}>Submission unknown</span>}
+                  <Box component="span" className={styles.cellColumnLabel} aria-hidden="true">{label}</Box>
+                  {!repos.length && <Box component="span" className={dashboardStyles.matrixMeta}>Submission unknown</Box>}
                   {repos.map((repo) => {
                     const row = repo.active;
                     const cell = row?.cells[folder];
@@ -652,22 +654,22 @@ export default function RepoGradesGrid({
                       activeCellsByKey, targetCourseId, repo.name, folder, requests, targetRequestsUnavailable, activeCellsUnavailable, hasGradedResult,
                     ) ?? localProgress;
                     return (
-                      <div key={repo.name} className={`${dashboardStyles.matrixResult} ${hasMultipleRepos ? dashboardStyles.matrixResultWithRepoHead : ""}`}>
-                        {hasMultipleRepos && <div className={dashboardStyles.matrixRepoHead} title={multipleRepos ? repo.name : undefined}>
+                      <Box key={repo.name} className={`${dashboardStyles.matrixResult} ${hasMultipleRepos ? dashboardStyles.matrixResultWithRepoHead : ""}`}>
+                        {hasMultipleRepos && <Box className={dashboardStyles.matrixRepoHead} title={multipleRepos ? repo.name : undefined}>
                           {multipleRepos && <strong>{repo.name}</strong>}
-                        </div>}
-                        <div className={dashboardStyles.matrixActions}><RepoTargetGradeActions
+                        </Box>}
+                        <Box className={dashboardStyles.matrixActions}><RepoTargetGradeActions
                           label={`Grade actions: ${repo.name} / ${folder || "Repository root"}`}
                           requests={requests} showRequestStatus={false}
                           available={durableGradeAvailable} pending={durableGradePending} root={!folder}
-                          onStart={() => onGradeTarget(repo.name, folder)} onControl={onControlTarget} /></div>
+                          onStart={() => onGradeTarget(repo.name, folder)} onControl={onControlTarget} /></Box>
                         <Checkbox size="small" disabled={!folder} className={`${dashboardStyles.matrixSelection} ${styles.selectionCheckbox}`}
                           checked={selectedGradeCells.has(gradeSelectionKey(repo.name, folder))}
                           onChange={() => onToggleGradeCells([{ repo: repo.name, folder }])}
                           slotProps={{ input: { "aria-label": `Select ${repo.name} for ${label}` } }} />
                         <RepoGradeResultDetails courseId={targetCourseId} repo={repo} folder={folder}
                           scanStatus={cell?.status} criterionOrder={rubricOrders.get(folder) ?? []} progress={progress} />
-                      </div>
+                      </Box>
                     );
                   })}
                 </TableCell>
@@ -694,17 +696,17 @@ function RepoGradebookIdentity({ repo, row, linked, selectedFolder, selected, on
   linked: boolean;
 } & Pick<RepoGradesGridProps, "selectedFolder" | "selected" | "onToggleSelected">) {
   if (!row) return (
-    <div className={styles.repoIdentity}>
+    <Box className={styles.repoIdentity}>
       {repo}
-      {!linked && <span className={dashboardStyles.matrixMeta}>Unlinked repository</span>}
-    </div>
+      {!linked && <Box component="span" className={dashboardStyles.matrixMeta}>Unlinked repository</Box>}
+    </Box>
   );
   const repoLinkHref = buildRepoGradeRowLinkHref(row.htmlUrl, row.defaultBranch, selectedFolder);
   const isFolderScoped = selectedFolder !== ALL_FOLDERS && selectedFolder !== "";
   const repoLinkAccessibleName = isFolderScoped ? buildRepoGradeRowLinkText(row.repo, row.defaultBranch) : undefined;
   return (
-    <div className={styles.repoIdentity}>
-      <div className={styles.repoIdentityControls}>
+    <Box className={styles.repoIdentity}>
+      <Box className={styles.repoIdentityControls}>
         <Checkbox size="small" className={styles.selectionCheckbox} checked={selected.has(row.repo)}
           slotProps={{ input: { "aria-label": `Select ${row.repo}` } }}
           onChange={() => onToggleSelected(row.repo)} />
@@ -714,10 +716,10 @@ function RepoGradebookIdentity({ repo, row, linked, selectedFolder, selected, on
             {row.repo}
           </Link>
         ) : row.repo}
-      </div>
-      {row.folderError && <div className={pageStyles.error}>{row.folderError}</div>}
-      {!linked && <span className={dashboardStyles.matrixMeta}>Unlinked repository</span>}
-    </div>
+      </Box>
+      {row.folderError && <Box className={pageStyles.error}>{row.folderError}</Box>}
+      {!linked && <Box component="span" className={dashboardStyles.matrixMeta}>Unlinked repository</Box>}
+    </Box>
   );
 }
 

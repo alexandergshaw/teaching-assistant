@@ -17,6 +17,9 @@
 // composer field after clearing it, so the next paste does not cost an extra
 // click back into the field (clicking Send moves focus to the button;
 // pressing Enter does not move focus at all).
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useRef, useState, type CSSProperties, type ChangeEvent, type DragEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -299,15 +302,15 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
   };
 
   return (
-    <div className={chatStyles.composer} onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
+    <Box className={chatStyles.composer} onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
       <SubmissionDrop disabled={controlsDisabled} sharedLatch={intakeLatch} reviewFiles={reviewFiles} getSessionEpoch={getSessionEpoch} sessionEpoch={sessionEpoch} panelDropRef={panelDropRef} onMany={(files) => onSubmitFiles(files, undefined, "multiple")}
         onOne={(name, files) => submitOneFileGroup(name, files, (items, label) => onSubmitFiles(items, label, "single"), onSubmitComposite)}
         onText={(name, content) => onSubmitComposite(name, [{ kind: "text", content }])} onReviewed={onSubmitReviewed} />
-      {dropNotice && <span role="status">Drop files in the submission area above.</span>}
+      {dropNotice && <Box component="span" role="status">Drop files in the submission area above.</Box>}
       <Accordion>
-        <AccordionSummary expandIcon={<span aria-hidden="true">+</span>}>More submission options</AccordionSummary>
+        <AccordionSummary expandIcon={<Box component="span" aria-hidden="true">+</Box>}>More submission options</AccordionSummary>
         <AccordionDetails>
-      <div className={`${styles.ghActions} ${chatStyles.composerRow}`}>
+      <Box className={`${styles.ghActions} ${chatStyles.composerRow}`}>
         <Button size="small" aria-pressed={mode === "text"} variant={mode === "text" ? "contained" : "outlined"} onClick={() => selectMode("text")} disabled={controlsDisabled}>Combine parts</Button>
         <Button size="small" aria-pressed={mode === "url"} variant={mode === "url" ? "contained" : "outlined"} onClick={() => selectMode("url")} disabled={controlsDisabled}>Add link</Button>
         <Button size="small" aria-pressed={mode === "record"} variant={mode === "record" ? "contained" : "outlined"} onClick={() => selectMode("record")} disabled={controlsDisabled}>Record</Button>
@@ -326,34 +329,34 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
           {capture.snapping ? "Capturing..." : "Snap screenshot"}
         </Button>
         {mode !== "record" && capture.error && (
-          <span role="alert" className={styles.ghMeta}>
+          <Box component="span" role="alert" className={styles.ghMeta}>
             {capture.error}
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {!trayActive && mode !== "record" && mode !== "lms" && (
-        <span className={styles.ghMeta}>
+        <Box component="span" className={styles.ghMeta}>
           To combine files, text, or a link, add each part and then select Grade submission.
-        </span>
+        </Box>
       )}
 
       {compositeError && <Alert severity="warning">{compositeError}</Alert>}
       {compositeUncertain && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => setCompositeUncertain(false)}>I checked results</Button>}>The combined submission could not be confirmed. Check previous results before retrying.</Alert>}
       {parts.length > MAX_RECORDING_FRAMES && <Alert severity="warning">This submission has too many parts. Remove parts until it has at most {MAX_RECORDING_FRAMES} before grading.</Alert>}
       {trayActive && (
-        <div role="group" aria-label="Composite submission parts">
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        <Box role="group" aria-label="Composite submission parts">
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {parts.map((part, index) => (
-              <li key={index} className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
-                <span className={styles.ghMeta}>{describePart(part)}</span>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={index} className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+                <Box component="span" className={styles.ghMeta}>{describePart(part)}</Box>
                 <Button variant="text" size="small" aria-label={`Remove part ${index + 1}`} disabled={controlsDisabled} onClick={() => removePart(index)}>
                   Remove
                 </Button>
-              </li>
+              </ListItem>
             ))}
-          </ul>
-          <div className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+          </List>
+          <Box className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
             <TextField
               size="small"
               className={chatStyles.composerLabel}
@@ -366,12 +369,12 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
             <Button variant="contained" aria-label="Grade submission" disabled={controlsDisabled || compositeUncertain || parts.length > MAX_RECORDING_FRAMES || capture.recording || capture.snapping} onClick={() => void handleGrade()}>
               {`Grade submission (${parts.length})`}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {mode === "text" && (
-        <div className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+        <Box className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
           <TextField
             inputRef={textFieldRef}
             multiline
@@ -399,11 +402,11 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
             }}
           />
           <Button variant="outlined" disabled={controlsDisabled || !text.trim()} onClick={handleAddTextPart}>Add text part</Button>
-        </div>
+        </Box>
       )}
 
       {mode === "record" && (
-        <div className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+        <Box className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
           {capture.recording ? (
             <Button variant="contained" size="small" aria-label="Stop recording" onClick={capture.stop}>
               {`Stop recording (${capture.frameCount} captured)`}
@@ -419,21 +422,21 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
               Start recording
             </Button>
           )}
-          <span className={styles.ghMeta}>
+          <Box component="span" className={styles.ghMeta}>
             {trayRoom < 1
               ? `The tray is full (${MAX_RECORDING_FRAMES} parts). Remove one to record.`
               : "Frames are captured every few seconds and added as parts when you stop."}
-          </span>
+          </Box>
           {capture.error && (
-            <span role="alert" className={styles.ghMeta}>
+            <Box component="span" role="alert" className={styles.ghMeta}>
               {capture.error}
-            </span>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
 
       {mode === "url" && (
-        <div className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+        <Box className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
           <TextField
             type="url"
             className={chatStyles.composerGrow}
@@ -458,7 +461,7 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
           </Button>
           {urlError && <Alert severity="warning">{urlError}</Alert>}
           {urlUncertain && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => setUrlUncertain(false)}>I checked results</Button>}>This link may have queued work. Check results before retrying.</Alert>}
-        </div>
+        </Box>
       )}
 
       {mode === "lms" && (() => {
@@ -488,7 +491,7 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
           ...LMS_ASSIGNMENT_COPY,
         });
         return (
-        <div className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
+        <Box className={`${styles.adaptRow} ${chatStyles.composerRow}`}>
           <TextField
             select
             size="small"
@@ -544,17 +547,17 @@ export function ChatComposer({ disabled, sharedLatch, reviewFiles = false, getSe
             {lmsBusy ? "Working..." : "Grade"}
           </Button>
           {lmsError && (
-            <span role="alert" className={styles.ghMeta}>
+            <Box component="span" role="alert" className={styles.ghMeta}>
               {lmsError}
-            </span>
+            </Box>
           )}
           {lmsUncertain && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => setLmsUncertain(false)}>I checked results</Button>}>This assignment may have queued work. Check results before retrying.</Alert>}
-        </div>
+        </Box>
         );
       })()}
         </AccordionDetails>
       </Accordion>
-    </div>
+    </Box>
   );
 }
 

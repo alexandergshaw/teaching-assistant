@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import type { WorkflowSchedule } from "@/lib/workflow-schedules";
 import type { WorkflowTrigger } from "@/lib/workflow-triggers";
@@ -19,6 +21,7 @@ import { CronHeartbeatStatus } from "./CronHeartbeatStatus";
 import { ScheduledReleasesPanel } from "./ScheduledReleasesPanel";
 import styles from "../../page.module.css";
 import tableStyles from "./AutomationsTable.module.css";
+import { TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, Table as MuiTable, TableBody as MuiTableBody } from "@mui/material";
 
 // The Automations hub: every schedule and trigger, grouped into Scheduled
 // and Triggered (AC2) - they answer different questions ("what runs on a
@@ -130,22 +133,22 @@ export function AutomationsPanel({
   // group below).
   if (schedules !== null && triggers !== null && scheduled.length === 0 && triggered.length === 0) {
     return (
-      <div>
+      <Box>
         {/* The scheduler's own status belongs here too (H3 item 13): "is the
             runner alive at all" is a fact about the deployment, not about
             whether this instructor has scheduled anything yet - an empty
             list and a dead cron are unrelated problems. */}
         <CronHeartbeatStatus />
-        <p className={styles.fieldHint}>No workflows are scheduled or have triggers yet.</p>
-        <p className={styles.fieldHint} style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No workflows are scheduled or have triggers yet.</Typography>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
           Open a workflow in the Workflows tab and use the Automate panel to add schedules or triggers.
-        </p>
+        </Typography>
         {/* F11.4: scheduled releases are an independent concern from
             workflow schedules/triggers - a course with zero of the latter
             can still have releases pending from the Modules view, so this
             mounts here too rather than only in the populated branch below. */}
         <ScheduledReleasesPanel />
-      </div>
+      </Box>
     );
   }
 
@@ -157,10 +160,10 @@ export function AutomationsPanel({
     sort.field === field ? (sort.direction === "asc" ? "ascending" : "descending") : "none";
 
   const renderHead = () => (
-    <thead>
-      <tr>
+    <MuiTableHead>
+      <MuiTableRow>
         {COLUMN_ORDER.map((field) => (
-          <th
+          <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
             key={field}
             scope="col"
             aria-sort={ariaSortFor(field)}
@@ -169,15 +172,15 @@ export function AutomationsPanel({
           >
             {COLUMN_LABELS[field]}
             {sortIndicator(field)}
-          </th>
+          </MuiTableCell>
         ))}
-        <th scope="col">Actions</th>
-      </tr>
-    </thead>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Actions</MuiTableCell>
+      </MuiTableRow>
+    </MuiTableHead>
   );
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-8)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-8)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {/* The scheduler's own status, above both groups (H3 item 13) - this
           is the view that already answers "what is set to run
           automatically", so "is the runner alive at all" belongs at its
@@ -192,22 +195,22 @@ export function AutomationsPanel({
       <ScheduledReleasesPanel />
 
       {anyNeedsAttention && (
-        <div>
-          <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`} style={{ display: "inline-block" }}>
+        <Box>
+          <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`} style={{ display: "inline-block" }}>
             Needs attention
-          </span>
-        </div>
+          </Box>
+        </Box>
       )}
 
-      <section>
-        <h3 style={{ margin: "0 0 var(--space-2)", fontSize: "var(--font-size-xl)" }}>Scheduled ({scheduled.length})</h3>
+      <Box component="section">
+        <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--font-size-xl)" }}>Scheduled ({scheduled.length})</Typography>
         {scheduled.length === 0 ? (
-          <p className={styles.fieldHint}>No workflows are scheduled yet.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No workflows are scheduled yet.</Typography>
         ) : (
-          <div className={tableStyles.scroller}>
-            <table className={tableStyles.table}>
+          <Box className={tableStyles.scroller}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
               {renderHead()}
-              <tbody>
+              <MuiTableBody>
                 {sortedScheduled.map((row) => (
                   <ScheduleRow
                     key={row.key}
@@ -231,21 +234,21 @@ export function AutomationsPanel({
                     onToggle={onToggleSchedule}
                   />
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </MuiTableBody>
+            </MuiTable>
+          </Box>
         )}
-      </section>
+      </Box>
 
-      <section>
-        <h3 style={{ margin: "0 0 var(--space-2)", fontSize: "var(--font-size-xl)" }}>Triggered ({triggered.length})</h3>
+      <Box component="section">
+        <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-2)", fontSize: "var(--font-size-xl)" }}>Triggered ({triggered.length})</Typography>
         {triggered.length === 0 ? (
-          <p className={styles.fieldHint}>No triggered workflows yet.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No triggered workflows yet.</Typography>
         ) : (
-          <div className={tableStyles.scroller}>
-            <table className={tableStyles.table}>
+          <Box className={tableStyles.scroller}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
               {renderHead()}
-              <tbody>
+              <MuiTableBody>
                 {sortedTriggered.map((row) => (
                   <TriggerRow
                     key={row.key}
@@ -272,11 +275,11 @@ export function AutomationsPanel({
                     onToggle={onToggleTrigger}
                   />
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </MuiTableBody>
+            </MuiTable>
+          </Box>
         )}
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -23,6 +23,8 @@
 // only `variantFor(...)` site; every other button here is a plain outlined
 // Button or a ConfirmArmButtons whose `idleVariant` is "outlined".
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type { RefObject } from "react";
 import { Button, InputAdornment, IconButton, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -100,10 +102,10 @@ export default function MessageReplyToolbar({
   }));
 
   return (
-    <div className={panelStyles.stickyToolbar}>
+    <Box className={panelStyles.stickyToolbar}>
       <SegmentedToggle label="Filter threads by status" options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           type="search"
           size="small"
@@ -134,16 +136,16 @@ export default function MessageReplyToolbar({
           }}
         />
         {filterActive && (
-          <span className={styles.fieldHint}>
+          <Box component="span" className={styles.fieldHint}>
             {`Showing ${visibleCount} of ${totalCount} thread${totalCount === 1 ? "" : "s"}.`}{" "}
-            <button type="button" className={styles.linkButton} onClick={handleClearFilters}>
+            <Button type="button" className={styles.linkButton} onClick={handleClearFilters}>
               Clear
-            </button>
-          </span>
+            </Button>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button size="small" variant={variantFor(primaryAction === "draft")} loading={drafting} loadingPosition="start" onClick={onDraftMissing}>
           Draft the missing replies
         </Button>
@@ -165,7 +167,7 @@ export default function MessageReplyToolbar({
         >
           {`Save all as drafts (${saveAllCount})`}
         </Button>
-        <span className={controls.pushEnd}>
+        <Box component="span" className={controls.pushEnd}>
           <ConfirmArmButtons
             armed={deleteArmed}
             idleLabel="Delete table"
@@ -177,9 +179,9 @@ export default function MessageReplyToolbar({
             onCancel={onCancelDelete}
             consequenceId={deleteConsequenceId}
           />
-        </span>
-      </div>
-      {drafting && draftingRemaining > 0 && <p className={styles.fieldHint}>{`Drafting ${draftingRemaining} remaining`}</p>}
-    </div>
+        </Box>
+      </Box>
+      {drafting && draftingRemaining > 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting ${draftingRemaining} remaining`}</Typography>}
+    </Box>
   );
 }

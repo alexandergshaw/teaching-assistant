@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import React from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import { extForMime, renameRecordingFile } from "@/lib/recording-files";
@@ -66,9 +68,9 @@ export function PreviewExport({
   if (!captions) return null;
 
   return (
-    <fieldset className={controls.section}>
-      <legend className={controls.sectionLegend}>Preview and export</legend>
-      <div className={styles.adaptRow}>
+    <Box component="fieldset" className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>Preview and export</Box>
+      <Box className={styles.adaptRow}>
         <Button
           variant="outlined"
           size="small"
@@ -93,20 +95,20 @@ export function PreviewExport({
           <MenuItem value="mix">Original + voiceover</MenuItem>
           <MenuItem value="none">No audio (strip)</MenuItem>
         </TextField>
-      </div>
+      </Box>
       {!voiceReady && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           AI voice is not configured (set ELEVENLABS_API_KEY, and clone your voice on the Narrate a deck tab).
-        </p>
+        </Typography>
       )}
 
       {voError && (
-        <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {voError}
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button
           variant="outlined"
           size="small"
@@ -130,29 +132,29 @@ export function PreviewExport({
             Cancel
           </Button>
         )}
-      </div>
+      </Box>
 
       {previewing && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Previewing with {voMode === "original" ? "the original audio" : voMode === "voiceover" ? "AI voiceover only" : voMode === "mix" ? "original audio plus voiceover" : "no audio"}.
           {(voMode === "voiceover" || voMode === "mix") && Object.keys(cueAudio).length === 0 && " No generated voices yet - captions will be silent. Use Generate all voices."}
-        </p>
+        </Typography>
       )}
 
       {burning && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           The video plays through once (silently) while the captions are rendered in.
-        </p>
+        </Typography>
       )}
 
       {burnError && (
-        <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {burnError}
-        </p>
+        </Typography>
       )}
 
       {burned && (
-        <div className={controls.itemCard}>
+        <Box className={controls.itemCard}>
           <video
             key={burned.url}
             controls
@@ -161,8 +163,8 @@ export function PreviewExport({
             className={controls.playerVideo}
           />
           {burnedRow && (
-            <div>
-              <div className={styles.adaptRow}>
+            <Box>
+              <Box className={styles.adaptRow}>
                 <TextField
                   size="small"
                   label="Name"
@@ -194,11 +196,11 @@ export function PreviewExport({
                     }
                   }}
                 />
-              </div>
-              {renameNote && <p className={styles.fieldHint}>{renameNote}</p>}
-            </div>
+              </Box>
+              {renameNote && <Typography component="p" variant="inherit" className={styles.fieldHint}>{renameNote}</Typography>}
+            </Box>
           )}
-          <div className={styles.ghActions}>
+          <Box className={styles.ghActions}>
             <Button
               variant="outlined"
               size="small"
@@ -214,17 +216,17 @@ export function PreviewExport({
               Download captioned video
             </Button>
             {burnSave === "saving" && (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Saving to library…</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Saving to library…</Box>
             )}
             {burnSave === "done" && (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>In library - see the Files tab</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>In library - see the Files tab</Box>
             )}
             {burnSave === "failed" && (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Library save failed</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeDanger}`}>Library save failed</Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </fieldset>
+    </Box>
   );
 }

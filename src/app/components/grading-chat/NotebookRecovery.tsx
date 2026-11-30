@@ -1,4 +1,5 @@
 "use client";
+import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Stack } from "@mui/material";
 import type { SupabaseAuthObserver } from "@/context/supabase-auth-observer";
@@ -46,7 +47,7 @@ export function NotebookRecovery({ observer, available, recover }: { observer: S
   if (!available || !enabled) return null;
   return <Stack spacing={1}>
     <Button size="small" disabled={busy} onClick={() => void open()}>Recover notebook grading</Button>
-    {busy && <span role="status">Checking notebook grading...</span>}
+    {busy && <Box component="span" role="status">Checking notebook grading...</Box>}
     {message && <Alert severity="info">{message}</Alert>}
     {jobs.map(job => <Button key={job.attempt_id} size="small" disabled={busy} onClick={() => void select(job)}>{job.source_url} ({job.status})</Button>)}
   </Stack>;

@@ -264,7 +264,7 @@ tr.bodyRow td {
    with a continuation row, so it deliberately does NOT join the
    .summaryRow/.bodyRow border-suppression pair above - it keeps the shared
    table skin's ordinary cell border. */
-.filterEmptyCell {
+.filterEmptyCell, :is(td, th).filterEmptyCell {
   padding: var(--space-3) var(--space-2);
   color: var(--text-secondary);
   font-size: var(--font-size-md);

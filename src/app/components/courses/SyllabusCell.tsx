@@ -6,6 +6,8 @@
 // from the course's chosen syllabus template (the Generate button, which
 // reuses generateCourseSyllabusAction - see steps.course-setup.materials.ts's
 // starter-materials step for the reference flow this mirrors).
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState, type ReactNode } from "react";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -21,6 +23,7 @@ import { useSupabase } from "@/context/SupabaseProvider";
 import { SyllabusUploadControl } from "./SyllabusUploadControl";
 import styles from "../../page.module.css";
 import tableStyles from "./CoursesTable.module.css";
+import { TableCell as MuiTableCell } from "@mui/material";
 
 /** Describes which facts were blank so the generated syllabus's degraded
  * sections (left as the template's original text) are surfaced to the user
@@ -140,36 +143,36 @@ export default function SyllabusCell({
 
   if (!editing) {
     return (
-      <td style={{ minWidth: 160 }}>
-        <div onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" style={{ minWidth: 160 }}>
+        <Box onClick={startEdit} title="Click to edit" className={tableStyles.clickToEdit}>
           {syllabusName ? (
-            <span className={styles.courseResourceValue}>{syllabusName}</span>
+            <Box component="span" className={styles.courseResourceValue}>{syllabusName}</Box>
           ) : (
-            <span className={styles.courseResourceEmpty}>Not linked</span>
+            <Box component="span" className={styles.courseResourceEmpty}>Not linked</Box>
           )}
-        </div>
-        <div className={styles.courseResourceActions}>
+        </Box>
+        <Box className={styles.courseResourceActions}>
           {syllabusName && (
             <>
-              <button type="button" className={styles.linkButton} onClick={() => onPreview(course)} disabled={previewBusy}>
+              <Button type="button" className={styles.linkButton} onClick={() => onPreview(course)} disabled={previewBusy}>
                 {previewBusy ? "Opening…" : "Preview"}
-              </button>
-              <button type="button" className={styles.linkButton} onClick={() => onDownload(course)} disabled={downloadBusy}>
+              </Button>
+              <Button type="button" className={styles.linkButton} onClick={() => onDownload(course)} disabled={downloadBusy}>
                 {downloadBusy ? "Downloading…" : "Download"}
-              </button>
+              </Button>
             </>
           )}
           {canLms && (
-            <button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromLms(course)}>
+            <Button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromLms(course)}>
               {busy ? "Loading…" : "From LMS"}
-            </button>
+            </Button>
           )}
           {canImport && (
-            <button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromImport(course)}>
+            <Button type="button" className={styles.linkButton} disabled={busy} onClick={() => onFromImport(course)}>
               {busy ? "Loading…" : "From import"}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             className={styles.linkButton}
             disabled={generating || !course.syllabusTemplateId}
@@ -177,40 +180,40 @@ export default function SyllabusCell({
             onClick={() => void handleGenerate()}
           >
             {generating ? "Generating…" : "Generate"}
-          </button>
-        </div>
+          </Button>
+        </Box>
         {!course.syllabusTemplateId && (
-          <p className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Choose a syllabus template for this course first.</p>
+          <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Choose a syllabus template for this course first.</Typography>
         )}
         {generateError && (
-          <p className={`${styles.fieldHint} ${tableStyles.mt1Only} ${tableStyles.dangerLink}`}>{generateError}</p>
+          <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only} ${tableStyles.dangerLink}`}>{generateError}</Typography>
         )}
         {generateNote && !generateError && (
-          <p className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>{generateNote}</p>
+          <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>{generateNote}</Typography>
         )}
-        {menu && <span className={tableStyles.cellMenu}>{menu}</span>}
-      </td>
+        {menu && <Box component="span" className={tableStyles.cellMenu}>{menu}</Box>}
+      </MuiTableCell>
     );
   }
 
   return (
-    <td data-cell-editing="true" style={{ minWidth: 220 }}>
-      <div className={styles.tileEditor}>
+    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" data-cell-editing="true" style={{ minWidth: 220 }}>
+      <Box className={styles.tileEditor}>
         <TextField select size="small" fullWidth value={draft} onChange={(e) => setDraft(e.target.value)}>
           <MenuItem value="">No syllabus linked</MenuItem>
           {syllabi.map((s) => (
             <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
           ))}
         </TextField>
-        <div className={styles.tileEditorActions}>
+        <Box className={styles.tileEditorActions}>
           <Button variant="contained" size="small" disabled={saving} onClick={() => void commit()}>
             {saving ? "Saving…" : "Save"}
           </Button>
           <Button variant="text" size="small" disabled={saving} onClick={() => setEditing(false)}>
             Cancel
           </Button>
-        </div>
-        <p className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Or upload a file to save and link a new one directly:</p>
+        </Box>
+        <Typography component="p" variant="inherit" className={`${styles.fieldHint} ${tableStyles.mt1Only}`}>Or upload a file to save and link a new one directly:</Typography>
         <SyllabusUploadControl
           courseId={course.id}
           onUploaded={(syllabusId) => {
@@ -219,7 +222,7 @@ export default function SyllabusCell({
             setEditing(false);
           }}
         />
-      </div>
-    </td>
+      </Box>
+    </MuiTableCell>
   );
 }

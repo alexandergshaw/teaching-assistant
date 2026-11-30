@@ -3,6 +3,9 @@
 // The add/edit course form - ported as-is from CoursesTab (panel, not
 // redesigned). Opens above the table from the "New course" button, or from
 // a row's "Edit" action.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -183,11 +186,11 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
   };
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <p className={styles.adaptPanelTitle}>{form.id ? "Edit course" : "New course"}</p>
-        <p className={styles.adaptPanelSubtitle}>Link the resources that belong to this course. Only the name is required.</p>
-      </div>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelTitle}>{form.id ? "Edit course" : "New course"}</Typography>
+        <Typography component="p" variant="inherit" className={styles.adaptPanelSubtitle}>Link the resources that belong to this course. Only the name is required.</Typography>
+      </Box>
 
       <TextField
         label="Course name"
@@ -199,14 +202,14 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
         onChange={(e) => update({ name: e.target.value })}
       />
 
-      <div className={styles.adaptFieldGrid3}>
+      <Box className={styles.adaptFieldGrid3}>
         <TextField label="Course code" size="small" fullWidth placeholder="e.g. BIT270" value={form.courseCode} onChange={(e) => update({ courseCode: e.target.value })} />
         <TextField label="Term" size="small" fullWidth placeholder="e.g. Fall 2026" value={form.term} onChange={(e) => update({ term: e.target.value })} />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <p className={styles.syllabusSectionHeading}>Dates and schedule</p>
-        <div className={styles.adaptFieldGrid3}>
+      <Box className={styles.field}>
+        <Typography component="p" variant="inherit" className={styles.syllabusSectionHeading}>Dates and schedule</Typography>
+        <Box className={styles.adaptFieldGrid3}>
           <TextField label="Start date" size="small" fullWidth type="date" value={form.startDate}
             onChange={(e) => update({ startDate: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
           <TextField label="End date" size="small" fullWidth type="date" value={form.endDate}
@@ -231,10 +234,10 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
             onChange={(e) => update({ classLengthMinutes: e.target.value })} slotProps={{ htmlInput: { min: 1, step: 1 } }} />
           <TextField label="Weeks" size="small" fullWidth type="number" value={form.weeks} onChange={(e) => update({ weeks: e.target.value })} />
           <TextField label="Tests" size="small" fullWidth type="number" value={form.tests} onChange={(e) => update({ tests: e.target.value })} />
-        </div>
+        </Box>
         <TextField label="Breaks and holidays" size="small" fullWidth multiline minRows={2}
           placeholder="e.g. March 16-20 - Spring break" value={form.breaks} onChange={(e) => update({ breaks: e.target.value })} />
-      </div>
+      </Box>
 
       <TextField
         label="Description"
@@ -247,9 +250,9 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
         onChange={(e) => update({ description: e.target.value })}
       />
 
-      <div className={styles.field}>
-        <p className={styles.syllabusSectionHeading}>Instructor details</p>
-        <div className={styles.adaptFieldGrid3}>
+      <Box className={styles.field}>
+        <Typography component="p" variant="inherit" className={styles.syllabusSectionHeading}>Instructor details</Typography>
+        <Box className={styles.adaptFieldGrid3}>
           <TextField label="Instructor email" size="small" fullWidth type="email" value={form.email} onChange={(e) => update({ email: e.target.value })} />
           <TextField select label="Email client" size="small" fullWidth value={form.emailClient} onChange={(e) => update({ emailClient: e.target.value })}>
             {EMAIL_CLIENT_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
@@ -257,12 +260,12 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           <TextField label="Instructor title" size="small" fullWidth value={form.instructorTitle} onChange={(e) => update({ instructorTitle: e.target.value })} />
           <TextField label="Instructor credentials" size="small" fullWidth value={form.instructorCredentials} onChange={(e) => update({ instructorCredentials: e.target.value })} />
           <TextField label="Instructor department" size="small" fullWidth value={form.instructorDepartment} onChange={(e) => update({ instructorDepartment: e.target.value })} />
-        </div>
+        </Box>
         <TextField label="Instructor bio" size="small" fullWidth multiline minRows={2} value={form.instructorBio}
           onChange={(e) => update({ instructorBio: e.target.value })} />
-      </div>
+      </Box>
 
-      <div className={styles.adaptFieldGrid3}>
+      <Box className={styles.adaptFieldGrid3}>
         <TextField select label="LMS" size="small" fullWidth value={form.lms} onChange={(e) => update({ lms: e.target.value })}>
           <MenuItem value="">Not set</MenuItem>
           {COURSE_LMS_OPTIONS.map((opt) => (
@@ -288,9 +291,9 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
             <MenuItem key={k.value} value={k.value}>{k.label}</MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
 
-      <div className={styles.adaptFieldGrid3}>
+      <Box className={styles.adaptFieldGrid3}>
         <Autocomplete
           freeSolo
           options={institutions}
@@ -300,7 +303,7 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           fullWidth
           renderInput={(params) => <TextField {...params} label="Institution" placeholder="e.g. MCC" />}
         />
-      </div>
+      </Box>
 
       <TextField
         label="Canvas course URL"
@@ -311,8 +314,8 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
         onChange={(e) => update({ canvasUrl: e.target.value })}
       />
 
-      <div className={styles.field}>
-        <label>Organization (GitHub)</label>
+      <Box className={styles.field}>
+        <FormLabel>Organization (GitHub)</FormLabel>
         <Autocomplete
           freeSolo
           options={orgs}
@@ -322,31 +325,31 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           fullWidth
           renderInput={(params) => <TextField {...params} placeholder="e.g. my-university-org" />}
         />
-      </div>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Course codebases (GitHub)</label>
-        {form.repos.length === 0 && <p className={styles.fieldHint}>No repositories linked yet.</p>}
+      <Box className={styles.field}>
+        <FormLabel>Course codebases (GitHub)</FormLabel>
+        {form.repos.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No repositories linked yet.</Typography>}
         {form.repos.map((r, i) => (
-          <div key={i} className={styles.courseRepoRow}>
-            <div className={tableStyles.itemBody}>
+          <Box key={i} className={styles.courseRepoRow}>
+            <Box className={tableStyles.itemBody}>
               <GithubRepoPicker value={r.repo} onChange={(v) => updateRepo(i, { repo: v })} branch={r.branch} onBranchChange={(v) => updateRepo(i, { branch: v })} />
-            </div>
+            </Box>
             <Button variant="text" size="small" color="error" onClick={() => removeRepo(i)} title="Remove this repository">
               Remove
             </Button>
-          </div>
+          </Box>
         ))}
-        <div>
+        <Box>
           <Button variant="outlined" size="small" onClick={addRepo}>
             Add repository
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Syllabus</label>
-        <div className={styles.courseRepoRow}>
+      <Box className={styles.field}>
+        <FormLabel>Syllabus</FormLabel>
+        <Box className={styles.courseRepoRow}>
           <TextField select size="small" fullWidth value={form.syllabusId} onChange={(e) => update({ syllabusId: e.target.value })}>
             <MenuItem value="">No syllabus linked</MenuItem>
             {syllabi.map((s) => (
@@ -367,12 +370,12 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
               e.target.value = "";
             }}
           />
-        </div>
-        <p className={styles.fieldHint}>Pick a saved syllabus, or upload a .docx to save and link it here.</p>
-      </div>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Pick a saved syllabus, or upload a .docx to save and link it here.</Typography>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Textbook / required materials</label>
+      <Box className={styles.field}>
+        <FormLabel>Textbook / required materials</FormLabel>
         <TextField
           size="small"
           fullWidth
@@ -382,7 +385,7 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           value={form.textbook}
           onChange={(e) => update({ textbook: e.target.value })}
         />
-        <div>
+        <Box>
           <Button variant="outlined" size="small" disabled={extractingTextbook} onClick={() => textbookPhotoRef.current?.click()}>
             {extractingTextbook ? "Reading photo…" : "Extract from photo"}
           </Button>
@@ -398,11 +401,11 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
               e.target.value = "";
             }}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Roster</label>
+      <Box className={styles.field}>
+        <FormLabel>Roster</FormLabel>
         <TextField
           size="small"
           fullWidth
@@ -412,55 +415,55 @@ export default function AddCourseForm({ editing, institutions, orgs, syllabi, on
           value={form.roster}
           onChange={(e) => update({ roster: e.target.value })}
         />
-        <div>
+        <Box>
           <Button variant="outlined" size="small" disabled={fetchingRoster} onClick={() => void handleFetchRoster()}>
             {fetchingRoster ? "Fetching…" : "Fetch from Canvas"}
           </Button>
-        </div>
-        <p className={styles.fieldHint}>Fetching replaces the list with the course&apos;s Canvas enrollment (Last, First per line). Append | github-username to a line to link that student&apos;s GitHub account.</p>
-      </div>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Fetching replaces the list with the course&apos;s Canvas enrollment (Last, First per line). Append | github-username to a line to link that student&apos;s GitHub account.</Typography>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Topics</label>
+      <Box className={styles.field}>
+        <FormLabel>Topics</FormLabel>
         <TextField size="small" fullWidth multiline minRows={3} placeholder="One topic per line." value={form.topics} onChange={(e) => update({ topics: e.target.value })} />
-        <p className={styles.fieldHint}>One topic per line. Used to describe what the course covers.</p>
-      </div>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>One topic per line. Used to describe what the course covers.</Typography>
+      </Box>
 
-      <div className={styles.field}>
-        <label>Integrations</label>
-        {form.integrations.length === 0 && <p className={styles.fieldHint}>No integrations linked yet (e.g. Cengage, McGraw-Hill Connect, Pearson).</p>}
+      <Box className={styles.field}>
+        <FormLabel>Integrations</FormLabel>
+        {form.integrations.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No integrations linked yet (e.g. Cengage, McGraw-Hill Connect, Pearson).</Typography>}
         {form.integrations.map((it, i) => (
-          <div key={i} className={styles.courseRepoRow}>
+          <Box key={i} className={styles.courseRepoRow}>
             <TextField size="small" label="Name" placeholder="e.g. Cengage" value={it.name} onChange={(e) => updateIntegration(i, { name: e.target.value })} sx={{ flex: "0 0 200px" }} />
             <TextField size="small" fullWidth label="Link" placeholder="https://…" value={it.url} onChange={(e) => updateIntegration(i, { url: e.target.value })} sx={{ flex: 1 }} />
             <Button variant="text" size="small" color="error" onClick={() => removeIntegration(i)} title="Remove this integration">
               Remove
             </Button>
-          </div>
+          </Box>
         ))}
-        <div>
+        <Box>
           <Button variant="outlined" size="small" onClick={addIntegration}>
             Add integration
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <TextField label="Notes" size="small" fullWidth multiline minRows={2} placeholder="Anything else worth keeping with this course." value={form.notes} onChange={(e) => update({ notes: e.target.value })} />
 
-      {formNote && <p className={styles.fieldHint}>{formNote}</p>}
-      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {formNote && <Typography component="p" variant="inherit" className={styles.fieldHint}>{formNote}</Typography>}
+      {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
 
       {/* marginTop: 0 overrides page.module.css's .adaptActionBar (margin-top:
           14px) - see CoursesTable.tsx's identical override for why this
           stays inline rather than a same-specificity CSS class. */}
-      <div className={styles.adaptActionBar} style={{ marginTop: 0 }}>
+      <Box className={styles.adaptActionBar} style={{ marginTop: 0 }}>
         <Button variant="contained" size="small" onClick={() => void handleSave()} disabled={saving || !form.name.trim()}>
           {saving ? "Saving…" : form.id ? "Save changes" : "Create course"}
         </Button>
         <Button variant="text" size="small" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

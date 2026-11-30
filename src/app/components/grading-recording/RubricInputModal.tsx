@@ -97,6 +97,9 @@
 // describeSuspiciousExtractionMessage) that names the scanned-PDF
 // possibility, states plainly that this app has no OCR, and tells the
 // instructor to paste the text directly instead - never a generic failure.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useId, useRef, useState, type ChangeEvent, type DragEvent, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import { extractSyllabusTextAction } from "@/app/actions";
@@ -121,6 +124,7 @@ import {
   type RubricTextSource,
   type RubricUploadNotice,
 } from "./rubric-input";
+import { AppTextarea } from "@/app/components/ui/AppFormField";
 
 export interface RubricInputModalProps {
   /** Called once, with the reviewed rubric text (already non-blank -
@@ -269,23 +273,23 @@ export function RubricInputModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(720px, 95vw)", maxWidth: "none" }}
     >
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>Paste or upload a rubric</h3>
-          <p className={styles.previewMeta}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">Paste or upload a rubric</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             Paste the rubric text below, or upload a file to fill it in - either way, review the text before
             continuing.
-          </p>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          </Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {/* CC15: a plain body container, not the pre-wrap .previewContent
           preview box - this is live form controls, not extracted text. */}
-      <div className={sharedStyles.modalBody}>
-        <div
+      <Box className={sharedStyles.modalBody}>
+        <Box
           className={`${sharedStyles.dropZone} ${dragOver ? sharedStyles.dropZoneActive : ""}`}
           onDragOver={(event) => {
             event.preventDefault();
@@ -329,10 +333,10 @@ export function RubricInputModal({
               aria-describedby={`${textareaId}-file-hint`}
             />
           </Button>
-          <span id={`${textareaId}-file-hint`} className={styles.fieldHint}>
+          <Box component="span" id={`${textareaId}-file-hint`} className={styles.fieldHint}>
             or drop it here - .docx, .pdf, .txt or .md, up to 25 MB
-          </span>
-        </div>
+          </Box>
+        </Box>
 
         {notice && (
           // CC11: "warning" (a suspiciously-short extraction, R1a/R2b) gets
@@ -346,25 +350,25 @@ export function RubricInputModal({
           // and the instructor is not blocked from continuing. "success" is
           // ordinary information, not a notice.
           notice.kind === "success" ? (
-            <p className={styles.fieldHint} role="status" aria-live="polite">
+            <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">
               {notice.text}
-            </p>
+            </Typography>
           ) : (
-            <p
+            <Typography component="p" variant="inherit"
               className={`${controls.notice} ${notice.kind === "error" ? controls.noticeDanger : controls.noticeWarning}`}
               role={notice.kind === "error" ? "alert" : "status"}
               aria-live={notice.kind === "error" ? "assertive" : "polite"}
             >
               {notice.text}
-            </p>
+            </Typography>
           )
         )}
 
-        <div className={styles.field}>
-          <label htmlFor={textareaId}>
+        <Box className={styles.field}>
+          <FormLabel htmlFor={textareaId}>
             Rubric text - {describeRubricSourceLabel(source, uploadedFileName)}
-          </label>
-          <textarea
+          </FormLabel>
+          <AppTextarea
             id={textareaId}
             value={rubricText}
             onChange={handleTextChange}
@@ -373,17 +377,17 @@ export function RubricInputModal({
             placeholder="Paste the grading rubric here, or use the upload above."
             className={sharedStyles.rubricTextarea}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.previewFooter}>
+      <Box className={styles.previewFooter}>
         <Button variant="outlined" size="small" onClick={onClose}>
           Cancel
         </Button>
         <Button variant="contained" size="small" onClick={handleSubmit} disabled={!canSubmit}>
           Use this rubric
         </Button>
-      </div>
+      </Box>
     </ModalShell>
   );
 }

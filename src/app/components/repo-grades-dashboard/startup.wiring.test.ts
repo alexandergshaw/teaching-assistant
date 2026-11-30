@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -15,7 +16,7 @@ describe("Repo Grades startup wiring", () => {
     expect(component).toContain('variant="body2" role="status"');
   });
   it("mounts the startup lifecycle outside tab content and scopes the unavailable message to Repo Grades", () => {
-    const home = source("../../page.tsx");
+    const home = readHostSource(new URL("../../page.tsx", import.meta.url), "utf8");
     const mount = home.indexOf("<RepoGradesStartup>");
     expect(mount).toBeGreaterThan(home.indexOf("<WorkflowTriggerWatcher"));
     expect(mount).toBeLessThan(home.indexOf("<main"));

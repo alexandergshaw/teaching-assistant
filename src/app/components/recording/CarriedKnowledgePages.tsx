@@ -45,6 +45,10 @@
 // "Start recording" with the same selection - the pages came from that tab,
 // so it is always the ultimate source of truth to re-select from.
 
+import IconButton from "@mui/material/IconButton";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import styles from "../../page.module.css";
 import controls from "./RecordingControls.module.css";
@@ -154,7 +158,7 @@ export default function CarriedKnowledgePages({ context, onChange }: CarriedKnow
     // grouping div rendered inside the discussions Context section beside
     // AddKnowledgePages - controls.stack instead, so no stray hairline and
     // 16px gap appear between the carried chips and the Add link.
-    <div className={controls.stack}>
+    <Box className={controls.stack}>
       {hasPages && (
         // Fixer pass finding 6: styles.attachmentChips (page.module.css:4394)
         // is the standalone attachment-tray idiom - it carries its OWN
@@ -165,13 +169,13 @@ export default function CarriedKnowledgePages({ context, onChange }: CarriedKnow
         // inline override is a deliberate second authority stripping that
         // chrome back to bare chips for this context, not a redundant
         // duplicate of what the class already provides. Kept.
-        <div className={styles.attachmentChips} style={{ padding: 0, background: "none" }}>
+        <Box className={styles.attachmentChips} style={{ padding: 0, background: "none" }}>
           {pages!.map((p) => {
             const title = p.title.trim() || "Untitled page";
             return (
-              <span key={p.id} className={styles.attachmentChip} title={title}>
-                <span className={styles.attachmentChipName}>{title}</span>
-                <button
+              <Box component="span" key={p.id} className={styles.attachmentChip} title={title}>
+                <Box component="span" className={styles.attachmentChipName}>{title}</Box>
+                <IconButton
                   type="button"
                   className={styles.attachmentChipRemove}
                   onClick={() => handleRemove(p.id)}
@@ -179,20 +183,20 @@ export default function CarriedKnowledgePages({ context, onChange }: CarriedKnow
                   title="Remove from this run"
                 >
                   ×
-                </button>
-              </span>
+                </IconButton>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
       {lastRemoved && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {`Removed "${lastRemoved.title.trim() || "Untitled page"}" from this run.`}{" "}
-          <button type="button" className={styles.linkButton} onClick={handleUndo}>
+          <Button type="button" className={styles.linkButton} onClick={handleUndo}>
             Undo
-          </button>
-        </p>
+          </Button>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

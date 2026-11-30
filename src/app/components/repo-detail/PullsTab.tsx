@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
+import Link from "@mui/material/Link";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
@@ -9,6 +13,7 @@ import { submitOnEnter } from "../ui/submitOnEnter";
 import type { PullRequestReviewInfo } from "@/lib/github";
 import type { usePullsTab } from "./usePullsTab";
 import styles from "../../page.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 // The effective (latest) review per reviewer, ignoring plain comments.
 function latestReviews(list: PullRequestReviewInfo[]): PullRequestReviewInfo[] {
@@ -79,10 +84,10 @@ export function PullsTab({
   } = pullsTab;
 
   return (
-    <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
-      <details className={styles.adaptDisclosure} style={{ marginTop: 0 }}>
-        <summary>Open a pull request</summary>
-        <div className={styles.adaptDisclosureBody}>
+    <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)", marginTop: "var(--space-3)" }}>
+      <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: 0 }} summary={<>Open a pull request</>}>
+
+        <Box className={styles.adaptDisclosureBody}>
         <TextField
           size="small"
           fullWidth
@@ -93,25 +98,25 @@ export function PullsTab({
           disabled={prBusy}
           sx={{ marginBottom: "var(--space-2)" }}
         />
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", alignContent: "start" }}>
-          <div style={{ minWidth: 180 }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)", alignContent: "start" }}>
+          <Box style={{ minWidth: 180 }}>
             <Typeahead
               options={branches.map((b) => ({ value: b, label: b }))}
               value={prHead || branch}
               onChange={(v) => setPrHead(v)}
               placeholder="head (compare)"
             />
-          </div>
-          <span style={{ fontSize: "var(--font-size-md)" }}>into</span>
-          <div style={{ minWidth: 180 }}>
+          </Box>
+          <Box component="span" style={{ fontSize: "var(--font-size-md)" }}>into</Box>
+          <Box style={{ minWidth: 180 }}>
             <Typeahead
               options={branches.map((b) => ({ value: b, label: b }))}
               value={prBase || defaultBranch}
               onChange={(v) => setPrBase(v)}
               placeholder="base"
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
         <TextField
           size="small"
           fullWidth
@@ -131,11 +136,11 @@ export function PullsTab({
         >
           {prBusy ? "Opening…" : "Create pull request"}
         </Button>
-        </div>
-      </details>
+        </Box>
+      </AppDisclosure>
 
       {prMsg && (
-        <p
+        <Typography component="p" variant="inherit"
           style={{
             margin: 0,
             fontSize: "var(--font-size-md)",
@@ -143,15 +148,15 @@ export function PullsTab({
           }}
         >
           {prMsg}
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.ghPanel}>
-        <div className={styles.ghPanelHead}>
-          <label className={styles.panelTitle}>
+      <Box className={styles.ghPanel}>
+        <Box className={styles.ghPanelHead}>
+          <FormLabel className={styles.panelTitle}>
             Pull requests
-            {attentionPrs > 0 && <span className={styles.navBadge} style={{ marginLeft: "var(--space-2)" }}>{attentionPrs}</span>}
-          </label>
+            {attentionPrs > 0 && <Box component="span" className={styles.navBadge} style={{ marginLeft: "var(--space-2)" }}>{attentionPrs}</Box>}
+          </FormLabel>
           <TextField
             select
             size="small"
@@ -163,17 +168,17 @@ export function PullsTab({
             <MenuItem value="closed">Closed</MenuItem>
             <MenuItem value="all">All</MenuItem>
           </TextField>
-        </div>
+        </Box>
 
         {pullsState === "loading" && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
             <CircularProgress size={24} />
-            <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading pull requests…</span>
-          </div>
+            <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading pull requests…</Box>
+          </Box>
         )}
-        {pullsState === "error" && <p className={styles.error}>{pullsError}</p>}
+        {pullsState === "error" && <Typography component="p" variant="inherit" className={styles.error}>{pullsError}</Typography>}
         {pullsState === "idle" && pulls.length === 0 && (
-          <p className={styles.fieldHint}>No pull requests.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>No pull requests.</Typography>
         )}
         {pullsState === "idle" &&
           pulls.map((p) => {
@@ -183,41 +188,41 @@ export function PullsTab({
             const isOpen = p.state.toLowerCase() === "open";
             const files = filesByPr[p.number];
             return (
-              <div key={p.number} id={`pr-row-${p.number}`} className={styles.ghRow}>
-                <div className={styles.ghRowTop}>
-                  <div className={styles.ghRowTitle}>
-                    <div>
-                      <a href={p.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRowNum}>
+              <Box key={p.number} id={`pr-row-${p.number}`} className={styles.ghRow}>
+                <Box className={styles.ghRowTop}>
+                  <Box className={styles.ghRowTitle}>
+                    <Box>
+                      <Link href={p.htmlUrl} target="_blank" rel="noreferrer" className={styles.ghRowNum}>
                         #{p.number}
-                      </a>
-                      <span style={{ marginLeft: "var(--space-2)" }} className={styles.ghRowName}>{p.title}</span>
-                    </div>
-                    <div className={`${styles.ghMeta} ${styles.ghMetaMono}`} style={{ marginTop: "var(--space-1)" }}>
+                      </Link>
+                      <Box component="span" style={{ marginLeft: "var(--space-2)" }} className={styles.ghRowName}>{p.title}</Box>
+                    </Box>
+                    <Box className={`${styles.ghMeta} ${styles.ghMetaMono}`} style={{ marginTop: "var(--space-1)" }}>
                       {p.head} → {p.base}
                       {p.user ? ` · ${p.user}` : ""}
-                    </div>
-                    <div className={styles.ghBadges} style={{ marginTop: "var(--space-2)" }}>
-                      <span className={`${styles.ghBadge} ${p.draft ? styles.ghBadgeNeutral : isOpen ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
+                    </Box>
+                    <Box className={styles.ghBadges} style={{ marginTop: "var(--space-2)" }}>
+                      <Box component="span" className={`${styles.ghBadge} ${p.draft ? styles.ghBadgeNeutral : isOpen ? styles.ghBadgeSuccess : styles.ghBadgeNeutral}`}>
                         {p.draft ? "Draft" : isOpen ? "Open" : "Closed"}
-                      </span>
+                      </Box>
                       {approvedBy.length > 0 && (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>
-                          <span className={styles.ghDot} />
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>
+                          <Box component="span" className={styles.ghDot} />
                           Approved by {approvedBy.join(", ")}
-                        </span>
+                        </Box>
                       )}
                       {changesBy.length > 0 && (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>
-                          <span className={styles.ghDot} />
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeWarning}`}>
+                          <Box component="span" className={styles.ghDot} />
                           Changes requested by {changesBy.join(", ")}
-                        </span>
+                        </Box>
                       )}
                       {isOpen && !p.draft && approvedBy.length === 0 && changesBy.length === 0 && (
-                        <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>No reviews yet</span>
+                        <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>No reviews yet</Box>
                       )}
-                    </div>
-                  </div>
-                  <div className={styles.ghActions}>
+                    </Box>
+                  </Box>
+                  <Box className={styles.ghActions}>
                     <Button variant="text" size="small" onClick={() => togglePrFiles(p.number)}>
                       {expandedPr === p.number ? "Hide changes" : "View changes"}
                     </Button>
@@ -273,50 +278,50 @@ export function PullsTab({
                         </Button>
                       </>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {expandedPr === p.number && (
-                  <div style={{ marginTop: "var(--space-2)" }}>
+                  <Box style={{ marginTop: "var(--space-2)" }}>
                     {filesLoadingPr === p.number && (
-                      <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-3)" }} role="status" aria-live="polite">
+                      <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-3)" }} role="status" aria-live="polite">
                         <CircularProgress size={20} />
-                        <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file changes…</span>
-                      </div>
+                        <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file changes…</Box>
+                      </Box>
                     )}
-                    {files && files.length === 0 && <p className={styles.fieldHint}>No file changes.</p>}
+                    {files && files.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No file changes.</Typography>}
                     {files &&
                       files.map((f) => (
-                        <div key={f.filename} className={styles.prFile}>
-                          <div className={styles.prFileHead}>
-                            <span className={styles.prFileName}>{f.filename}</span>
-                            <span className={styles.prFileStat}>
-                              <span style={{ color: "var(--success-ink)" }}>+{f.additions}</span>{" "}
-                              <span style={{ color: "var(--danger)" }}>-{f.deletions}</span>{" "}
-                              <span style={{ color: "var(--text-secondary)" }}>{f.status}</span>
-                            </span>
-                          </div>
+                        <Box key={f.filename} className={styles.prFile}>
+                          <Box className={styles.prFileHead}>
+                            <Box component="span" className={styles.prFileName}>{f.filename}</Box>
+                            <Box component="span" className={styles.prFileStat}>
+                              <Box component="span" style={{ color: "var(--success-ink)" }}>+{f.additions}</Box>{" "}
+                              <Box component="span" style={{ color: "var(--danger)" }}>-{f.deletions}</Box>{" "}
+                              <Box component="span" style={{ color: "var(--text-secondary)" }}>{f.status}</Box>
+                            </Box>
+                          </Box>
                           {f.patch ? (
-                            <pre className={styles.prDiff}>
+                            <Box component="pre" className={styles.prDiff}>
                               {f.patch.split("\n").map((line, i) => (
-                                <div key={i} className={diffLineClass(line)}>
+                                <Box key={i} className={diffLineClass(line)}>
                                   {line || " "}
-                                </div>
+                                </Box>
                               ))}
-                            </pre>
+                            </Box>
                           ) : (
-                            <p className={styles.fieldHint} style={{ margin: "var(--space-1) var(--space-2)" }}>
+                            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "var(--space-1) var(--space-2)" }}>
                               No inline diff (binary or too large).
-                            </p>
+                            </Typography>
                           )}
-                        </div>
+                        </Box>
                       ))}
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
             );
           })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

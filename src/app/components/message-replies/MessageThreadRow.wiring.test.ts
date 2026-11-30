@@ -52,23 +52,23 @@ describe("MessageThreadRow.tsx - M13's thread rendering, pinned as source text",
     expect(MESSAGE_TABLE_COLUMN_COUNT).toBe(5);
   });
 
-  it('earlier messages (before the latest incoming) render inside <details key={threadExpand ? "open" : "closed"} ref={detailsRef} open={threadExpand}><summary>Earlier in this thread (N)</summary>', () => {
-    expect(stripped).toMatch(/<details key=\{threadExpand \? "open" : "closed"\} ref=\{detailsRef\} open=\{threadExpand\}>/);
+  it('earlier messages (before the latest incoming) render inside <MuiDisclosureBox component="details" key={threadExpand ? "open" : "closed"} ref={detailsRef} open={threadExpand}><summary>Earlier in this thread (N)</summary>', () => {
+    expect(stripped).toMatch(/<MuiDisclosureBox component="details" key=\{threadExpand \? "open" : "closed"\} ref=\{detailsRef\} open=\{threadExpand\}>/);
     expect(stripped).toMatch(/Earlier in this thread \(\$\{earlierMessages\.length\}\)/);
   });
 
   it("SABOTAGE TARGET: the <details> is gated on earlierMessages.length > 0 - a one-message thread renders no <details> at all", () => {
-    expect(stripped).toMatch(/earlierMessages\.length > 0 &&\s*\(\s*<details/);
+    expect(stripped).toMatch(/earlierMessages\.length > 0 &&\s*\(\s*<MuiDisclosureBox component="details"/);
   });
 
   it("row.omittedMessages > 0 renders a count paragraph directly after <summary>, inside the <details>", () => {
-    const summaryIdx = stripped.indexOf("<summary>");
+    const summaryIdx = stripped.indexOf('<MuiDisclosureBox component="summary">');
     const hintIdx = stripped.indexOf("{row.omittedMessages > 0 &&");
     expect(summaryIdx).toBeGreaterThan(-1);
     expect(hintIdx).toBeGreaterThan(summaryIdx);
-    const between = stripped.slice(stripped.indexOf("</summary>") + "</summary>".length, hintIdx);
+    const between = stripped.slice(stripped.indexOf('</MuiDisclosureBox>', summaryIdx) + "</MuiDisclosureBox>".length, hintIdx);
     expect(between.trim()).toBe("");
-    expect(stripped).toMatch(/\{row\.omittedMessages > 0 && \(\s*<p className=\{styles\.ghMeta\}>\{`\$\{row\.omittedMessages\} older messages were not kept\.`\}<\/p>/);
+    expect(stripped).toMatch(/\{row\.omittedMessages > 0 && \(\s*<Typography component="p" variant="inherit" className=\{styles\.ghMeta\}>\{`\$\{row\.omittedMessages\} older messages were not kept\.`\}<\/Typography>/);
   });
 
   it("earlier messages (and any message after the latest incoming) carry messageStyles.threadEarlier - only the latest incoming itself does not", () => {
@@ -82,16 +82,16 @@ describe("MessageThreadRow.tsx - M13's thread rendering, pinned as source text",
 
   it('M13: the "Waiting" pending badge is replaced (not joined) by the Answered badge when a pending row is answered; every other state badge still renders alongside Answered', () => {
     expect(stripped).toMatch(/const showStateBadge = !\(row\.state === "pending" && row\.answered\);/);
-    expect(stripped).toMatch(/\{showStateBadge && <span className=\{`\$\{styles\.ghBadge\} \$\{styles\[badge\.variant\]\}`\}>\{badge\.label\}<\/span>\}/);
+    expect(stripped).toMatch(/\{showStateBadge && <Box component="span" className=\{`\$\{styles\.ghBadge\} \$\{styles\[badge\.variant\]\}`\}>\{badge\.label\}<\/Box>\}/);
   });
 
   it('M17: a "Sent <time>" ghBadgeSuccess badge replaces the handledAt "Copied" badge when row.sent is set', () => {
-    expect(stripped).toMatch(/row\.sent \? \(\s*<span className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeSuccess\}`\}>\{`Sent \$\{formatCapturedTime\(row\.sent\.at\)\}`\}<\/span>\s*\) : row\.handledAt !== undefined \? \(/);
+    expect(stripped).toMatch(/row\.sent \? \(\s*<Box component="span" className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeSuccess\}`\}>\{`Sent \$\{formatCapturedTime\(row\.sent\.at\)\}`\}<\/Box>\s*\) : row\.handledAt !== undefined \? \(/);
   });
 
   it('M16: the Saved-to-drafts link is a plain button dispatching openMessageDrafts(), never an <a href="?tab=...">', () => {
     expect(stripped).not.toMatch(/<a href="\?tab=/);
-    expect(stripped).toMatch(/<button type="button" className=\{styles\.linkButton\} onClick=\{openMessageDrafts\}>/);
+    expect(stripped).toMatch(/<Button type="button" className=\{styles\.linkButton\} onClick=\{openMessageDrafts\}>/);
     expect(stripped).toMatch(/import \{ openMessageDrafts \} from "@\/lib\/drafts-nav";/);
   });
 
@@ -109,8 +109,8 @@ describe("MessageThreadRow.tsx - M13's thread rendering, pinned as source text",
   });
 
   it('M13: "In Canvas" and "Answered" badges are both ghBadgeNeutral, gated on row.canvas / row.answered respectively', () => {
-    expect(stripped).toMatch(/row\.canvas && <span className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeNeutral\}`\}>In Canvas<\/span>/);
-    expect(stripped).toMatch(/row\.answered && <span className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeNeutral\}`\}>Answered<\/span>/);
+    expect(stripped).toMatch(/row\.canvas && <Box component="span" className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeNeutral\}`\}>In Canvas<\/Box>/);
+    expect(stripped).toMatch(/row\.answered && <Box component="span" className=\{`\$\{styles\.ghBadge\} \$\{styles\.ghBadgeNeutral\}`\}>Answered<\/Box>/);
   });
 
   it("the reply TextField carries a per-row accessible name naming the student, not a shared column header", () => {

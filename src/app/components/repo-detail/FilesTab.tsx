@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import dynamic from "next/dynamic";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -18,8 +21,8 @@ import styles from "../../page.module.css";
 const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
   ssr: false,
   loading: () => (
-    <div role="status" aria-live="polite" style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
-      <span
+    <Box role="status" aria-live="polite" style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", padding: "var(--space-4)", fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+      <Box component="span"
         style={{
           width: 16,
           height: 16,
@@ -30,7 +33,7 @@ const MonacoFileEditor = dynamic(() => import("../MonacoFileEditor"), {
         }}
       />
       Loading editor…
-    </div>
+    </Box>
   ),
 });
 
@@ -114,7 +117,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
   return (
     <>
       {showNewFile && (
-        <div className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
+        <Box className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
           <Autocomplete
             freeSolo
             options={folderOptions}
@@ -151,20 +154,20 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             onKeyDown={submitOnEnter(handleCreateFile)}
             disabled={creatingFile}
           />
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button variant="contained" size="small" disabled={creatingFile || !newFilePath.trim()} onClick={handleCreateFile}>
               {creatingFile ? "Creating…" : `Create file on ${branch}`}
             </Button>
             <Button variant="text" size="small" onClick={() => setShowNewFile(false)}>
               Cancel
             </Button>
-          </div>
-          {newFileError && <p className={styles.error}>{newFileError}</p>}
-        </div>
+          </Box>
+          {newFileError && <Typography component="p" variant="inherit" className={styles.error}>{newFileError}</Typography>}
+        </Box>
       )}
 
       {showNewFolder && (
-        <div className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
+        <Box className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
           <FormControlLabel
             control={<Checkbox size="small" checked={bulkFolders} onChange={(e) => { setBulkFolders(e.target.checked); setNewFolderError(null); setNewFolderResult(null); }} />}
             label="Create multiple folders"
@@ -188,7 +191,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             sx={{ "& input": { fontFamily: "monospace", fontSize: "var(--font-size-sm)" } }}
           />
           {bulkFolders && (
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
               <TextField
                 size="small"
                 type="number"
@@ -209,7 +212,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                 sx={{ width: 120 }}
                 slotProps={{ inputLabel: { shrink: true } }}
               />
-            </div>
+            </Box>
           )}
           <TextField
             size="small"
@@ -220,28 +223,28 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             onKeyDown={submitOnEnter(handleCreateFolder)}
             disabled={creatingFolder}
           />
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {bulkFolders
               ? "Use {n} in the pattern for the number (otherwise it is appended). Each folder gets a .gitkeep since Git does not track empty folders."
               : "Git does not track empty folders, so a .gitkeep file is added inside the new folder."}
-          </p>
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
+          </Typography>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)" }}>
             <Button variant="contained" size="small" disabled={creatingFolder || !newFolderPath.trim()} onClick={handleCreateFolder}>
               {creatingFolder ? "Creating…" : bulkFolders ? `Create folders on ${branch}` : `Create folder on ${branch}`}
             </Button>
             <Button variant="text" size="small" onClick={() => setShowNewFolder(false)}>
               Cancel
             </Button>
-          </div>
-          {newFolderError && <p className={styles.error}>{newFolderError}</p>}
-          {newFolderResult && <p className={styles.fieldHint}>{newFolderResult}</p>}
-        </div>
+          </Box>
+          {newFolderError && <Typography component="p" variant="inherit" className={styles.error}>{newFolderError}</Typography>}
+          {newFolderResult && <Typography component="p" variant="inherit" className={styles.fieldHint}>{newFolderResult}</Typography>}
+        </Box>
       )}
 
       {selectedPaths.size > 0 && (
-        <div className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
-          <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
-            <span style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>{selectedPaths.size} selected</span>
+        <Box className={`${styles.ghPanel} ${styles.ghPanelStack}`} style={{ marginTop: "var(--space-2)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+            <Box component="span" style={{ fontSize: "var(--font-size-md)", fontWeight: 500 }}>{selectedPaths.size} selected</Box>
             <Button variant="outlined" size="small" color="error" disabled={bulkBusy} onClick={handleBulkDelete}>
               {bulkBusy ? "Working…" : "Delete"}
             </Button>
@@ -251,9 +254,9 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
             <Button variant="text" size="small" onClick={clearSelection}>
               Clear
             </Button>
-          </div>
+          </Box>
           {showMove && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))", gap: "var(--space-2)", alignItems: "center" }}>
+            <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))", gap: "var(--space-2)", alignItems: "center" }}>
               <Autocomplete
                 freeSolo
                 options={folderOptions}
@@ -265,21 +268,21 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
               <Button variant="contained" size="small" disabled={bulkBusy} onClick={handleBulkMove}>
                 {bulkBusy ? "Moving…" : `Move ${selectedPaths.size} to ${moveDest.trim() ? moveDest.trim() : "root"}`}
               </Button>
-            </div>
+            </Box>
           )}
           {bulkMsg && (
-            <p className={bulkMsg.kind === "error" ? styles.error : styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={bulkMsg.kind === "error" ? styles.error : styles.fieldHint} style={{ margin: 0 }}>
               {bulkMsg.text}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       )}
 
-      <div className={styles.ghSplit}>
-        <div className={`${styles.ghPanel} ${styles.ghSplitTree}`} style={{ width: treeWidth }}>
-          <div className={styles.ghPanelHead} style={{ marginBottom: "var(--space-2)" }}>
-            <label className={styles.panelTitle}>Files</label>
-            <div className={styles.ghPanelHeadRight}>
+      <Box className={styles.ghSplit}>
+        <Box className={`${styles.ghPanel} ${styles.ghSplitTree}`} style={{ width: treeWidth }}>
+          <Box className={styles.ghPanelHead} style={{ marginBottom: "var(--space-2)" }}>
+            <FormLabel className={styles.panelTitle}>Files</FormLabel>
+            <Box className={styles.ghPanelHeadRight}>
               <Button
                 variant="text"
                 size="small"
@@ -294,8 +297,8 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
               >
                 {showNewFolder ? "Cancel" : "New folder"}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <TextField
             size="small"
             fullWidth
@@ -306,7 +309,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           />
           {treeState === "ready" && entryList.length > 0 && (
             <>
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
                 <Button
                   variant="text"
                   size="small"
@@ -325,7 +328,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                 >
                   Expand all
                 </Button>
-              </div>
+              </Box>
               <FormControlLabel
                 sx={{ marginTop: "var(--space-1)", marginLeft: "calc(var(--space-1) * -1)" }}
                 control={
@@ -338,22 +341,22 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                   />
                 }
                 label={
-                  <span className={styles.ghMeta}>
+                  <Box component="span" className={styles.ghMeta}>
                     {allEntriesSelected ? "Deselect all" : "Select all"}
                     {filter.trim() ? " (filtered)" : ""} · {entryList.length}
-                  </span>
+                  </Box>
                 }
               />
             </>
           )}
-          <div className={styles.ghTreeList}>
+          <Box className={styles.ghTreeList}>
             {treeState === "loading" && (
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                 <CircularProgress size={24} />
-                <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</span>
-              </div>
+                <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading files…</Box>
+              </Box>
             )}
-            {treeState === "error" && <p className={styles.error}>Failed to load files</p>}
+            {treeState === "error" && <Typography component="p" variant="inherit" className={styles.error}>Failed to load files</Typography>}
             {treeState === "ready" &&
               entryList.map((entry: RepoTreeEntry) => {
                 const depth = entry.path.split("/").length - 1;
@@ -361,7 +364,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                 const indent = depth * 14 + 8;
                 const isCollapsed = collapsedDirs.has(entry.path);
                 return (
-                  <div
+                  <Box
                     key={entry.path}
                     style={{
                       display: "grid", gridAutoFlow: "column", alignContent: "start",
@@ -378,7 +381,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                     />
                     {entry.type === "blob" ? (
                       <>
-                        <div style={{ width: 24, display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }} />
+                        <Box style={{ width: 24, display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center" }} />
                         <Button
                           variant="text"
                           onClick={() => setSelectedPath(entry.path)}
@@ -393,14 +396,14 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                             pl: `${indent}px`,
                           }}
                         >
-                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%", textAlign: "left" }}>
+                          <Box component="span" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", width: "100%", textAlign: "left" }}>
                             {name}
-                          </span>
+                          </Box>
                         </Button>
                       </>
                     ) : (
                       <>
-                        <button
+                        <Button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -423,8 +426,8 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                           }}
                         >
                           {isCollapsed ? "▸" : "▾"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -450,16 +453,16 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                           }}
                         >
                           {name}/
-                        </button>
+                        </Button>
                       </>
                     )}
-                  </div>
+                  </Box>
                 );
               })}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div
+        <Box
           className={styles.ghSplitDivider}
           role="separator"
           aria-orientation="vertical"
@@ -467,20 +470,20 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
           onPointerDown={startTreeResize}
         />
 
-        <div style={{ minWidth: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))", gap: "var(--space-3)", alignItems: "start" }}>
-          <div className={styles.ghPanel} style={{ minWidth: 0 }}>
+        <Box style={{ minWidth: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))", gap: "var(--space-3)", alignItems: "start" }}>
+          <Box className={styles.ghPanel} style={{ minWidth: 0 }}>
           {!selectedPath ? (
-            <p className={styles.fieldHint} style={{ margin: 0 }}>Select a file to view and edit it.</p>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>Select a file to view and edit it.</Typography>
           ) : (
             <>
-              <p className={`${styles.ghMeta} ${styles.ghMetaMono}`} style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>
+              <Typography component="p" variant="inherit" className={`${styles.ghMeta} ${styles.ghMetaMono}`} style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>
                 {selectedPath}
-              </p>
+              </Typography>
               {fileState === "loading" ? (
-                <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
+                <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", padding: "var(--space-4)" }} role="status" aria-live="polite">
                   <CircularProgress size={24} />
-                  <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file…</span>
-                </div>
+                  <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Loading file…</Box>
+                </Box>
               ) : (
                 <>
                   <MonacoFileEditor
@@ -489,7 +492,7 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                     onChange={setEditContent}
                     height="60vh"
                   />
-                  <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-end", marginTop: "var(--space-3)", alignContent: "start" }}>
+                  <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "flex-end", marginTop: "var(--space-3)", alignContent: "start" }}>
                     <TextField
                       size="small"
                       fullWidth
@@ -508,27 +511,27 @@ export function FilesTab({ branch, files }: { branch: string; files: FilesTabSta
                     >
                       {committing ? "Committing…" : `Commit to ${branch}`}
                     </Button>
-                  </div>
+                  </Box>
                   {commitMsg && (
-                    <p style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: commitMsg.startsWith("Committed") ? "var(--success)" : "var(--danger)" }}>
+                    <Typography component="p" variant="inherit" style={{ marginTop: "var(--space-2)", fontSize: "var(--font-size-md)", color: commitMsg.startsWith("Committed") ? "var(--success)" : "var(--danger)" }}>
                       {commitMsg}
-                    </p>
+                    </Typography>
                   )}
-                  <div style={{ marginTop: "var(--space-3)" }}>
+                  <Box style={{ marginTop: "var(--space-3)" }}>
                     <PublishToCanvasPage filePath={selectedPath} content={editContent} />
-                  </div>
+                  </Box>
                 </>
               )}
             </>
           )}
-          </div>
+          </Box>
           {selectedPath && (
-            <div style={{ minWidth: 0 }}>
+            <Box style={{ minWidth: 0 }}>
               <CopilotChatPanel filePath={selectedPath} fileContent={editContent} />
-            </div>
+            </Box>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Guards for docs/repo-grades-name-columns-and-sorting-acceptance-criteria.md
 // (first/last name columns and sortable columns). vitest is node-env and
 // collects only src/**/*.test.ts, so nothing in RepoGradesGrid.tsx,
@@ -18,10 +19,9 @@
 //      second/third hand-rolled loop in RepoGradesGrid.tsx or
 //      useRepoGradesGradingActions.ts.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
-const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+const read = (rel: string) => readHostSource(join(process.cwd(), rel), "utf8");
 
 const REPO_GRADES = "src/app/components/repo-grades";
 const gridSource = read(`${REPO_GRADES}/RepoGradesGrid.tsx`);

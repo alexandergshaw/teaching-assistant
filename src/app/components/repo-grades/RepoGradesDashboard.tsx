@@ -24,9 +24,9 @@ export default function RepoGradesDashboard({ courseId, organization, gradeColum
   if (!ownerId) return null;
 
   return (
-    <section aria-label="Automatic repository evaluations">
+    <Box component="section" aria-label="Automatic repository evaluations">
       <RepoGradeProfileSettings courseId={courseId} organization={organization} columns={gradeColumns} />
-    </section>
+    </Box>
   );
 }
 
@@ -49,9 +49,9 @@ export function RepoGradeAutomaticBlockNotice({ discoveryExplanation, pastRunSta
       {reloadReasons && <Alert severity={unavailable && !reloading ? "warning" : "info"} role="group"
         action={<Button type="button" color="inherit" size="small" aria-disabled={reloading}
           onClick={reloadReasons}>Reload reasons</Button>}>
-        <span role="status">{reloading ? "Loading automatic grading reasons for this class."
+        <Box component="span" role="status">{reloading ? "Loading automatic grading reasons for this class."
           : unavailable ? "Automatic grading reasons for this class could not be loaded."
-            : "Automatic grading reasons refreshed."}</span>
+            : "Automatic grading reasons refreshed."}</Box>
       </Alert>}
     </Stack>
   );
@@ -87,14 +87,14 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
     improvements: sections?.improvements ?? "", resubmitNotice: sections?.resubmitNotice ?? "",
   };
   return <>
-    <div className={styles.matrixScoreHead} data-rubric-head>
+    <Box className={styles.matrixScoreHead} data-rubric-head>
       <Box data-rubric-head-content className={styles.matrixScoreContent}>
         {progress && <RepoGradeCellProgress state={progress} repo={repo.name} folder={folder} />}
         {cell?.saved && !provenNoSubmission && <SavedMatrixResult result={cell.saved} repo={repo.name} folder={folder} feedback={feedback} showSource={false} part="score" earlierPin={earlierScore || historicalEmpty} />}
         {provenNoSubmission && <RepoGradeStatusChip status="no-submission" />}
         {!cell?.saved && scanStatus && scanStatus !== "ungraded" && <RepoGradeStatusChip status={scanStatus} />}
       </Box>
-    </div>
+    </Box>
     {draft && <Alert severity="warning" role="status">
       Unscored provisional draft. {reviewLimitation ?? "Test coverage was not verified."} {draft.unexamined_artifacts?.length ? `Unexamined optional binary files: ${draft.unexamined_artifacts.map((item) => item.path).join(", ")}. These files were not assessed.` : "No optional files were excluded."}
       Instructor review is required.
@@ -222,12 +222,12 @@ function SavedMatrixResult({ result, repo, folder, feedback, showSource, part, e
       </>}
       {part === "details" && <FeedbackDisclosure compact title="Saved evaluation details" label={`Saved evaluation details: ${repo} / ${folder || "Repository root"}`}>
         <SavedAttemptSource attempt={latest} label="Latest attempt" />
-        {latest.feedback_retention && <p>Latest feedback exceeded the storage limit.</p>}
+        {latest.feedback_retention && <Typography component="p" variant="inherit">Latest feedback exceeded the storage limit.</Typography>}
         {scored && scored.score !== null && (
           <>
             {scored.generation !== latest.generation && <SavedAttemptSource attempt={scored} label="Scored attempt" />}
-            {sections && <p>Original score {sections.rawScore}</p>}
-            {scored.feedback !== null && !sections && <p>Saved overall feedback may be shortened.</p>}
+            {sections && <Typography component="p" variant="inherit">Original score {sections.rawScore}</Typography>}
+            {scored.feedback !== null && !sections && <Typography component="p" variant="inherit">Saved overall feedback may be shortened.</Typography>}
             {feedback && <RepoResultFeedback key={scored.generation} repo={repo} folder={folder} source="saved"
               feedback={feedback} rubric={[]} hideCopyAll />}
           </>
@@ -240,10 +240,10 @@ function SavedMatrixResult({ result, repo, folder, feedback, showSource, part, e
 function SavedAttemptSource({ attempt, label }: { attempt: RepoGradeSavedAttempt; label: string }) {
   const timestamp = attempt.settledAt ?? attempt.claimedAt;
   return (
-    <p>
+    <Typography component="p" variant="inherit">
       {label} <time dateTime={timestamp}>{timestamp.slice(0, 16).replace("T", " ")} UTC</time>
-      <br />Source {attempt.sourceRef} <code title={attempt.commit}>{attempt.commit.slice(0, 12)}</code>
-      <br />Configuration <code title={attempt.profileFingerprint}>{attempt.profileFingerprint.slice(0, 12)}</code>
-    </p>
+      <br />Source {attempt.sourceRef} <Box component="code" title={attempt.commit}>{attempt.commit.slice(0, 12)}</Box>
+      <br />Configuration <Box component="code" title={attempt.profileFingerprint}>{attempt.profileFingerprint.slice(0, 12)}</Box>
+    </Typography>
   );
 }

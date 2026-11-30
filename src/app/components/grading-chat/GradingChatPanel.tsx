@@ -1,4 +1,7 @@
 "use client";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import type { ReviewedPastedDiscussion } from "@/lib/grade/reviewed-pasted-discussion";
 
 // GRADING-CHAT wave 1 (docs/grading-chat-waves.md section 4a, N4a). The new
@@ -209,13 +212,13 @@ function RunDiagnostics({ items, copiedKey, onCopy }: { items: readonly ItemDiag
   if (items.length === 0) return null;
   return (
     <Accordion className={styles.generatedRubricCard}>
-      <AccordionSummary expandIcon={<span aria-hidden="true">+</span>}>{summarizeDiagnostics(items)}</AccordionSummary>
+      <AccordionSummary expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{summarizeDiagnostics(items)}</AccordionSummary>
       <AccordionDetails>
-      <p className={styles.ghMeta}>Times are in seconds. Copied text uses row numbers, not student names.</p>
+      <Typography component="p" variant="inherit" className={styles.ghMeta}>Times are in seconds. Copied text uses row numbers, not student names.</Typography>
       <Button variant="outlined" size="small" onClick={() => void onCopy(COPY_KEY_DIAGNOSTICS, formatDiagnosticsText(items))}>
         {copiedKey === COPY_KEY_DIAGNOSTICS ? "Copied" : "Copy diagnostics"}
       </Button>
-      <div className={chatStyles.diagnosticsScroll} role="region" aria-label="Run diagnostics table" tabIndex={0}>
+      <Box className={chatStyles.diagnosticsScroll} role="region" aria-label="Run diagnostics table" tabIndex={0}>
       <Table className={styles.generatedRubricTable} size="small">
         <TableHead>
           <TableRow>
@@ -232,7 +235,7 @@ function RunDiagnostics({ items, copiedKey, onCopy }: { items: readonly ItemDiag
           ))}
         </TableBody>
       </Table>
-      </div>
+      </Box>
     </AccordionDetails>
     </Accordion>
   );
@@ -246,13 +249,13 @@ function RunDiagnostics({ items, copiedKey, onCopy }: { items: readonly ItemDiag
 function GradingProgress({ status }: { status: RunStatus | null }) {
   if (status === null) return null;
   return (
-    <div className={styles.loadingState} role="status" aria-live="polite" aria-busy="true">
-      <span className={styles.spinner} aria-hidden="true" />
-      <div>
-        <p className={styles.loadingTitle}>{status.title}</p>
-        {status.detail !== "" && <p className={styles.loadingText}>{status.detail}</p>}
-      </div>
-    </div>
+    <Box className={styles.loadingState} role="status" aria-live="polite" aria-busy="true">
+      <Box component="span" className={styles.spinner} aria-hidden="true" />
+      <Box>
+        <Typography component="p" variant="inherit" className={styles.loadingTitle}>{status.title}</Typography>
+        {status.detail !== "" && <Typography component="p" variant="inherit" className={styles.loadingText}>{status.detail}</Typography>}
+      </Box>
+    </Box>
   );
 }
 
@@ -737,7 +740,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
   };
 
   return (
-    <div
+    <Box
       ref={panelRef}
       className={`${styles.card} ${styles.form} ${chatStyles.panel}`}
       onDragOver={(event) => {
@@ -757,25 +760,25 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
       }
     >
       <TabHeader eyebrow="Grading" title="Grading Chat" />
-      <div ref={sessionActionsRef} className={chatStyles.sessionActions}>
+      <Box ref={sessionActionsRef} className={chatStyles.sessionActions}>
         <Button variant="outlined" size="small" disabled={preparing && !directPreparing} onClick={handleNewSession}
           aria-describedby={preparing && !directPreparing ? "grading-chat-new-session-unavailable" : undefined}>
           New session
         </Button>
         {preparing && !directPreparing && (
-          <span id="grading-chat-new-session-unavailable" className={styles.ghMeta}>
+          <Box component="span" id="grading-chat-new-session-unavailable" className={styles.ghMeta}>
             Finish preparing the current submission before starting a new session.
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
       <Accordion className={chatStyles.setupDisclosure} expanded={setupExpanded} onChange={(_, expanded) => setSetupExpanded(expanded)}>
-        <AccordionSummary expandIcon={<span aria-hidden="true">+</span>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
+        <AccordionSummary expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
         <AccordionDetails>
-        <div className={chatStyles.setupGrid}>
+        <Box className={chatStyles.setupGrid}>
         <>
-          {sessionReady && <p className={chatStyles.setupSummary}>Instructions and rubric are set for this session. Start a new session to change them.</p>}
-          <div className={chatStyles.compactField}>
-            <label htmlFor="grading-chat-instructions">Assignment instructions</label>
+          {sessionReady && <Typography component="p" variant="inherit" className={chatStyles.setupSummary}>Instructions and rubric are set for this session. Start a new session to change them.</Typography>}
+          <Box className={chatStyles.compactField}>
+            <FormLabel htmlFor="grading-chat-instructions">Assignment instructions</FormLabel>
             <TextField
               id="grading-chat-instructions"
               multiline
@@ -793,10 +796,10 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
               </Button>
             )}
             {sessionReady && instructions.trim() !== "" && <Button variant="text" size="small" aria-label="Copy assignment instructions" onClick={() => void onCopy(COPY_KEY_INSTRUCTIONS, instructions)}>{copiedKey === COPY_KEY_INSTRUCTIONS ? "Copied" : "Copy"}</Button>}
-          </div>
+          </Box>
 
-          <div className={chatStyles.compactField}>
-            <label htmlFor="grading-chat-rubric">Rubric</label>
+          <Box className={chatStyles.compactField}>
+            <FormLabel htmlFor="grading-chat-rubric">Rubric</FormLabel>
             <TextField
               id="grading-chat-rubric"
               multiline
@@ -814,23 +817,23 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
               </Button>
             )}
             {sessionReady && rubric.trim() !== "" && <Button variant="text" size="small" aria-label="Copy rubric" onClick={() => void onCopy(COPY_KEY_RUBRIC, rubric)}>{copiedKey === COPY_KEY_RUBRIC ? "Copied" : "Copy"}</Button>}
-          </div>
-          <span role="status" aria-live="polite" style={visuallyHidden}>
+          </Box>
+          <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
             {copiedKey === COPY_KEY_INSTRUCTIONS
               ? "Copied assignment instructions"
               : copiedKey === COPY_KEY_RUBRIC
                 ? "Copied rubric"
                 : ""}
-          </span>
+          </Box>
         </>
 
-      </div>
+      </Box>
       <Accordion className={chatStyles.gradingOptions} disableGutters elevation={0}>
-        <AccordionSummary expandIcon={<span aria-hidden="true">+</span>}>
+        <AccordionSummary expandIcon={<Box component="span" aria-hidden="true">+</Box>}>
           {`Grading options · ${harshness.charAt(0).toUpperCase()}${harshness.slice(1)}${applyNamingDeduction ? " · filename deduction" : ""}${applyLengthDeduction ? " · length deduction" : ""}${feedbackLengthText.trim() ? ` · ${feedbackLengthText.trim()}-word feedback` : ""}`}
         </AccordionSummary>
         <AccordionDetails>
-      <div className={chatStyles.settingsGrid}>
+      <Box className={chatStyles.settingsGrid}>
         <SegmentedToggle
           label="Grading strictness"
           showLabel
@@ -889,14 +892,14 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
             Clear all
           </Button>
         )}
-      </div>
+      </Box>
         </AccordionDetails>
       </Accordion>
 
         </AccordionDetails>
       </Accordion>
 
-      {setupNote && <p role="status" className={styles.ghMeta}>{setupNote}</p>}
+      {setupNote && <Typography component="p" variant="inherit" role="status" className={styles.ghMeta}>{setupNote}</Typography>}
 
       <ChatEditRecovery account={user?.id} />
       <NotebookRecovery observer={authObserver} available={!sessionReady && !instructions && !rubric && !preparing && !busy} recover={async (body, current) => {
@@ -914,7 +917,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
       }} />
 
       {hasRows && driver.run && (
-        <div className={chatStyles.stream}>
+        <Box className={chatStyles.stream}>
         {prioritySourceIndices.size > 0 && <Alert severity="info">Latest ZIP submissions appear first; earlier results remain below.</Alert>}{driver.run && <RubricProvenance run={driver.run} />}
         <SubmissionClassificationBadge classification={driver.run.submissionClassification} />
         {driver.generatedRubric && <GeneratedRubricCard generatedRubric={driver.generatedRubric} />}
@@ -939,15 +942,15 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
           unresolvedStudents={driver.unresolvedStudents}
         />
         <RunDiagnostics items={driver.diagnostics} copiedKey={copiedKey} onCopy={onCopy} />
-        </div>
+        </Box>
       )}
 
-      <div className={chatStyles.auxiliary}>
+      <Box className={chatStyles.auxiliary}>
         {zipReview.view}
         {submitError && (
-          <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+          <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
             {submitError}
-          </p>
+          </Typography>
         )}
         <LedgerNotice view={ledgerView} />
         {driver.pendingSplit !== null && (
@@ -967,8 +970,8 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
           })}
         />
 
-      </div>
-      <div className={chatStyles.stickyComposer}>
+      </Box>
+      <Box className={chatStyles.stickyComposer}>
         <PartialHandoffNotice omissions={partialOmissions} records={partialRecords} observer={authObserver} />
         {waitingArchiveNames.length > 0 && <Alert severity="info" role="status">Waiting for review: {waitingArchiveNames.join(", ")}. These archives have not yet been submitted.</Alert>}
         <LargeZipRecovery key={`${visibleDropEpoch}:${reviewFile?.id ?? "idle"}`} autoSubmit={reviewFile?.autoSubmit} knownIdentity={reviewFile?.knownIdentity} onManualOpen={() => archiveReviewQueue.current.reserve()} onSelectionStart={() => setPrioritySourceIndices(new Set())} onAdmitted={(indices) => setPrioritySourceIndices((previous) => new Set([...previous, ...indices]))} onSubmit={handlePartialHandoff} incomingFile={reviewFile?.file} onClose={() => { const next = archiveReviewQueue.current.complete(); setWaitingArchiveNames(archiveReviewQueue.current.waitingNames()); setReviewFile(next ? { ...next, id: ++reviewSequence.current } : null); }} />
@@ -982,8 +985,8 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
           onSubmitComposite={handleSubmitComposite}
           onSubmitReviewed={handleSubmitReviewed}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

@@ -1,11 +1,18 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import Link from "@mui/material/Link";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
 import TopBar from "../components/TopBar";
 import ProblemsPanel from "../components/ProblemsPanel";
 import { listUnverifiedKnowledgeAction, reviewKnowledgeEntryAction } from "../actions";
 import type { KnowledgeRow } from "@/lib/research/db";
 import styles from "./knowledge.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 type Edits = { lesson: string; organization: string; year: string };
 
@@ -62,59 +69,59 @@ export default function KnowledgeReviewPage() {
   return (
     <>
       <TopBar />
-      <main className={styles.page}>
+      <Box component="main" className={styles.page}>
         <ProblemsPanel />
 
-        <h1 className={styles.title}>Knowledge review</h1>
-        <p className={styles.subtitle}>
+        <Typography component="h1" variant="h4" className={styles.title}>Knowledge review</Typography>
+        <Typography component="p" variant="inherit" className={styles.subtitle}>
           Entries the research loop has learned but no one has checked yet. Verify an entry to let
           retrieval trust it; give a case study its organization, year, and a lesson connection to
           make it deck-grade. Discard anything not worth keeping.
-        </p>
+        </Typography>
 
-        {error && <p className={styles.error}>{error}</p>}
+        {error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
 
         {loading ? (
-          <div className={styles.loadingRow} role="status" aria-live="polite">
-            <span className={styles.loadingSpinner} aria-hidden="true" />
+          <Box className={styles.loadingRow} role="status" aria-live="polite">
+            <Box component="span" className={styles.loadingSpinner} aria-hidden="true" />
             Loading learned entries…
-          </div>
+          </Box>
         ) : entries.length === 0 && !error ? (
-          <p className={styles.status}>
+          <Typography component="p" variant="inherit" className={styles.status}>
             Nothing awaiting review. New entries appear here as the research loop learns topics.
-          </p>
+          </Typography>
         ) : (
-          <ul className={styles.list}>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.list}>
             {entries.map((entry) => {
               const edit = editFor(entry.id);
               const busy = busyId === entry.id;
               return (
-                <li key={entry.id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h2 className={styles.cardTitle}>{entry.title}</h2>
-                    <span className={`${styles.badge} ${styles.badgeSource}`}>{entry.source}</span>
-                    <span className={styles.badge}>{entry.kind.replace("_", " ")}</span>
-                  </div>
-                  <p className={styles.summary}>{entry.summary}</p>
-                  <p className={styles.meta}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={entry.id} className={styles.card}>
+                  <Box className={styles.cardHeader}>
+                    <Typography component="h2" variant="h5" className={styles.cardTitle}>{entry.title}</Typography>
+                    <Box component="span" className={`${styles.badge} ${styles.badgeSource}`}>{entry.source}</Box>
+                    <Box component="span" className={styles.badge}>{entry.kind.replace("_", " ")}</Box>
+                  </Box>
+                  <Typography component="p" variant="inherit" className={styles.summary}>{entry.summary}</Typography>
+                  <Typography component="p" variant="inherit" className={styles.meta}>
                     Topics: {entry.topics.join(", ") || "none"}
                     {entry.url && (
                       <>
                         {" · "}
-                        <a href={entry.url} target="_blank" rel="noreferrer">
+                        <Link href={entry.url} target="_blank" rel="noreferrer">
                           source
-                        </a>
+                        </Link>
                       </>
                     )}
-                  </p>
+                  </Typography>
 
                   {entry.kind === "case_study" && (
-                    <div className={styles.editRow}>
-                      <p className={styles.editHint}>
+                    <Box className={styles.editRow}>
+                      <Typography component="p" variant="inherit" className={styles.editHint}>
                         To make this deck-grade, add the lesson it teaches (and the organization and
                         year when known). Leave blank to verify for retrieval only.
-                      </p>
-                      <input
+                      </Typography>
+                      <AppInput
                         className={styles.input}
                         type="text"
                         placeholder="Lesson connection (e.g. Validate numeric ranges when reusing code.)"
@@ -122,8 +129,8 @@ export default function KnowledgeReviewPage() {
                         onChange={(e) => setEdit(entry.id, { lesson: e.target.value })}
                         disabled={busy}
                       />
-                      <div className={styles.inputPair}>
-                        <input
+                      <Box className={styles.inputPair}>
+                        <AppInput
                           className={styles.input}
                           type="text"
                           placeholder="Organization"
@@ -131,7 +138,7 @@ export default function KnowledgeReviewPage() {
                           onChange={(e) => setEdit(entry.id, { organization: e.target.value })}
                           disabled={busy}
                         />
-                        <input
+                        <AppInput
                           className={styles.input}
                           type="text"
                           inputMode="numeric"
@@ -140,34 +147,34 @@ export default function KnowledgeReviewPage() {
                           onChange={(e) => setEdit(entry.id, { year: e.target.value })}
                           disabled={busy}
                         />
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
 
-                  <div className={styles.actions}>
-                    <button
+                  <Box className={styles.actions}>
+                    <Button
                       type="button"
                       className={styles.verify}
                       onClick={() => void review(entry, "verify")}
                       disabled={busy}
                     >
                       {busy ? "Saving…" : "Verify"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className={styles.discard}
                       onClick={() => void review(entry, "discard")}
                       disabled={busy}
                     >
                       Discard
-                    </button>
-                  </div>
-                </li>
+                    </Button>
+                  </Box>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         )}
-      </main>
+      </Box>
     </>
   );
 }

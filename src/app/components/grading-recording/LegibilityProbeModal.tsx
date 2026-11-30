@@ -60,6 +60,8 @@
 //    checked.
 //  - `ModalShell` (../ui/ModalShell) - this app's shared modal idiom, same
 //    as RubricInputModal.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import { useLlmProvider } from "@/lib/llm-provider";
@@ -261,24 +263,24 @@ export function LegibilityProbeModal({
       fallbackFocusRefs={fallbackFocusRefs}
       contentStyle={{ width: "min(780px, 95vw)", maxWidth: "none" }}
     >
-      <div className={styles.previewHeader}>
-        <div>
-          <h3>Legibility probe</h3>
-          <p className={styles.previewMeta}>
+      <Box className={styles.previewHeader}>
+        <Box>
+          <Typography component="h3" variant="h6">Legibility probe</Typography>
+          <Typography component="p" variant="inherit" className={styles.previewMeta}>
             Capture a real submission page and see exactly what the model reads back - verbatim, with nothing
             inferred and nothing hidden. This does not grade anything and saves nothing once you close it.
-          </p>
-        </div>
-        <button type="button" className={styles.previewCloseButton} onClick={onClose}>
+          </Typography>
+        </Box>
+        <Button type="button" className={styles.previewCloseButton} onClick={onClose}>
           Close
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {/* CC15: a plain body container, not the pre-wrap .previewContent
           preview box - this modal's content is live capture controls and
           notices, not extracted/preview text (the transcript below keeps its
           own pre-wrap box). */}
-      <div className={sharedStyles.modalBody}>
+      <Box className={sharedStyles.modalBody}>
         {/* docs/DEV_LOOP.md: "a downloadable log ... displayed in a
             prominent location". Placed first inside the content area, before
             every capture control - never gated on a run having happened
@@ -307,7 +309,7 @@ export function LegibilityProbeModal({
             button the instructor is watching lost its fill while it was
             doing the thing they asked for. `canRun || busy` keeps Run
             legibility probe the primary for the whole in-flight request. */}
-        <div className={`${styles.ghActions} ${controls.runRow}`}>
+        <Box className={`${styles.ghActions} ${controls.runRow}`}>
           <Button variant={variantFor(!(canRun || busy))} size="small" onClick={handleStartStop}>
             {capturing ? "Stop capture" : "Start capture"}
           </Button>
@@ -321,17 +323,17 @@ export function LegibilityProbeModal({
           >
             {busy ? "Reading…" : "Run legibility probe"}
           </Button>
-        </div>
-        <p className={styles.fieldHint}>
+        </Box>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           Start a capture, share the window showing the submission, then click &quot;Run legibility probe&quot;
           once it is on screen. You can also stop from your browser&apos;s sharing bar.
-        </p>
+        </Typography>
 
         {/* CC12: only the <video> stays aria-hidden - the timer/queued-frame
             status column now renders in the open, and a throttled, visually
             hidden live region (this modal's own sentence, CC16) announces
             the same facts for assistive tech. */}
-        <div className={controls.statusRow}>
+        <Box className={controls.statusRow}>
           {/* Rendered unconditionally, never `{capturing && <video ...>}`, for
               the same reason DiscussionRepliesPanel.tsx does this (see its
               own comment): useDiscussionCapture's start() assigns
@@ -348,20 +350,20 @@ export function LegibilityProbeModal({
             playsInline
           />
           {capturing && (
-            <div className={controls.statusText}>
-              <span>{fmt(elapsedSec)}</span>
-              <span>{pendingFrames} frame{pendingFrames === 1 ? "" : "s"} queued</span>
-            </div>
+            <Box className={controls.statusText}>
+              <Box component="span">{fmt(elapsedSec)}</Box>
+              <Box component="span">{pendingFrames} frame{pendingFrames === 1 ? "" : "s"} queued</Box>
+            </Box>
           )}
-        </div>
-        <span role="status" aria-live="polite" style={visuallyHidden}>
+        </Box>
+        <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
           {throttledLiveSentence}
-        </span>
+        </Box>
         {stalled && (
-          <p className={`${controls.notice} ${controls.noticeWarning}`} role="status">
+          <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeWarning}`} role="status">
             Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second
             window while you scroll.
-          </p>
+          </Typography>
         )}
 
         {notice && (
@@ -371,21 +373,21 @@ export function LegibilityProbeModal({
           // near-empty one gets the same danger styling, politely announced,
           // since the call did technically complete. Role/aria-live logic is
           // unchanged (CC16); only the visual shape moves to CC13's notice.
-          <p
+          <Typography component="p" variant="inherit"
             className={notice.kind === "success" ? styles.fieldHint : `${controls.notice} ${controls.noticeDanger}`}
             role={notice.kind === "success" ? "status" : "alert"}
             aria-live={notice.kind === "success" ? "polite" : "assertive"}
           >
             {notice.text}
-          </p>
+          </Typography>
         )}
 
         {params && (
-          <p className={modalStyles.paramsLine}>{describeCaptureParameters(params, formatMB)}</p>
+          <Typography component="p" variant="inherit" className={modalStyles.paramsLine}>{describeCaptureParameters(params, formatMB)}</Typography>
         )}
 
         {sentFrames.length > 0 && (
-          <div className={modalStyles.thumbGrid}>
+          <Box className={modalStyles.thumbGrid}>
             {sentFrames.map((f, i) => (
               // A transient data: URI thumbnail of a just-captured frame,
               // never a network asset Next's image pipeline would help with.
@@ -397,28 +399,28 @@ export function LegibilityProbeModal({
                 alt={`Captured frame ${i + 1} of ${sentFrames.length} sent to the model`}
               />
             ))}
-          </div>
+          </Box>
         )}
 
         {transcript !== null && (
-          <div className={styles.field}>
+          <Box className={styles.field}>
             {/* Fixer pass finding 5: this labelled no control - the div
                 below is a read-only display, not a form field, so a
                 `<label>` had no `for`/wrapped input to associate with and
                 announced as an orphaned label. A `<p>` reads identically to
                 a sighted user and correctly as a plain heading line to
                 assistive tech. */}
-            <p className={styles.fieldHint}>What the model read back</p>
-            <div className={modalStyles.transcript}>{transcript || "(nothing)"}</div>
-          </div>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>What the model read back</Typography>
+            <Box className={modalStyles.transcript}>{transcript || "(nothing)"}</Box>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className={styles.previewFooter}>
+      <Box className={styles.previewFooter}>
         <Button variant="outlined" size="small" onClick={onClose}>
           Close
         </Button>
-      </div>
+      </Box>
     </ModalShell>
   );
 }

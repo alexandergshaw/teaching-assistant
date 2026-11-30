@@ -1,11 +1,19 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useEffect, useRef, useState } from "react";
 import { abstractDocumentTemplateAction, downloadDocumentTemplateAction, getDocumentTemplateAction, listDocumentTemplatesAction, saveDocumentTemplateAction } from "@/app/actions/document-template-files";
 import { PDF_DISCLOSURE, type DocumentDefinition, type DocumentTemplateMeta, type DocumentTemplateReview, type DocumentReviewParagraph, type DocumentUpload } from "@/lib/document-templates/types";
 import { createDocumentRequestGate, documentOperation, downloadDocument, previewReviewedDocument, readDocumentFile, reviewDocumentProposal } from "./panel-logic";
 import TabHeader from "../TabHeader";
 import styles from "../template-tools.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
+import { AppInput, AppTextarea } from "@/app/components/ui/AppFormField";
 
 type Props = { onUseInSlideDeckCreation?: () => void };
 type OpenTemplate = DocumentTemplateReview;
@@ -87,61 +95,61 @@ export default function DocumentTemplates(props: Props) {
     });
   }
   const mergedReview = reviewDocumentProposal(review, proposal);
-  return <div className={styles.page}>
+  return <Box className={styles.page}>
     <TabHeader eyebrow="Presentations" title="Document Templates" subtitle="Upload a document, abstract its variable details into fields, review and save it, then fill it again without another model call." />
-    <div className={styles.documentWorkspace}>
-      <div className={styles.workflowColumn}>
-        <section className={styles.panel} aria-labelledby="document-source-heading">
-          <header className={styles.panelHeader}><div><h2 id="document-source-heading" className={styles.panelTitle}>Create from a document</h2><p className={styles.panelDescription}>Upload a source, then abstract reusable fields from its content.</p></div></header>
-          <p className={styles.notice}>{PDF_DISCLOSURE}</p>
-          <div className={styles.formStack}>
-            <label className={styles.field}>Source document (DOCX or text-based PDF)<input className={styles.input} type="file" accept=".docx,.pdf" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) void choose(file); event.target.value = ""; }} /></label>
-            {upload && <div className={styles.selectedFile}><p>Selected: {upload.fileName}</p><button className={proposal ? styles.secondaryButton : styles.primaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void run(async (token) => {
+    <Box className={styles.documentWorkspace}>
+      <Box className={styles.workflowColumn}>
+        <Box component="section" className={styles.panel} aria-labelledby="document-source-heading">
+          <Box component="header" className={styles.panelHeader}><Box><Typography component="h2" variant="h5" id="document-source-heading" className={styles.panelTitle}>Create from a document</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Upload a source, then abstract reusable fields from its content.</Typography></Box></Box>
+          <Typography component="p" variant="inherit" className={styles.notice}>{PDF_DISCLOSURE}</Typography>
+          <Box className={styles.formStack}>
+            <FormLabel className={styles.field}>Source document (DOCX or text-based PDF)<AppInput className={styles.input} type="file" accept=".docx,.pdf" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(event) => { const file = event.target.files?.[0]; if (file) void choose(file); event.target.value = ""; }} /></FormLabel>
+            {upload && <Box className={styles.selectedFile}><Typography component="p" variant="inherit">Selected: {upload.fileName}</Typography><Button className={proposal ? styles.secondaryButton : styles.primaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void run(async (token) => {
               const result = await documentOperation("analyze", () => abstractDocumentTemplateAction(upload));
               if (!gate.current.current(token)) return;
               if ("error" in result) setError(result.error); else { setReview(result.proposal.review); setDefinition(result.proposal.definition); setProposal(JSON.stringify(result.proposal.definition, null, 2)); setStatus("Review the proposed fields and complete paragraph replacements before saving."); }
-            })}>Abstract document</button></div>}
-          </div>
-        </section>
+            })}>Abstract document</Button></Box>}
+          </Box>
+        </Box>
 
-        {proposal && <section className={styles.panel} aria-labelledby="document-review-heading">
-          <header className={styles.panelHeader}><div><h2 id="document-review-heading" className={styles.panelTitle}>Review reusable template</h2><p className={styles.panelDescription}>Adjust the proposed fields and paragraph replacements before saving.</p></div></header>
-          <div className={styles.formStack}>
-            <label className={styles.field}>Template name<input className={styles.input} maxLength={180} value={name} disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(e) => setName(e.target.value)} /></label>
-            <p className={styles.helperText}>Edit field labels, keys and complete replacement paragraphs below. Keep paragraph IDs unchanged. Omitted paragraphs remain untouched. Use {'{{field_key}}'} for declared fields. Save validates your edits.</p>
-            <section className={styles.paragraphReview} aria-labelledby="document-paragraphs-heading">
-              <header className={styles.panelHeader}><div><h3 id="document-paragraphs-heading" className={styles.subheading}>Document text and placeholders</h3><p className={styles.helperText}>Preview of current edits in source order. Save and proposal downloads validate edits.</p></div></header>
-              <ol className={styles.paragraphList}>{mergedReview.map((paragraph) => <li key={paragraph.id} className={styles.paragraphCard}>
-                <p className={styles.paragraphLabel}>{paragraph.id}: {paragraph.replaced ? "Proposed replacement" : "Retained text"}</p>
-                <p className={styles.paragraphText}>{paragraph.templateText}</p>
-                {paragraph.replaced && <details className={styles.originalText}><summary>Original paragraph</summary><p>{paragraph.sourceText}</p></details>}
-              </li>)}</ol>
-            </section>
-            <label className={styles.field}>Template proposal (JSON)<textarea className={`${styles.input} ${styles.proposalInput}`} value={proposal} disabled={busy} onChange={(e) => setProposal(e.target.value)} /></label>
-            <div className={styles.actionRow}><button className={styles.primaryButton} type="button" disabled={busy || !name.trim()} aria-describedby={busy ? "document-template-status" : !name.trim() ? "document-save-reason" : undefined} onClick={() => void save()}>Save template</button><button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : "document-download-note"} onClick={() => void downloadReviewed()}>Download reviewed proposal DOCX</button></div>
-            <p id="document-download-note" className={styles.helperText}>Save stores this template in your library. Download reviewed proposal creates a DOCX preview without saving it.</p>
-            {!name.trim() && <p id="document-save-reason" className={styles.helperText}>Enter a template name before saving.</p>}
-          </div>
-        </section>}
+        {proposal && <Box component="section" className={styles.panel} aria-labelledby="document-review-heading">
+          <Box component="header" className={styles.panelHeader}><Box><Typography component="h2" variant="h5" id="document-review-heading" className={styles.panelTitle}>Review reusable template</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Adjust the proposed fields and paragraph replacements before saving.</Typography></Box></Box>
+          <Box className={styles.formStack}>
+            <FormLabel className={styles.field}>Template name<AppInput className={styles.input} maxLength={180} value={name} disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(e) => setName(e.target.value)} /></FormLabel>
+            <Typography component="p" variant="inherit" className={styles.helperText}>Edit field labels, keys and complete replacement paragraphs below. Keep paragraph IDs unchanged. Omitted paragraphs remain untouched. Use {'{{field_key}}'} for declared fields. Save validates your edits.</Typography>
+            <Box component="section" className={styles.paragraphReview} aria-labelledby="document-paragraphs-heading">
+              <Box component="header" className={styles.panelHeader}><Box><Typography component="h3" variant="h6" id="document-paragraphs-heading" className={styles.subheading}>Document text and placeholders</Typography><Typography component="p" variant="inherit" className={styles.helperText}>Preview of current edits in source order. Save and proposal downloads validate edits.</Typography></Box></Box>
+              <List component="ol" disablePadding sx={{ listStyle: "revert" }} className={styles.paragraphList}>{mergedReview.map((paragraph) => <ListItem disablePadding sx={{ display: "list-item" }} key={paragraph.id} className={styles.paragraphCard}>
+                <Typography component="p" variant="inherit" className={styles.paragraphLabel}>{paragraph.id}: {paragraph.replaced ? "Proposed replacement" : "Retained text"}</Typography>
+                <Typography component="p" variant="inherit" className={styles.paragraphText}>{paragraph.templateText}</Typography>
+                {paragraph.replaced && <AppDisclosure className={styles.originalText} summary={<>Original paragraph</>}><Typography component="p" variant="inherit">{paragraph.sourceText}</Typography></AppDisclosure>}
+              </ListItem>)}</List>
+            </Box>
+            <FormLabel className={styles.field}>Template proposal (JSON)<AppTextarea className={`${styles.input} ${styles.proposalInput}`} value={proposal} disabled={busy} onChange={(e) => setProposal(e.target.value)} /></FormLabel>
+            <Box className={styles.actionRow}><Button className={styles.primaryButton} type="button" disabled={busy || !name.trim()} aria-describedby={busy ? "document-template-status" : !name.trim() ? "document-save-reason" : undefined} onClick={() => void save()}>Save template</Button><Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : "document-download-note"} onClick={() => void downloadReviewed()}>Download reviewed proposal DOCX</Button></Box>
+            <Typography component="p" variant="inherit" id="document-download-note" className={styles.helperText}>Save stores this template in your library. Download reviewed proposal creates a DOCX preview without saving it.</Typography>
+            {!name.trim() && <Typography component="p" variant="inherit" id="document-save-reason" className={styles.helperText}>Enter a template name before saving.</Typography>}
+          </Box>
+        </Box>}
 
-        {opened && definition && <section className={styles.panel} aria-labelledby="document-fill-heading">
-          <header className={styles.panelHeader}><div><h2 id="document-fill-heading" className={styles.panelTitle}>Fill saved template: {opened.name}</h2><p className={styles.panelDescription}>Downloads use the saved definition. Save any proposal edits first.</p></div></header>
-          <div className={styles.formStack}>{definition.fields.map((field) => <label className={styles.field} key={field.key}>{field.label}<input className={styles.input} maxLength={4000} value={values[field.key] ?? ""} disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(e) => setValues((prior) => ({ ...prior, [field.key]: e.target.value }))} /></label>)}
-            <div className={styles.actionRow}><button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("original")}>Download original</button><button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("template")}>Download unfilled DOCX</button><button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("filled")}>Download filled DOCX</button></div>
-          </div>
-        </section>}
-      </div>
+        {opened && definition && <Box component="section" className={styles.panel} aria-labelledby="document-fill-heading">
+          <Box component="header" className={styles.panelHeader}><Box><Typography component="h2" variant="h5" id="document-fill-heading" className={styles.panelTitle}>Fill saved template: {opened.name}</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Downloads use the saved definition. Save any proposal edits first.</Typography></Box></Box>
+          <Box className={styles.formStack}>{definition.fields.map((field) => <FormLabel className={styles.field} key={field.key}>{field.label}<AppInput className={styles.input} maxLength={4000} value={values[field.key] ?? ""} disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onChange={(e) => setValues((prior) => ({ ...prior, [field.key]: e.target.value }))} /></FormLabel>)}
+            <Box className={styles.actionRow}><Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("original")}>Download original</Button><Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("template")}>Download unfilled DOCX</Button><Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void download("filled")}>Download filled DOCX</Button></Box>
+          </Box>
+        </Box>}
+      </Box>
 
-      <aside className={styles.libraryColumn}>
-        <section className={styles.panel} aria-labelledby="document-library-heading">
-          <header className={styles.panelHeader}><div><h2 id="document-library-heading" className={styles.panelTitle}>Saved document templates</h2><p className={styles.panelDescription}>Open a saved template to fill it again.</p></div><button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void run(async (token) => { const result = await documentOperation("load", listDocumentTemplatesAction); if (!gate.current.current(token)) return; if ("error" in result) setError(result.error); else setTemplates(result.templates); })}>Refresh library</button></header>
-          {templates.length === 0 && <p className={styles.emptyState}>No document templates loaded. Upload and abstract a document to create one.</p>}
-          {!!templates.length && <ul className={styles.libraryList}>{templates.map((t) => <li key={t.id}><button className={styles.libraryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void open(t.id)}>{t.name}<span>{t.sourceKind.toUpperCase()}</span></button></li>)}</ul>}
-        </section>
-      </aside>
-    </div>
-    {error && <p role="alert" className={styles.error}>{error}</p>}
-    <p id="document-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</p>
-  </div>;
+      <Box component="aside" className={styles.libraryColumn}>
+        <Box component="section" className={styles.panel} aria-labelledby="document-library-heading">
+          <Box component="header" className={styles.panelHeader}><Box><Typography component="h2" variant="h5" id="document-library-heading" className={styles.panelTitle}>Saved document templates</Typography><Typography component="p" variant="inherit" className={styles.panelDescription}>Open a saved template to fill it again.</Typography></Box><Button className={styles.secondaryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void run(async (token) => { const result = await documentOperation("load", listDocumentTemplatesAction); if (!gate.current.current(token)) return; if ("error" in result) setError(result.error); else setTemplates(result.templates); })}>Refresh library</Button></Box>
+          {templates.length === 0 && <Typography component="p" variant="inherit" className={styles.emptyState}>No document templates loaded. Upload and abstract a document to create one.</Typography>}
+          {!!templates.length && <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.libraryList}>{templates.map((t) => <ListItem disablePadding sx={{ display: "list-item" }} key={t.id}><Button className={styles.libraryButton} type="button" disabled={busy} aria-describedby={busy ? "document-template-status" : undefined} onClick={() => void open(t.id)}>{t.name}<Box component="span">{t.sourceKind.toUpperCase()}</Box></Button></ListItem>)}</List>}
+        </Box>
+      </Box>
+    </Box>
+    {error && <Typography component="p" variant="inherit" role="alert" className={styles.error}>{error}</Typography>}
+    <Typography component="p" variant="inherit" id="document-template-status" className={styles.status} role="status" aria-live="polite">{busy ? "Working..." : status}</Typography>
+  </Box>;
 }
 

@@ -11,6 +11,8 @@
 // CLAIM - vitest here is node-env and collects only src/**/*.test.ts, so no
 // test in this repo renders this component.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Autocomplete, Button, MenuItem, TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -141,18 +143,18 @@ export default function AnnouncementDraftSlot({
   const isScheduled = visibility.kind === "scheduled";
 
   return (
-    <fieldset ref={rootRef} className={controls.section}>
-      <legend className={controls.sectionLegend}>{pairRole(slot.id) === "weekly" ? "Weekly overview" : pairRole(slot.id) === "midweek" ? "Midweek reminder" : `Draft ${ordinal}`}</legend>
+    <Box component="fieldset" ref={rootRef} className={controls.section}>
+      <Box component="legend" className={controls.sectionLegend}>{pairRole(slot.id) === "weekly" ? "Weekly overview" : pairRole(slot.id) === "midweek" ? "Midweek reminder" : `Draft ${ordinal}`}</Box>
 
-      {phase === "drafted" && <div className={styles.ghActions}>
+      {phase === "drafted" && <Box className={styles.ghActions}>
         <Button size="small" variant="outlined" onClick={() => onCopy(slot.id)} aria-label={`Copy draft ${ordinal}`}>
           {slot.copied ? "Copied" : "Copy announcement"}
         </Button>
-        {slot.copyError && <span role="alert">{slot.copyError}</span>}
-        {slot.copied && <span role="status">Copied.</span>}
-      </div>}
+        {slot.copyError && <Box component="span" role="alert">{slot.copyError}</Box>}
+        {slot.copied && <Box component="span" role="status">Copied.</Box>}
+      </Box>}
 
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <Autocomplete
           size="small"
           className={controls.fieldMd}
@@ -189,7 +191,7 @@ export default function AnnouncementDraftSlot({
             </MenuItem>
           ))}
         </TextField>
-      </div>
+      </Box>
 
       {(() => {
         const statusText = savedFormatsStatusText(optionSource.savedState, optionSource.saved.length);
@@ -200,29 +202,29 @@ export default function AnnouncementDraftSlot({
         // way back in as an outright failure.
         const canRetry = (optionSource.savedState === "failed" || optionSource.savedState === "timedout") && onRetryOptions;
         return (
-          <p role="status" aria-live="polite" className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
             {statusText}
             {canRetry && (
               <>
                 {" "}
-                <button type="button" className={styles.linkButton} onClick={onRetryOptions}>
+                <Button type="button" className={styles.linkButton} onClick={onRetryOptions}>
                   Retry
-                </button>
+                </Button>
               </>
             )}
-          </p>
+          </Typography>
         );
       })()}
 
       {selectedOption.unavailable && (
-        <p className={styles.fieldHint}>This format is no longer available - choose another before regenerating.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>This format is no longer available - choose another before regenerating.</Typography>
       )}
 
       {slot.draft.phase !== "drafting" && slot.draft.error && (
-        <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+        <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
           {slot.draft.error}
           {phase === "empty" && <Button size="small" onClick={() => onRetry(slot.id)}>Retry this draft</Button>}
-        </div>
+        </Box>
       )}
 
       {phase === "drafted" && slot.draft.phase === "drafted" && (
@@ -230,7 +232,7 @@ export default function AnnouncementDraftSlot({
           {slot.draft.draft.templateOutline?.richTemplateUnsupported && <Alert severity="info">This saved example contains formatting that cannot yet be reproduced. The draft uses Markdown formatting.</Alert>}
           {slot.draft.draft.attributionSuggestion && (
             <Alert severity="info">
-              <p>A suggested correction is available for review. Its activity details are unverified; the original draft remains below.</p>
+              <Typography component="p" variant="inherit">A suggested correction is available for review. Its activity details are unverified; the original draft remains below.</Typography>
               <TextField label="Suggested title" value={slot.draft.draft.attributionSuggestion.title} fullWidth slotProps={{ input: { readOnly: true } }} />
               <TextField label="Suggested correction" value={slot.draft.draft.attributionSuggestion.message} multiline minRows={4} fullWidth slotProps={{ input: { readOnly: true } }} />
             </Alert>
@@ -243,26 +245,26 @@ export default function AnnouncementDraftSlot({
           {structureReview?.muchShorter && <Alert severity="warning">This draft has far fewer sections than the saved example. Check that it covers the relevant material.</Alert>}
           {structureReview?.fragmentedClosing && <Alert severity="warning">The ending may have more paragraphs than the saved example. Review the grouping and keep any relevant details.</Alert>}
           {hasCaptureProcessReference(slot.draft.draft.title, slot.draft.draft.message) && <Alert severity="warning">This draft may refer to the recording process. Review the wording; a course video mentioned as an assignment may be intentional.</Alert>}
-          <p className={styles.fieldHint}>{receiptLabel(slot.draft.draft.builtFrom)}</p>
-          <p className={styles.fieldHint}>{timingLabel(slot.draft.draft.timing)}</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{receiptLabel(slot.draft.draft.builtFrom)}</Typography>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>{timingLabel(slot.draft.draft.timing)}</Typography>
           {/* G3 Ruling 5/14/30: "off", "found", "ran and found nothing", and
               "failed" must be distinguishable to the instructor - researchNotice
               carries the real text; "off" renders nothing here since the
               toggle's own state already communicates that choice. */}
           {slot.draft.draft.researchNotice.kind !== "off" && (
-            <p role="status" aria-live="polite" className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
               {slot.draft.draft.researchNotice.text}
-            </p>
+            </Typography>
           )}
           {staleChoice && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               This draft was made from a different format - Regenerate to apply your new choice.
-            </p>
+            </Typography>
           )}
           {staleTiming && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               This draft was made with a different timing - Regenerate to apply your new choice.
-            </p>
+            </Typography>
           )}
 
           <TextField
@@ -273,44 +275,44 @@ export default function AnnouncementDraftSlot({
             disabled={slot.posting}
             fullWidth
           />
-          <div className={styles.adaptFieldGrid2}>
+          <Box className={styles.adaptFieldGrid2}>
             {slot.draft.draft.richHtml !== undefined && slot.draft.draft.richSourceMessage === slot.draft.draft.message ? (
               <RecordingAnnouncementEditor value={slot.draft.draft.richHtml} onChange={html => onEdit(slot.id, "richMessage", html)} disabled={slot.posting} />
             ) : (
               <TextField size="small" label="Message (Markdown)" value={slot.draft.draft.message} onChange={(e) => onEdit(slot.id, "message", e.target.value)} disabled={slot.posting} multiline minRows={6} fullWidth />
             )}
-            <div>
-              <p className={styles.fieldHint}>Preview (how this renders on Canvas):</p>
-              <div className={controls.draftPreview} dangerouslySetInnerHTML={{ __html: previewHtml }} />
-            </div>
-          </div>
-          <p className={styles.fieldHint}>
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>Preview (how this renders on Canvas):</Typography>
+              <Box className={controls.draftPreview} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            </Box>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             {slot.draft.draft.richHtml !== undefined && slot.draft.draft.richSourceMessage === slot.draft.draft.message
               ? "Edits preserve the displayed formatting for copying and posting."
               : "Markdown headings, lists and emphasis are formatted for copying and posting."}
-          </p>
+          </Typography>
 
           {slot.copyError && (
-            <div className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box className={`${controls.notice} ${controls.noticeDanger}`}>
               {slot.copyError}
-            </div>
+            </Box>
           )}
           {slot.copied && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Copied.
-            </p>
+            </Typography>
           )}
 
           {slot.postError && (
-            <div role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+            <Box role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
               {slot.postError}
-            </div>
+            </Box>
           )}
 
           <TextField size="small" label="Revision note (only this draft)" value={slot.revisionNote}
             onChange={e => onEdit(slot.id, "revisionNote", e.target.value)} multiline minRows={2} fullWidth
             slotProps={{ htmlInput: { maxLength: 2000 } }} helperText="Optional. Regenerate uses this note and your edited draft; the sibling is unchanged." />
-          <div className={`${styles.ghActions} ${controls.runRow}`}>
+          <Box className={`${styles.ghActions} ${controls.runRow}`}>
             <ConfirmArmButtons
               armed={postArmed}
               idleLabel={isScheduled ? "Schedule post" : "Post to Canvas"}
@@ -352,7 +354,7 @@ export default function AnnouncementDraftSlot({
             <Button size="small" variant="outlined" onClick={() => onCopy(slot.id)}>
               Copy
             </Button>
-            <div>
+            <Box>
               <TextField
                 type="datetime-local"
                 size="small"
@@ -365,22 +367,22 @@ export default function AnnouncementDraftSlot({
                   inputLabel: { shrink: true },
                 }}
               />
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Leave blank to post immediately. Pick a future date and time to schedule when students can see it.
                 {slot.scheduledAt && (
                   <>
                     {" "}
-                    <button type="button" className={styles.linkButton} onClick={() => onSetScheduledAt(slot.id, "")}>
+                    <Button type="button" className={styles.linkButton} onClick={() => onSetScheduledAt(slot.id, "")}>
                       Clear
-                    </button>
+                    </Button>
                   </>
                 )}
-              </p>
-            </div>
-          </div>
+              </Typography>
+            </Box>
+          </Box>
           {postArmed && (
-            <div className={`${controls.notice} ${controls.noticeWarning}`}>
-              <p id={`wta-post-consequence-${slot.id}`} role="status" aria-live="polite">
+            <Box className={`${controls.notice} ${controls.noticeWarning}`}>
+              <Typography component="p" variant="inherit" id={`wta-post-consequence-${slot.id}`} role="status" aria-live="polite">
                 {isScheduled ? (
                   <>
                     Confirming schedules this announcement to become visible to every student in{" "}
@@ -394,17 +396,17 @@ export default function AnnouncementDraftSlot({
                     afterward.
                   </>
                 )}
-              </p>
-            </div>
+              </Typography>
+            </Box>
           )}
           {slot.regenerateArmed && (
-            <p id={`wta-regenerate-consequence-${slot.id}`} className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" id={`wta-regenerate-consequence-${slot.id}`} className={styles.fieldHint}>
               Confirming replaces only this draft using its edited text and revision note. The other draft stays unchanged. A failed request keeps your edits and note.
-            </p>
+            </Typography>
           )}
-          {!courseName && <p className={styles.fieldHint}>Choose a course above to post.</p>}
+          {!courseName && <Typography component="p" variant="inherit" className={styles.fieldHint}>Choose a course above to post.</Typography>}
           {slot.postedTo && (
-            <p role="status" aria-live="polite" className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
               {/* A32/RULING 64, round-2 M4: this line must not claim "can
                   see it now" on the scheduled path - postedScheduledLabel is
                   frozen at commitPost's own decision time (never re-resolved
@@ -419,25 +421,25 @@ export default function AnnouncementDraftSlot({
               {slot.postedScheduledLabel
                 ? `Announcement scheduled. Students will see it ${slot.postedScheduledLabel}.`
                 : `Posted to ${slot.postedTo}. Students can see it now.`}
-            </p>
+            </Typography>
           )}
           {slot.postLocked && (
-            <p role="status" aria-live="polite" className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" role="status" aria-live="polite" className={styles.fieldHint}>
               This draft is already on Canvas. Edit the subject or message, or Regenerate, to post it again.
-            </p>
+            </Typography>
           )}
         </>
       )}
 
-      {phase === "drafting" && <p className={styles.fieldHint}>Drafting…</p>}
+      {phase === "drafting" && <Typography component="p" variant="inherit" className={styles.fieldHint}>Drafting…</Typography>}
 
       {canRemove && (
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           <Button size="small" variant="text" onClick={() => onRemove(slot.id)}>
             Remove this slot
           </Button>
-        </div>
+        </Box>
       )}
-    </fieldset>
+    </Box>
   );
 }

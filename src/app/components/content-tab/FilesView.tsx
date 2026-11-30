@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createModuleItemAction,
@@ -315,16 +318,16 @@ export function FilesView({
 
   if (!filesGate.allowed) {
     return (
-      <div className={styles.form}>
-        <p className={styles.emptyState}>{filesGate.reason}</p>
-      </div>
+      <Box className={styles.form}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>{filesGate.reason}</Typography>
+      </Box>
     );
   }
 
   return (
-    <div className={styles.form}>
-      <div
-        ref={(el) => {
+    <Box className={styles.form}>
+      <Box
+        ref={(el: HTMLDivElement | null) => {
           filesToolbarFallbackRef.current = el;
         }}
         tabIndex={-1}
@@ -371,38 +374,38 @@ export function FilesView({
           aria-label="Search files by name"
           sx={{ maxWidth: 300, minWidth: 0 }}
         />
-        <span className={styles.fieldHint} style={{ margin: 0 }}>
+        <Box component="span" className={styles.fieldHint} style={{ margin: 0 }}>
           {search.trim() ? `${shown.length} of ${files.length}` : files.length} file{files.length === 1 ? "" : "s"}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void handleFiles(e.dataTransfer.files); }} className={styles.ccDrop}>
-        <span className={styles.ccHint}>Drop files here to upload them to the course&apos;s Files area.</span>
-      </div>
+      <Box onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void handleFiles(e.dataTransfer.files); }} className={styles.ccDrop}>
+        <Box component="span" className={styles.ccHint}>Drop files here to upload them to the course&apos;s Files area.</Box>
+      </Box>
 
       {uploads.length > 0 && (
-        <div style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
           {uploads.map((row, idx) => (
-            <span key={idx} className={styles.ccHint} style={{ color: row.status === "error" ? "var(--danger)" : undefined }}>
+            <Box component="span" key={idx} className={styles.ccHint} style={{ color: row.status === "error" ? "var(--danger)" : undefined }}>
               {row.name}: {row.status === "uploading" ? "uploading…" : row.status === "done" ? "uploaded" : `failed (${row.error})`}
-            </span>
+            </Box>
           ))}
-        </div>
+        </Box>
       )}
 
       {selected.size > 0 && (
-        <div className={styles.bulkBar}>
-          <div className={styles.bulkBarHead}>
-            <span className={styles.bulkCount}>
+        <Box className={styles.bulkBar}>
+          <Box className={styles.bulkBarHead}>
+            <Box component="span" className={styles.bulkCount}>
               {selected.size} file{selected.size === 1 ? "" : "s"} selected
-            </span>
+            </Box>
             <Button variant="outlined" size="small" onClick={() => setSelected(new Set())}>
               Clear
             </Button>
-          </div>
-          <div className={styles.bulkRow}>
-            <span className={styles.bulkLabel}>Files</span>
-            <span className={styles.bulkField}>
+          </Box>
+          <Box className={styles.bulkRow}>
+            <Box component="span" className={styles.bulkLabel}>Files</Box>
+            <Box component="span" className={styles.bulkField}>
               <TextField
                 select
                 size="small"
@@ -422,26 +425,26 @@ export function FilesView({
               <Button variant="outlined" size="small" disabled={busy || bulkModule === ""} onClick={() => void bulkAddToModule()}>
                 Add
               </Button>
-            </span>
+            </Box>
             <Button variant="outlined" size="small" color="error" disabled={busy} onClick={() => void bulkDelete()}>
               {bulkDeleteConfirmLabel(confirmBulkDelete, selected.size)}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {note && (
-        <p
+        <Typography component="p" variant="inherit"
           role={note.kind === "error" ? "alert" : "status"}
           aria-live="polite"
           className={note.kind === "error" ? styles.error : styles.fieldHint}
         >
           {note.text}
-        </p>
+        </Typography>
       )}
 
       {strayCount > 0 && (
-        <div
+        <Box
           style={{
             display: "grid",
             alignItems: "center",
@@ -455,31 +458,31 @@ export function FilesView({
             justifyContent: "start",
           }}
         >
-          <span style={{ fontSize: "var(--font-size-md)", color: "var(--warning-ink)", minWidth: 0 }}>
+          <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--warning-ink)", minWidth: 0 }}>
             {strayCount} duplicate {strayCount === 1 ? "copy" : "copies"} found across{" "}
             {dupGroups.length} {dupGroups.length === 1 ? "file" : "files"} (e.g. &ldquo;{dupGroups[0].strays[0].displayName}&rdquo;).
             The newest copy of each is kept.
-          </span>
+          </Box>
           <Button variant="outlined" size="small" onClick={selectStrays} disabled={busy}>
             Select {strayCount} older {strayCount === 1 ? "copy" : "copies"}
           </Button>
-        </div>
+        </Box>
       )}
 
       {status === "loading" ? (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <div>
-            <p className={styles.loadingTitle}>Loading files…</p>
-          </div>
-        </div>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading files…</Typography>
+          </Box>
+        </Box>
       ) : status === "error" ? (
-        <p className={styles.error}>{error}</p>
+        <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>
       ) : files.length === 0 ? (
-        <p className={styles.emptyState}>This course has no files yet.</p>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>This course has no files yet.</Typography>
       ) : (
-        <div
-          ref={(el) => {
+        <Box
+          ref={(el: HTMLDivElement | null) => {
             filesListFallbackRef.current = el;
           }}
           tabIndex={-1}
@@ -491,14 +494,14 @@ export function FilesView({
             control={<Checkbox size="small" checked={allShownSelected} onChange={toggleSelectAll} disabled={shown.length === 0} />}
             label="Select all"
           />
-          <div className={styles.ccItems} style={{ borderTop: "1px solid var(--card-border)" }}>
+          <Box className={styles.ccItems} style={{ borderTop: "1px solid var(--card-border)" }}>
             {shown.length === 0 && (
-              <p className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+              <Typography component="p" variant="inherit" className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
                 No files match your search.
-              </p>
+              </Typography>
             )}
             {shown.map((f) => (
-              <div key={f.id} className={styles.ccItem}>
+              <Box key={f.id} className={styles.ccItem}>
                 <Checkbox
                   size="small"
                   className={styles.ccCheckbox}
@@ -506,9 +509,9 @@ export function FilesView({
                   onChange={() => toggleSelected(f.id)}
                   aria-label={`Select ${f.displayName}`}
                 />
-                <span className={styles.ccType} title={f.contentType}>
+                <Box component="span" className={styles.ccType} title={f.contentType}>
                   {fileKindLabel(f.contentType, f.fileName)}
-                </span>
+                </Box>
                 <TextField
                   size="small"
                   type="text"
@@ -524,25 +527,25 @@ export function FilesView({
                 {(() => {
                   const mods = fileModules(f.id);
                   return (
-                    <span
+                    <Box component="span"
                       className={styles.ccCount}
                       title={mods.length ? `In: ${mods.join(", ")}` : "Not in any module"}
                       style={{ width: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                     >
                       {mods.length === 0 ? "—" : mods.length === 1 ? mods[0] : `${mods[0]} +${mods.length - 1}`}
-                    </span>
+                    </Box>
                   );
                 })()}
-                <span className={styles.ccCount} style={{ width: 78, textAlign: "right" }}>
+                <Box component="span" className={styles.ccCount} style={{ width: 78, textAlign: "right" }}>
                   {formatBytes(f.size)}
-                </span>
+                </Box>
                 <Button variant="outlined" size="small" onClick={(e) => void openPreview(f, e.currentTarget)}>
                   Preview
                 </Button>
                 {f.url && (
-                  <a className={styles.ccBtn} href={f.url} target="_blank" rel="noreferrer">
+                  <Link className={styles.ccBtn} href={f.url} target="_blank" rel="noreferrer">
                     Download
-                  </a>
+                  </Link>
                 )}
                 {/\.(docx|pptx)$/i.test(f.fileName || f.displayName) && (
                   <Button
@@ -572,10 +575,10 @@ export function FilesView({
                 <Button variant="outlined" size="small" color="error" onClick={() => void removeFile(f)} disabled={busy}>
                   {confirmDelete === f.id ? "Confirm" : "Delete"}
                 </Button>
-              </div>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {preview && (
@@ -638,7 +641,7 @@ export function FilesView({
           fallbackFocusRefs={[filesToolbarFallbackRef]}
         />
       )}
-    </div>
+    </Box>
   );
 }
 

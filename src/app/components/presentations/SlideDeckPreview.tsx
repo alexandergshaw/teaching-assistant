@@ -7,6 +7,10 @@
 // in-house-only: this is the whole preview surface, never an external
 // viewer/iframe/redirect.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { Card, CardContent } from "@mui/material";
 import type { PptxSlide } from "@/lib/pptx";
 
@@ -18,15 +22,15 @@ export default function SlideDeckPreview({
   startNumber?: number;
 }) {
   if (slides.length === 0) {
-    return <p style={{ color: "var(--text-secondary)" }}>This deck has no slides yet.</p>;
+    return <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)" }}>This deck has no slides yet.</Typography>;
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {slides.map((slide, idx) => (
         <Card key={idx} variant="outlined">
           <CardContent>
-            <div
+            <Box
               style={{
                 display: "grid",
                 justifyContent: "space-between",
@@ -36,13 +40,13 @@ export default function SlideDeckPreview({
                 gridAutoColumns: "minmax(0, max-content)",
               }}
             >
-              <h5 style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>
+              <Typography component="h5" variant="subtitle2" style={{ margin: 0, fontSize: "var(--font-size-md)", fontWeight: 600 }}>
                 {(startNumber ?? 1) + idx}. {slide.title}
-              </h5>
-            </div>
+              </Typography>
+            </Box>
 
             {slide.bullets.length > 0 && (
-              <ul
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }}
                 style={{
                   margin: "var(--space-2) 0",
                   paddingLeft: "var(--space-6)",
@@ -50,13 +54,13 @@ export default function SlideDeckPreview({
                 }}
               >
                 {slide.bullets.map((bullet, i) => (
-                  <li key={i}>{bullet}</li>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={i}>{bullet}</ListItem>
                 ))}
-              </ul>
+              </List>
             )}
 
             {slide.code && (
-              <div
+              <Box
                 style={{
                   marginTop: "var(--space-3)",
                   padding: "var(--space-3)",
@@ -70,7 +74,7 @@ export default function SlideDeckPreview({
                 }}
               >
                 {slide.codeLanguage && (
-                  <div
+                  <Box
                     style={{
                       fontSize: "var(--font-size-xs)",
                       fontWeight: 500,
@@ -78,16 +82,16 @@ export default function SlideDeckPreview({
                     }}
                   >
                     {slide.codeLanguage.toUpperCase()}
-                  </div>
+                  </Box>
                 )}
-                <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                <Box component="pre" style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                   {slide.code}
-                </pre>
-              </div>
+                </Box>
+              </Box>
             )}
 
             {slide.notes && (
-              <p
+              <Typography component="p" variant="inherit"
                 style={{
                   marginTop: "var(--space-3)",
                   fontSize: "var(--font-size-sm)",
@@ -96,11 +100,11 @@ export default function SlideDeckPreview({
                 }}
               >
                 Speaker notes: {slide.notes}
-              </p>
+              </Typography>
             )}
           </CardContent>
         </Card>
       ))}
-    </div>
+    </Box>
   );
 }

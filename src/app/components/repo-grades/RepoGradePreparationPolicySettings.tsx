@@ -1,3 +1,6 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useId, useRef, useState } from "react";
 import { reviewRepoGradePreparationPolicy, type PolicyReviewResult } from "./repoGradesProfileClient";
 import styles from "./repo-grades-dashboard.module.css";
@@ -33,29 +36,29 @@ export default function RepoGradePreparationPolicySettings({ courseId, folder }:
     inFlight.current = false;
   }
 
-  return <section className={styles.dashboard} aria-labelledby={headingId}>
-    <h4 id={headingId}>Rubric preparation policy for <code>{folder}</code></h4>
-    <p>The policy pins how automatic grading generates rubrics. Updates apply to future work in this folder.</p>
-    <button type="button" disabled={pending} onClick={() => void request()}>Review policy update</button>
-    <p role="status">{pending ? "Checking policy." : result && result.status !== "preview" ? STATUS_TEXT[result.status] : ""}</p>
-    {preview && <div>
-      <p>Review the current pin and the deployed replacement before applying.</p>
-      <dl>
-        <dt>Current policy</dt>
-        <dd>{policyLabel(preview.current)}</dd>
-        <dt>Replacement policy</dt>
-        <dd>{policyLabel(preview.replacement)}</dd>
-      </dl>
-      <button type="button" disabled={pending} onClick={() => void request(preview.preview)}>Apply policy update</button>
-    </div>}
-  </section>;
+  return <Box component="section" className={styles.dashboard} aria-labelledby={headingId}>
+    <Typography component="h4" variant="subtitle1" id={headingId}>Rubric preparation policy for <Box component="code">{folder}</Box></Typography>
+    <Typography component="p" variant="inherit">The policy pins how automatic grading generates rubrics. Updates apply to future work in this folder.</Typography>
+    <Button type="button" disabled={pending} onClick={() => void request()}>Review policy update</Button>
+    <Typography component="p" variant="inherit" role="status">{pending ? "Checking policy." : result && result.status !== "preview" ? STATUS_TEXT[result.status] : ""}</Typography>
+    {preview && <Box>
+      <Typography component="p" variant="inherit">Review the current pin and the deployed replacement before applying.</Typography>
+      <Box component="dl">
+        <Box component="dt">Current policy</Box>
+        <Box component="dd">{policyLabel(preview.current)}</Box>
+        <Box component="dt">Replacement policy</Box>
+        <Box component="dd">{policyLabel(preview.replacement)}</Box>
+      </Box>
+      <Button type="button" disabled={pending} onClick={() => void request(preview.preview)}>Apply policy update</Button>
+    </Box>}
+  </Box>;
 }
 
 function policyLabel({ courseKind, version }: { courseKind: "coding" | "applied"; version: string }) {
   const [parser, generation, basis] = version.split(":");
   return <>
-    {courseKind === "coding" ? "Programming" : "Applied"} · <code>{parser}</code>
-    {generation && <> · Generation <code title={generation}>{generation.slice(0, 12)}</code></>}
-    {basis && <> · Course settings <code title={basis}>{basis.slice(0, 12)}</code></>}
+    {courseKind === "coding" ? "Programming" : "Applied"} · <Box component="code">{parser}</Box>
+    {generation && <> · Generation <Box component="code" title={generation}>{generation.slice(0, 12)}</Box></>}
+    {basis && <> · Course settings <Box component="code" title={basis}>{basis.slice(0, 12)}</Box></>}
   </>;
 }

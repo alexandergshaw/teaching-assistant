@@ -26,6 +26,7 @@
 // select, and Clear) - see the last describe block below, which pins all
 // five it actually found rather than fabricating a sixth to match the
 // brief's count.
+import { materialHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
@@ -51,7 +52,7 @@ describe("stripComments (canary first)", () => {
   });
 });
 
-const code = stripComments(readFileSync(SECTION_PATH, "utf8"));
+const code = stripComments(materialHostSource(readFileSync(SECTION_PATH, "utf8")));
 const catalogCode = stripComments(readFileSync(CATALOG_PATH, "utf8"));
 
 function baseFacts(overrides: Partial<BulkBarFacts> = {}): BulkBarFacts {

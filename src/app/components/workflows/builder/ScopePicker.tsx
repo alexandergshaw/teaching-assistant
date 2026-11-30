@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Checkbox, FormControlLabel, Autocomplete, TextField } from "@mui/material";
 import { ALL_SCOPE } from "@/lib/workflows/scope";
 
@@ -19,7 +20,7 @@ function ScopePicker({
   const isAll = value.trim() === ALL_SCOPE;
   const selected = isAll ? [] : value.split("\n").map((s) => s.trim()).filter(Boolean);
   return (
-    <div style={{ minWidth: 200, display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ minWidth: 200, display: "grid", gap: "var(--space-1)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       <FormControlLabel
         control={
           <Checkbox size="small" checked={isAll} onChange={(e) => onChange(e.target.checked ? ALL_SCOPE : "")} />
@@ -40,7 +41,7 @@ function ScopePicker({
           )}
         />
       )}
-    </div>
+    </Box>
   );
 }
 

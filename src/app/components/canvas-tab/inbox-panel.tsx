@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -335,11 +338,11 @@ function InboxPanel() {
   }, [conversations, search, readFilter]);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 330px), 1fr))", gap: "var(--space-5)", alignItems: "start" }}>
+    <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 330px), 1fr))", gap: "var(--space-5)", alignItems: "start" }}>
       {/* Conversation list */}
-      <div style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-2)" }}>
-        <div className={styles.resultsHeader} style={{ paddingTop: 0 }}>
-          <h2>Inbox</h2>
+      <Box style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-2)" }}>
+        <Box className={styles.resultsHeader} style={{ paddingTop: 0 }}>
+          <Typography component="h2" variant="h5">Inbox</Typography>
           <Button
             variant="outlined"
             size="small"
@@ -351,9 +354,9 @@ function InboxPanel() {
           >
             {inboxState.status === "loading" ? "Refreshing…" : "Refresh"}
           </Button>
-        </div>
+        </Box>
 
-        <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignContent: "start" }}>
           <TextField
             type="search"
             size="small"
@@ -374,22 +377,22 @@ function InboxPanel() {
             <MenuItem value="unread">Unread</MenuItem>
             <MenuItem value="read">Read</MenuItem>
           </TextField>
-        </div>
+        </Box>
 
         {inboxState.status === "loading" && (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Loading inbox…</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading inbox…</Typography>
+            </Box>
+          </Box>
         )}
-        {inboxState.status === "error" && <p className={styles.error}>{inboxState.message}</p>}
+        {inboxState.status === "error" && <Typography component="p" variant="inherit" className={styles.error}>{inboxState.message}</Typography>}
         {inboxState.status === "idle" && conversations.length === 0 && (
-          <p className={styles.emptyState}>No conversations in the inbox.</p>
+          <Typography component="p" variant="inherit" className={styles.emptyState}>No conversations in the inbox.</Typography>
         )}
         {inboxState.status === "idle" && conversations.length > 0 && visibleConversations.length === 0 && (
-          <p className={styles.emptyState}>No conversations match.</p>
+          <Typography component="p" variant="inherit" className={styles.emptyState}>No conversations match.</Typography>
         )}
 
         {visibleConversations.map((c) => {
@@ -397,27 +400,27 @@ function InboxPanel() {
           const unread = c.workflowState === "unread";
           const who = c.participants[0] ?? c.subject;
           return (
-            <div
+            <Box
               key={c.id}
               className={`${styles.inboxItem}${selected ? ` ${styles.inboxItemSelected}` : ""}${unread ? ` ${styles.inboxItemUnread}` : ""}`}
             >
-              <button type="button" className={styles.inboxItemMain} onClick={() => void openConversation(c.id)}>
-                <span className={styles.inboxAvatar} aria-hidden="true">{initials(who)}</span>
-                <span className={styles.inboxItemBody}>
-                  <span className={styles.inboxItemTop}>
+              <Button type="button" className={styles.inboxItemMain} onClick={() => void openConversation(c.id)}>
+                <Box component="span" className={styles.inboxAvatar} aria-hidden="true">{initials(who)}</Box>
+                <Box component="span" className={styles.inboxItemBody}>
+                  <Box component="span" className={styles.inboxItemTop}>
                     {/* 700 is the closed weight set's ceiling (400/500/600/700) - 800 was out of bounds. */}
-                    <span className={styles.inboxItemSubject} style={{ fontWeight: unread ? 700 : 600 }}>
+                    <Box component="span" className={styles.inboxItemSubject} style={{ fontWeight: unread ? 700 : 600 }}>
                       {c.subject}
-                    </span>
-                    <span className={styles.inboxItemTime}>{formatRelative(c.lastMessageAt)}</span>
-                  </span>
+                    </Box>
+                    <Box component="span" className={styles.inboxItemTime}>{formatRelative(c.lastMessageAt)}</Box>
+                  </Box>
                   {c.participants.length > 0 && (
-                    <span className={styles.inboxItemMeta}>{c.participants.join(", ")}</span>
+                    <Box component="span" className={styles.inboxItemMeta}>{c.participants.join(", ")}</Box>
                   )}
-                  {c.lastMessage && <span className={styles.inboxItemPreview}>{c.lastMessage}</span>}
-                </span>
-              </button>
-              <div className={styles.inboxItemActions}>
+                  {c.lastMessage && <Box component="span" className={styles.inboxItemPreview}>{c.lastMessage}</Box>}
+                </Box>
+              </Button>
+              <Box className={styles.inboxItemActions}>
                 <Button
                   size="small"
                   variant="text"
@@ -432,33 +435,33 @@ function InboxPanel() {
                 >
                   Archive
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           );
         })}
-      </div>
+      </Box>
 
       {/* Thread + reply */}
-      <div style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-3)" }}>
+      <Box style={{ minWidth: 0, display: "grid", alignContent: "start", gap: "var(--space-3)" }}>
         {selectedId === null ? (
-          <p className={styles.emptyState}>Select a conversation to read and reply.</p>
+          <Typography component="p" variant="inherit" className={styles.emptyState}>Select a conversation to read and reply.</Typography>
         ) : threadState.status === "loading" ? (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Loading conversation…</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading conversation…</Typography>
+            </Box>
+          </Box>
         ) : threadState.status === "error" ? (
-          <p className={styles.error}>{threadState.message}</p>
+          <Typography component="p" variant="inherit" className={styles.error}>{threadState.message}</Typography>
         ) : conversation ? (
           <>
-            <h2 className={styles.lessonSlideTitle}>{conversation.subject}</h2>
-            <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
+            <Typography component="h2" variant="h5" className={styles.lessonSlideTitle}>{conversation.subject}</Typography>
+            <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
               {conversation.messages.map((m) => {
                 const mine = conversation.selfId != null && m.authorId === conversation.selfId;
                 return (
-                  <div
+                  <Box
                     key={m.id}
                     style={{
                       display: "grid", alignContent: "start",
@@ -467,23 +470,23 @@ function InboxPanel() {
                       gap: "var(--space-1)",
                     }}
                   >
-                    <span className={styles.fieldHint}>
+                    <Box component="span" className={styles.fieldHint}>
                       {[mine ? "You" : m.author, formatRelative(m.createdAt)].filter(Boolean).join(" · ")}
-                    </span>
-                    <div className={mine ? styles.selectionChatUserMsg : styles.selectionChatAiMsg}>
+                    </Box>
+                    <Box className={mine ? styles.selectionChatUserMsg : styles.selectionChatAiMsg}>
                       {m.body}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
 
-            <div className={styles.inboxReplyBox}>
-              <div className={styles.field}>
-                <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginBottom: "var(--space-1)" }}>
-                  <label htmlFor="canvas-reply-body" style={{ margin: 0 }}>Your reply</label>
+            <Box className={styles.inboxReplyBox}>
+              <Box className={styles.field}>
+                <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start", marginBottom: "var(--space-1)" }}>
+                  <FormLabel htmlFor="canvas-reply-body" style={{ margin: 0 }}>Your reply</FormLabel>
                   {meetingHint && !plannerOpen && (
-                    <span
+                    <Box component="span"
                       style={{
                         display: "inline-grid", gridAutoFlow: "column", alignContent: "start",
                         alignItems: "center",
@@ -497,9 +500,9 @@ function InboxPanel() {
                       }}
                     >
                       Looks like a meeting request
-                    </span>
+                    </Box>
                   )}
-                </div>
+                </Box>
                 <TextField
                   id="canvas-reply-body"
                   multiline
@@ -509,7 +512,7 @@ function InboxPanel() {
                   value={replyBody}
                   onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setReplyBody(e.target.value)}
                 />
-              </div>
+              </Box>
 
               {(showSteer || replyInstr) && (
                 <TextField
@@ -523,8 +526,8 @@ function InboxPanel() {
                 />
               )}
 
-              <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
-                <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+              <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", alignContent: "start" }}>
+                <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
                   <Button
                     variant="outlined"
                     size="small"
@@ -551,7 +554,7 @@ function InboxPanel() {
                   >
                     {suggesting ? "Finding times…" : "Schedule a call"}
                   </Button>
-                </div>
+                </Box>
                 <Button
                   variant="contained"
                   size="small"
@@ -560,17 +563,17 @@ function InboxPanel() {
                 >
                   {sending ? "Sending…" : "Send reply"}
                 </Button>
-              </div>
+              </Box>
 
               {replyNote && (
-                <p className={replyNote.kind === "error" ? styles.error : styles.fieldHint}>
+                <Typography component="p" variant="inherit" className={replyNote.kind === "error" ? styles.error : styles.fieldHint}>
                   {replyNote.text}
-                </p>
+                </Typography>
               )}
-            </div>
+            </Box>
           </>
         ) : null}
-      </div>
+      </Box>
 
       {plannerOpen && planner && (
         // width/maxWidth restore this modal's pre-ModalShell size (640px,
@@ -581,9 +584,9 @@ function InboxPanel() {
           onDismiss={() => setPlannerOpen(false)}
           contentStyle={{ width: "min(640px, 92vw)", maxWidth: "none" }}
         >
-            <div className={styles.previewHeader}>
-              <h3>{studentName && studentName !== "student" ? `Schedule a call with ${studentName}` : "Schedule a call"}</h3>
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center" }}>
+            <Box className={styles.previewHeader}>
+              <Typography component="h3" variant="h6">{studentName && studentName !== "student" ? `Schedule a call with ${studentName}` : "Schedule a call"}</Typography>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center" }}>
                 <Button
                   size="small"
                   variant="text"
@@ -598,16 +601,16 @@ function InboxPanel() {
                 >
                   Close
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <p className={styles.fieldHint} style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: 0, marginBottom: "var(--space-2)" }}>
               Highlighted times are open. Offer them all for {offerTarget} to choose from, or click one
               to book it directly.
-            </p>
+            </Typography>
 
-            <div className={styles.field} style={{ marginBottom: "var(--space-2)", maxWidth: 280 }}>
-              <label htmlFor="canvas-schedule-tz">Time zone</label>
+            <Box className={styles.field} style={{ marginBottom: "var(--space-2)", maxWidth: 280 }}>
+              <FormLabel htmlFor="canvas-schedule-tz">Time zone</FormLabel>
               <TextField
                 id="canvas-schedule-tz"
                 select
@@ -623,7 +626,7 @@ function InboxPanel() {
                   </MenuItem>
                 ))}
               </TextField>
-            </div>
+            </Box>
 
             <WeekCalendar
               timeZone={planner.timeZone}
@@ -637,8 +640,8 @@ function InboxPanel() {
             />
 
             {selectedSlot && (
-              <div className={styles.field} style={{ marginTop: "var(--space-3)" }}>
-                <label htmlFor="canvas-student-email">Student email to invite (optional)</label>
+              <Box className={styles.field} style={{ marginTop: "var(--space-3)" }}>
+                <FormLabel htmlFor="canvas-student-email">Student email to invite (optional)</FormLabel>
                 <TextField
                   id="canvas-student-email"
                   type="email"
@@ -648,10 +651,10 @@ function InboxPanel() {
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
                 />
-              </div>
+              </Box>
             )}
 
-            <div
+            <Box
               style={{
                 display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
                 gap: "var(--space-2)",
@@ -681,12 +684,12 @@ function InboxPanel() {
                   {booking ? "Booking…" : `Book ${selectedLabel}`}
                 </Button>
               ) : (
-                <span className={styles.fieldHint}>or click a highlighted time to book it directly</span>
+                <Box component="span" className={styles.fieldHint}>or click a highlighted time to book it directly</Box>
               )}
               <Button size="small" variant="text" onClick={() => setPlannerOpen(false)}>
                 Cancel
               </Button>
-            </div>
+            </Box>
         </ModalShell>
       )}
 
@@ -699,8 +702,8 @@ function InboxPanel() {
           onDismiss={() => setShowCalendar(false)}
           contentStyle={{ width: "min(1000px, 92vw)", maxWidth: "none" }}
         >
-            <div className={styles.previewHeader}>
-              <h3>Your calendar</h3>
+            <Box className={styles.previewHeader}>
+              <Typography component="h3" variant="h6">Your calendar</Typography>
               <Button
                 size="small"
                 variant="text"
@@ -708,7 +711,7 @@ function InboxPanel() {
               >
                 Close
               </Button>
-            </div>
+            </Box>
             {calendarEmbedUrl ? (
               <iframe
                 title="Google Calendar"
@@ -716,17 +719,17 @@ function InboxPanel() {
                 style={{ width: "100%", height: "70vh", border: 0 }}
               />
             ) : (
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 No calendar address found. Sign in with the Google account whose calendar you want to
                 see, or set NEXT_PUBLIC_GOOGLE_CALENDAR_EMBED_SRC.
-              </p>
+              </Typography>
             )}
-            <p className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
               Shows your Google Calendar when you are signed into Google in this browser.
-            </p>
+            </Typography>
         </ModalShell>
       )}
-    </div>
+    </Box>
   );
 }
 

@@ -23,6 +23,8 @@
 // vitest here is node-env and collects only src/**/*.test.ts, so no component
 // in this feature is ever rendered by a test - every visual and keyboard claim
 // in these comments is a claim about the source, verified by reading.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import TabHeader from "../TabHeader";
@@ -62,7 +64,7 @@ export default function CourseIntelTab() {
         subtitle="Ask about one course or about all of them - name a course in the question, or leave it out to cover every course."
       />
 
-      <div className={styles.askSection}>
+      <Box className={styles.askSection}>
         {/* D14: a static, always-visible disclosure line immediately above the
             Ask box - in the muted hint style the knowledge panel's own scope
             line uses (never an alert style, which would misrepresent a normal
@@ -71,13 +73,13 @@ export default function CourseIntelTab() {
             understand" click - this is disclosure, not consent (D14's own
             correction to this feature's original AC9). Equally true on the
             hundredth question as the first, so it is rendered unconditionally. */}
-        <p className={pageStyles.fieldHint} style={{ margin: 0 }}>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint} style={{ margin: 0 }}>
           Asking a question here sends the discussion posts, messages and grades of whichever courses the question covers -
           or, where there is no Canvas connection, the work you recorded in this browser - to a third-party AI provider to
           generate the answer. Course names and student names are never sent.
-        </p>
+        </Typography>
 
-        <div className={styles.askRow}>
+        <Box className={styles.askRow}>
           <TextField
             size="small"
             fullWidth
@@ -109,7 +111,7 @@ export default function CourseIntelTab() {
           >
             Ask
           </Button>
-        </div>
+        </Box>
 
         <CourseIntelAnswer
           asking={asking}
@@ -118,7 +120,7 @@ export default function CourseIntelTab() {
           askRefusal={askRefusal}
           answer={lastAnswer}
         />
-      </div>
+      </Box>
 
       {/* REGRESSION.md entry 408d: every answer this tab produces is
           persisted, and until this component existed nothing ever read it

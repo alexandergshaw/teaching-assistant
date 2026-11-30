@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Wiring guard for RC6 (docs/reply-resource-concepts-acceptance-criteria.md):
 // vitest here is node-env and never renders a component (see this repo's own
 // AGENTS.md note on that), so nothing ever clicked the "Search for
@@ -12,11 +13,10 @@
 // Comments are stripped before scanning, same habit as
 // GithubGradingPanel.wiring.test.ts and syllabusUploadTransport.wiring.test.ts.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 
 function readSource(relativeToThisFile: string): string {
-  return readFileSync(fileURLToPath(new URL(relativeToThisFile, import.meta.url)), "utf8")
+  return readHostSource(fileURLToPath(new URL(relativeToThisFile, import.meta.url)), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\/\/.*$/gm, "");
 }

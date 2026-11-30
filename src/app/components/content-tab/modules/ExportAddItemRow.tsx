@@ -14,6 +14,7 @@
 // RESULT had nowhere to land; an export addition's `body` is exactly that
 // landing spot, so no docx/pptx conversion or upload is needed here at all -
 // the generated text becomes the addition's body directly.
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { Button, MenuItem, TextField } from "@mui/material";
 import type { LlmProvider } from "@/lib/llm";
@@ -72,10 +73,10 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
 
   if (reason || !moduleRef) {
     return (
-      <div className={styles.ccAddRow}>
-        <span className={styles.ccCount}>Add item</span>
-        <span className={styles.ccHint}>{reason ?? "This module has no export identifier to add an item to."}</span>
-      </div>
+      <Box className={styles.ccAddRow}>
+        <Box component="span" className={styles.ccCount}>Add item</Box>
+        <Box component="span" className={styles.ccHint}>{reason ?? "This module has no export identifier to add an item to."}</Box>
+      </Box>
     );
   }
 
@@ -107,8 +108,8 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
   };
 
   return (
-    <div className={styles.ccAddRow}>
-      <span className={styles.ccCount}>Add item</span>
+    <Box className={styles.ccAddRow}>
+      <Box component="span" className={styles.ccCount}>Add item</Box>
       <TextField
         size="small"
         sx={{ minWidth: 160 }}
@@ -139,9 +140,9 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
         Add
       </Button>
       {aiError && (
-        <span className={styles.ccHint} style={{ color: "var(--danger)" }}>
+        <Box component="span" className={styles.ccHint} style={{ color: "var(--danger)" }}>
           {aiError}
-        </span>
+        </Box>
       )}
       {body.trim() !== "" && (
         <TextField
@@ -155,10 +156,10 @@ export function ExportAddItemRow({ m, sourceContext, courseId, provider, addItem
           slotProps={{ htmlInput: { spellCheck: true } }}
         />
       )}
-      <span className={styles.ccHint}>
+      <Box component="span" className={styles.ccHint}>
         Saved only to this export snapshot - nothing is written to Canvas, and it will not appear in a re-export
         until that half of this feature ships.
-      </span>
-    </div>
+      </Box>
+    </Box>
   );
 }

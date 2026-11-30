@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useEffect, useState } from "react";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from "@mui/material";
 import { instructorReviewAction, instructorReviewEligibilityAction, latestInstructorReviewAction, type InstructorCriterion } from "@/app/actions/repo-grade-instructor-review";
@@ -33,7 +34,7 @@ function HistoricalReviewForScope({ courseId, repo, folder, latestGeneration, us
   if (failed) return <Alert severity="warning">Earlier instructor reviews could not be loaded.</Alert>;
   if (!review || review.generation >= latestGeneration) return null;
   return <Alert severity="info"><strong>Earlier instructor-reviewed score: {review.score}%</strong><br />
-    Reviewed revision {review.source_ref} <code title={review.source_sha}>{review.source_sha.slice(0, 12)}</code>; a newer attempt is shown above.
+    Reviewed revision {review.source_ref} <Box component="code" title={review.source_sha}>{review.source_sha.slice(0, 12)}</Box>; a newer attempt is shown above.
     <Typography variant="body2">{review.feedback}</Typography>
     {review.criteria.map(item => <Typography key={item.area} variant="body2">{item.area}: {item.score}/25 — {item.note}</Typography>)}
   </Alert>;

@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import type { ChangeEvent, RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -7,6 +11,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import styles from "../../page.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 interface ProjectModeProps {
   projectFileRef: RefObject<HTMLInputElement | null>;
@@ -58,21 +63,21 @@ export default function ProjectMode({
 }: ProjectModeProps) {
   return (
     <>
-      <div className={styles.field}>
-        <label htmlFor="projectFile">Upload Schedule File</label>
-        <div className={styles.fileField}>
-          <input
+      <Box className={styles.field}>
+        <FormLabel htmlFor="projectFile">Upload Schedule File</FormLabel>
+        <Box className={styles.fileField}>
+          <AppInput
             id="projectFile"
             type="file"
             accept=".csv,.txt,text/csv,text/plain"
             ref={projectFileRef}
             onChange={onProjectFileChange}
           />
-          <p>Upload a CSV or text file containing your course schedule (topics and assignments).</p>
-          {projectFileName && <p>Selected: {projectFileName}</p>}
-        </div>
-      </div>
-      {projectError && <p className={styles.error}>{projectError}</p>}
+          <Typography component="p" variant="inherit">Upload a CSV or text file containing your course schedule (topics and assignments).</Typography>
+          {projectFileName && <Typography component="p" variant="inherit">Selected: {projectFileName}</Typography>}
+        </Box>
+      </Box>
+      {projectError && <Typography component="p" variant="inherit" className={styles.error}>{projectError}</Typography>}
       <Button
         variant="contained"
         size="small"
@@ -82,11 +87,11 @@ export default function ProjectMode({
         {isGeneratingProjectPrompt ? "Generating prompt…" : "Generate Copilot Prompt"}
       </Button>
       {projectPrompt && (
-        <div className={styles.field}>
-          <label>GitHub Copilot Prompt</label>
-          <p style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
+        <Box className={styles.field}>
+          <FormLabel>GitHub Copilot Prompt</FormLabel>
+          <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)", marginBottom: "var(--space-2)" }}>
             Copy the prompt below and paste it into GitHub Copilot (Agent mode) to scaffold a project covering all schedule topics.
-          </p>
+          </Typography>
           <TextField
             value={projectPrompt}
             multiline
@@ -105,14 +110,14 @@ export default function ProjectMode({
             Copy to Clipboard
           </Button>
 
-          <div style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
-            <label>Or create a GitHub repo with this prompt</label>
-            <p style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "var(--space-1) 0 var(--space-2)" }}>
-              Creates the repo and commits the prompt to <code>.github/copilot-instructions.md</code>, ready to open in Copilot Agent mode.
-            </p>
+          <Box style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
+            <FormLabel>Or create a GitHub repo with this prompt</FormLabel>
+            <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-sm)", color: "var(--text-secondary)", margin: "var(--space-1) 0 var(--space-2)" }}>
+              Creates the repo and commits the prompt to <Box component="code">.github/copilot-instructions.md</Box>, ready to open in Copilot Agent mode.
+            </Typography>
 
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBottom: "var(--space-2)" }}>
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Owner</span>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", marginBottom: "var(--space-2)" }}>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Owner</Box>
               <TextField
                 select
                 size="small"
@@ -128,9 +133,9 @@ export default function ProjectMode({
                   </MenuItem>
                 ))}
               </TextField>
-              <a href="https://github.com/account/organizations/new" target="_blank" rel="noreferrer" style={{ fontSize: "var(--font-size-sm)" }}>
+              <Link href="https://github.com/account/organizations/new" target="_blank" rel="noreferrer" style={{ fontSize: "var(--font-size-sm)" }}>
                 Create org on GitHub
-              </a>
+              </Link>
               <Button
                 size="small"
                 variant="outlined"
@@ -139,9 +144,9 @@ export default function ProjectMode({
               >
                 Refresh
               </Button>
-            </div>
+            </Box>
 
-            <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
+            <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start" }}>
               <TextField
                 type="text"
                 size="small"
@@ -165,19 +170,19 @@ export default function ProjectMode({
               <Button variant="contained" size="small" onClick={onCreateRepo} disabled={creatingRepo}>
                 {creatingRepo ? "Creating repo…" : "Create GitHub repo"}
               </Button>
-            </div>
-            {createRepoError && <p className={styles.error}>{createRepoError}</p>}
+            </Box>
+            {createRepoError && <Typography component="p" variant="inherit" className={styles.error}>{createRepoError}</Typography>}
             {createdRepo && (
-              <p style={{ fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>
+              <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>
                 Created{" "}
-                <a href={createdRepo.htmlUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
+                <Link href={createdRepo.htmlUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600 }}>
                   {createdRepo.fullName}
-                </a>
+                </Link>
                 {repoTemplate ? " — use it in Version Control Integration to generate student repos." : "."}
-              </p>
+              </Typography>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
     </>
   );

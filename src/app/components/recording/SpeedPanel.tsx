@@ -22,6 +22,8 @@
 // CC3's "no MUI control is ever placed inside a .field container" (the
 // TextField's InputLabel would still be reachable by `.field label`).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useRef } from "react";
 import { Button, TextField } from "@mui/material";
 import type { DirHandle } from "@/lib/backup-dir";
@@ -76,16 +78,16 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
   const hasSource = videoImport.videoUrl !== null;
 
   return (
-    <div className={styles.adaptPanel}>
-      <div className={styles.adaptPanelHeader}>
-        <h2 className={styles.adaptPanelTitle}>
+    <Box className={styles.adaptPanel}>
+      <Box className={styles.adaptPanelHeader}>
+        <Typography component="h2" variant="h5" className={styles.adaptPanelTitle}>
           Change a video&apos;s speed
-        </h2>
-      </div>
+        </Typography>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Video</legend>
-        <div className={styles.adaptRow}>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Video</Box>
+        <Box className={styles.adaptRow}>
           <Button
             variant="outlined"
             size="small"
@@ -112,32 +114,32 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
               onChange={(e) => videoImport.setFileName(e.target.value)}
             />
           )}
-        </div>
+        </Box>
 
         {videoImport.importError && (
-          <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
+          <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>
             {videoImport.importError}
-          </p>
+          </Typography>
         )}
 
-        <div className={controls.stack}>
-          <p className={styles.fieldHint}>
+        <Box className={controls.stack}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Or import a saved video
-          </p>
+          </Typography>
 
-          <div className={controls.stack}>
-            <p className={controls.subLabel}>
+          <Box className={controls.stack}>
+            <Typography component="p" variant="inherit" className={controls.subLabel}>
               From the Files tab
-            </p>
+            </Typography>
             {videoImport.libraryBusy && !videoImport.libraryVideos && (
-              <p role="status" aria-live="polite" className={controls.loadingLine}>
-                <span className={styles.spinner} aria-hidden="true" /> Loading your library…
-              </p>
+              <Typography component="p" variant="inherit" role="status" aria-live="polite" className={controls.loadingLine}>
+                <Box component="span" className={styles.spinner} aria-hidden="true" /> Loading your library…
+              </Typography>
             )}
             {videoImport.libraryVideos && videoImport.libraryVideos.length === 0 && (
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 No saved videos yet - record one on the Recording tab or upload on the Files tab.
-              </p>
+              </Typography>
             )}
             <Button
               variant="text"
@@ -149,13 +151,13 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
               {videoImport.libraryBusy ? "Loading…" : "Refresh"}
             </Button>
             {videoImport.libraryVideos && videoImport.libraryVideos.map((v) => (
-              <div key={v.id} className={controls.listRow}>
-                <span className={`${styles.ghMeta} ${controls.growMeta}`}>
+              <Box key={v.id} className={controls.listRow}>
+                <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`}>
                   {v.name} - {getDisplayKind(v).label}
                   {v.durationSec !== null && ` - ${fmt(Math.round(v.durationSec))}`}
                   {" "}
                   - {(v.sizeBytes / 1048576).toFixed(1)} MB
-                </span>
+                </Box>
                 <Button
                   variant="outlined"
                   size="small"
@@ -166,20 +168,20 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
                 >
                   {videoImport.importingKey === "lib:" + v.id ? "Importing…" : "Import"}
                 </Button>
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
 
           {takes.length > 0 && (
-            <div className={controls.stack}>
-              <p className={controls.subLabel}>
+            <Box className={controls.stack}>
+              <Typography component="p" variant="inherit" className={controls.subLabel}>
                 From current session
-              </p>
+              </Typography>
               {takes.map((take) => (
-                <div key={take.id} className={controls.listRow}>
-                  <span className={`${styles.ghMeta} ${controls.growMeta}`}>
+                <Box key={take.id} className={controls.listRow}>
+                  <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`}>
                     {take.name} - {(take.sizeBytes / 1048576).toFixed(1)} MB
-                  </span>
+                  </Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -190,16 +192,16 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
                   >
                     {videoImport.importingKey === "take:" + take.id ? "Importing…" : "Import"}
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
 
           {backupDir && (
-            <div className={controls.stack}>
-              <p className={controls.subLabel}>
+            <Box className={controls.stack}>
+              <Typography component="p" variant="inherit" className={controls.subLabel}>
                 From backup folder ({backupDir.name})
-              </p>
+              </Typography>
               <Button
                 variant="text"
                 size="small"
@@ -210,13 +212,13 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
                 {videoImport.folderBusy ? "Reading folder…" : videoImport.folderVideos ? "Refresh" : "Browse"}
               </Button>
               {videoImport.folderVideos && videoImport.folderVideos.length === 0 && (
-                <p className={styles.fieldHint}>No videos found.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>No videos found.</Typography>
               )}
               {videoImport.folderVideos && videoImport.folderVideos.map((v) => (
-                <div key={v.name} className={controls.listRow}>
-                  <span className={`${styles.ghMeta} ${controls.growMeta}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <Box key={v.name} className={controls.listRow}>
+                  <Box component="span" className={`${styles.ghMeta} ${controls.growMeta}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {v.name} - {(v.sizeBytes / 1048576).toFixed(1)} MB
-                  </span>
+                  </Box>
                   <Button
                     variant="outlined"
                     size="small"
@@ -227,19 +229,19 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
                   >
                     {videoImport.importingKey === "file:" + v.name ? "Importing…" : "Import"}
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
-      </fieldset>
+        </Box>
+      </Box>
 
       {/* AC9 item 2: the "watch it back" half of the request - playbackRate
           set on this same element previews the chosen speed live. Border and
           padding come from .ghPanel (the app's own bordered-card idiom)
           rather than a bespoke inline object; the navy background and the
           corner clipping are functional, not layout, so they stay inline. */}
-      <div className={styles.ghPanel} style={{ overflow: "hidden", background: "var(--navy)" }}>
+      <Box className={styles.ghPanel} style={{ overflow: "hidden", background: "var(--navy)" }}>
         <video
           ref={previewRef}
           controls
@@ -248,14 +250,14 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
           className={hasSource ? controls.playerVideo : `${controls.playerVideo} ${controls.previewVideoHidden}`}
         />
         {!hasSource && (
-          <p className={styles.fieldHint}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>
             Pick a video above to watch it back here.
-          </p>
+          </Typography>
         )}
-      </div>
+      </Box>
 
-      <fieldset className={controls.section}>
-        <legend className={controls.sectionLegend}>Playback speed</legend>
+      <Box component="fieldset" className={controls.section}>
+        <Box component="legend" className={controls.sectionLegend}>Playback speed</Box>
         <SegmentedToggle
           label="Playback speed"
           options={SPEED_RATES.map((r) => ({ value: r, label: formatSpeedLabel(r) }))}
@@ -263,9 +265,9 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
           onChange={speed.setRate}
           disabled={speed.busy}
         />
-        <p className={styles.fieldHint}>{speed.costLine}</p>
-        {hasSource && <p className={styles.fieldHint}>{KEEP_OPEN_WARNING}</p>}
-      </fieldset>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{speed.costLine}</Typography>
+        {hasSource && <Typography component="p" variant="inherit" className={styles.fieldHint}>{KEEP_OPEN_WARNING}</Typography>}
+      </Box>
 
       {/* CC6: the run row stays mounted while busy instead of being replaced
           by a progress block - a button is never removed while busy. Save
@@ -275,7 +277,7 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
           bar and status lines render below the row, and keep the visible
           percentage/countdown out of the aria-live region below (AC12/AC16
           item 3) so a screen reader is not flooded with per-tick updates. */}
-      <div className={`${styles.ghActions} ${controls.runRow}`}>
+      <Box className={`${styles.ghActions} ${controls.runRow}`}>
         <Button
           variant="contained"
           size="small"
@@ -291,10 +293,10 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
             Cancel
           </Button>
         )}
-      </div>
+      </Box>
       {speed.busy && (
-        <div className={styles.field}>
-          <div
+        <Box className={styles.field}>
+          <Box
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -308,7 +310,7 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
               overflow: "hidden",
             }}
           >
-            <div
+            <Box
               style={{
                 width: `${speed.progress?.pct ?? 0}%`,
                 height: "100%",
@@ -317,21 +319,21 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
                 transition: "width 0.05s ease",
               }}
             />
-          </div>
-          <p className={styles.fieldHint} aria-hidden="true">
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} aria-hidden="true">
             {speed.progressLine ?? `Re-encoding at ${formatSpeedLabel(speed.rate)}…`}
-          </p>
+          </Typography>
           {/* CC6: a permanently-disabled status Button used as a label is not
               a button - it becomes a plain status line beside the progress
               bar. */}
           {speed.stage !== "rendering" && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               {speed.stage === "reading" ? "Reading the video…" : "Saving…"}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       )}
-      {!speed.busy && speed.blockedReason && <p className={styles.fieldHint}>{speed.blockedReason}</p>}
+      {!speed.busy && speed.blockedReason && <Typography component="p" variant="inherit" className={styles.fieldHint}>{speed.blockedReason}</Typography>}
 
       {/* AMENDED AC12: stage transitions plus roughly every 25 percent
           (see crossedAnnounceThreshold in useVideoSpeed.ts) - not stage
@@ -340,30 +342,30 @@ export default function SpeedPanel({ takes, backupDir }: SpeedPanelProps) {
           per-tick percentage and countdown still never land here - those
           stay in the aria-hidden line and the progressbar's aria-valuetext
           above. */}
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {speed.statusMessage}
-      </span>
+      </Box>
 
-      {speed.cancelledText && <p className={styles.fieldHint}>{speed.cancelledText}</p>}
+      {speed.cancelledText && <Typography component="p" variant="inherit" className={styles.fieldHint}>{speed.cancelledText}</Typography>}
 
       {speed.errorText && (
-        <div>
-          <p role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{speed.errorText}</p>
+        <Box>
+          <Typography component="p" variant="inherit" role="alert" className={`${controls.notice} ${controls.noticeDanger}`}>{speed.errorText}</Typography>
           {speed.canRetrySave && (
             <Button variant="outlined" size="small" onClick={speed.retrySave}>
               Retry save
             </Button>
           )}
-        </div>
+        </Box>
       )}
 
-      {!speed.busy && speed.pitchWarning && <p className={styles.fieldHint}>{PITCH_FALLBACK_MESSAGE}</p>}
+      {!speed.busy && speed.pitchWarning && <Typography component="p" variant="inherit" className={styles.fieldHint}>{PITCH_FALLBACK_MESSAGE}</Typography>}
 
       {speed.successText && (
-        <p className={controls.subLabel}>
+        <Typography component="p" variant="inherit" className={controls.subLabel}>
           {speed.successText}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

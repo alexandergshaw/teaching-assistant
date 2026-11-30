@@ -28,7 +28,7 @@
 // bitten twice by over-specified source-text tests, most recently in this
 // same feature area.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
+import { readHostSource } from "@/test/material-host-source";
 import { join } from "path";
 import { bulkBarGroupsKey, resolveBulkBarGroupsStored } from "./useBulkBarGroups";
 
@@ -100,7 +100,7 @@ describe("resolveBulkBarGroupsStored - the tolerant resolver (resolveScriptMinut
 // BulkBarGroup.tsx as source text - see this file's own header for why.
 
 const GROUP_PATH = join(process.cwd(), "src/app/components/content-tab/modules/BulkBarGroup.tsx");
-const rawSource = readFileSync(GROUP_PATH, "utf8");
+const rawSource = readHostSource(GROUP_PATH, "utf8");
 
 /** Block comments first, then whole-line `//` comments - the same two-step
  * strip ModulesHeaderBar.wiring.test.ts uses, and for the same reason: this

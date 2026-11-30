@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import { Chip, FormControl, FormLabel } from "@mui/material";
 import type { Course } from "@/lib/supabase/courses";
@@ -20,10 +21,10 @@ export default function RepoGradeCourseFilters({ courses, courseId, onCourseIdCh
   while (terms.includes(missingTermLabel)) missingTermLabel += " (missing)";
 
   return (
-    <div className={styles.courseFilters}>
+    <Box className={styles.courseFilters}>
       <FormControl component="fieldset">
         <FormLabel component="legend">Institution</FormLabel>
-        <div className={styles.courseChipRow}>
+        <Box className={styles.courseChipRow}>
           {institutions.map((institution) => (
             <Chip key={institution} className={styles.courseChip} component="button" type="button"
               label={institution || "Institution not set"}
@@ -36,11 +37,11 @@ export default function RepoGradeCourseFilters({ courses, courseId, onCourseIdCh
                 if (courseId && institution !== courseInstitution) onCourseIdChange("");
               }} />
           ))}
-        </div>
+        </Box>
       </FormControl>
       <FormControl component="fieldset">
         <FormLabel component="legend">Term</FormLabel>
-        <div className={styles.courseChipRow}>
+        <Box className={styles.courseChipRow}>
           {terms.map((term) => (
             <Chip key={term} className={styles.courseChip} component="button" type="button"
               label={term || missingTermLabel}
@@ -53,11 +54,11 @@ export default function RepoGradeCourseFilters({ courses, courseId, onCourseIdCh
                 if (courseId && term !== courseTerm) onCourseIdChange("");
               }} />
           ))}
-        </div>
+        </Box>
       </FormControl>
       <FormControl component="fieldset">
         <FormLabel component="legend">Class</FormLabel>
-        <div className={styles.courseChipRow}>
+        <Box className={styles.courseChipRow}>
           {classes.map(({ id, label }) => (
             <Chip key={id} className={styles.courseChip} component="button" type="button"
               label={label}
@@ -65,8 +66,8 @@ export default function RepoGradeCourseFilters({ courses, courseId, onCourseIdCh
               variant={id === courseId ? "filled" : "outlined"}
               aria-pressed={id === courseId} onClick={() => onCourseIdChange(id)} />
           ))}
-        </div>
+        </Box>
       </FormControl>
-    </div>
+    </Box>
   );
 }

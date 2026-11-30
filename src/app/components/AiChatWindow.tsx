@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import {
   useCallback,
   useEffect,
@@ -558,7 +561,7 @@ export default function AiChatWindow({
   // or wrapped in `.institutionTypeaheadAnchor` below, with no duplicate copy
   // to drift.
   const inputRow = (
-    <div className={styles.selectionChatInputRow}>
+    <Box className={styles.selectionChatInputRow}>
       <input
         ref={fileInputRef}
         type="file"
@@ -623,11 +626,11 @@ export default function AiChatWindow({
       >
         <SendIcon />
       </IconButton>
-    </div>
+    </Box>
   );
 
   return (
-    <div
+    <Box
       className={styles.selectionChatWindow}
       style={{ left: position.x, top: position.y }}
       role="dialog"
@@ -644,14 +647,14 @@ export default function AiChatWindow({
           are temporally disjoint in practice. Assertive is a load FAILURE
           (item 29), owned entirely by the caller via `liveAlert`. */}
       {institutionTypeahead && (
-        <div role="status" aria-live="polite" style={visuallyHidden}>
+        <Box role="status" aria-live="polite" style={visuallyHidden}>
           {institutionTrigger.liveMessage || liveMessage || ""}
-        </div>
+        </Box>
       )}
       {institutionTypeahead && (
-        <div aria-live="assertive" style={visuallyHidden}>
+        <Box aria-live="assertive" style={visuallyHidden}>
           {liveAlert || ""}
-        </div>
+        </Box>
       )}
 
       {/* Drag-and-drop affordance (AC8) - covers the whole window (header,
@@ -659,35 +662,35 @@ export default function AiChatWindow({
           itself becomes a fresh dragenter/dragleave target for the depth
           counter above to track. */}
       {isDragActive && (
-        <div className={styles.selectionChatDropOverlay} aria-hidden="true">
-          <span>
+        <Box className={styles.selectionChatDropOverlay} aria-hidden="true">
+          <Box component="span">
             {attachDisabled
               ? attachDisabledReason ?? "Attachments are unavailable"
               : `Drop to attach (up to ${MAX_ATTACHMENTS_PER_MESSAGE} files)`}
-          </span>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {/* Header */}
-      <div className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
-        <div className={styles.selectionChatHeaderLeft}>
+      <Box className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
+        <Box className={styles.selectionChatHeaderLeft}>
           {icon}
-          <span>{title}</span>
-        </div>
-        <button
+          <Box component="span">{title}</Box>
+        </Box>
+        <Button type="submit"
           className={`${styles.selectionChatClose} ${styles.selectionChatCloseIcon}`}
           onClick={onClose}
           aria-label="Close"
         >
           <CloseIcon />
-        </button>
-      </div>
+        </Button>
+      </Box>
 
       {/* Optional context strip (selection chat) */}
       {contextText && (
-        <div className={styles.selectionChatContext} title={contextText}>
+        <Box className={styles.selectionChatContext} title={contextText}>
           &ldquo;{contextText.length > 140 ? contextText.slice(0, 140) + "…" : contextText}&rdquo;
-        </div>
+        </Box>
       )}
 
       {/* Knowledge-tab context summary (A7) - see the prop's own doc for why
@@ -698,10 +701,10 @@ export default function AiChatWindow({
           label on every change - the polite live region above announces
           context changes instead. */}
       {knowledgeContextSummary && (
-        <div className={`${styles.selectionChatContext} ${styles.toneStatusChip}`}>
+        <Box className={`${styles.selectionChatContext} ${styles.toneStatusChip}`}>
           {knowledgeContextSummary}
           {onClearKnowledgeContext && (
-            <button
+            <Button
               type="button"
               className={styles.knowledgeContextClear}
               onClick={onClearKnowledgeContext}
@@ -712,9 +715,9 @@ export default function AiChatWindow({
               }
             >
               Clear
-            </button>
+            </Button>
           )}
-        </div>
+        </Box>
       )}
 
       {/* Institution load result that is not itself the knowledge strip -
@@ -723,14 +726,14 @@ export default function AiChatWindow({
           already announces, so this does not carry its own role="status"
           (that would double-announce it). */}
       {institutionNotice && (
-        <div className={styles.selectionChatContext}>
+        <Box className={styles.selectionChatContext}>
           {institutionNotice.text}
           {institutionNotice.onRetry && (
-            <button type="button" className={styles.institutionNoticeAction} onClick={institutionNotice.onRetry}>
+            <Button type="button" className={styles.institutionNoticeAction} onClick={institutionNotice.onRetry}>
               Try again
-            </button>
+            </Button>
           )}
-        </div>
+        </Box>
       )}
 
       {/* Writing-tone status chip. Stacked as its own strip (never inside the
@@ -740,15 +743,15 @@ export default function AiChatWindow({
       {responseMode && <ResponseModeStrip {...responseMode} />}
       {formality && <FormalityStrip {...formality} />}
       {toneStatus === "active" && (
-        <div
+        <Box
           className={`${styles.selectionChatContext} ${styles.toneStatusChip} ${styles.toneStatusChipActive}`}
           role="status"
         >
           Replies are written in your own writing tone
-        </div>
+        </Box>
       )}
       {toneStatus === "no-sample" && (
-        <div
+        <Box
           className={`${styles.selectionChatContext} ${styles.toneStatusChip} ${styles.toneStatusChipMuted}`}
           role="status"
         >
@@ -756,35 +759,35 @@ export default function AiChatWindow({
           <MuiLink component={NextLink} underline="none" href="/account/voice-style" onNavigate={(event) => guardRecordingRouteNavigation("/account/voice-style", event)} className={styles.toneStatusChipLink}>
             add one in Voice &amp; Writing Style settings
           </MuiLink>
-        </div>
+        </Box>
       )}
       {toneStatus === "embedded" && (
-        <div
+        <Box
           className={`${styles.selectionChatContext} ${styles.toneStatusChip} ${styles.toneStatusChipMuted}`}
           role="status"
         >
           The embedded engine does not use your writing tone
-        </div>
+        </Box>
       )}
 
       {/* Messages */}
-      <div className={styles.selectionChatMessages}>
+      <Box className={styles.selectionChatMessages}>
         {messages.length === 0 && (
-          <p className={styles.selectionChatEmpty}>{emptyMessage}</p>
+          <Typography component="p" variant="inherit" className={styles.selectionChatEmpty}>{emptyMessage}</Typography>
         )}
 
         {messages.map((m, i) => (
-          <div key={i} className={styles.selectionChatMsgGroup}>
+          <Box key={i} className={styles.selectionChatMsgGroup}>
             {m.role === "user" && m.attachments && m.attachments.length > 0 && (
-              <div className={styles.selectionChatMsgAttachments}>
+              <Box className={styles.selectionChatMsgAttachments}>
                 {m.attachments.map((a) => (
-                  <span key={a.name} className={styles.selectionChatMsgAttachmentName} title={a.name}>
+                  <Box component="span" key={a.name} className={styles.selectionChatMsgAttachmentName} title={a.name}>
                     {a.name}
-                  </span>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
-            <div
+            <Box
               className={
                 m.role === "user"
                   ? styles.selectionChatUserMsg
@@ -792,9 +795,9 @@ export default function AiChatWindow({
               }
             >
               {m.text}
-            </div>
+            </Box>
 
-            <div
+            <Box
               className={
                 m.role === "user"
                   ? styles.selectionChatMsgActionsUser
@@ -821,37 +824,37 @@ export default function AiChatWindow({
                   <ResendIcon />
                 </IconButton>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
 
         {isLoading && (
-          <div className={styles.selectionChatAiMsg}>
-            <span className={styles.selectionChatTyping}>···</span>
-          </div>
+          <Box className={styles.selectionChatAiMsg}>
+            <Box component="span" className={styles.selectionChatTyping}>···</Box>
+          </Box>
         )}
 
-        {error && <p className={styles.selectionChatError}>{error}</p>}
+        {error && <Typography component="p" variant="inherit" className={styles.selectionChatError}>{error}</Typography>}
 
-        <div ref={messagesEndRef} />
-      </div>
+        <Box ref={messagesEndRef} />
+      </Box>
 
       {/* Files from the last exchange that were sent but contributed nothing
           (unreadable, empty, or extraction failure) — see AiChatFab, which
           populates this from the route's `skipped` response field. */}
       {skippedFiles.length > 0 && (
-        <p className={styles.attachmentSkippedNotice} role="status">
+        <Typography component="p" variant="inherit" className={styles.attachmentSkippedNotice} role="status">
           {skippedFiles.length === 1
             ? `"${skippedFiles[0]}" could not be read and was not used.`
             : `These files could not be read and were not used: ${skippedFiles.join(", ")}`}
-        </p>
+        </Typography>
       )}
 
       {/* Suggestion bubbles — shown when the chat is empty */}
       {messages.length === 0 && suggestions.length > 0 && (
-        <div className={styles.suggestionBubbles} aria-label="Suggested prompts">
+        <Box className={styles.suggestionBubbles} aria-label="Suggested prompts">
           {suggestions.map((s) => (
-            <button
+            <Button type="submit"
               key={s}
               className={styles.suggestionBubble}
               onClick={() => onSend(s, [])}
@@ -859,9 +862,9 @@ export default function AiChatWindow({
               title={s}
             >
               {s}
-            </button>
+            </Button>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* Pending attachment chips — files selected but not yet sent. Image
@@ -869,11 +872,11 @@ export default function AiChatWindow({
           the user can confirm what they attached before sending (AC2) - other
           file types keep the existing name-only pill. */}
       {pendingFiles.length > 0 && (
-        <div className={styles.attachmentChips}>
+        <Box className={styles.attachmentChips}>
           {pendingFiles.map((f) => {
             const isImage = f.mimeType.startsWith("image/");
             return (
-              <span
+              <Box component="span"
                 key={f.name}
                 className={isImage ? `${styles.attachmentChip} ${styles.attachmentChipWithThumb}` : styles.attachmentChip}
                 title={f.name}
@@ -888,8 +891,8 @@ export default function AiChatWindow({
                     alt=""
                   />
                 )}
-                <span className={styles.attachmentChipName}>{f.name}</span>
-                <button
+                <Box component="span" className={styles.attachmentChipName}>{f.name}</Box>
+                <IconButton
                   type="button"
                   className={styles.attachmentChipRemove}
                   onClick={() => removePendingFile(f.name)}
@@ -897,17 +900,17 @@ export default function AiChatWindow({
                   title="Remove"
                 >
                   ×
-                </button>
-              </span>
+                </IconButton>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       )}
 
       {attachError && (
-        <p className={styles.selectionChatError} style={{ padding: "var(--space-1) var(--space-3) 0" }}>
+        <Typography component="p" variant="inherit" className={styles.selectionChatError} style={{ padding: "var(--space-1) var(--space-3) 0" }}>
           {attachError}
-        </p>
+        </Typography>
       )}
 
       {/* Input - wrapped in .institutionTypeaheadAnchor only while enabled
@@ -917,7 +920,7 @@ export default function AiChatWindow({
           flex-shrink: 1 - without this the composer collapses on a short
           window. SelectionChatWidget never gets this wrapper. */}
       {institutionTypeahead ? (
-        <div className={styles.institutionTypeaheadAnchor}>
+        <Box className={styles.institutionTypeaheadAnchor}>
           {institutionTrigger.open && (
             <InstitutionTypeahead
               query={institutionTrigger.query}
@@ -932,10 +935,10 @@ export default function AiChatWindow({
             />
           )}
           {inputRow}
-        </div>
+        </Box>
       ) : (
         inputRow
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 import GithubSyncPanel from "../GithubSyncPanel";
@@ -120,7 +122,7 @@ export default function CoursePlanningTab({ innerTabs }: { innerTabs?: ReactNode
   };
 
   return (
-    <section className={styles.card}>
+    <Box component="section" className={styles.card}>
       <TabHeader
         eyebrow="Build Courses"
         title="Build a new course"
@@ -129,9 +131,9 @@ export default function CoursePlanningTab({ innerTabs }: { innerTabs?: ReactNode
 
       {innerTabs}
 
-      <div className={styles.scheduleModeToggle}>
+      <Box className={styles.scheduleModeToggle}>
         {PLANNING_MODES.map((m) => (
-          <button
+          <Button
             key={m.key}
             type="button"
             className={`${styles.scheduleModeBtn}${planningMode === m.key ? ` ${styles.active}` : ""}`}
@@ -141,9 +143,9 @@ export default function CoursePlanningTab({ innerTabs }: { innerTabs?: ReactNode
             }}
           >
             {m.label}
-          </button>
+          </Button>
         ))}
-      </div>
+      </Box>
 
       {planningMode === "syllabus" && (
         <SyllabusMode
@@ -288,6 +290,6 @@ export default function CoursePlanningTab({ innerTabs }: { innerTabs?: ReactNode
       {planningMode === "sync" && <GithubSyncPanel acronym={activeInstitution || undefined} />}
 
       {planningMode === "lecture" && <LecturePlanningTab />}
-    </section>
+    </Box>
   );
 }

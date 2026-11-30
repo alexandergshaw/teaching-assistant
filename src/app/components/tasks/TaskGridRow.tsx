@@ -8,6 +8,8 @@
 // a roll-up group's ratio) is computed by the caller via the pure
 // course-tasks-view.ts helpers and handed in as `progress`/already-resolved
 // column descriptors - this component only lays them out.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import type React from "react";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -35,6 +37,7 @@ import { resolveTaskInstruction, type TaskInstructionMap } from "@/lib/task-inst
 import { taskAttachmentsAt, type TaskAttachmentIndex } from "@/lib/course-task-attachments";
 import TaskCell, { StatusGlyph } from "./TaskCell";
 import styles from "./TasksGrid.module.css";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell } from "@mui/material";
 
 export type GridColumn =
   | { kind: "task"; task: TaskDefinition }
@@ -157,15 +160,15 @@ export default function TaskGridRow({
   };
 
   return (
-    <tr data-row-active={isActiveRow ? "true" : undefined} onMouseEnter={() => onRowMouseEnter(rowIndex)}>
-      <th
+    <MuiTableRow data-row-active={isActiveRow ? "true" : undefined} onMouseEnter={() => onRowMouseEnter(rowIndex)}>
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th"
         scope="row"
         className={`${styles.identityCell}${identityTabbable ? ` ${styles.gridFocusRing}` : ""}`}
         role="rowheader"
         tabIndex={identityTabbable ? 0 : -1}
         data-row={rowIndex}
         data-col={0}
-        ref={(el) => registerRef(rowIndex, 0, el)}
+        ref={(el: HTMLTableCellElement | null) => registerRef(rowIndex, 0, el)}
         onFocus={() => onFocusCell(rowIndex, 0)}
         onKeyDown={identityKeyDown}
         onContextMenu={(e) => {
@@ -174,29 +177,29 @@ export default function TaskGridRow({
         }}
         title="Enter or right-click for row actions"
       >
-        <div className={styles.courseName}>{course.name}</div>
-        <div className={styles.courseMeta}>
+        <Box className={styles.courseName}>{course.name}</Box>
+        <Box className={styles.courseMeta}>
           {institution} &middot; {term}
-        </div>
-      </th>
+        </Box>
+      </MuiTableCell>
 
-      <td
+      <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
         className={`${styles.progressCell}${progressTabbable ? ` ${styles.gridFocusRing}` : ""}`}
         role="gridcell"
         tabIndex={progressTabbable ? 0 : -1}
         data-row={rowIndex}
         data-col={1}
-        ref={(el) => registerRef(rowIndex, 1, el)}
+        ref={(el: HTMLTableCellElement | null) => registerRef(rowIndex, 1, el)}
         onFocus={() => onFocusCell(rowIndex, 1)}
         onKeyDown={progressKeyDown}
       >
-        <div className={styles.progressText}>{formatTaskProgress(progress)}</div>
+        <Box className={styles.progressText}>{formatTaskProgress(progress)}</Box>
         {progress.applicable > 0 && (
-          <div className={styles.progressBarTrack}>
-            <div className={styles.progressBarFill} style={{ width: `${progressPct}%` }} />
-          </div>
+          <Box className={styles.progressBarTrack}>
+            <Box className={styles.progressBarFill} style={{ width: `${progressPct}%` }} />
+          </Box>
         )}
-      </td>
+      </MuiTableCell>
 
       {columns.map((col, i) => {
         const colIndex = i + 2;
@@ -206,15 +209,15 @@ export default function TaskGridRow({
         if (col.kind === "rollup") {
           const rollupProgress = computeTaskProgress(cells, col.tasks, nowMs);
           return (
-            <td
+            <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td"
               key={col.groupId}
               className={`${styles.rollupCell} ${styles.groupBoundary}`}
               data-col-active={colActive ? "true" : undefined}
               role="gridcell"
             >
-              <button
+              <Button
                 type="button"
-                ref={(el) => registerRef(rowIndex, colIndex, el)}
+                ref={(el: HTMLButtonElement | null) => registerRef(rowIndex, colIndex, el)}
                 className={`${styles.rollupButton}${tabbable ? ` ${styles.gridFocusRing}` : ""}`}
                 tabIndex={tabbable ? 0 : -1}
                 data-row={rowIndex}
@@ -237,8 +240,8 @@ export default function TaskGridRow({
                 }}
               >
                 {formatTaskProgress(rollupProgress)}
-              </button>
-            </td>
+              </Button>
+            </MuiTableCell>
           );
         }
 
@@ -302,7 +305,7 @@ export default function TaskGridRow({
           </MenuItem>
         ))}
       </Menu>
-    </tr>
+    </MuiTableRow>
   );
 }
 

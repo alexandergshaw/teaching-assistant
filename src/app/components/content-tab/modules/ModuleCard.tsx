@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { useState } from "react";
 import { Button, Checkbox, IconButton, TextField } from "@mui/material";
@@ -193,8 +195,8 @@ export function ModuleCard({
     };
 
     return (
-      <div className={styles.ccModule}>
-        <div className={styles.ccHead} onClick={(e) => rowBlankClick(e, toggleModuleSelectionKey)}>
+      <Box className={styles.ccModule}>
+        <Box className={styles.ccHead} onClick={(e) => rowBlankClick(e, toggleModuleSelectionKey)}>
           <IconButton
             size="small"
             onClick={() => setExportOpen((v) => !v)}
@@ -211,7 +213,7 @@ export function ModuleCard({
               membership - the SAME Set onChange writes below - with no
               indeterminate state, because module selection is binary. The
               three-state ITEM signal lives entirely on the button (AC2b). */}
-          <span className={styles.ccSelectGroup}>
+          <Box component="span" className={styles.ccSelectGroup}>
             <Checkbox
               checked={moduleSelKey ? selectedModules.has(moduleSelKey) : false}
               onChange={toggleModuleSelectionKey}
@@ -229,24 +231,24 @@ export function ModuleCard({
             >
               {selectItemsButtonLabel(itemSelectionState)}
             </Button>
-          </span>
-          <span className={styles.ccName} title={m.name} style={{ display: "inline-grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+          </Box>
+          <Box component="span" className={styles.ccName} title={m.name} style={{ display: "inline-grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
             {m.name}
-          </span>
-          <span className={styles.ccCount}>
+          </Box>
+          <Box component="span" className={styles.ccCount}>
             {m.items.length} item{m.items.length === 1 ? "" : "s"}
-          </span>
-        </div>
-        <div className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+          </Box>
+        </Box>
+        <Box className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
           {moduleGate.reason}
-        </div>
+        </Box>
 
         {exportOpen && (
-          <div className={styles.ccItems}>
+          <Box className={styles.ccItems}>
             {m.items.length === 0 && (
-              <p className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+              <Typography component="p" variant="inherit" className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
                 No items in this module.
-              </p>
+              </Typography>
             )}
             {m.items.map((it, ii) =>
               !itemVisible(m, it) ? null : (
@@ -262,9 +264,9 @@ export function ModuleCard({
             )}
             <AddItemRow m={m} {...addItemRowProps} />
             <ExportAddItemRow m={m} {...exportAdditionsProps} />
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 
@@ -284,9 +286,9 @@ export function ModuleCard({
   const liveItemSelectionState = moduleSelectionState(selected, liveItemKeys);
 
   return (
-    <div
+    <Box
       key={mc.id}
-      ref={(el) => {
+      ref={(el: HTMLDivElement | null) => {
         if (el) moduleNodes.current.set(mc.id, el);
         else moduleNodes.current.delete(mc.id);
       }}
@@ -315,7 +317,7 @@ export function ModuleCard({
         outlineOffset: -1,
       }}
     >
-      <div
+      <Box
         className={styles.ccHead}
         style={{ cursor: "pointer" }}
         onClick={(e) => rowBlankClick(e, () => toggleModuleSelected(mc.id))}
@@ -329,7 +331,7 @@ export function ModuleCard({
           }
         }}
       >
-        <span
+        <Box component="span"
           draggable={moduleGate.allowed}
           onDragStart={(e) => {
             if (!moduleGate.allowed) return;
@@ -347,7 +349,7 @@ export function ModuleCard({
           style={moduleDrag === mc.id ? { cursor: "grabbing", color: "var(--accent-ink)" } : undefined}
         >
           ⠿
-        </span>
+        </Box>
         <IconButton
           size="small"
           onClick={() => onToggleExpand(mc.id)}
@@ -366,7 +368,7 @@ export function ModuleCard({
             writes - with no indeterminate state, because module selection is
             binary. A control's visual state must match what it writes; the
             three-state ITEM signal lives entirely on the button (AC2b). */}
-        <span className={styles.ccSelectGroup}>
+        <Box component="span" className={styles.ccSelectGroup}>
           <Checkbox
             checked={selectedModules.has(liveModuleKey(mc.id))}
             onChange={() => toggleModuleSelected(mc.id)}
@@ -383,7 +385,7 @@ export function ModuleCard({
           >
             {selectItemsButtonLabel(liveItemSelectionState)}
           </Button>
-        </span>
+        </Box>
         <TextField
           size="small"
           className={styles.ccName}
@@ -395,9 +397,9 @@ export function ModuleCard({
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
         />
-        <span className={styles.ccCount}>
+        <Box component="span" className={styles.ccCount}>
           {mc.items.length} item{mc.items.length === 1 ? "" : "s"}
-        </span>
+        </Box>
         <ArrowButton label="Move up" onClick={() => moveModule(mi, -1)} disabled={busy || isFirst} />
         <ArrowButton label="Move down" onClick={() => moveModule(mi, 1)} disabled={busy || isLast} />
         {publishedAvailable && <PublishToggle published={mc.published} disabled={busy} onClick={() => toggleModule(mc)} />}
@@ -421,14 +423,14 @@ export function ModuleCard({
         >
           {confirmId === `m${mc.id}` ? "Confirm delete" : "Delete"}
         </Button>
-      </div>
+      </Box>
 
       {open && (
-        <div className={styles.ccItems}>
+        <Box className={styles.ccItems}>
           {mc.items.length === 0 && (
-            <p className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
+            <Typography component="p" variant="inherit" className={styles.ccHint} style={{ padding: "var(--space-1) var(--space-2)" }}>
               No items in this module.
-            </p>
+            </Typography>
           )}
           {m.items.map((it, ii) =>
             !itemVisible(m, it) ? null : (
@@ -437,7 +439,7 @@ export function ModuleCard({
           )}
 
           {drag && (
-            <div
+            <Box
               onDragOver={(e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
@@ -452,12 +454,12 @@ export function ModuleCard({
               className={`${styles.ccDropEnd} ${dragOverModule === mc.id ? styles.ccDropEndActive : ""}`}
             >
               Drop here to move to the end of this module
-            </div>
+            </Box>
           )}
 
           <AddItemRow m={m} {...addItemRowProps} />
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import fs from "fs";
 import path from "path";
 
 // A20 (docs/a20-scope.md AC4, RULING W2): this file did not exist before A20
@@ -13,7 +13,7 @@ import path from "path";
 // call still exists and fires, it is just never told to.
 
 const SOURCE_PATH = path.join(process.cwd(), "src/app/components/recording/DiscussionCaptureSettings.tsx");
-const source = fs.readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text

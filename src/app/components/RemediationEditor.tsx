@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState, type RefObject } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -120,7 +122,7 @@ export default function RemediationEditor({
   };
 
   return (
-    <div
+    <Box
       onClick={() => onClose(false)}
       style={{
         position: "fixed",
@@ -133,7 +135,7 @@ export default function RemediationEditor({
         padding: "var(--space-4)",
       }}
     >
-      <div
+      <Box
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(720px, 96vw)",
@@ -150,8 +152,8 @@ export default function RemediationEditor({
         tabIndex={-1}
         ref={containerRef}
       >
-        <div style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
-          <div
+        <Box style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border-soft)" }}>
+          <Box
             style={{
               fontSize: "var(--font-size-2xs)",
               fontWeight: 700,
@@ -163,23 +165,23 @@ export default function RemediationEditor({
               gap: "var(--space-2)",
             }}
           >
-            <span>Fix · {title}</span>
-            {progress && <span style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</span>}
-          </div>
-          <div style={{ fontSize: "var(--font-size-lg)", color: "var(--text-primary)", marginTop: "var(--space-1)" }}>
+            <Box component="span">Fix · {title}</Box>
+            {progress && <Box component="span" style={{ color: "var(--accent)" }}>{progress.index} of {progress.total}</Box>}
+          </Box>
+          <Box style={{ fontSize: "var(--font-size-lg)", color: "var(--text-primary)", marginTop: "var(--space-1)" }}>
             {issue.message}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
+        <Box style={{ padding: "var(--space-3) var(--space-4)", overflowY: "auto" }}>
           {stage === "loading" ? (
-            <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
-              <span className={styles.spinner} aria-hidden="true" />
+            <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)", color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>
+              <Box component="span" className={styles.spinner} aria-hidden="true" />
               Preparing the fix…
-            </div>
+            </Box>
           ) : (
             <>
-              <p
+              <Typography component="p" variant="inherit"
                 style={{
                   fontSize: "var(--font-size-md)",
                   // --success-ink (not --success): --success measures 2.95:1 on a
@@ -194,7 +196,7 @@ export default function RemediationEditor({
                   : issue.ruleId === "broken-link"
                     ? "Find the link below and update or remove it, then save."
                     : "Locate the highlighted issue in the HTML below, fix it, and save."}
-              </p>
+              </Typography>
               <TextField
                 fullWidth
                 multiline
@@ -226,11 +228,11 @@ export default function RemediationEditor({
             </>
           )}
           {error && (
-            <p style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</p>
+            <Typography component="p" variant="inherit" style={{ color: "var(--danger)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{error}</Typography>
           )}
-        </div>
+        </Box>
 
-        <div
+        <Box
           style={{
             padding: "var(--space-3) var(--space-4)",
             borderTop: "1px solid var(--border-soft)",
@@ -263,8 +265,8 @@ export default function RemediationEditor({
           >
             {stage === "saving" ? "Saving…" : "Save to Canvas"}
           </Button>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

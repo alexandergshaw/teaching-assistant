@@ -1,3 +1,4 @@
+import Typography from "@mui/material/Typography";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import TextField from "@mui/material/TextField";
@@ -32,7 +33,7 @@ export default function OneUploadToggle({ checked, onToggle, statusText, active,
           slotProps={{ htmlInput: { maxLength: 120 } }}
         />
       )}
-      {active && <p className={styles.fieldHint} role="status" aria-live="polite">{statusText}</p>}
+      {active && <Typography component="p" variant="inherit" className={styles.fieldHint} role="status" aria-live="polite">{statusText}</Typography>}
     </>
   );
 }

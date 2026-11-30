@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import type { CanvasModuleItem } from "@/lib/canvas-modules";
 import { useAccessibility } from "../AccessibilityProvider";
 import { a11yRefForItem } from "./utils";
@@ -41,7 +42,7 @@ export function ItemA11yBadge({ item }: { item: CanvasModuleItem }) {
         justifyContent: "start",
       }}
     >
-      <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: color }} />
+      <Box component="span" aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "var(--radius-round)", background: color }} />
       {issues}
     </IconButton>
   );

@@ -14,6 +14,10 @@
 // re-implemented here (AC2 items 11-12); only the PER-CELL COUNT cap is
 // enforced in this file, because only this file (via its own local copy of
 // the cell's attachment list) knows how many are already loaded.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import type React from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import Dialog from "@mui/material/Dialog";
@@ -488,14 +492,14 @@ export default function TaskAttachmentsDialog({
             otherwise interrupt each other mid-announcement. Stays mounted
             (unconditionally rendered, only its text/tone vary) whether or
             not it currently holds a message. */}
-        <div role="status" aria-live="polite" data-tone={statusTone} className={styles.attachmentsStatus}>
+        <Box role="status" aria-live="polite" data-tone={statusTone} className={styles.attachmentsStatus}>
           {statusMessage}
-        </div>
+        </Box>
 
         {/* AC5 item 26: a real <input type="file" multiple>, driven by a
             visible button (the GOV.UK pattern) - never a custom widget.
             Files may also be dropped anywhere on this drop zone. */}
-        <div
+        <Box
           className={styles.attachmentsDropZone}
           data-drag-active={dragActive ? "true" : undefined}
           onDragEnter={handleDragEnter}
@@ -503,7 +507,7 @@ export default function TaskAttachmentsDialog({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <span className={styles.attachmentsDropHint}>Drag files here, or</span>
+          <Box component="span" className={styles.attachmentsDropHint}>Drag files here, or</Box>
           <Button
             ref={chooseFilesButtonRef}
             variant="outlined"
@@ -522,28 +526,28 @@ export default function TaskAttachmentsDialog({
               e.target.value = "";
             }}
           />
-        </div>
+        </Box>
 
         {localAttachments.length === 0 ? (
-          <p className={styles.attachmentsEmpty}>No files attached yet.</p>
+          <Typography component="p" variant="inherit" className={styles.attachmentsEmpty}>No files attached yet.</Typography>
         ) : (
           // Accessibility review fix 12: role="list"/"listitem" restore the
           // semantics `list-style: none` below strips in WebKit/VoiceOver -
           // the item count is exactly the orientation a screen-reader user
           // wants here.
-          <ul className={styles.attachmentList} role="list">
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.attachmentList} role="list">
             {localAttachments.map((a) => {
               const armed = confirmRemoveId === a.id;
               return (
-                <li key={a.id} className={styles.attachmentRow} role="listitem">
-                  <span className={styles.attachmentName} title={a.fileName}>
+                <ListItem disablePadding sx={{ display: "list-item" }} key={a.id} className={styles.attachmentRow} role="listitem">
+                  <Box component="span" className={styles.attachmentName} title={a.fileName}>
                     {a.fileName}
-                  </span>
-                  <span className={styles.attachmentMeta}>{formatBytes(a.sizeBytes)}</span>
-                  <span className={styles.attachmentMeta}>
+                  </Box>
+                  <Box component="span" className={styles.attachmentMeta}>{formatBytes(a.sizeBytes)}</Box>
+                  <Box component="span" className={styles.attachmentMeta}>
                     {new Date(a.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-                  </span>
-                  <div className={styles.attachmentActions}>
+                  </Box>
+                  <Box className={styles.attachmentActions}>
                     {/* Accessibility review fix 10: named after its own
                         file, exactly like Remove already was - previously
                         every Download button shared the one accessible
@@ -596,11 +600,11 @@ export default function TaskAttachmentsDialog({
                         Remove
                       </Button>
                     )}
-                  </div>
-                </li>
+                  </Box>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         )}
       </DialogContent>
       <DialogActions>

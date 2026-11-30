@@ -21,6 +21,8 @@
 // to this component - the same division RecordingTab.tsx/
 // DiscussionRepliesPanel.tsx already use for useReplyRows().
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { TextField, IconButton, InputAdornment, Button } from "@mui/material";
 import styles from "../../page.module.css";
@@ -57,6 +59,7 @@ import ConfirmArmButtons from "../ui/ConfirmArmButtons";
 // from there instead of redrawn, the same shape convention every other icon
 // on these surfaces follows (see discussion-icons.tsx's own header).
 import { CloseIcon } from "../recording/discussion-icons";
+import { Table as MuiTable, Box as MuiTableBox, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
 
 const CLEAR_TABLE_CONSEQUENCE_ID = "grading-clear-table-consequence";
 
@@ -201,15 +204,15 @@ export default function GradingTable({
 
   if (totalCount === 0) {
     return (
-      <div ref={containerRef} tabIndex={-1} className={rowStyles.tableContainer}>
-        <p className={styles.fieldHint}>No graded submissions yet.</p>
+      <Box ref={containerRef} tabIndex={-1} className={rowStyles.tableContainer}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No graded submissions yet.</Typography>
         <GradingManualAdd onAdd={onAddManual} />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div ref={containerRef} tabIndex={-1} className={rowStyles.tableContainer}>
+    <Box ref={containerRef} tabIndex={-1} className={rowStyles.tableContainer}>
       {/* CUE-2 / Wave 3 (docs/grading-recording-ux-overhaul-scope.md FORK 3,
           explicit reading): the batch kind accept sits at the TOP of the
           table, above search, with the count it will change - one obvious
@@ -218,7 +221,7 @@ export default function GradingTable({
           contained, so buttonVariant.test.ts's frozen primary count for this
           file is unchanged. Rendered only when it would change something. */}
       {(eligibleForBatchAcceptCount > 0 || allFeedbackText !== "") && (
-        <div className={styles.ghActions}>
+        <Box className={styles.ghActions}>
           {eligibleForBatchAcceptCount > 0 && (
             <Button size="small" variant="outlined" onClick={onAcceptSuggestedKinds}>
               {`Accept suggested kinds (${eligibleForBatchAcceptCount})`}
@@ -229,9 +232,9 @@ export default function GradingTable({
               {allCopied ? "Copied all feedback" : "Copy all feedback"}
             </Button>
           )}
-        </div>
+        </Box>
       )}
-      <div className={styles.adaptRow}>
+      <Box className={styles.adaptRow}>
         <TextField
           type="search"
           size="small"
@@ -252,22 +255,22 @@ export default function GradingTable({
             },
           }}
         />
-      </div>
+      </Box>
       <GradingManualAdd onAdd={onAddManual} />
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         {filterText.trim() !== "" && (
-          <span className={styles.fieldHint}>
+          <Box component="span" className={styles.fieldHint}>
             {`Showing ${rows.length} of ${totalCount} submission${totalCount === 1 ? "" : "s"}.`}{" "}
-            <button type="button" className={styles.linkButton} onClick={() => setFilterText("")}>
+            <Button type="button" className={styles.linkButton} onClick={() => setFilterText("")}>
               Clear
-            </button>
-          </span>
+            </Button>
+          </Box>
         )}
         {/* CC5 - "no row can be removed" fix - the whole-table wipe, now the
             shared ConfirmArmButtons component: one Button element whose
             label/variant/colour/handler swap in place on arming, pushed to
             the far edge as the toolbar's last, destructive action. */}
-        <span className={controls.pushEnd}>
+        <Box component="span" className={controls.pushEnd}>
           <ConfirmArmButtons
             armed={clearArmed}
             idleLabel="Clear table"
@@ -282,49 +285,49 @@ export default function GradingTable({
             onCancel={() => setClearArmedFor(null)}
             consequenceId={CLEAR_TABLE_CONSEQUENCE_ID}
           />
-        </span>
-      </div>
+        </Box>
+      </Box>
       {clearArmed && (
-        <p id={CLEAR_TABLE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
+        <Typography component="p" variant="inherit" id={CLEAR_TABLE_CONSEQUENCE_ID} role="status" aria-live="polite" className={controls.consequence}>
           {`This permanently removes all ${totalCount} row${totalCount === 1 ? "" : "s"}. This cannot be undone.`}
-        </p>
+        </Typography>
       )}
 
-      <div className={tableStyles.scroller}>
-        <table className={tableStyles.table}>
-          <caption className={rowStyles.tableCaption}>Graded from a screen recording - never bound to a student or posted to an LMS</caption>
-          <thead>
-            <tr>
-              <th scope="col" aria-sort={sortAriaValue(true, sort === "name-asc")}>
-                <button
+      <Box className={tableStyles.scroller}>
+        <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={tableStyles.table}>
+          <MuiTableBox component="caption" className={rowStyles.tableCaption}>Graded from a screen recording - never bound to a student or posted to an LMS</MuiTableBox>
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" aria-sort={sortAriaValue(true, sort === "name-asc")}>
+                <Button
                   type="button"
                   className={styles.linkButton}
                   onClick={() => setSort(sort === "name-asc" ? "name-desc" : "name-asc")}
                 >
                   Name
                   <SortGlyph asc={sort === "name-asc"} active={sort === "name-asc" || sort === "name-desc"} />
-                </button>
-              </th>
-              <th scope="col">Roster match</th>
-              <th scope="col">Status</th>
-              <th scope="col">Score</th>
+                </Button>
+              </MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Roster match</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Status</MuiTableCell>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col">Score</MuiTableCell>
               {/* CC14: right-aligns to match .rowActions - RecordingControls.
                   module.css (group P) owns the shared class now. */}
-              <th scope="col" className={controls.rowActionsHeader}>
+              <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="col" className={controls.rowActionsHeader}>
                 Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </MuiTableCell>
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
             {rows.length === 0 ? (
-              <tr>
-                <td colSpan={GRADING_TABLE_COLUMN_COUNT} className={rowStyles.filterEmptyCell}>
+              <MuiTableRow>
+                <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={GRADING_TABLE_COLUMN_COUNT} className={rowStyles.filterEmptyCell}>
                   {`No submissions match "${filterText.trim()}".`}{" "}
-                  <button type="button" className={styles.linkButton} onClick={() => setFilterText("")}>
+                  <Button type="button" className={styles.linkButton} onClick={() => setFilterText("")}>
                     Clear
-                  </button>
-                </td>
-              </tr>
+                  </Button>
+                </MuiTableCell>
+              </MuiTableRow>
             ) : (
               rows.map((row) => (
                 <GradingTableRow
@@ -344,9 +347,9 @@ export default function GradingTable({
                 />
               ))
             )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </MuiTableBody>
+        </MuiTable>
+      </Box>
+    </Box>
   );
 }

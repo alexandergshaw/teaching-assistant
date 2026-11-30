@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@mui/material";
 import styles from "../../page.module.css";
@@ -55,10 +56,10 @@ export default function EmailCopyButton({ email, label }: { email: string; label
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
       </IconButton>
-      {failed ? <span className={styles.fieldHint}>Copy failed</span> : null}
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      {failed ? <Box component="span" className={styles.fieldHint}>Copy failed</Box> : null}
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {copied ? `Copied email for ${label}` : ""}
-      </span>
+      </Box>
     </>
   );
 }

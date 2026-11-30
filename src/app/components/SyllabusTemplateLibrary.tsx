@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import {
   listSyllabusTemplatesAction,
@@ -14,6 +16,7 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import CircularProgress from "@mui/material/CircularProgress";
 import styles from "../page.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 // Read a File as a bare base64 string (without the data: prefix).
 function readFileBase64(file: File): Promise<string> {
@@ -161,22 +164,22 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
   };
 
   return (
-    <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
+    <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-md)", padding: "var(--space-3)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
       {state === "loading" && (
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center", padding: "var(--space-3)" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", justifyContent: "center", padding: "var(--space-3)" }}>
           <CircularProgress size={20} />
-        </div>
+        </Box>
       )}
-      {state === "error" && <p className={styles.error}>{error}</p>}
+      {state === "error" && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
       {state === "idle" && templates.length === 0 && (
-        <p className={styles.fieldHint}>No saved templates yet. Upload a .docx below to start your library.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No saved templates yet. Upload a .docx below to start your library.</Typography>
       )}
       {state === "idle" &&
         templates.map((t) => {
           const active = t.id === activeTemplateId;
           const replaceId = `syllabus-template-replace-${t.id}`;
           return (
-            <div
+            <Box
               key={t.id}
               style={{
                 display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
@@ -189,10 +192,10 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
                 background: active ? "color-mix(in srgb, var(--accent) 8%, transparent)" : "transparent",
               }}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ fontWeight: 600 }}>{t.name}</span>
-                <div style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", fontFamily: "monospace" }}>{t.fileName}</div>
-              </div>
+              <Box style={{ flex: 1, minWidth: 0 }}>
+                <Box component="span" style={{ fontWeight: 600 }}>{t.name}</Box>
+                <Box style={{ fontSize: "var(--font-size-xs)", color: "var(--text-secondary)", fontFamily: "monospace" }}>{t.fileName}</Box>
+              </Box>
               <Button variant="contained" size="small" disabled={busyId === t.id} onClick={() => handleUse(t)}>
                 {active ? "In use" : "Use"}
               </Button>
@@ -210,18 +213,18 @@ export default function SyllabusTemplateLibrary({ activeTemplateId, onUse }: Syl
                 }}
               />
               <Button variant="text" size="small" color="error" disabled={busyId === t.id} onClick={() => handleDelete(t)}>Delete</Button>
-            </div>
+            </Box>
           );
         })}
 
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-2)" }}>
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-2)", alignItems: "center", alignContent: "start", borderTop: "1px solid var(--field-border)", paddingTop: "var(--space-2)" }}>
         <TextField size="small" placeholder="New template name" value={newName} onChange={(e) => setNewName(e.target.value)} disabled={creating} sx={{ flex: "1 1 180px" }} />
-        <input ref={createFileRef} type="file" accept=".docx" disabled={creating} />
+        <AppInput ref={createFileRef} type="file" accept=".docx" aria-label="New syllabus template file" disabled={creating} />
         <Button variant="outlined" size="small" onClick={handleCreate} disabled={creating || !newName.trim()}>
           {creating ? "Saving…" : "Save template"}
         </Button>
-      </div>
-      {state === "idle" && error && <p className={styles.error}>{error}</p>}
-    </div>
+      </Box>
+      {state === "idle" && error && <Typography component="p" variant="inherit" className={styles.error}>{error}</Typography>}
+    </Box>
   );
 }

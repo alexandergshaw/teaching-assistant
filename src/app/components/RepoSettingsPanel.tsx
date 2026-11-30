@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { updateRepoAction } from "../actions";
 import type { GithubRepo } from "@/lib/github";
@@ -73,8 +76,8 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
   };
 
   return (
-    <div className={`${styles.field} ${styles.ghPanel}`}>
-      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
+    <Box className={`${styles.field} ${styles.ghPanel}`}>
+      <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)" }}>
         <FormControlLabel
           control={
             <Checkbox
@@ -99,10 +102,10 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
           label="Template repository"
         />
 
-        <div>
-          <label style={{ display: "block", fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>
+        <Box>
+          <FormLabel style={{ display: "block", fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>
             Repository name
-          </label>
+          </FormLabel>
           <TextField
             size="small"
             fullWidth
@@ -112,16 +115,16 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
             placeholder="repository-name"
           />
           {editName.trim() !== repo.name && (
-            <p className={styles.fieldHint} style={{ marginTop: "var(--space-1)" }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ marginTop: "var(--space-1)" }}>
               Renaming changes the repository URL; GitHub redirects the old name.
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
 
-        <div>
-          <label style={{ display: "block", fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>
+        <Box>
+          <FormLabel style={{ display: "block", fontSize: "var(--font-size-2xs)", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-secondary)", marginBottom: "var(--space-1)" }}>
             Description
-          </label>
+          </FormLabel>
           <TextField
             size="small"
             fullWidth
@@ -130,7 +133,7 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
             disabled={saveBusy || isArchivedCurrent}
             placeholder="Repository description"
           />
-        </div>
+        </Box>
 
         <FormControlLabel
           control={
@@ -145,9 +148,9 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
         />
 
         {isArchivedCurrent && (
-          <p className={styles.fieldHint}>Unarchive and save to edit the other settings.</p>
+          <Typography component="p" variant="inherit" className={styles.fieldHint}>Unarchive and save to edit the other settings.</Typography>
         )}
-      </div>
+      </Box>
 
       <Button
         type="button"
@@ -162,11 +165,11 @@ export default function RepoSettingsPanel({ repo, onUpdated }: { repo: GithubRep
 
       {saveMsg && (
         saveMsg.startsWith("No changes") || saveMsg === "Saved." ? (
-          <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{saveMsg}</p>
+          <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{saveMsg}</Typography>
         ) : (
-          <p className={styles.error}>{saveMsg}</p>
+          <Typography component="p" variant="inherit" className={styles.error}>{saveMsg}</Typography>
         )
       )}
-    </div>
+    </Box>
   );
 }

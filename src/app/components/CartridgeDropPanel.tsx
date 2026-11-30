@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import FormLabel from "@mui/material/FormLabel";
 import { useEffect, useRef, useState } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import type { CartridgeDrop } from "@/lib/cartridge-drops";
@@ -29,6 +32,8 @@ import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import styles from "../page.module.css";
+import { Table as MuiTable, TableHead as MuiTableHead, TableRow as MuiTableRow, TableCell as MuiTableCell, TableBody as MuiTableBody } from "@mui/material";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 // A39 wave 2, path H: this surface's own ta- key for rubric-memory.ts,
 // scoped per "cartridge:<course>|<assignment>" - never a global slot.
@@ -405,24 +410,24 @@ export default function CartridgeDropPanel() {
   };
 
   return (
-    <div className={styles.card}>
-      <h2>Student submissions</h2>
-      <p className={styles.fieldHint}>
+    <Box className={styles.card}>
+      <Typography component="h2" variant="h5">Student submissions</Typography>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>
         Upload zips of student submissions for an assignment. Supported LMS export archives (.zip or .imscc files) for closed courses. A trigger-linked workflow grades submissions and produces upload-ready CSVs.
-      </p>
+      </Typography>
 
       {error && (
-        <p role="alert" className={styles.error}>
+        <Typography component="p" variant="inherit" role="alert" className={styles.error}>
           {error}
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.form}>
+      <Box className={styles.form}>
         {/* A40 wave 1 (RULING 106): all five non-file fields render above the
             file input, so the natural top-to-bottom fill order and any
             after-the-fact edit both land before the upload fires. */}
-        <div className={styles.field}>
-          <label htmlFor="cartridge-course">Course</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-course">Course</FormLabel>
           <TextField
             size="small"
             fullWidth
@@ -432,10 +437,10 @@ export default function CartridgeDropPanel() {
             placeholder="e.g., CSCI 101 - Introduction to Computer Science"
             disabled={loading}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-assignment">Assignment</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-assignment">Assignment</FormLabel>
           <TextField
             size="small"
             fullWidth
@@ -445,10 +450,10 @@ export default function CartridgeDropPanel() {
             placeholder="e.g., Project 1: Binary Search Tree"
             disabled={loading}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-points">Points Possible</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-points">Points Possible</FormLabel>
           <TextField
             size="small"
             type="number"
@@ -458,10 +463,10 @@ export default function CartridgeDropPanel() {
             placeholder="e.g., 100"
             disabled={loading}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-lms">LMS</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-lms">LMS</FormLabel>
           <TextField
             select
             size="small"
@@ -478,10 +483,10 @@ export default function CartridgeDropPanel() {
             <MenuItem value="blackboard">Blackboard</MenuItem>
             <MenuItem value="moodle">Moodle</MenuItem>
           </TextField>
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-description">Assignment description (optional)</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-description">Assignment description (optional)</FormLabel>
           <TextField
             multiline
             minRows={3}
@@ -493,10 +498,10 @@ export default function CartridgeDropPanel() {
             placeholder="Paste the assignment instructions students were given. Grading uses this; without it only the course and assignment names are used."
             disabled={loading}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-rubric">Rubric (optional)</label>
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-rubric">Rubric (optional)</FormLabel>
           <TextField
             multiline
             minRows={4}
@@ -508,13 +513,13 @@ export default function CartridgeDropPanel() {
             placeholder="Paste a rubric or grading criteria."
             disabled={loading}
           />
-          {rubricOrigin && <p className={styles.fieldHint}>{rubricOrigin}</p>}
-        </div>
+          {rubricOrigin && <Typography component="p" variant="inherit" className={styles.fieldHint}>{rubricOrigin}</Typography>}
+        </Box>
 
-        <div className={styles.field}>
-          <label htmlFor="cartridge-file">Submissions Archive</label>
-          <div className={styles.fileField}>
-            <input
+        <Box className={styles.field}>
+          <FormLabel htmlFor="cartridge-file">Submissions Archive</FormLabel>
+          <Box className={styles.fileField}>
+            <AppInput
               ref={fileInputRef}
               id="cartridge-file"
               type="file"
@@ -522,43 +527,43 @@ export default function CartridgeDropPanel() {
               onChange={handleFileSelect}
               disabled={loading}
             />
-            <p>Upload a .zip or .imscc archive of student submissions.</p>
-          </div>
-          {sniffHint && <p className={styles.fieldHint}>{sniffHint}</p>}
-        </div>
-      </div>
+            <Typography component="p" variant="inherit">Upload a .zip or .imscc archive of student submissions.</Typography>
+          </Box>
+          {sniffHint && <Typography component="p" variant="inherit" className={styles.fieldHint}>{sniffHint}</Typography>}
+        </Box>
+      </Box>
 
       {/* Automatic grading control */}
-      <div style={{ marginTop: "var(--space-6)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
+      <Box style={{ marginTop: "var(--space-6)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--border-soft)" }}>
         {triggersError && (
-          <p role="alert" className={styles.error}>
+          <Typography component="p" variant="inherit" role="alert" className={styles.error}>
             {triggersError}
-          </p>
+          </Typography>
         )}
         {triggersLoading && (
-          <p role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+          <Typography component="p" variant="inherit" role="status" aria-live="polite" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
             Loading auto-grading settings…
-          </p>
+          </Typography>
         )}
         {!triggersLoading && (
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-4)" }}>
-            <div style={{ flex: 1 }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", justifyContent: "space-between", gap: "var(--space-4)" }}>
+            <Box style={{ flex: 1 }}>
               {findAutoGradeTrigger()?.enabled ? (
                 <>
-                  <p style={{ margin: "0 0 var(--space-1) 0", fontWeight: 500 }}>Auto-grading is on</p>
-                  <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+                  <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-1) 0", fontWeight: 500 }}>Auto-grading is on</Typography>
+                  <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                     New uploads are graded automatically; grades land in Drafts and gradebook CSVs in this panel.
-                  </p>
+                  </Typography>
                 </>
               ) : (
                 <>
-                  <p style={{ margin: "0 0 var(--space-1) 0", fontWeight: 500 }}>Automatic grading</p>
-                  <p style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+                  <Typography component="p" variant="inherit" style={{ margin: "0 0 var(--space-1) 0", fontWeight: 500 }}>Automatic grading</Typography>
+                  <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                     New uploads are graded automatically; grades land in Drafts and gradebook CSVs in this panel.
-                  </p>
+                  </Typography>
                 </>
               )}
-            </div>
+            </Box>
             <Button
               size="small"
               variant={findAutoGradeTrigger()?.enabled ? "outlined" : "contained"}
@@ -567,54 +572,54 @@ export default function CartridgeDropPanel() {
             >
               {findAutoGradeTrigger()?.enabled ? "Turn off" : "Turn on auto-grading"}
             </Button>
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {loading && (
-        <div className={styles.loadingState} role="status" aria-live="polite">
-          <span className={styles.spinner} aria-hidden="true" />
-          <div>
-            <p className={styles.loadingTitle}>Loading submissions…</p>
-          </div>
-        </div>
+        <Box className={styles.loadingState} role="status" aria-live="polite">
+          <Box component="span" className={styles.spinner} aria-hidden="true" />
+          <Box>
+            <Typography component="p" variant="inherit" className={styles.loadingTitle}>Loading submissions…</Typography>
+          </Box>
+        </Box>
       )}
 
       {/* Drops table */}
       {drops.length > 0 && (
-        <div>
-          <div style={{ overflowX: "auto" }}>
-            <table className={styles.courseScheduleTable}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Course / Assignment</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Box>
+          <Box style={{ overflowX: "auto" }}>
+            <MuiTable sx={{ borderCollapse: "separate", borderSpacing: "2px", width: "auto", font: "inherit" }} className={styles.courseScheduleTable}>
+              <MuiTableHead>
+                <MuiTableRow>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Name</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Course / Assignment</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Status</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Created</MuiTableCell>
+                  <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th">Actions</MuiTableCell>
+                </MuiTableRow>
+              </MuiTableHead>
+              <MuiTableBody>
                 {drops.map((drop) => (
-                  <tr key={drop.id}>
-                    <td>{drop.name}</td>
-                    <td>
+                  <MuiTableRow key={drop.id}>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{drop.name}</MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                       {drop.courseLabel}
                       {drop.assignmentLabel ? ` / ${drop.assignmentLabel}` : ""}
-                      <p className={styles.fieldHint}>
+                      <Typography component="p" variant="inherit" className={styles.fieldHint}>
                         {describeDropRubricOrigin(drop.rubricOriginScope, Boolean(drop.rubricText)).text}
-                      </p>
-                    </td>
-                    <td>
-                      <span className={getStatusBadgeClass(drop.status)}>
+                      </Typography>
+                    </MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+                      <Box component="span" className={getStatusBadgeClass(drop.status)}>
                         {drop.status}
-                      </span>
-                      {drop.error && <p className={styles.error}>{drop.error}</p>}
-                    </td>
-                    <td>
+                      </Box>
+                      {drop.error && <Typography component="p" variant="inherit" className={styles.error}>{drop.error}</Typography>}
+                    </MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                       {formatRelative(drop.createdAt)}
-                    </td>
-                    <td>
+                    </MuiTableCell>
+                    <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
                       {drop.status === "graded" && drop.csvName && (
                         <Button
                           size="small"
@@ -633,12 +638,12 @@ export default function CartridgeDropPanel() {
                       >
                         {deleteConfirm === drop.id ? "Confirm" : "Delete"}
                       </Button>
-                    </td>
-                  </tr>
+                    </MuiTableCell>
+                  </MuiTableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </MuiTableBody>
+            </MuiTable>
+          </Box>
           <Button
             size="small"
             onClick={() => user && loadDrops(user.id)}
@@ -647,12 +652,12 @@ export default function CartridgeDropPanel() {
           >
             Refresh
           </Button>
-        </div>
+        </Box>
       )}
 
       {drops.length === 0 && !loading && (
-        <p className={styles.fieldHint}>No cartridge drops yet. Upload one above to get started.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>No cartridge drops yet. Upload one above to get started.</Typography>
       )}
-    </div>
+    </Box>
   );
 }

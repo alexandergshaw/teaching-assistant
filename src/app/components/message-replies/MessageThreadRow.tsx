@@ -19,6 +19,9 @@
 //   latest incoming collapse into a <details>, and only the latest incoming
 //   itself renders at full (--text-primary) strength.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { memo, useEffect, useRef } from "react";
 import { TextField } from "@mui/material";
 import styles from "../../page.module.css";
@@ -29,6 +32,7 @@ import { deriveReplyAuthorName, isGreetingDegradedForAuthor } from "@/lib/person
 import { openMessageDrafts } from "@/lib/drafts-nav";
 import MessageThreadRowActions from "./MessageThreadRowActions";
 import type { MessageThreadRow as MessageThreadRowData, MessageRowState, ThreadMessage } from "./message-serialization";
+import { TableRow as MuiTableRow, TableCell as MuiTableCell, Box as MuiDisclosureBox } from "@mui/material";
 
 const UNKNOWN_LAST_NAME_MARK = "—";
 
@@ -70,10 +74,10 @@ export function latestIncomingIndex(messages: ReadonlyArray<ThreadMessage>): num
 function MessageLine({ message, dim }: { message: ThreadMessage; dim: boolean }) {
   const who = message.fromMe ? "You" : message.sender;
   return (
-    <div className={dim ? messageStyles.threadEarlier : undefined}>
-      <p className={styles.ghMeta}>{message.sentAt ? `${who} - ${message.sentAt}` : who}</p>
-      <p>{message.text}</p>
-    </div>
+    <Box className={dim ? messageStyles.threadEarlier : undefined}>
+      <Typography component="p" variant="inherit" className={styles.ghMeta}>{message.sentAt ? `${who} - ${message.sentAt}` : who}</Typography>
+      <Typography component="p" variant="inherit">{message.text}</Typography>
+    </Box>
   );
 }
 
@@ -184,64 +188,64 @@ function MessageThreadRowImpl({
 
   return (
     <>
-      <tr className={summaryRowClassName}>
-        <th scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
+      <MuiTableRow className={summaryRowClassName}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "center", fontWeight: "bold" }} component="th" scope="row" aria-describedby={greetingDegraded ? greetingHintId : undefined}>
           {nameParts.firstName}
           {greetingDegraded && (
             <>
-              <span
+              <Box component="span"
                 className={panelStyles.nameDerivedMark}
                 title="Address by name is on, but no readable greeting name was found for this student - this reply will open with no greeting."
               >
                 {" "}
                 (no greeting)
-              </span>
-              <span id={greetingHintId} aria-hidden="true" style={visuallyHidden}>
+              </Box>
+              <Box component="span" id={greetingHintId} aria-hidden="true" style={visuallyHidden}>
                 Address by name is on, but no readable greeting name was found for &quot;{row.student}&quot; - this
                 reply will open with no greeting.
-              </span>
+              </Box>
             </>
           )}
-        </th>
-        <td aria-describedby={nameParts.source === "derived" ? nameHintId : undefined}>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" aria-describedby={nameParts.source === "derived" ? nameHintId : undefined}>
           {nameParts.lastName === "" ? UNKNOWN_LAST_NAME_MARK : nameParts.lastName}
           {nameParts.source === "derived" && (
             <>
-              <span className={panelStyles.nameDerivedMark} title={nameParts.correctionHint}>
+              <Box component="span" className={panelStyles.nameDerivedMark} title={nameParts.correctionHint}>
                 {" "}
                 (derived)
-              </span>
-              <span id={nameHintId} aria-hidden="true" style={visuallyHidden}>
+              </Box>
+              <Box component="span" id={nameHintId} aria-hidden="true" style={visuallyHidden}>
                 {nameParts.correctionHint}
-              </span>
+              </Box>
             </>
           )}
-        </td>
-        <td>{row.subject.trim() || "(no subject)"}</td>
-        <td>
-          <span className={styles.ghBadges}>
-            {showStateBadge && <span className={`${styles.ghBadge} ${styles[badge.variant]}`}>{badge.label}</span>}
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">{row.subject.trim() || "(no subject)"}</MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
+          <Box component="span" className={styles.ghBadges}>
+            {showStateBadge && <Box component="span" className={`${styles.ghBadge} ${styles[badge.variant]}`}>{badge.label}</Box>}
             {row.sent ? (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Sent ${formatCapturedTime(row.sent.at)}`}</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Sent ${formatCapturedTime(row.sent.at)}`}</Box>
             ) : row.handledAt !== undefined ? (
-              <span className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Copied ${formatCapturedTime(row.handledAt)}`}</span>
+              <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeSuccess}`}>{`Copied ${formatCapturedTime(row.handledAt)}`}</Box>
             ) : (
-              row.userEdited && <span className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Edited by you</span>
+              row.userEdited && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeAccent}`}>Edited by you</Box>
             )}
-            {row.skipped && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Skipped</span>}
-            {row.canvas && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>In Canvas</span>}
-            {row.answered && <span className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Answered</span>}
-          </span>
+            {row.skipped && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Skipped</Box>}
+            {row.canvas && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>In Canvas</Box>}
+            {row.answered && <Box component="span" className={`${styles.ghBadge} ${styles.ghBadgeNeutral}`}>Answered</Box>}
+          </Box>
           {row.savedDraft && (
-            <p className={`${styles.ghMeta} ${panelStyles.metaTop}`}>
+            <Typography component="p" variant="inherit" className={`${styles.ghMeta} ${panelStyles.metaTop}`}>
               Saved to drafts -{" "}
-              <button type="button" className={styles.linkButton} onClick={openMessageDrafts}>
+              <Button type="button" className={styles.linkButton} onClick={openMessageDrafts}>
                 Message Drafts
-              </button>
-            </p>
+              </Button>
+            </Typography>
           )}
-        </td>
-        <td>
+        </MuiTableCell>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td">
           <MessageThreadRowActions
             row={row}
             isFirst={isFirst}
@@ -262,17 +266,17 @@ function MessageThreadRowImpl({
             announce={announce}
             onCopyError={onCopyError}
           />
-        </td>
-      </tr>
+        </MuiTableCell>
+      </MuiTableRow>
 
-      <tr className={bodyRowClassName}>
-        <td colSpan={MESSAGE_TABLE_COLUMN_COUNT}>
-          <div className={panelStyles.rowBody}>
-            <div className={panelStyles.postBlock}>
-              <div className={panelStyles.blockHead}>
-                <span className={styles.ghMeta}>Thread</span>
-              </div>
-              <div
+      <MuiTableRow className={bodyRowClassName}>
+        <MuiTableCell sx={{ font: "inherit", color: "inherit", padding: 0, borderBottom: 0, textAlign: "inherit" }} component="td" colSpan={MESSAGE_TABLE_COLUMN_COUNT}>
+          <Box className={panelStyles.rowBody}>
+            <Box className={panelStyles.postBlock}>
+              <Box className={panelStyles.blockHead}>
+                <Box component="span" className={styles.ghMeta}>Thread</Box>
+              </Box>
+              <Box
                 ref={scrollerRef}
                 className={panelStyles.postCell}
                 tabIndex={0}
@@ -280,34 +284,34 @@ function MessageThreadRowImpl({
                 aria-label={`Thread with ${row.student}`}
               >
                 {earlierMessages.length > 0 && (
-                  <details key={threadExpand ? "open" : "closed"} ref={detailsRef} open={threadExpand}>
-                    <summary>{`Earlier in this thread (${earlierMessages.length})`}</summary>
+                  <MuiDisclosureBox component="details" key={threadExpand ? "open" : "closed"} ref={detailsRef} open={threadExpand}>
+                    <MuiDisclosureBox component="summary">{`Earlier in this thread (${earlierMessages.length})`}</MuiDisclosureBox>
                     {row.omittedMessages > 0 && (
-                      <p className={styles.ghMeta}>{`${row.omittedMessages} older messages were not kept.`}</p>
+                      <Typography component="p" variant="inherit" className={styles.ghMeta}>{`${row.omittedMessages} older messages were not kept.`}</Typography>
                     )}
                     {earlierMessages.map((m, i) => (
                       <MessageLine key={i} message={m} dim />
                     ))}
-                  </details>
+                  </MuiDisclosureBox>
                 )}
                 {visibleMessages.map((m, i) => (
                   <MessageLine key={i} message={m} dim={dimVisibleMessage(i)} />
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className={panelStyles.replyBlock}>
+            <Box className={panelStyles.replyBlock}>
               {row.state === "drafting" && (
                 <>
-                  <div aria-hidden="true">
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
-                    <span className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
-                  </div>
-                  <p className={styles.fieldHint}>{`Drafting a reply to ${row.student}…`}</p>
+                  <Box aria-hidden="true">
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineLong}`} />
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineMid}`} />
+                    <Box component="span" className={`${panelStyles.skeletonLine} ${panelStyles.skeletonLineShort}`} />
+                  </Box>
+                  <Typography component="p" variant="inherit" className={styles.fieldHint}>{`Drafting a reply to ${row.student}…`}</Typography>
                 </>
               )}
-              {row.state === "failed" && row.error && <p className={panelStyles.replyErrorText}>{row.error}</p>}
+              {row.state === "failed" && row.error && <Typography component="p" variant="inherit" className={panelStyles.replyErrorText}>{row.error}</Typography>}
               <TextField
                 value={row.reply}
                 onChange={(e) => editReply(row.id, e.target.value)}
@@ -318,10 +322,10 @@ function MessageThreadRowImpl({
                 size="small"
                 slotProps={{ htmlInput: { "aria-label": `Reply to ${row.student}` } }}
               />
-            </div>
-          </div>
-        </td>
-      </tr>
+            </Box>
+          </Box>
+        </MuiTableCell>
+      </MuiTableRow>
     </>
   );
 }

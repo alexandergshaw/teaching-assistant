@@ -11,6 +11,8 @@
 // DIALOG_SITES/ADOPTING_PATHS counts. This component previews and downloads
 // one file at a time via callbacks the parent owns; it opens no modal of its
 // own.
+import { List, ListItem } from "@mui/material";
+import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import IconButton from "@mui/material/IconButton";
 import Button from "@mui/material/Button";
@@ -39,17 +41,17 @@ export function FilesCell({ result, filesRetained, onOpenPreview, onDownloadFile
     <>
       {result.staticOnly ? <Alert severity="info">Code was not executed; static review only.</Alert> : null}
       {result.evidenceOmissions?.length ? <Alert severity="warning">Partial evidence: excluded files: {result.evidenceOmissions.join(", ")}</Alert> : null}
-      <ul className={styles.matrixFileList}>
+      <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.matrixFileList}>
         {result.submittedFiles.map((file) => (
-          <li key={`${result.student}-file-name-${file.name}`} className={styles.matrixFileItem}>
-            <span className={styles.matrixFileName}>
+          <ListItem disablePadding sx={{ display: "list-item" }} key={`${result.student}-file-name-${file.name}`} className={styles.matrixFileItem}>
+            <Box component="span" className={styles.matrixFileName}>
               {file.extension &&
               file.extension !== "(none)" &&
               !file.name.toLowerCase().endsWith(`.${file.extension.toLowerCase()}`)
                 ? `${file.name}.${file.extension}`
                 : file.name}
-            </span>
-            <div className={styles.fileIconGroup}>
+            </Box>
+            <Box className={styles.fileIconGroup}>
               <IconButton
                 size="small"
                 title={`Preview ${file.name}`}
@@ -89,10 +91,10 @@ export function FilesCell({ result, filesRetained, onOpenPreview, onDownloadFile
                   <DownloadIcon />
                 </IconButton>
               )}
-            </div>
-          </li>
+            </Box>
+          </ListItem>
         ))}
-      </ul>
+      </List>
       <Button
         variant="text"
         size="small"

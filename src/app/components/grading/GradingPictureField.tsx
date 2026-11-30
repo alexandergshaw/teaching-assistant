@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRef, useState } from "react";
 import type { ClipboardEvent } from "react";
 import Button from "@mui/material/Button";
@@ -54,7 +56,7 @@ export default function GradingPictureField({ kind, provider, onExtracted }: Gra
   const hintId = `grading-picture-${kind.replace(/\s+/g, "-")}-hint`;
 
   return (
-    <div onPaste={handlePaste}>
+    <Box onPaste={handlePaste}>
       <Button
         component="label"
         role={undefined}
@@ -80,18 +82,18 @@ export default function GradingPictureField({ kind, provider, onExtracted }: Gra
           }}
         />
       </Button>
-      <span id={hintId} className={styles.fieldHint}>
+      <Box component="span" id={hintId} className={styles.fieldHint}>
         {" "}or paste a screenshot of the {kind} here
-      </span>
+      </Box>
       {notice && (
-        <p
+        <Typography component="p" variant="inherit"
           className={styles.fieldHint}
           role={notice.kind === "error" ? "alert" : "status"}
           aria-live={notice.kind === "error" ? "assertive" : "polite"}
         >
           {notice.message}
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

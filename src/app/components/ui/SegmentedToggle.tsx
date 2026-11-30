@@ -16,6 +16,8 @@
 // RecordingTab.tsx:585-598 already gives the sub-tab strip: the group is ONE
 // tab stop (tabIndex 0 on the selected segment, -1 on the rest),
 // ArrowLeft/ArrowRight/Home/End move focus AND select.
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import { useId, useRef, type KeyboardEvent } from "react";
 import styles from "../../page.module.css";
 import controls from "../recording/RecordingControls.module.css";
@@ -115,11 +117,11 @@ export default function SegmentedToggle<V extends string | number>({
   return (
     <>
       {showLabel && (
-        <span id={labelId} className={styles.ghMeta}>
+        <Box component="span" id={labelId} className={styles.ghMeta}>
           {label}
-        </span>
+        </Box>
       )}
-      <div
+      <Box
         role="group"
         aria-labelledby={showLabel ? labelId : undefined}
         aria-label={showLabel ? undefined : label}
@@ -128,7 +130,7 @@ export default function SegmentedToggle<V extends string | number>({
         {options.map((option, index) => {
           const selected = option.value === value;
           return (
-            <button
+            <Button
               key={option.value}
               type="button"
               ref={(el) => {
@@ -142,10 +144,10 @@ export default function SegmentedToggle<V extends string | number>({
               onKeyDown={(event) => handleKeyDown(event, index)}
             >
               {optionLabel(option)}
-            </button>
+            </Button>
           );
         })}
-      </div>
+      </Box>
     </>
   );
 }

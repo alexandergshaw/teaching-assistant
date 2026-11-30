@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import React from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "@/app/page.module.css";
@@ -54,13 +56,13 @@ export function DeckModeSection({
   return (
     <>
       {error && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
           {error}
-        </p>
+        </Typography>
       )}
 
-      <div className={controls.stack}>
-        <div className={styles.ghActions}>
+      <Box className={controls.stack}>
+        <Box className={styles.ghActions}>
           <Button
             variant={variantFor(!hasDeck)}
             size="small"
@@ -68,8 +70,8 @@ export function DeckModeSection({
           >
             Choose PowerPoint
           </Button>
-          {fileName && <span className={styles.ghMeta}>{fileName}</span>}
-        </div>
+          {fileName && <Box component="span" className={styles.ghMeta}>{fileName}</Box>}
+        </Box>
         <input
           id="pptx-input"
           type="file"
@@ -77,11 +79,11 @@ export function DeckModeSection({
           style={{ display: "none" }}
           onChange={handleFileSelect}
         />
-      </div>
+      </Box>
 
       {slides && (
         <>
-          <div className={styles.adaptRow}>
+          <Box className={styles.adaptRow}>
             <TextField
               select
               label="Output"
@@ -93,8 +95,8 @@ export function DeckModeSection({
               <MenuItem value="audio">Audio (my voice)</MenuItem>
               <MenuItem value="av">Audio + video (avatar)</MenuItem>
             </TextField>
-          </div>
-          <div className={styles.ghActions}>
+          </Box>
+          <Box className={styles.ghActions}>
             <Button
               variant={variantFor(hasDeck && !hasScript)}
               size="small"
@@ -105,16 +107,16 @@ export function DeckModeSection({
             >
               {busy === "narrating" ? "Writing narration…" : "Draft narration"}
             </Button>
-          </div>
+          </Box>
 
           {narrations && (
             <>
-              <div className={controls.stack}>
+              <Box className={controls.stack}>
                 {narrations.map((n, i) => (
-                  <div key={i} className={controls.itemCard}>
-                    <span className={styles.ghMeta}>
+                  <Box key={i} className={controls.itemCard}>
+                    <Box component="span" className={styles.ghMeta}>
                       <strong>Slide {n.slide}</strong> - {n.title}
-                    </span>
+                    </Box>
                     <TextField
                       size="small"
                       fullWidth
@@ -127,7 +129,7 @@ export function DeckModeSection({
                     {audioBySlide[n.slide] && (
                       <audio controls src={audioBySlide[n.slide]} className={controls.playerAudio} />
                     )}
-                    <div className={styles.ghActions}>
+                    <Box className={styles.ghActions}>
                       <Button
                         variant="text"
                         size="small"
@@ -149,12 +151,12 @@ export function DeckModeSection({
                           Download
                         </Button>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
 
-              <div className={styles.ghActions}>
+              <Box className={styles.ghActions}>
                 <Button
                   variant={variantFor(hasScript)}
                   size="small"
@@ -178,40 +180,40 @@ export function DeckModeSection({
                 >
                   {stitchBusy ? stitchProgress ?? "Stitching…" : "Stitch deck video"}
                 </Button>
-              </div>
+              </Box>
               {outputMode === "av" && !avatarReady && (
-                <p className={styles.fieldHint}>Avatar video is not configured.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Avatar video is not configured.</Typography>
               )}
               {outputMode !== "av" && !voiceReady && (
-                <p className={styles.fieldHint}>Pick a voice first.</p>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>Pick a voice first.</Typography>
               )}
               {stitchError && (
-                <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+                <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                   {stitchError}
-                </p>
+                </Typography>
               )}
               {narrations && !narrations.some((n) => audioBySlide[n.slide]) && (
-                <p className={styles.fieldHint}>
+                <Typography component="p" variant="inherit" className={styles.fieldHint}>
                   Generate audio first - stitching combines the slide cards with your narration audio into one video.
-                </p>
+                </Typography>
               )}
               {genError && (
-                <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+                <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                   {genError}
-                </p>
+                </Typography>
               )}
               {avatarError && (
-                <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+                <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
                   {avatarError}
-                </p>
+                </Typography>
               )}
-              <p className={styles.fieldHint}>
+              <Typography component="p" variant="inherit" className={styles.fieldHint}>
                 Audio is generated through the app via the ElevenLabs API (set ELEVENLABS_API_KEY, and ELEVENLABS_VOICE_ID once your voice clone exists - until then a stock voice is used). Avatar video needs HEYGEN_API_KEY and HEYGEN_AVATAR_ID (plus HEYGEN_VOICE_ID for your cloned voice). Browser previews use the built-in system voice.
-              </p>
+              </Typography>
               {stitchUrl && (
-                <div className={controls.stack}>
+                <Box className={controls.stack}>
                   <video controls src={stitchUrl} className={controls.playerVideo} />
-                  <div className={styles.adaptRow}>
+                  <Box className={styles.adaptRow}>
                     <TextField
                       label="Video name"
                       size="small"
@@ -219,8 +221,8 @@ export function DeckModeSection({
                       onChange={(e) => setStitchName(e.target.value)}
                       className={controls.fieldGrow}
                     />
-                  </div>
-                  <div className={styles.ghActions}>
+                  </Box>
+                  <Box className={styles.ghActions}>
                     <Button
                       component="a"
                       href={stitchUrl}
@@ -230,14 +232,14 @@ export function DeckModeSection({
                     >
                       Download video
                     </Button>
-                    <span className={styles.ghMeta}>Slides without generated audio get a 3-second silent card.</span>
-                  </div>
-                </div>
+                    <Box component="span" className={styles.ghMeta}>Slides without generated audio get a 3-second silent card.</Box>
+                  </Box>
+                </Box>
               )}
               {avatarUrl && (
-                <div className={controls.stack}>
+                <Box className={controls.stack}>
                   <video controls src={avatarUrl} className={controls.playerVideo} />
-                  <div className={styles.ghActions}>
+                  <Box className={styles.ghActions}>
                     <Button
                       component="a"
                       href={avatarUrl}
@@ -248,9 +250,9 @@ export function DeckModeSection({
                     >
                       Open video
                     </Button>
-                    <span className={styles.ghMeta}>Link expires after a while - download promptly.</span>
-                  </div>
-                </div>
+                    <Box component="span" className={styles.ghMeta}>Link expires after a while - download promptly.</Box>
+                  </Box>
+                </Box>
               )}
             </>
           )}

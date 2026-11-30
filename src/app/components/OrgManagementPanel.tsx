@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
+import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useState } from "react";
 import {
   listOrgMembersAction,
@@ -27,6 +31,7 @@ import { resolveVcOrgViewFromUrl, isVersionControlUrl, normalizeVcSubTab, normal
 import { buildTabHref, isPlainLeftClick } from "./tabs/tab-link";
 import { subtabSx } from "./tabs/subtab-style";
 import styles from "../page.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 type OrgMember = { login: string; role: "admin" | "member" };
 type RepoCollaborator = { login: string; permission: "pull" | "triage" | "push" | "maintain" | "admin" };
@@ -355,8 +360,8 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
   };
 
   return (
-    <div style={{ marginTop: "var(--space-5)" }}>
-      <h3 style={{ margin: "0 0 var(--space-1)" }}>Manage {org}</h3>
+    <Box style={{ marginTop: "var(--space-5)" }}>
+      <Typography component="h3" variant="h6" style={{ margin: "0 0 var(--space-1)" }}>Manage {org}</Typography>
 
       <Tabs value={orgView} aria-label="Organization management" variant="scrollable" scrollButtons="auto" sx={subtabSx}>
         {VC_ORG_VIEWS.map(([key, label]) => (
@@ -371,17 +376,17 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
         ))}
       </Tabs>
 
-      <div role="tabpanel" id="vc-org-panel-students" aria-labelledby="vc-org-tab-students" hidden={orgView !== "students"}>
-        <details className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }}>
-          <summary>Members</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
-          {membersState === "loading" && <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading members…</p>}
-          {membersState === "error" && membersError && <p className={styles.error}>{membersError}</p>}
-          {membersState === "ready" && members.length === 0 && <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No members.</p>}
+      <Box role="tabpanel" id="vc-org-panel-students" aria-labelledby="vc-org-tab-students" hidden={orgView !== "students"}>
+        <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Members</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+          {membersState === "loading" && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading members…</Typography>}
+          {membersState === "error" && membersError && <Typography component="p" variant="inherit" className={styles.error}>{membersError}</Typography>}
+          {membersState === "ready" && members.length === 0 && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>No members.</Typography>}
           {membersState === "ready" &&
             members.map((member) => (
-              <div key={member.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
-                <span style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{member.login}</span>
+              <Box key={member.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{member.login}</Box>
                 <TextField
                   select
                   size="small"
@@ -392,9 +397,9 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                   <MenuItem value="Owner">Owner</MenuItem>
                   <MenuItem value="Member">Member</MenuItem>
                 </TextField>
-              </div>
+              </Box>
             ))}
-          <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+          <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
             <TextField
               size="small"
               fullWidth
@@ -424,14 +429,14 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
             >
               {inviteBusy ? "Inviting…" : "Invite"}
             </Button>
-          </div>
-          {inviteMsg && (inviteMsg.startsWith("Error:") ? <p className={styles.error}>{inviteMsg}</p> : <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{inviteMsg}</p>)}
-        </div>
-      </details>
+          </Box>
+          {inviteMsg && (inviteMsg.startsWith("Error:") ? <Typography component="p" variant="inherit" className={styles.error}>{inviteMsg}</Typography> : <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{inviteMsg}</Typography>)}
+        </Box>
+      </AppDisclosure>
 
-      <details className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }}>
-        <summary>Repository access</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+      <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Repository access</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
           <Typeahead
             options={repos.map((r) => ({ value: r.fullName, label: r.name }))}
             value={accessRepo}
@@ -442,11 +447,11 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
 
           {accessRepo && (
             <>
-              {collaboratorsLoading && <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading collaborators…</p>}
+              {collaboratorsLoading && <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)" }}>Loading collaborators…</Typography>}
               {!collaboratorsLoading &&
                 collaborators.map((collab) => (
-                  <div key={collab.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
-                    <span style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{collab.login}</span>
+                  <Box key={collab.login} style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                    <Box component="span" style={{ fontWeight: 600, fontSize: "var(--font-size-lg)", flex: 1 }}>{collab.login}</Box>
                     <TextField
                       select
                       size="small"
@@ -468,10 +473,10 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                       <MenuItem value="Maintain">Maintain</MenuItem>
                       <MenuItem value="Admin">Admin</MenuItem>
                     </TextField>
-                  </div>
+                  </Box>
                 ))}
 
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", alignItems: "center", marginTop: "var(--space-3)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--field-border)" }}>
                 <TextField
                   size="small"
                   fullWidth
@@ -504,18 +509,18 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 >
                   {accessBusy ? "Applying…" : "Apply"}
                 </Button>
-              </div>
-              {accessMsg && (accessMsg.startsWith("Error:") ? <p className={styles.error}>{accessMsg}</p> : <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{accessMsg}</p>)}
+              </Box>
+              {accessMsg && (accessMsg.startsWith("Error:") ? <Typography component="p" variant="inherit" className={styles.error}>{accessMsg}</Typography> : <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-1)" }}>{accessMsg}</Typography>)}
             </>
           )}
-        </div>
-      </details>
-      </div>
+        </Box>
+      </AppDisclosure>
+      </Box>
 
-      <div role="tabpanel" id="vc-org-panel-management" aria-labelledby="vc-org-tab-management" hidden={orgView !== "management"}>
-        <details className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }}>
-          <summary>Create pull request</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+      <Box role="tabpanel" id="vc-org-panel-management" aria-labelledby="vc-org-tab-management" hidden={orgView !== "management"}>
+        <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Create pull request</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
           <Typeahead
             options={repos.map((r) => ({ value: r.fullName, label: r.name }))}
             value={prRepo}
@@ -526,8 +531,8 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
 
           {prRepo && (
             <>
-              <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
-                <div style={{ flex: 1 }}>
+              <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
+                <Box style={{ flex: 1 }}>
                   <Typeahead
                     options={prBranches.map((b) => ({ value: b, label: b }))}
                     value={prHead}
@@ -535,8 +540,8 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                     placeholder="Head branch…"
                     noOptionsText="No branches"
                   />
-                </div>
-                <div style={{ flex: 1 }}>
+                </Box>
+                <Box style={{ flex: 1 }}>
                   <Typeahead
                     options={prBranches.map((b) => ({ value: b, label: b }))}
                     value={prBase}
@@ -544,8 +549,8 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                     placeholder="Base branch…"
                     noOptionsText="No branches"
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               <TextField
                 size="small"
@@ -580,24 +585,24 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 {prBusy ? "Creating…" : "Create PR"}
               </Button>
 
-              {prMsg && (prMsg.startsWith("Error:") ? <p className={styles.error}>{prMsg}</p> : <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{prMsg}</p>)}
+              {prMsg && (prMsg.startsWith("Error:") ? <Typography component="p" variant="inherit" className={styles.error}>{prMsg}</Typography> : <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{prMsg}</Typography>)}
               {prResult && (
-                <p style={{ fontSize: "var(--font-size-md)", marginTop: "var(--space-2)", color: "var(--text-secondary)" }}>
+                <Typography component="p" variant="inherit" style={{ fontSize: "var(--font-size-md)", marginTop: "var(--space-2)", color: "var(--text-secondary)" }}>
                   PR{" "}
-                  <a href={prResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)", fontWeight: 600 }}>
+                  <Link href={prResult.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "var(--accent-ink)", fontWeight: 600 }}>
                     #{prResult.number}
-                  </a>{" "}
+                  </Link>{" "}
                   created.
-                </p>
+                </Typography>
               )}
             </>
           )}
-        </div>
-      </details>
+        </Box>
+      </AppDisclosure>
 
-      <details className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }}>
-        <summary>Branch protection</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+      <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Branch protection</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
           <Typeahead
             options={repos.map((r) => ({ value: r.fullName, label: r.name }))}
             value={bpRepo}
@@ -616,15 +621,15 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 noOptionsText="No branches"
               />
 
-              <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+              <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
                 <FormControlLabel
                   control={<Checkbox checked={bpRequirePr} onChange={(e) => setBpRequirePr(e.target.checked)} disabled={bpBusy} size="small" />}
                   label="Require pull request reviews"
                 />
 
                 {bpRequirePr && (
-                  <div style={{ marginLeft: "var(--space-6)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
-                    <label style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Required approvals:</label>
+                  <Box style={{ marginLeft: "var(--space-6)", display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
+                    <FormLabel style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>Required approvals:</FormLabel>
                     <TextField
                       type="number"
                       size="small"
@@ -634,7 +639,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                       sx={{ width: 90 }}
                       slotProps={{ htmlInput: { min: 0 } }}
                     />
-                  </div>
+                  </Box>
                 )}
 
                 <FormControlLabel
@@ -643,7 +648,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 />
 
                 {bpRequireChecks && (
-                  <div style={{ marginLeft: "var(--space-6)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
+                  <Box style={{ marginLeft: "var(--space-6)", display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)" }}>
                     <TextField
                       size="small"
                       fullWidth
@@ -657,7 +662,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                       control={<Checkbox checked={bpStrict} onChange={(e) => setBpStrict(e.target.checked)} disabled={bpBusy} size="small" />}
                       label="Require branches up to date"
                     />
-                  </div>
+                  </Box>
                 )}
 
                 <FormControlLabel
@@ -669,7 +674,7 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                   control={<Checkbox checked={bpLinear} onChange={(e) => setBpLinear(e.target.checked)} disabled={bpBusy} size="small" />}
                   label="Require linear history"
                 />
-              </div>
+              </Box>
 
               <Button
                 type="button"
@@ -681,18 +686,18 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                 {bpBusy ? "Applying…" : "Apply protection"}
               </Button>
 
-              {bpMsg && (bpMsg.startsWith("Error:") ? <p className={styles.error}>{bpMsg}</p> : <p style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{bpMsg}</p>)}
+              {bpMsg && (bpMsg.startsWith("Error:") ? <Typography component="p" variant="inherit" className={styles.error}>{bpMsg}</Typography> : <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", fontSize: "var(--font-size-md)", marginTop: "var(--space-2)" }}>{bpMsg}</Typography>)}
             </>
           )}
-        </div>
-      </details>
+        </Box>
+      </AppDisclosure>
 
-      <details className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }}>
-        <summary>Delete repositories</summary>
-        <div className={`${styles.adaptDisclosureBody} ${styles.field}`}>
-          <p className={styles.fieldHint} style={{ margin: "0 0 var(--space-2)" }}>
+      <AppDisclosure className={styles.adaptDisclosure} style={{ marginTop: "var(--space-3)" }} summary={<>Delete repositories</>}>
+
+        <Box className={`${styles.adaptDisclosureBody} ${styles.field}`}>
+          <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: "0 0 var(--space-2)" }}>
             Permanently deletes repositories from {org} on GitHub, including all code, issues, and history. This cannot be undone. The token needs the delete_repo scope.
-          </p>
+          </Typography>
           <TextField size="small" fullWidth placeholder="Filter repositories" value={delFilter} onChange={(e) => setDelFilter(e.target.value)} />
           {(() => {
             const filtered = repos.filter((r) => !delFilter.trim() || r.name.toLowerCase().includes(delFilter.trim().toLowerCase()));
@@ -716,9 +721,9 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                       }
                     />
                   }
-                  label={<span style={{ fontSize: "var(--font-size-md)" }}>Select all{delFilter.trim() ? " (filtered)" : ""} ({filtered.length})</span>}
+                  label={<Box component="span" style={{ fontSize: "var(--font-size-md)" }}>Select all{delFilter.trim() ? " (filtered)" : ""} ({filtered.length})</Box>}
                 />
-                <div style={{ maxHeight: 220, overflowY: "auto", display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
+                <Box style={{ maxHeight: 220, overflowY: "auto", display: "grid", alignContent: "start", gridAutoFlow: "row" }}>
                   {filtered.map((r) => (
                     <FormControlLabel
                       key={r.fullName}
@@ -738,33 +743,33 @@ export default function OrgManagementPanel({ org, repos, onReposChanged }: OrgMa
                         />
                       }
                       label={
-                        <span style={{ fontSize: "var(--font-size-md)", fontFamily: "monospace" }}>
+                        <Box component="span" style={{ fontSize: "var(--font-size-md)", fontFamily: "monospace" }}>
                           {r.name}
-                          <span style={{ color: "var(--text-secondary)", marginLeft: "var(--space-2)", fontSize: "var(--font-size-xs)" }}>
+                          <Box component="span" style={{ color: "var(--text-secondary)", marginLeft: "var(--space-2)", fontSize: "var(--font-size-xs)" }}>
                             {r.private ? "private" : "public"}{r.isTemplate ? " · template" : ""}
-                          </span>
-                        </span>
+                          </Box>
+                        </Box>
                       }
                     />
                   ))}
-                  {filtered.length === 0 && <p className={styles.fieldHint}>No repositories match.</p>}
-                </div>
-                <div style={{ marginTop: "var(--space-2)" }}>
+                  {filtered.length === 0 && <Typography component="p" variant="inherit" className={styles.fieldHint}>No repositories match.</Typography>}
+                </Box>
+                <Box style={{ marginTop: "var(--space-2)" }}>
                   <Button variant="contained" size="small" color="error" disabled={delBusy || delSelected.size === 0} onClick={handleDeleteRepos}>
                     {delBusy ? "Deleting…" : `Delete ${delSelected.size || ""} selected`.replace("  ", " ")}
                   </Button>
-                </div>
+                </Box>
                 {delNote && (
-                  <p className={delNote.startsWith("Error") || delNote.includes("Failed:") ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
+                  <Typography component="p" variant="inherit" className={delNote.startsWith("Error") || delNote.includes("Failed:") ? styles.error : styles.fieldHint} style={{ marginTop: "var(--space-2)" }}>
                     {delNote}
-                  </p>
+                  </Typography>
                 )}
               </>
             );
           })()}
-        </div>
-      </details>
-      </div>
-    </div>
+        </Box>
+      </AppDisclosure>
+      </Box>
+    </Box>
   );
 }

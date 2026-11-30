@@ -5,6 +5,8 @@
 // and NO consent-acknowledgement gate - it must stay obvious, without
 // scrolling, for as long as the room is being transcribed.
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button } from "@mui/material";
 import styles from "../../page.module.css";
 import type { TranscriptionPath } from "./types";
@@ -45,16 +47,16 @@ export default function LiveStatusBar({
   recentWarning,
 }: LiveStatusBarProps) {
   return (
-    <div
+    <Box
       className={styles.adaptPanel}
       style={{
         border: "1px solid var(--danger-border)",
         background: "var(--danger-surface)",
       }}
     >
-      <div style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-4)", alignContent: "start" }}>
-        <div style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
-          <span aria-hidden className={styles.liveRecordingDot} />
+      <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", alignItems: "center", gap: "var(--space-4)", alignContent: "start" }}>
+        <Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", alignItems: "center", gap: "var(--space-2)" }}>
+          <Box component="span" aria-hidden className={styles.liveRecordingDot} />
           {/* Reported exception to the weight rule (700 only for h1/h2 and
               the tracked-uppercase label idiom): this is the persistent,
               unmistakable recording indicator (U3) - the file's own header
@@ -66,38 +68,38 @@ export default function LiveStatusBar({
               muting it to that idiom would directly undercut the one
               requirement this control exists to satisfy. Kept at weight 700
               rather than silently weakened. */}
-          <span style={{ fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
+          <Box component="span" style={{ fontWeight: 700, color: "var(--text-primary)", letterSpacing: "0.02em" }}>
             RECORDING &amp; TRANSCRIBING LIVE
-          </span>
-        </div>
+          </Box>
+        </Box>
         {/* Elapsed-time readout in tabular figures so the digits do not
             jitter; fontWeight 600 (not 700 - reserved for h1/h2 and the
             label idiom, and this is neither). */}
-        <span
+        <Box component="span"
           className={styles.ghMetaMono}
           style={{ fontSize: "var(--font-size-2xl)", fontWeight: 600, color: "var(--text-primary)", fontVariantNumeric: "tabular-nums" }}
         >
           {formatElapsed(elapsedSeconds)}
-        </span>
-        <span className={styles.ghMeta}>
+        </Box>
+        <Box component="span" className={styles.ghMeta}>
           {courseName}
           {moduleName ? ` - ${moduleName}` : ""}
-        </span>
-        <span className={styles.ghMeta}>{PATH_LABELS[activePath]}</span>
-        {pendingAnswerCount > 0 && <span className={styles.ghMeta}>Answering {pendingAnswerCount} question{pendingAnswerCount === 1 ? "" : "s"}…</span>}
-      </div>
+        </Box>
+        <Box component="span" className={styles.ghMeta}>{PATH_LABELS[activePath]}</Box>
+        {pendingAnswerCount > 0 && <Box component="span" className={styles.ghMeta}>Answering {pendingAnswerCount} question{pendingAnswerCount === 1 ? "" : "s"}…</Box>}
+      </Box>
 
       {recentWarning && (
-        <p className={styles.fieldHint} style={{ margin: 0, color: "var(--warning-ink)" }}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0, color: "var(--warning-ink)" }}>
           {recentWarning}
-        </p>
+        </Typography>
       )}
 
-      <div className={styles.ghActions}>
+      <Box className={styles.ghActions}>
         <Button variant="contained" color="error" onClick={onStop} disabled={ending}>
           {ending ? "Ending session…" : "End class"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

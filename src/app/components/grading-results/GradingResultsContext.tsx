@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { List, ListItem } from "@mui/material";
 import IconButton from "@mui/material/IconButton";
 import ClassTrendsPanel from "../drafted-grades/ClassTrendsPanel";
 import { hasTrendableResults, toClassTrendsEntry } from "./classTrendsEntry";
@@ -7,6 +10,7 @@ import { CopyIcon } from "./icons";
 import type { GradingRun } from "./gradingResultsHelpers";
 import styles from "../../page.module.css";
 import layout from "./results-layout.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 type Props = {
   run: GradingRun;
@@ -20,20 +24,20 @@ type Props = {
 export function GradingResultsContext({ run, assignmentName, canvasUrl, copiedKey, onCopy, compactContext }: Props) {
   const content = <>
       {run.fullCreditChecklist && run.fullCreditChecklist.length > 0 && (
-        <section className={styles.resultsChecklist}>
-          <h3>What earns full credit</h3>
-          <ul>
+        <Box component="section" className={styles.resultsChecklist}>
+          <Typography component="h3" variant="h6">What earns full credit</Typography>
+          <List component="ul" disablePadding sx={{ listStyle: "revert" }}>
             {run.fullCreditChecklist.map((item, index) => (
-              <li key={`full-credit-${index + 1}`}>{item}</li>
+              <ListItem disablePadding sx={{ display: "list-item" }} key={`full-credit-${index + 1}`}>{item}</ListItem>
             ))}
-          </ul>
-        </section>
+          </List>
+        </Box>
       )}
 
       {run.sampleAnswer && run.sampleAnswer.trim() && (
-        <section className={styles.resultsChecklist}>
-          <div className={layout.actions}>
-            <h3 style={{ margin: 0 }}>Sample correct answer</h3>
+        <Box component="section" className={styles.resultsChecklist}>
+          <Box className={layout.actions}>
+            <Typography component="h3" variant="h6" style={{ margin: 0 }}>Sample correct answer</Typography>
             <IconButton
               size="small"
               title={copiedKey === "sample-answer" ? "Copied" : "Copy sample answer"}
@@ -42,9 +46,9 @@ export function GradingResultsContext({ run, assignmentName, canvasUrl, copiedKe
             >
               <CopyIcon />
             </IconButton>
-          </div>
-          <div style={{ whiteSpace: "pre-wrap", marginTop: "var(--space-2)" }}>{run.sampleAnswer}</div>
-        </section>
+          </Box>
+          <Box style={{ whiteSpace: "pre-wrap", marginTop: "var(--space-2)" }}>{run.sampleAnswer}</Box>
+        </Box>
       )}
 
       {(() => {
@@ -58,18 +62,18 @@ export function GradingResultsContext({ run, assignmentName, canvasUrl, copiedKe
         const classTrendsEntry = toClassTrendsEntry(run, { courseName: "", assignmentName, canvasUrl });
         return (
           hasTrendableResults(classTrendsEntry) && (
-            <div style={{ margin: "0 0 var(--space-2)" }}>
+            <Box style={{ margin: "0 0 var(--space-2)" }}>
               <ClassTrendsPanel entry={classTrendsEntry} defaultExpanded />
-            </div>
+            </Box>
           )
         );
       })()}
 
   </>;
   return compactContext ? (
-    <details className={layout.context}>
-      <summary>Grading context</summary>
+    <AppDisclosure className={layout.context} summary={<>Grading context</>}>
+
       {content}
-    </details>
+    </AppDisclosure>
   ) : content;
 }

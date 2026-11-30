@@ -1,5 +1,6 @@
 "use client";
 
+import Box from "@mui/material/Box";
 import { Button, TextField } from "@mui/material";
 import styles from "../../page.module.css";
 
@@ -17,7 +18,7 @@ export default function LessonPlanPreviewRevision({
   onRegenerate,
 }: LessonPlanPreviewRevisionProps) {
   return (
-    <div className={styles.lessonRevisionRow}>
+    <Box className={styles.lessonRevisionRow}>
       <TextField
         fullWidth
         multiline
@@ -35,6 +36,6 @@ export default function LessonPlanPreviewRevision({
       >
         {isRegenerating ? "Regenerating…" : "Regenerate"}
       </Button>
-    </div>
+    </Box>
   );
 }

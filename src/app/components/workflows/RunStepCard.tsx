@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { ReactNode } from "react";
 import { getStepDefinition } from "@/lib/workflows/registry";
 import styles from "../../page.module.css";
@@ -53,7 +55,7 @@ export function RunStepCard({
   const badgeClass = stepStatusBadgeClass(state.status);
 
   return (
-    <div
+    <Box
       style={{
         border: "1px solid var(--field-border)",
         borderRadius: "var(--radius-md)",
@@ -62,7 +64,7 @@ export function RunStepCard({
         background: "var(--field-background)",
       }}
     >
-      <div
+      <Box
         style={{
           display: "grid",
           alignItems: "center",
@@ -73,34 +75,34 @@ export function RunStepCard({
           justifyContent: "start",
         }}
       >
-        <span>
+        <Box component="span">
           {index + 1}. {stepDef?.name ?? ""}
           {origin && (
-            <span style={{ marginLeft: "var(--space-1)", opacity: 0.75 }}>
+            <Box component="span" style={{ marginLeft: "var(--space-1)", opacity: 0.75 }}>
               (from {origin})
-            </span>
+            </Box>
           )}
-        </span>
-        <span className={`${styles.ghBadge} ${badgeClass}`}>
+        </Box>
+        <Box component="span" className={`${styles.ghBadge} ${badgeClass}`}>
           {stepStatusLabel(state.status)}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
       {state.progress && (
-        <p className={styles.fieldHint}>{state.progress}</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>{state.progress}</Typography>
       )}
 
       {state.error && (
-        <p className={styles.error}>{state.error}</p>
+        <Typography component="p" variant="inherit" className={styles.error}>{state.error}</Typography>
       )}
 
       {summary && (
-        <div style={{ marginTop: "var(--space-3)" }}>
+        <Box style={{ marginTop: "var(--space-3)" }}>
           {summary}
-        </div>
+        </Box>
       )}
 
       {children}
-    </div>
+    </Box>
   );
 }

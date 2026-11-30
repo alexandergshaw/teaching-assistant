@@ -1,5 +1,5 @@
+import { readHostSource } from "@/test/material-host-source";
 import { describe, it, expect } from "vitest";
-import fs from "fs";
 import path from "path";
 
 // docs/message-replies-acceptance-criteria.md M14/M15/M16/M18 (section 7):
@@ -12,7 +12,7 @@ import path from "path";
 // variantFor while keeping the total at 1).
 
 const SOURCE_PATH = path.join(process.cwd(), "src/app/components/message-replies/MessageReplyToolbar.tsx");
-const source = fs.readFileSync(SOURCE_PATH, "utf8");
+const source = readHostSource(SOURCE_PATH, "utf8");
 
 function stripComments(text: string): string {
   return text

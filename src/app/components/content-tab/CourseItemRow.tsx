@@ -16,6 +16,7 @@
 // per items/moduleIndex change (`moduleInfoById`), not recomputed here via a
 // second `modulesForItem` call - see CourseItemsView.tsx's own comment on why
 // calling it twice per row per render was worth folding into one.
+import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import type { BulkItem } from "@/lib/canvas-modules";
 import type { ItemModuleInfo } from "./courseItems-modules";
@@ -52,7 +53,7 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
       : { text: moduleInfo.names.join(", "), title: moduleInfo.names.join(", "), warn: false, dim: false };
 
   return (
-    <div className={styles.ccItem}>
+    <Box className={styles.ccItem}>
       <Checkbox
         size="small"
         className={styles.ccCheckbox}
@@ -60,9 +61,9 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
         onChange={onToggle}
         aria-label={`Select ${item.title}`}
       />
-      <span className={styles.ccType} title={item.published ? "Published" : "Unpublished"}>
+      <Box component="span" className={styles.ccType} title={item.published ? "Published" : "Unpublished"}>
         {item.published ? "PUBLISHED" : "UNPUBLISHED"}
-      </span>
+      </Box>
       {/* BUG FIX (live report 2026-08-22): a New Quiz row can now appear in
           EITHER tab (bulk.ts's Assignment branch no longer excludes it -
           Canvas's own Assignments page lists New Quizzes too), so this label
@@ -70,38 +71,38 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
           never gated on which tab this component happens to be rendered
           from (this component is not even given the tab's `kind` at all). */}
       {item.isNewQuiz && (
-        <span
+        <Box component="span"
           className={styles.ccType}
           title="LTI-backed New Quiz (Quizzes 2) - rubric and submission-type changes do not apply"
         >
           NEW QUIZ
-        </span>
+        </Box>
       )}
       {/* A classic quiz's own shadow assignment row (bulk.ts): this row's id
           IS the assignment id, and deleting it deletes the quiz - labelled so
           that is a deliberate choice, never a surprise (A2/A3). */}
       {item.isClassicQuizShadow && (
-        <span
+        <Box component="span"
           className={styles.ccType}
           title="Classic quiz - this row is the assignment record Canvas created for grading; deleting it deletes the quiz"
         >
           QUIZ
-        </span>
+        </Box>
       )}
       {/* A graded discussion's own shadow assignment row (bulk.ts): same
           reasoning as the Classic quiz label above. */}
       {item.isGradedDiscussionShadow && (
-        <span
+        <Box component="span"
           className={styles.ccType}
           title="Graded discussion - this row is the assignment record Canvas created for grading; deleting it deletes the discussion"
         >
           DISCUSSION
-        </span>
+        </Box>
       )}
-      <span className={styles.ccItemName} title={item.title} style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+      <Box component="span" className={styles.ccItemName} title={item.title} style={{ display: "grid", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
         {item.title}
-      </span>
-      <span
+      </Box>
+      <Box component="span"
         className={styles.ccCount}
         style={{
           width: 170,
@@ -115,13 +116,13 @@ export function CourseItemRow({ item, selected, onToggle, moduleInfo, moduleInde
         title={moduleCell.title}
       >
         {moduleCell.text}
-      </span>
-      <span className={styles.ccCount} style={{ width: 150, textAlign: "right" }}>
+      </Box>
+      <Box component="span" className={styles.ccCount} style={{ width: 150, textAlign: "right" }}>
         {item.dueAt ? formatDueDate(item.dueAt) : "No due date"}
-      </span>
-      <span className={styles.ccCount} style={{ width: 70, textAlign: "right" }}>
+      </Box>
+      <Box component="span" className={styles.ccCount} style={{ width: 70, textAlign: "right" }}>
         {item.pointsPossible != null ? `${item.pointsPossible} pts` : "—"}
-      </span>
-    </div>
+      </Box>
+    </Box>
   );
 }

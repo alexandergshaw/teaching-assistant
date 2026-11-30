@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { readHostSource } from "@/test/material-host-source";
 
 function source(file: string) {
   return ts.createPrinter({ removeComments: true }).printFile(ts.createSourceFile(file,
-    readFileSync(join(__dirname, file), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
+    readHostSource(join(__dirname, file), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
 }
 
 function assertDirectLibrary(text: string) {
@@ -26,7 +26,7 @@ function assertDirectLibrary(text: string) {
   expect(mounts).toHaveLength(1);
   const mount = mounts[0];
   for (let parent = mount.parent; parent; parent = parent.parent) {
-    if (ts.isJsxElement(parent)) expect(["details", "AnnouncementCourseFieldset"]).not.toContain(parent.openingElement.tagName.getText(tree));
+    if (ts.isJsxElement(parent)) expect(["details", "AppDisclosure", "AnnouncementCourseFieldset"]).not.toContain(parent.openingElement.tagName.getText(tree));
   }
   expect(setup).toBeDefined();
   expect(upload).toBeDefined();
@@ -47,8 +47,8 @@ describe("one autosaved walkthrough announcement collection", () => {
     expect(setup).not.toContain("AnnouncementLibrary");
   });
 
-  it("rejects a disclosure hiding the existing library mount", () => {
-    const hidden = panel.replace(/(<AnnouncementLibrary\b[\s\S]*?\/>)/, "<details>$1</details>");
+  it.each(["details", "AppDisclosure"])("rejects %s hiding the existing library mount", (tag) => {
+    const hidden = panel.replace(/(<AnnouncementLibrary\b[\s\S]*?\/>)/, `<${tag}>$1</${tag}>`);
     expect(hidden).not.toBe(panel);
     expect(() => assertDirectLibrary(hidden)).toThrow();
   });

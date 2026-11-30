@@ -1,3 +1,4 @@
+import { readHostSource } from "@/test/material-host-source";
 // Repo Grades view - wiring guard for AC2 item 6 (docs/repo-grades-view-
 // acceptance-criteria.md): "NOTHING auto-applies. A suggested row never
 // becomes confirmed without an explicit per-row action." repoGradesRows.test.ts
@@ -36,11 +37,11 @@
 // directory's established duplicate-with-citation convention
 // (repoGradesRows.ts:43-56, repoGradesFolderSelection.ts:73-84).
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync } from "fs";
+import { existsSync } from "fs";
 import { join } from "path";
 
 const CONTROL_PATH = join(process.cwd(), "src/app/components/repo-grades/RepoBindingControl.tsx");
-const source = readFileSync(CONTROL_PATH, "utf8");
+const source = readHostSource(CONTROL_PATH, "utf8");
 
 // This wave (docs/repo-grades-view-acceptance-criteria.md, tasks 2-4 and the
 // "Tests written BEFORE implementation" list items 7-8) added two more
@@ -52,11 +53,11 @@ const source = readFileSync(CONTROL_PATH, "utf8");
 // file, so every "is this dangerous call actually gated" guarantee in this
 // feature lives in one place.
 const CELL_CONTROL_PATH = join(process.cwd(), "src/app/components/repo-grades/RepoGradeCellControl.tsx");
-const cellControlSource = readFileSync(CELL_CONTROL_PATH, "utf8");
+const cellControlSource = readHostSource(CELL_CONTROL_PATH, "utf8");
 const GRID_PATH = join(process.cwd(), "src/app/components/repo-grades/RepoGradesGrid.tsx");
-const gridSource = readFileSync(GRID_PATH, "utf8");
+const gridSource = readHostSource(GRID_PATH, "utf8");
 const INDEX_PATH = join(process.cwd(), "src/app/components/repo-grades/index.tsx");
-const indexSource = readFileSync(INDEX_PATH, "utf8");
+const indexSource = readHostSource(INDEX_PATH, "utf8");
 // The grading/posting handlers (handleGradeCell, handlePostColumn,
 // handlePostOneCell, handleGradeColumn, and the withLiveScores/
 // useRepoGradesBulkGrade wiring) moved out of index.tsx into this hook once
@@ -66,9 +67,9 @@ const indexSource = readFileSync(INDEX_PATH, "utf8");
 // wiring itself (onGradeCell={handleGradeCell} etc.) still read indexSource,
 // since that wiring did not move.
 const HOOK_PATH = join(process.cwd(), "src/app/components/repo-grades/useRepoGradesGradingActions.ts");
-const hookSource = readFileSync(HOOK_PATH, "utf8");
+const hookSource = readHostSource(HOOK_PATH, "utf8");
 const RUN_PLAN_PATH = join(process.cwd(), "src/app/components/repo-grades/repoGradesRunPlan.ts");
-const runPlanSource = readFileSync(RUN_PLAN_PATH, "utf8");
+const runPlanSource = readHostSource(RUN_PLAN_PATH, "utf8");
 
 /**
  * Starting at `openBraceIdx` (which must point at a `{`), walks forward
@@ -753,10 +754,10 @@ describe("index.tsx's Post/Re-post confirmation and per-column busy state are wi
 describe("A7 W2: single-course default and the two disclosure overrides are wired, not just defined", () => {
   const stripped = stripComments(indexSource);
   const controlsText = stripComments(
-    readFileSync(join(process.cwd(), "src/app/components/repo-grades/RepoGradesControls.tsx"), "utf8")
+    readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesControls.tsx"), "utf8")
   );
   const panelText = stripComments(
-    readFileSync(join(process.cwd(), "src/app/components/repo-grades/LinkUsernamesPanel.tsx"), "utf8")
+    readHostSource(join(process.cwd(), "src/app/components/repo-grades/LinkUsernamesPanel.tsx"), "utf8")
   );
 
   it("RW4a: index.tsx imports AND calls courseIdToAutoSelect, and its result reaches setUiState", () => {
@@ -793,16 +794,16 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
   // Mechanism proxies only: nothing renders under vitest, so these prove the
   // source no longer carries the run bar and still carries the surviving wiring.
   const indexText = stripComments(indexSource);
-  const cssText = readFileSync(join(process.cwd(), "src/app/components/repo-grades/repo-grades.module.css"), "utf8").replace(
+  const cssText = readHostSource(join(process.cwd(), "src/app/components/repo-grades/repo-grades.module.css"), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
     ""
   );
   const controlsText = stripComments(
-    readFileSync(join(process.cwd(), "src/app/components/repo-grades/RepoGradesControls.tsx"), "utf8")
+    readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesControls.tsx"), "utf8")
   );
 
   const stickyHeaderText = stripComments(
-    readFileSync(join(process.cwd(), "src/app/components/repo-grades/RepoGradesStickyHeader.tsx"), "utf8")
+    readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesStickyHeader.tsx"), "utf8")
   );
 
   it("W3-R1: index.tsx mounts the sticky header, which no longer carries a run bar prop or mount", () => {
@@ -841,7 +842,7 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
   it("W3-R7b: the folder picker MOVED to the sticky header - absent from the controls row, present in RepoGradesFolderPicker, reached via index.tsx's folderControl= slot", () => {
     expect(controlsText).not.toContain("repo-grades-folder");
     const pickerText = stripComments(
-      readFileSync(join(process.cwd(), "src/app/components/repo-grades/RepoGradesFolderPicker.tsx"), "utf8")
+      readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesFolderPicker.tsx"), "utf8")
     );
     expect(pickerText).toContain('htmlFor="repo-grades-folder"');
     expect(pickerText).toContain('inputProps={{ id: "repo-grades-folder" }}');
@@ -865,7 +866,7 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
   it("W3-R5: the W2 confirm-all and bulk-selection guards are still present (no confirm dropped)", () => {
     expect(controlsText).toContain('id="repo-grades-bulk-selection-only"');
     expect(controlsText).toContain('id="repo-grades-run-code-scoring"');
-    expect(stripComments(readFileSync(join(process.cwd(), "src/app/components/repo-grades/LinkUsernamesPanel.tsx"), "utf8"))).toContain(
+    expect(stripComments(readHostSource(join(process.cwd(), "src/app/components/repo-grades/LinkUsernamesPanel.tsx"), "utf8"))).toContain(
       "window.confirm("
     );
   });
@@ -874,8 +875,8 @@ describe("A7 W3 (retired by REPO-GRADES-HEADER-SETUP-VISUAL C1): the sticky run 
 // REPO-GRADES-BRANCH-MERGE-CHECK Wave 2: the target-branch control and its
 // threading into both grading paths.
 describe("target-branch control wiring (branch-merge check AC-1 / AC-3)", () => {
-  const bulkSource = readFileSync(join(process.cwd(), "src/app/components/repo-grades/useRepoGradesBulkGrade.ts"), "utf8");
-  const headerSource = readFileSync(join(process.cwd(), "src/app/components/repo-grades/RepoGradesStickyHeader.tsx"), "utf8");
+  const bulkSource = readHostSource(join(process.cwd(), "src/app/components/repo-grades/useRepoGradesBulkGrade.ts"), "utf8");
+  const headerSource = readHostSource(join(process.cwd(), "src/app/components/repo-grades/RepoGradesStickyHeader.tsx"), "utf8");
 
   it("AC-1: the control is passed to, and rendered by, the sticky header", () => {
     expect(indexSource).toContain("targetBranchControl={");
@@ -912,10 +913,10 @@ describe("target-branch control wiring (branch-merge check AC-1 / AC-3)", () => 
 });
 
 describe("branch-merge fix: the typed outcome reaches the cell and renders as a badge (reachability pins)", () => {
-  const cellSource = readFileSync(CELL_CONTROL_PATH, "utf8");
-  const hookSource = readFileSync(HOOK_PATH, "utf8");
-  const bulkSource = readFileSync(join(process.cwd(), "src/app/components/repo-grades/useRepoGradesBulkGrade.ts"), "utf8");
-  const cssSource = readFileSync(join(process.cwd(), "src/app/components/repo-grades/repo-grades.module.css"), "utf8");
+  const cellSource = readHostSource(CELL_CONTROL_PATH, "utf8");
+  const hookSource = readHostSource(HOOK_PATH, "utf8");
+  const bulkSource = readHostSource(join(process.cwd(), "src/app/components/repo-grades/useRepoGradesBulkGrade.ts"), "utf8");
+  const cssSource = readHostSource(join(process.cwd(), "src/app/components/repo-grades/repo-grades.module.css"), "utf8");
   const READ = /mergeStatus:\s*result\.branchMergeCheck\?\.status \?\? null/g;
 
   it("AC-F2: each hook writes result.branchMergeCheck into the cell on BOTH the no-submission and the success return", () => {

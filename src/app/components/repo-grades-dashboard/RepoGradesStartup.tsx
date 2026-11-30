@@ -49,11 +49,11 @@ export function RepoGradesStartup({ children }: { children: ReactNode }) {
   const automatic = useRepoGradesAutomatic(durable ? accountId : null);
   return (
     <StartupContext.Provider value={startup}>
-      <p role="status" aria-atomic="true" style={visuallyHidden}>
+      <Typography component="p" variant="inherit" role="status" aria-atomic="true" style={visuallyHidden}>
         {startupAdapter.status === "configured" && !loading && user ? PHASE_TEXT[startup.progress.phase] : ""}
         {startup.progress.previousBatch?.courses.length ? " Previous batch status is available in Repo Grades." : ""}
         {startup.progress.recoverableResults?.length ? " Feedback is available to copy in Repo Grades during this session." : ""}
-      </p>
+      </Typography>
       <AutomaticContext.Provider value={durable ? automatic : null}>{children}</AutomaticContext.Provider>
     </StartupContext.Provider>
   );
@@ -99,36 +99,36 @@ export function RepoGradesStartupStatus() {
   const stopHintId = useId();
   const progress = startup?.progress;
   if (automatic) {
-    return <section aria-label="Automatic repository grading"><RepoGradesAutomaticStatus automatic={automatic} />
+    return <Box component="section" aria-label="Automatic repository grading"><RepoGradesAutomaticStatus automatic={automatic} />
         {pilotEnabled && <Alert severity="info" role="status">{MANUAL_PAUSE}</Alert>}
-      </section>;
+      </Box>;
   }
   if (!startup || !progress || progress.phase === "unavailable") {
-    return <section aria-label="Automatic repository grading"><Alert severity={pilotEnabled ? "warning" : "info"} role="status">
+    return <Box component="section" aria-label="Automatic repository grading"><Alert severity={pilotEnabled ? "warning" : "info"} role="status">
         {PHASE_TEXT.unavailable} {pilotEnabled && MANUAL_PAUSE}
-      </Alert></section>;
+      </Alert></Box>;
   }
 
   const canStop = !!startup.stop && (progress.phase === "checking" || progress.phase === "processing");
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId}>Startup repository checks</h2>
-      <p>{PHASE_TEXT[progress.phase]}</p>
+    <Box component="section" aria-labelledby={headingId}>
+      <Typography component="h2" variant="h5" id={headingId}>Startup repository checks</Typography>
+      <Typography component="p" variant="inherit">{PHASE_TEXT[progress.phase]}</Typography>
       {pilotEnabled && <Alert severity="info" role="status">{MANUAL_PAUSE}</Alert>}
       {progress.courses.some(({ states }) => states.some(({ state }) => state === "embedded-profile-required")) && (
-        <p>The Embedded pilot requires a saved Embedded profile with a fixed rubric and instructions. Turn off README instructions, code execution, and target branch checks for that profile.</p>
+        <Typography component="p" variant="inherit">The Embedded pilot requires a saved Embedded profile with a fixed rubric and instructions. Turn off README instructions, code execution, and target branch checks for that profile.</Typography>
       )}
       <Button type="button" variant="outlined" size="small" aria-disabled={!canStop} aria-describedby={stopHintId} onClick={() => {
         if (canStop) startup.stop?.();
       }}>
         Stop scheduling
       </Button>
-      <p id={stopHintId}>Stops new startup work. Already-running work can still finish.</p>
-      {progress.phase === "complete" && progress.courses.length === 0 && <p>No classes were found.</p>}
+      <Typography component="p" variant="inherit" id={stopHintId}>Stops new startup work. Already-running work can still finish.</Typography>
+      {progress.phase === "complete" && progress.courses.length === 0 && <Typography component="p" variant="inherit">No classes were found.</Typography>}
       {!!progress.previousBatch?.courses.length && (
         <>
-          <h3>Previous startup batch</h3>
-          {progress.previousBatch.active && <p>Another opening still holds this batch. Refresh later to check its status.</p>}
+          <Typography component="h3" variant="h6">Previous startup batch</Typography>
+          {progress.previousBatch.active && <Typography component="p" variant="inherit">Another opening still holds this batch. Refresh later to check its status.</Typography>}
           <List dense>
             {progress.previousBatch.courses.map((course) => (
               <ListItem key={course.courseId}>
@@ -140,8 +140,8 @@ export function RepoGradesStartupStatus() {
       )}
       {!!progress.recoverableResults?.length && (
         <>
-          <h3>Session feedback recovery</h3>
-          <p>Saving could not be confirmed for this feedback. Copy it before reloading or signing out.</p>
+          <Typography component="h3" variant="h6">Session feedback recovery</Typography>
+          <Typography component="p" variant="inherit">Saving could not be confirmed for this feedback. Copy it before reloading or signing out.</Typography>
           {progress.recoverableResults.map((entry) => {
             const { target } = entry;
             const course = progress.courses.find(({ courseId }) => courseId === target.courseId);
@@ -152,7 +152,7 @@ export function RepoGradesStartupStatus() {
           })}
         </>
       )}
-    </section>
+    </Box>
   );
 }
 

@@ -1,5 +1,8 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Link from "@mui/material/Link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -23,6 +26,7 @@ import GradingResults, { type GradingResultsHandle } from "./GradingResults";
 import RubricProvenance from "./grading-results/RubricProvenance";
 import { isCanvasCredentialRequiredError, CANVAS_CREDENTIAL_CTA_HREF, CANVAS_CREDENTIAL_CTA_LABEL } from "@/lib/canvas-credential-cta";
 import styles from "../page.module.css";
+import AppDisclosure from "@/app/components/ui/AppDisclosure";
 
 const AUTO_REFRESH_KEY = "ta-livefeed-autorefresh";
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
@@ -52,7 +56,7 @@ function urgencyBadge(u: Urgency): { label: string; cls: string } | null {
 }
 
 function Dot() {
-  return <span className={styles.lfDot} aria-hidden="true" />;
+  return <Box component="span" className={styles.lfDot} aria-hidden="true" />;
 }
 
 function Chip({
@@ -65,13 +69,13 @@ function Chip({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <Button
       type="button"
       onClick={onClick}
       className={`${styles.lfChip}${active ? ` ${styles.lfChipActive}` : ""}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -372,24 +376,24 @@ export default function LiveFeedPanel({
     const badge = urgencyBadge(urgencyOf(row.dueAt));
     const isUnwatched = unwatched.has(row.courseId);
     return (
-      <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)" }}>
-        <div className={styles.lfDetailHead}>
-          <div className={styles.lfDetailTitleRow}>
-            <h2 className={styles.lfDetailTitle}>{row.title}</h2>
-            {badge && <span className={`${styles.lfBadge} ${badge.cls}`}>{badge.label}</span>}
-            <span className={`${styles.lfBadge} ${styles.lfBadgeKind}`}>{row.kind}</span>
-          </div>
-          <p className={styles.lfDetailMeta}>
+      <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-4)" }}>
+        <Box className={styles.lfDetailHead}>
+          <Box className={styles.lfDetailTitleRow}>
+            <Typography component="h2" variant="h5" className={styles.lfDetailTitle}>{row.title}</Typography>
+            {badge && <Box component="span" className={`${styles.lfBadge} ${badge.cls}`}>{badge.label}</Box>}
+            <Box component="span" className={`${styles.lfBadge} ${styles.lfBadgeKind}`}>{row.kind}</Box>
+          </Box>
+          <Typography component="p" variant="inherit" className={styles.lfDetailMeta}>
             {row.courseName} <Dot /> {row.dueAt ? `Due ${formatRelative(row.dueAt)}` : "No due date"} <Dot />{" "}
             {row.needsGradingCount} needs grading
-          </p>
-          <div className={styles.lfDetailLinks}>
-            <a href={row.htmlUrl} target="_blank" rel="noopener noreferrer" className={styles.lfLink}>
+          </Typography>
+          <Box className={styles.lfDetailLinks}>
+            <Link href={row.htmlUrl} target="_blank" rel="noopener noreferrer" className={styles.lfLink}>
               Open in Canvas
-            </a>
-            <a href={row.speedGraderUrl} target="_blank" rel="noopener noreferrer" className={styles.lfLink}>
+            </Link>
+            <Link href={row.speedGraderUrl} target="_blank" rel="noopener noreferrer" className={styles.lfLink}>
               SpeedGrader
-            </a>
+            </Link>
             <Button
               variant="text"
               size="small"
@@ -406,27 +410,27 @@ export default function LiveFeedPanel({
             >
               {isUnwatched ? "Resume watching course" : "Stop watching course"}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <details className={styles.generatedRubricCard}>
-          <summary>Description &amp; rubric</summary>
-          <p className={styles.fileMetaLabel}>Description</p>
-          <pre className={styles.previewContent}>{row.description || "No description in Canvas."}</pre>
-          <p className={styles.fileMetaLabel} style={{ marginTop: "var(--space-3)" }}>
+        <AppDisclosure className={styles.generatedRubricCard} summary={<>Description &amp; rubric</>}>
+
+          <Typography component="p" variant="inherit" className={styles.fileMetaLabel}>Description</Typography>
+          <Box component="pre" className={styles.previewContent}>{row.description || "No description in Canvas."}</Box>
+          <Typography component="p" variant="inherit" className={styles.fileMetaLabel} style={{ marginTop: "var(--space-3)" }}>
             Rubric
-          </p>
-          <pre className={styles.previewContent}>{row.rubricText || "No rubric in Canvas."}</pre>
-        </details>
+          </Typography>
+          <Box component="pre" className={styles.previewContent}>{row.rubricText || "No rubric in Canvas."}</Box>
+        </AppDisclosure>
 
         {isGradingSelected ? (
-          <div className={styles.loadingState} role="status" aria-live="polite">
-            <span className={styles.spinner} aria-hidden="true" />
-            <div>
-              <p className={styles.loadingTitle}>Grading {row.title}…</p>
-              <p className={styles.loadingText}>Using the {graderLabel}.</p>
-            </div>
-          </div>
+          <Box className={styles.loadingState} role="status" aria-live="polite">
+            <Box component="span" className={styles.spinner} aria-hidden="true" />
+            <Box>
+              <Typography component="p" variant="inherit" className={styles.loadingTitle}>Grading {row.title}…</Typography>
+              <Typography component="p" variant="inherit" className={styles.loadingText}>Using the {graderLabel}.</Typography>
+            </Box>
+          </Box>
         ) : activeRun && activeRun.results.length > 0 ? (
           <>
             <RubricProvenance run={activeRun} />
@@ -449,7 +453,7 @@ export default function LiveFeedPanel({
               onOpenPreview={onOpenPreview}
               onPosted={onPosted}
             />
-            <div className={styles.lfFooter}>
+            <Box className={styles.lfFooter}>
               <Button variant="contained" size="small" onClick={handlePostAndNext} sx={{ textTransform: "none" }}>
                 Post &amp; next
               </Button>
@@ -457,45 +461,45 @@ export default function LiveFeedPanel({
                 {inSequence ? "Skip to next" : "Next item"}
               </Button>
               {inSequence && (
-                <span className={styles.lfSeq}>
+                <Box component="span" className={styles.lfSeq}>
                   Sequence: {(sequence?.indexOf(selectedKey ?? "") ?? 0) + 1} of {sequence?.length}
-                </span>
+                </Box>
               )}
-            </div>
+            </Box>
           </>
         ) : activeRun && activeRun.results.length === 0 ? (
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)", alignItems: "flex-start" }}>
-            <p className={styles.emptyState} style={{ margin: 0 }}>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-3)", alignItems: "flex-start" }}>
+            <Typography component="p" variant="inherit" className={styles.emptyState} style={{ margin: 0 }}>
               No submissions were found to grade for this item.
-            </p>
+            </Typography>
             <Button variant="outlined" size="small" onClick={() => advance(inSequence)} sx={{ textTransform: "none" }}>
               {inSequence ? "Skip to next" : "Next item"}
             </Button>
-          </div>
+          </Box>
         ) : (
-          <div style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", alignItems: "flex-start" }}>
+          <Box style={{ display: "grid", alignContent: "start", gridAutoFlow: "row", gap: "var(--space-2)", alignItems: "flex-start" }}>
             <Button variant="contained" size="small" onClick={() => onAutoGrade(row)} disabled={pending} sx={{ textTransform: "none" }}>
               {isGradingSelected ? "Grading…" : "Auto Grade"}
             </Button>
-            <p className={styles.fieldHint} style={{ margin: 0 }}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint} style={{ margin: 0 }}>
               Runs the {graderLabel} on every submission, then shows the editable results here to post back
               to Canvas.
-            </p>
-          </div>
+            </Typography>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   };
 
   return (
-    <div className={styles.form}>
+    <Box className={styles.form}>
       {active && (
-        <div className={styles.lfLayout}>
+        <Box className={styles.lfLayout}>
           {/* Queue rail */}
-          <div className={styles.lfRail}>
-            <div className={styles.lfRailHeader}>
-              <h2>Needs grading</h2>
-              <div className={styles.lfRailHeaderActions}>
+          <Box className={styles.lfRail}>
+            <Box className={styles.lfRailHeader}>
+              <Typography component="h2" variant="h5">Needs grading</Typography>
+              <Box className={styles.lfRailHeaderActions}>
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -518,31 +522,31 @@ export default function LiveFeedPanel({
                 >
                   {queueState.status === "loading" ? "Refreshing…" : "Refresh"}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {queueState.status === "idle" && rows.length > 0 && (
-              <p className={styles.lfSummary}>
-                <span>
+              <Typography component="p" variant="inherit" className={styles.lfSummary}>
+                <Box component="span">
                   <b>{summary.total}</b> to grade
-                </span>
+                </Box>
                 <Dot />
-                <span>
+                <Box component="span">
                   <b>{summary.courses}</b> course{summary.courses === 1 ? "" : "s"}
-                </span>
+                </Box>
                 {summary.overdue > 0 && (
                   <>
                     <Dot />
-                    <span className={styles.lfSummaryOverdue}>{summary.overdue} overdue</span>
+                    <Box component="span" className={styles.lfSummaryOverdue}>{summary.overdue} overdue</Box>
                   </>
                 )}
                 {updatedAt && (
                   <>
                     <Dot />
-                    <span>updated {formatRelative(updatedAt)}</span>
+                    <Box component="span">updated {formatRelative(updatedAt)}</Box>
                   </>
                 )}
-              </p>
+              </Typography>
             )}
 
             {rows.length > 0 && (
@@ -555,7 +559,7 @@ export default function LiveFeedPanel({
                   fullWidth
                   sx={{ mb: 1.5 }}
                 />
-                <div className={styles.lfChips}>
+                <Box className={styles.lfChips}>
                   <Chip
                     active={urgencyFilter === "all" && kindFilter === "all"}
                     onClick={() => {
@@ -594,13 +598,13 @@ export default function LiveFeedPanel({
                       Hidden ({hiddenCount})
                     </Chip>
                   )}
-                </div>
+                </Box>
               </>
             )}
 
             {bulk.size > 0 && (
-              <div className={styles.lfBulkBar}>
-                <span className={styles.lfBulkCount}>{bulk.size} selected</span>
+              <Box className={styles.lfBulkBar}>
+                <Box component="span" className={styles.lfBulkCount}>{bulk.size} selected</Box>
                 <Button variant="contained" size="small" onClick={startSequence} disabled={pending} sx={{ textTransform: "none" }}>
                   Grade in sequence
                 </Button>
@@ -610,46 +614,46 @@ export default function LiveFeedPanel({
                 <Button variant="outlined" size="small" onClick={() => setBulk(new Set())} sx={{ textTransform: "none" }}>
                   Clear
                 </Button>
-              </div>
+              </Box>
             )}
 
             {queueState.status === "loading" && (
-              <div className={styles.lfRailLoading} role="status" aria-live="polite">
-                <span className={styles.spinner} aria-hidden="true" />
-                <span>Loading {active}…</span>
-              </div>
+              <Box className={styles.lfRailLoading} role="status" aria-live="polite">
+                <Box component="span" className={styles.spinner} aria-hidden="true" />
+                <Box component="span">Loading {active}…</Box>
+              </Box>
             )}
-            {queueState.status === "error" && <p className={styles.lfRailError}>{queueState.message}</p>}
+            {queueState.status === "error" && <Typography component="p" variant="inherit" className={styles.lfRailError}>{queueState.message}</Typography>}
             {queueErrors.map((e) => (
-              <div key={e.acronym}>
-                <p className={styles.lfRailError}>
+              <Box key={e.acronym}>
+                <Typography component="p" variant="inherit" className={styles.lfRailError}>
                   {e.acronym}: {e.error}
-                </p>
+                </Typography>
                 {isCanvasCredentialRequiredError(e.error) && (
-                  <p className={styles.lfRailError}>
-                    <a href={CANVAS_CREDENTIAL_CTA_HREF} className={styles.lfLink}>
+                  <Typography component="p" variant="inherit" className={styles.lfRailError}>
+                    <Link href={CANVAS_CREDENTIAL_CTA_HREF} className={styles.lfLink}>
                       {CANVAS_CREDENTIAL_CTA_LABEL}
-                    </a>
-                  </p>
+                    </Link>
+                  </Typography>
                 )}
-              </div>
+              </Box>
             ))}
             {queueState.status === "idle" && rows.length === 0 && (
-              <p className={styles.lfRailEmpty}>Nothing is waiting to be graded right now.</p>
+              <Typography component="p" variant="inherit" className={styles.lfRailEmpty}>Nothing is waiting to be graded right now.</Typography>
             )}
             {queueState.status === "idle" && rows.length > 0 && viewRows.length === 0 && (
-              <p className={styles.lfRailEmpty}>No items match your search or filters.</p>
+              <Typography component="p" variant="inherit" className={styles.lfRailEmpty}>No items match your search or filters.</Typography>
             )}
 
             {viewRows.length > 0 && (
-              <div className={styles.lfCardList}>
+              <Box className={styles.lfCardList}>
                 {viewRows.map((row) => {
                   const key = rowKeyOf(row);
                   const badge = urgencyBadge(urgencyOf(row.dueAt));
                   const selected = key === selectedKey;
                   const isRowGrading = pending && gradingRowKey === key;
                   return (
-                    <div
+                    <Box
                       key={key}
                       role="button"
                       tabIndex={0}
@@ -669,21 +673,21 @@ export default function LiveFeedPanel({
                         onChange={() => toggleBulk(key)}
                         aria-label={`Select ${row.title}`}
                       />
-                      <div className={styles.lfCardBody}>
-                        <div className={styles.lfCardTitleRow}>
-                          <span className={styles.lfCardTitle}>{row.title}</span>
-                          {badge && <span className={`${styles.lfBadge} ${badge.cls}`}>{badge.label}</span>}
-                        </div>
-                        <div className={styles.lfCardMeta}>
-                          <span>{row.courseName}</span>
+                      <Box className={styles.lfCardBody}>
+                        <Box className={styles.lfCardTitleRow}>
+                          <Box component="span" className={styles.lfCardTitle}>{row.title}</Box>
+                          {badge && <Box component="span" className={`${styles.lfBadge} ${badge.cls}`}>{badge.label}</Box>}
+                        </Box>
+                        <Box className={styles.lfCardMeta}>
+                          <Box component="span">{row.courseName}</Box>
                           <Dot />
-                          <span>{row.kind}</span>
+                          <Box component="span">{row.kind}</Box>
                           <Dot />
-                          <span>{row.dueAt ? formatRelative(row.dueAt) : "no due date"}</span>
+                          <Box component="span">{row.dueAt ? formatRelative(row.dueAt) : "no due date"}</Box>
                           <Dot />
-                          <span>{row.needsGradingCount} to grade</span>
-                        </div>
-                      </div>
+                          <Box component="span">{row.needsGradingCount} to grade</Box>
+                        </Box>
+                      </Box>
                       <Button
                         variant="contained"
                         size="small"
@@ -697,35 +701,35 @@ export default function LiveFeedPanel({
                       >
                         {isRowGrading ? "Grading…" : "Grade"}
                       </Button>
-                    </div>
+                    </Box>
                   );
                 })}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {/* Detail / grading pane */}
-          <div>
+          <Box>
             {selectedRow ? (
-              <div className={styles.lfDetail}>{renderDetail(selectedRow)}</div>
+              <Box className={styles.lfDetail}>{renderDetail(selectedRow)}</Box>
             ) : selectedKey ? (
-              <div className={styles.lfDetail}>
-                <p className={styles.emptyState} style={{ margin: 0 }}>
+              <Box className={styles.lfDetail}>
+                <Typography component="p" variant="inherit" className={styles.emptyState} style={{ margin: 0 }}>
                   This item is no longer in the queue. Pick another from the list.
-                </p>
-              </div>
+                </Typography>
+              </Box>
             ) : (
-              <div className={styles.lfDetailEmpty}>
+              <Box className={styles.lfDetailEmpty}>
                 <EmptyQueueIcon />
-                <p style={{ margin: 0, fontWeight: 700, color: "var(--on-navy)" }}>Select an item to grade</p>
-                <p style={{ margin: 0, maxWidth: 320 }}>
+                <Typography component="p" variant="inherit" style={{ margin: 0, fontWeight: 700, color: "var(--on-navy)" }}>Select an item to grade</Typography>
+                <Typography component="p" variant="inherit" style={{ margin: 0, maxWidth: 320 }}>
                   Pick an assignment or discussion from the queue to review and grade it here.
-                </p>
-              </div>
+                </Typography>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,7 +1,11 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import AppRouterLink from "@/app/components/ui/AppRouterLink";
 import { useRouter } from "next/navigation";
 import { useSupabase } from "@/context/SupabaseProvider";
 // Hard constraint: this MUST be the server action, never
@@ -15,6 +19,7 @@ import { noticeFromConfirmError } from "@/lib/auth-screen-state";
 import { safeNextPath } from "@/lib/access";
 import AuthCard, { AuthAlert, nextLinkSuffix } from "../AuthCard";
 import styles from "../login.module.css";
+import { AppInput } from "@/app/components/ui/AppFormField";
 
 const GENERIC_SIGNUP_ERROR = "Something went wrong creating your account. Try again.";
 const GENERIC_CODE_ERROR = "Something went wrong. Try again.";
@@ -138,9 +143,9 @@ export default function SignUpPage() {
         title="Sign-ups are closed"
         subtitle="This workspace is not accepting new accounts right now. Contact the administrator if you believe this is a mistake."
         footnote={
-          <Link href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+          <AppRouterLink href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
             Back to sign in
-          </Link>
+          </AppRouterLink>
         }
       />
     );
@@ -152,17 +157,17 @@ export default function SignUpPage() {
         title="Check your email"
         subtitle={`We sent a code to ${email}. Enter it below to finish setting up your account.`}
         footnote={
-          <Link href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+          <AppRouterLink href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
             Back to sign in
-          </Link>
+          </AppRouterLink>
         }
       >
-        <form className={styles.form} onSubmit={handleVerify}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="signup-code">
+        <Box component="form" className={styles.form} onSubmit={handleVerify}>
+          <Box className={styles.field}>
+            <FormLabel className={styles.label} htmlFor="signup-code">
               Confirmation code
-            </label>
-            <input
+            </FormLabel>
+            <AppInput
               id="signup-code"
               type="text"
               inputMode="numeric"
@@ -176,19 +181,19 @@ export default function SignUpPage() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AuthAlert message={codeError} />
-          {resent && !codeError ? <p className={styles.hint}>A new code is on its way.</p> : null}
+          {resent && !codeError ? <Typography component="p" variant="inherit" className={styles.hint}>A new code is on its way.</Typography> : null}
 
-          <button className={styles.button} type="submit" disabled={verifying}>
+          <Button variant="contained" className={styles.button} type="submit" disabled={verifying}>
             {verifying ? "Verifying…" : "Verify code"}
-          </button>
+          </Button>
 
-          <button type="button" className={styles.linkButton} onClick={handleResend}>
+          <Button type="button" className={styles.linkButton} onClick={handleResend}>
             Resend code
-          </button>
-        </form>
+          </Button>
+        </Box>
       </AuthCard>
     );
   }
@@ -200,18 +205,18 @@ export default function SignUpPage() {
       footnote={
         <>
           Already have an account?{" "}
-          <Link href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
+          <AppRouterLink href={`/login${nextLinkSuffix(nextPath)}`} className={styles.linkButton}>
             Sign in
-          </Link>
+          </AppRouterLink>
         </>
       }
     >
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="signup-name">
+      <Box component="form" className={styles.form} onSubmit={handleSubmit}>
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="signup-name">
             Full name
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="signup-name"
             type="text"
             autoComplete="name"
@@ -220,13 +225,13 @@ export default function SignUpPage() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="signup-email">
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="signup-email">
             Email
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="signup-email"
             type="email"
             autoComplete="email"
@@ -236,13 +241,13 @@ export default function SignUpPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="signup-password">
+        <Box className={styles.field}>
+          <FormLabel className={styles.label} htmlFor="signup-password">
             Password
-          </label>
-          <input
+          </FormLabel>
+          <AppInput
             id="signup-password"
             type="password"
             autoComplete="new-password"
@@ -252,15 +257,15 @@ export default function SignUpPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <p className={styles.hint}>At least 12 characters. Not your name or email address.</p>
-        </div>
+          <Typography component="p" variant="inherit" className={styles.hint}>At least 12 characters. Not your name or email address.</Typography>
+        </Box>
 
         <AuthAlert message={error} />
 
-        <button className={styles.button} type="submit" disabled={submitting}>
+        <Button variant="contained" className={styles.button} type="submit" disabled={submitting}>
           {submitting ? "Creating account…" : "Create account"}
-        </button>
-      </form>
+        </Button>
+      </Box>
     </AuthCard>
   );
 }

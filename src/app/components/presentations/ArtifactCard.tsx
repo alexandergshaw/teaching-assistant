@@ -4,6 +4,10 @@
 // produced artifact (content + optional critique + Regenerate), or an error
 // (PRES-1 wave 3).
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button, CircularProgress } from "@mui/material";
 import type { ContentArtifactKind, ProducedArtifact } from "@/lib/presentations/types";
@@ -37,7 +41,7 @@ export default function ArtifactCard({
   templateFileId?: string;
 }) {
   return (
-    <div
+    <Box
       style={{
         border: "1px solid var(--card-border, rgba(0,0,0,0.1))",
         borderRadius: "var(--radius-md)",
@@ -47,17 +51,17 @@ export default function ArtifactCard({
         gridTemplateColumns: "minmax(0, 1fr)",
         alignContent: "start"}}
     >
-      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
-        <h4 style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>{KIND_LABELS[kind]}</h4>
+      <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+        <Typography component="h4" variant="subtitle1" style={{ margin: 0, fontSize: "var(--font-size-lg)" }}>{KIND_LABELS[kind]}</Typography>
         {state.phase === "loading" && <CircularProgress size={18} />}
-      </div>
+      </Box>
 
       {state.phase === "idle" && (
-        <p style={{ color: "var(--text-secondary)", margin: 0 }}>Not generated yet.</p>
+        <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)", margin: 0 }}>Not generated yet.</Typography>
       )}
 
       {state.phase === "error" && (
-        <div
+        <Box
           style={{
             padding: "var(--space-3)",
             backgroundColor: "var(--danger-surface)",
@@ -65,7 +69,7 @@ export default function ArtifactCard({
             color: "var(--danger)",
           }}
         >
-          <p style={{ margin: 0 }}>{state.message}</p>
+          <Typography component="p" variant="inherit" style={{ margin: 0 }}>{state.message}</Typography>
           {state.retryable && (
             <Button
               variant="outlined"
@@ -77,7 +81,7 @@ export default function ArtifactCard({
               Retry
             </Button>
           )}
-        </div>
+        </Box>
       )}
 
       {state.phase === "ok" && (
@@ -89,7 +93,7 @@ export default function ArtifactCard({
           templateFileId={templateFileId}
         />
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -107,9 +111,9 @@ function ArtifactContent({
   templateFileId: string;
 }) {
   return (
-    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {artifact.kind === "outline" && (
-        <pre
+        <Box component="pre"
           style={{
             margin: 0,
             whiteSpace: "pre-wrap",
@@ -119,17 +123,17 @@ function ArtifactContent({
           }}
         >
           {artifact.content.markdown}
-        </pre>
+        </Box>
       )}
 
       {artifact.kind === "activities" && (
-        <ul style={{ margin: 0, paddingLeft: "var(--space-6)" }}>
+        <List component="ul" disablePadding sx={{ listStyle: "revert" }} style={{ margin: 0, paddingLeft: "var(--space-6)" }}>
           {artifact.content.ideas.map((idea, i) => (
-            <li key={i} style={{ fontSize: "var(--font-size-md)" }}>
+            <ListItem disablePadding sx={{ display: "list-item" }} key={i} style={{ fontSize: "var(--font-size-md)" }}>
               {idea}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
 
       {artifact.kind === "deck" && (
@@ -137,14 +141,14 @@ function ArtifactContent({
       )}
 
       {artifact.critique && (
-        <div
+        <Box
           style={{
             padding: "var(--space-3)",
             backgroundColor: "rgba(0,0,0,0.03)",
             borderRadius: "var(--radius-xs)",
           }}
         >
-          <div
+          <Box
             style={{
               fontSize: "var(--font-size-xs)",
               fontWeight: 600,
@@ -154,13 +158,13 @@ function ArtifactContent({
             }}
           >
             Critique
-          </div>
-          <p style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>{artifact.critique.text}</p>
-        </div>
+          </Box>
+          <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>{artifact.critique.text}</Typography>
+        </Box>
       )}
 
       {!artifact.critique && reviewSkipped && (
-        <div
+        <Box
           style={{
             padding: "var(--space-3)",
             backgroundColor: "var(--warning-surface, rgba(0,0,0,0.03))",
@@ -168,13 +172,13 @@ function ArtifactContent({
             color: "var(--text-secondary)",
           }}
         >
-          <p style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>
+          <Typography component="p" variant="inherit" style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>
             AI critique unavailable - generation ran out of time. Regenerate to retry.
-          </p>
-        </div>
+          </Typography>
+        </Box>
       )}
 
-      <div>
+      <Box>
         <Button
           variant="outlined"
           size="small"
@@ -184,8 +188,8 @@ function ArtifactContent({
         >
           {regenerating ? "Regenerating..." : "Regenerate with context"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -249,9 +253,9 @@ function DeckArtifact({
   }
 
   return (
-    <div style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+    <Box style={{ display: "grid", gap: "var(--space-3)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
       {dialog}
-      <div style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
+      <Box style={{ display: "grid", justifyContent: "space-between", alignItems: "center", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)" }}>
         <strong>{deck.presentationTitle}</strong>
         <Button
           variant="contained"
@@ -262,10 +266,10 @@ function DeckArtifact({
         >
           {downloading ? "Preparing..." : "Download .pptx"}
         </Button>
-      </div>
-      {downloadError && <p style={{ color: "var(--danger)", margin: 0 }}>{downloadError}</p>}
+      </Box>
+      {downloadError && <Typography component="p" variant="inherit" style={{ color: "var(--danger)", margin: 0 }}>{downloadError}</Typography>}
       <RoleAwareTemplateFill sourceFileId={templateFileId} title={deck.presentationTitle} slides={deck.slides} disabled={downloading} onStart={startRoleDownload} onEnd={finishRoleDownload} />
       <SlideDeckPreview slides={deck.slides} />
-    </div>
+    </Box>
   );
 }

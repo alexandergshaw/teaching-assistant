@@ -1,12 +1,12 @@
+import { readHostSource } from "@/test/material-host-source";
 // GRADING-CHAT wave 1 (docs/grading-chat-waves.md section 3, T5). Source-text
 // canaries only - nothing renders under vitest here, so this file proves
 // what the SOURCE contains, not what an instructor would see on screen.
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
 import { join } from "path";
 
 function read(relativePath: string): string {
-  return readFileSync(join(process.cwd(), relativePath), "utf8");
+  return readHostSource(join(process.cwd(), relativePath), "utf8");
 }
 
 const PANEL = "src/app/components/grading-chat/GradingChatPanel.tsx";

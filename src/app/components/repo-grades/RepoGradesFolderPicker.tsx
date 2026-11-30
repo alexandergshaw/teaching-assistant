@@ -9,6 +9,8 @@
 // control: the empty-scan hint and the role="alert" drop notice, which now sit
 // on the header's full-width trailing line (.headerFullRow) under the control
 // row rather than stacked under the select, so the select stays on the band.
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { ALL_FOLDERS, describeFolderOption, type FolderOption } from "./repoGradesFolderSelection";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
@@ -33,7 +35,7 @@ export default function RepoGradesFolderPicker({
 }: RepoGradesFolderPickerProps) {
   return (
     <>
-      <div className={styles.headerField}>
+      <Box className={styles.headerField}>
         <FormControl fullWidth size="small" variant="standard">
         <InputLabel htmlFor="repo-grades-folder" shrink>
           Assignment folder to grade
@@ -51,18 +53,18 @@ export default function RepoGradesFolderPicker({
           ))}
         </NativeSelect>
         </FormControl>
-      </div>
+      </Box>
       {(folderOptions.length === 0 || folderDropNotice) && (
-        <div className={styles.headerFullRow}>
+        <Box className={styles.headerFullRow}>
           {folderOptions.length === 0 && (
-            <p className={pageStyles.fieldHint}>No assignment folders were found in this course&apos;s scanned repos.</p>
+            <Typography component="p" variant="inherit" className={pageStyles.fieldHint}>No assignment folders were found in this course&apos;s scanned repos.</Typography>
           )}
           {folderDropNotice && (
-            <p className={pageStyles.error} role="alert">
+            <Typography component="p" variant="inherit" className={pageStyles.error} role="alert">
               {folderDropNotice}
-            </p>
+            </Typography>
           )}
-        </div>
+        </Box>
       )}
     </>
   );

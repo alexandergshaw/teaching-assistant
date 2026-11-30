@@ -1,5 +1,9 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import { Button, IconButton, TextField } from "@mui/material";
 import type { AssignmentData } from "../../actions";
 import styles from "../../page.module.css";
@@ -37,13 +41,13 @@ export default function LessonPlanPreviewAssignmentTab({
   const { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon } = icons;
 
   return (
-    <div className={styles.assignmentContent}>
+    <Box className={styles.assignmentContent}>
       {assignmentPreview ? (
         <>
-          <div className={styles.assignmentSection}>
-            <div className={styles.fieldLabelRow}>
-              <p className={styles.assignmentSectionLabel}>Overview</p>
-              <div className={styles.syllabusSectionActions}>
+          <Box className={styles.assignmentSection}>
+            <Box className={styles.fieldLabelRow}>
+              <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Overview</Typography>
+              <Box className={styles.syllabusSectionActions}>
                 <IconButton
                   size="small"
                   title={
@@ -99,10 +103,10 @@ export default function LessonPlanPreviewAssignmentTab({
                 >
                   <PencilIcon />
                 </IconButton>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {editingLessonField === "assignment-overview" ? (
-              <div className={styles.fieldEditWrap}>
+              <Box className={styles.fieldEditWrap}>
                 <TextField
                   fullWidth
                   multiline
@@ -112,7 +116,7 @@ export default function LessonPlanPreviewAssignmentTab({
                   onChange={(event) => onFieldDraftChange(event.target.value)}
                   autoFocus
                 />
-                <div className={styles.fieldEditActions}>
+                <Box className={styles.fieldEditActions}>
                   <Button
                     variant="contained"
                     size="small"
@@ -129,21 +133,21 @@ export default function LessonPlanPreviewAssignmentTab({
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <p className={styles.assignmentOverview}>
+              <Typography component="p" variant="inherit" className={styles.assignmentOverview}>
                 {assignmentPreview.overview}
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
 
-          <div className={styles.assignmentSection}>
-            <p className={styles.assignmentSectionLabel}>Steps</p>
-            <ol className={styles.assignmentStepList}>
+          <Box className={styles.assignmentSection}>
+            <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Steps</Typography>
+            <List component="ol" disablePadding sx={{ listStyle: "revert" }} className={styles.assignmentStepList}>
               {assignmentPreview.steps.map((step: typeof assignmentPreview.steps[0], index: number) => (
-                <li key={index} className={styles.assignmentStepCard}>
-                  <div
+                <ListItem disablePadding sx={{ display: "list-item" }} key={index} className={styles.assignmentStepCard}>
+                  <Box
                     className={styles.fieldEditActions}
                     style={{ justifyContent: "flex-end", marginBottom: "var(--space-1)" }}
                   >
@@ -207,9 +211,9 @@ export default function LessonPlanPreviewAssignmentTab({
                     >
                       <PencilIcon />
                     </IconButton>
-                  </div>
+                  </Box>
                   {editingLessonField === `assignment-step-${index}` ? (
-                    <div className={styles.fieldEditWrap}>
+                    <Box className={styles.fieldEditWrap}>
                       <TextField
                         fullWidth
                         multiline
@@ -224,7 +228,7 @@ export default function LessonPlanPreviewAssignmentTab({
                         placeholder="First line is the step title; remaining lines become the description."
                         autoFocus
                       />
-                      <div className={styles.fieldEditActions}>
+                      <Box className={styles.fieldEditActions}>
                         <Button
                           variant="contained"
                           size="small"
@@ -241,27 +245,27 @@ export default function LessonPlanPreviewAssignmentTab({
                         >
                           Cancel
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ) : (
                     <>
-                      <p className={styles.assignmentStepTitle}>
+                      <Typography component="p" variant="inherit" className={styles.assignmentStepTitle}>
                         {step.stepTitle}
-                      </p>
-                      <p className={styles.assignmentStepDesc}>
+                      </Typography>
+                      <Typography component="p" variant="inherit" className={styles.assignmentStepDesc}>
                         {step.description}
-                      </p>
+                      </Typography>
                     </>
                   )}
-                </li>
+                </ListItem>
               ))}
-            </ol>
-          </div>
+            </List>
+          </Box>
 
-          <div className={styles.assignmentSection}>
-            <div className={styles.fieldLabelRow}>
-              <p className={styles.assignmentSectionLabel}>Free Tools</p>
-              <div className={styles.syllabusSectionActions}>
+          <Box className={styles.assignmentSection}>
+            <Box className={styles.fieldLabelRow}>
+              <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Free Tools</Typography>
+              <Box className={styles.syllabusSectionActions}>
                 <IconButton
                   size="small"
                   title={copiedKey === "assignment-tools" ? "Copied" : "Copy"}
@@ -316,10 +320,10 @@ export default function LessonPlanPreviewAssignmentTab({
                 >
                   <PencilIcon />
                 </IconButton>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {editingLessonField === "assignment-tools" ? (
-              <div className={styles.fieldEditWrap}>
+              <Box className={styles.fieldEditWrap}>
                 <TextField
                   fullWidth
                   multiline
@@ -330,7 +334,7 @@ export default function LessonPlanPreviewAssignmentTab({
                   placeholder="One tool per line."
                   autoFocus
                 />
-                <div className={styles.fieldEditActions}>
+                <Box className={styles.fieldEditActions}>
                   <Button
                     variant="contained"
                     size="small"
@@ -345,21 +349,21 @@ export default function LessonPlanPreviewAssignmentTab({
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <ul className={styles.assignmentList}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.assignmentList}>
                 {assignmentPreview.tools.map((tool: string, index: number) => (
-                  <li key={index}>{tool}</li>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={index}>{tool}</ListItem>
                 ))}
-              </ul>
+              </List>
             )}
-          </div>
+          </Box>
 
-          <div className={styles.assignmentSection}>
-            <div className={styles.fieldLabelRow}>
-              <p className={styles.assignmentSectionLabel}>Deliverables</p>
-              <div className={styles.syllabusSectionActions}>
+          <Box className={styles.assignmentSection}>
+            <Box className={styles.fieldLabelRow}>
+              <Typography component="p" variant="inherit" className={styles.assignmentSectionLabel}>Deliverables</Typography>
+              <Box className={styles.syllabusSectionActions}>
                 <IconButton
                   size="small"
                   title={
@@ -420,10 +424,10 @@ export default function LessonPlanPreviewAssignmentTab({
                 >
                   <PencilIcon />
                 </IconButton>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {editingLessonField === "assignment-deliverables" ? (
-              <div className={styles.fieldEditWrap}>
+              <Box className={styles.fieldEditWrap}>
                 <TextField
                   fullWidth
                   multiline
@@ -434,7 +438,7 @@ export default function LessonPlanPreviewAssignmentTab({
                   placeholder="One deliverable per line."
                   autoFocus
                 />
-                <div className={styles.fieldEditActions}>
+                <Box className={styles.fieldEditActions}>
                   <Button
                     variant="contained"
                     size="small"
@@ -451,22 +455,22 @@ export default function LessonPlanPreviewAssignmentTab({
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <ul className={styles.assignmentList}>
+              <List component="ul" disablePadding sx={{ listStyle: "revert" }} className={styles.assignmentList}>
                 {assignmentPreview.deliverables.map((deliverable: string, index: number) => (
-                  <li key={index}>{deliverable}</li>
+                  <ListItem disablePadding sx={{ display: "list-item" }} key={index}>{deliverable}</ListItem>
                 ))}
-              </ul>
+              </List>
             )}
-          </div>
+          </Box>
         </>
       ) : (
-        <p className={styles.emptyState}>
+        <Typography component="p" variant="inherit" className={styles.emptyState}>
           Assignment generation failed — try regenerating.
-        </p>
+        </Typography>
       )}
-    </div>
+    </Box>
   );
 }

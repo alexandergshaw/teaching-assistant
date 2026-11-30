@@ -16,6 +16,8 @@
 // merged-readings line - the whole "what is the capture doing right now"
 // block that sits between the run row and the grading table.
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import type { RefObject } from "react";
 import { visuallyHidden } from "../ui/visuallyHidden";
 import controls from "../recording/RecordingControls.module.css";
@@ -55,15 +57,15 @@ export default function GradingRecordingCaptureStatus({
   return (
     <>
       {!capturing && totalCount > 0 && !canGrade && (
-        <p className={styles.fieldHint}>Add a rubric to grade.</p>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>Add a rubric to grade.</Typography>
       )}
-      <p className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</p>
+      <Typography component="p" variant="inherit" className={styles.fieldHint}>You can also stop from your browser&apos;s sharing bar.</Typography>
 
       {/* CC12: only the <video> stays aria-hidden - the status column (timer,
           submission count, extracting/catching-up lines) now renders in the
           open, and a throttled, visually hidden live region announces the
           same facts for assistive tech. */}
-      <div className={controls.statusRow}>
+      <Box className={controls.statusRow}>
         {/* Rendered unconditionally, never `{capturing && <video ...>}` - same
             reasoning as DiscussionRepliesPanel.tsx/LegibilityProbeModal.tsx's
             own identical comment: useDiscussionCapture's start() assigns
@@ -79,25 +81,25 @@ export default function GradingRecordingCaptureStatus({
           playsInline
         />
         {capturing && (
-          <div className={controls.statusText}>
-            <span>{fmt(elapsedSec)}</span>
-            <span>
+          <Box className={controls.statusText}>
+            <Box component="span">{fmt(elapsedSec)}</Box>
+            <Box component="span">
               {totalCount === 0
                 ? "Capturing - 0 submissions so far."
                 : `${totalCount} submission${totalCount === 1 ? "" : "s"} found`}
-            </span>
-            {extracting && <span>Reading the screen…</span>}
-            {pendingFrames > 0 && <span>Catching up - scroll a little slower.</span>}
-          </div>
+            </Box>
+            {extracting && <Box component="span">Reading the screen…</Box>}
+            {pendingFrames > 0 && <Box component="span">Catching up - scroll a little slower.</Box>}
+          </Box>
         )}
-      </div>
-      <span role="status" aria-live="polite" style={visuallyHidden}>
+      </Box>
+      <Box component="span" role="status" aria-live="polite" style={visuallyHidden}>
         {throttledLiveSentence}
-      </span>
+      </Box>
       {stalled && (
-        <p className={`${controls.notice} ${controls.noticeWarning}`} role="status">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeWarning}`} role="status">
           Nothing new has been read off the screen for 30 seconds. Keep this app&apos;s tab visible in a second window while you scroll.
-        </p>
+        </Typography>
       )}
       {/* FIX 1: ordinary information, not danger (styles.fieldHint, no
           role="alert") - a fold is the expected, normal outcome of reading
@@ -107,10 +109,10 @@ export default function GradingRecordingCaptureStatus({
           fewer rows than students actually recorded - stands out on its own,
           without this line itself trying to sound alarmed. */}
       {totalReadingsCount > 0 && (
-        <p className={styles.fieldHint}>
+        <Typography component="p" variant="inherit" className={styles.fieldHint}>
           {totalReadingsCount} reading{totalReadingsCount === 1 ? "" : "s"} merged into {totalCount}{" "}
           submission{totalCount === 1 ? "" : "s"} so far.
-        </p>
+        </Typography>
       )}
     </>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import FormLabel from "@mui/material/FormLabel";
 import type React from "react";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import type { CanvasModule } from "@/lib/canvas-modules";
@@ -105,9 +107,9 @@ export function NewAssignmentPanel({
 }: NewAssignmentPanelProps) {
   return (
     <>
-      <div className={styles.field}>
-        <label htmlFor="content-new-module">Add a module</label>
-        <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", justifyContent: "start" }}>
+      <Box className={styles.field}>
+        <FormLabel htmlFor="content-new-module">Add a module</FormLabel>
+        <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", justifyContent: "start" }}>
           <TextField
             id="content-new-module"
             size="small"
@@ -127,11 +129,11 @@ export function NewAssignmentPanel({
           >
             Add module
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className={styles.field}>
-        <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+      <Box className={styles.field}>
+        <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
           <Button
             variant="outlined"
             size="small"
@@ -150,10 +152,10 @@ export function NewAssignmentPanel({
           >
             {showNewAssignment ? "Cancel assignment" : "New assignment"}
           </Button>
-        </div>
+        </Box>
         {showNewAssignment && (
-          <div style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
+          <Box style={{ border: "1px solid var(--field-border)", borderRadius: "var(--radius-sm)", padding: "var(--space-3)", display: "grid", gap: "var(--space-2)", marginTop: "var(--space-2)", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", justifyContent: "start" }}>
               <TextField
                 size="small"
                 label="Assignment name"
@@ -193,8 +195,8 @@ export function NewAssignmentPanel({
                 slotProps={{ inputLabel: { shrink: true } }}
                 sx={{ width: 210 }}
               />
-            </div>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            </Box>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <TextField
                 size="small"
                 type="datetime-local"
@@ -227,8 +229,8 @@ export function NewAssignmentPanel({
                 <MenuItem value="3">3</MenuItem>
                 <MenuItem value="5">5</MenuItem>
               </TextField>
-            </div>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            </Box>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <TextField
                 select
                 size="small"
@@ -295,7 +297,7 @@ export function NewAssignmentPanel({
                 control={<Checkbox size="small" checked={naPublish} onChange={(e) => setNaPublish(e.target.checked)} />}
                 label="Publish"
               />
-            </div>
+            </Box>
             <TextField
               multiline
               minRows={3}
@@ -304,7 +306,7 @@ export function NewAssignmentPanel({
               value={naDescription}
               onChange={(e) => setNaDescription(e.target.value)}
             />
-            <div style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
+            <Box style={{ display: "grid", gap: "var(--space-2)", alignItems: "center", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 144px), max-content))", justifyContent: "start" }}>
               <Button
                 variant="text"
                 size="small"
@@ -313,11 +315,11 @@ export function NewAssignmentPanel({
               >
                 {naDrafting ? "Drafting…" : "Draft with AI"}
               </Button>
-              <span style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
+              <Box component="span" style={{ fontSize: "var(--font-size-md)", color: "var(--text-secondary)" }}>
                 Uses the assignment name plus whatever is already in the description as guidance.
-              </span>
-            </div>
-            <div style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
+              </Box>
+            </Box>
+            <Box style={{ display: "grid", gap: "var(--space-2)", gridAutoFlow: "column", gridAutoColumns: "minmax(0, max-content)", justifyContent: "start" }}>
               <Button
                 variant="contained"
                 size="small"
@@ -326,10 +328,10 @@ export function NewAssignmentPanel({
               >
                 {naBusy ? "Creating…" : "Create assignment"}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
-      </div>
+      </Box>
     </>
   );
 }

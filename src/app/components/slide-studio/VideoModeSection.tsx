@@ -1,5 +1,7 @@
 "use client";
 
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import React from "react";
 import { Button, TextField, MenuItem } from "@mui/material";
 import styles from "@/app/page.module.css";
@@ -50,18 +52,18 @@ export function VideoModeSection({
   return (
     <>
       {applyError && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
           {applyError}
-        </p>
+        </Typography>
       )}
       {genErrorV && (
-        <p className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
+        <Typography component="p" variant="inherit" className={`${controls.notice} ${controls.noticeDanger}`} role="alert">
           {genErrorV}
-        </p>
+        </Typography>
       )}
 
-      <div className={controls.stack}>
-        <div className={styles.ghActions}>
+      <Box className={controls.stack}>
+        <Box className={styles.ghActions}>
           <Button
             variant={variantFor(!hasVideo)}
             size="small"
@@ -72,8 +74,8 @@ export function VideoModeSection({
           <Button variant="text" size="small" onClick={handleBrowseLibrary}>
             Browse library
           </Button>
-          {vidName && <span className={styles.ghMeta}>{vidName}</span>}
-        </div>
+          {vidName && <Box component="span" className={styles.ghMeta}>{vidName}</Box>}
+        </Box>
         <input
           id="video-input"
           type="file"
@@ -81,15 +83,15 @@ export function VideoModeSection({
           style={{ display: "none" }}
           onChange={handleVideoFileSelect}
         />
-      </div>
+      </Box>
 
       {vidUrl && (
-        <div className={controls.stack}>
+        <Box className={controls.stack}>
           <video controls playsInline src={vidUrl} className={controls.playerVideo} />
-        </div>
+        </Box>
       )}
 
-      <div className={controls.stack}>
+      <Box className={controls.stack}>
         <TextField
           label="Context (optional)"
           value={videoContext}
@@ -99,8 +101,8 @@ export function VideoModeSection({
           multiline
           minRows={2}
         />
-      </div>
-      <div className={styles.ghActions}>
+      </Box>
+      <Box className={styles.ghActions}>
         <Button
           variant={variantFor(!hasSegments)}
           size="small"
@@ -111,14 +113,14 @@ export function VideoModeSection({
         >
           {genBusyV ? "Generating narration…" : "Generate narration"}
         </Button>
-      </div>
+      </Box>
 
       {segments && (
         <>
-          <div className={controls.stack}>
+          <Box className={controls.stack}>
             {segments.map((seg, i) => (
-              <div key={i} className={controls.itemCard}>
-                <div className={styles.adaptRow}>
+              <Box key={i} className={controls.itemCard}>
+                <Box className={styles.adaptRow}>
                   <TextField
                     label="Start (s)"
                     type="number"
@@ -137,7 +139,7 @@ export function VideoModeSection({
                     slotProps={{ inputLabel: { shrink: true } }}
                     className={controls.fieldSm}
                   />
-                </div>
+                </Box>
                 <TextField
                   size="small"
                   fullWidth
@@ -150,7 +152,7 @@ export function VideoModeSection({
                 {segAudio[i] && (
                   <audio controls src={segAudio[i].url} className={controls.playerAudio} />
                 )}
-                <div className={styles.ghActions}>
+                <Box className={styles.ghActions}>
                   <Button
                     variant="text"
                     size="small"
@@ -172,10 +174,10 @@ export function VideoModeSection({
                       Remove audio
                     </Button>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
 
           <Button
             variant="outlined"
@@ -188,16 +190,16 @@ export function VideoModeSection({
             {voBusyV === "all" ? "Generating voices…" : "Generate all voices"}
           </Button>
           {!voiceReady && (
-            <p className={styles.fieldHint}>
+            <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Requires ELEVENLABS_API_KEY.
-            </p>
+            </Typography>
           )}
         </>
       )}
 
       {segments && (
         <>
-          <div className={styles.adaptRow}>
+          <Box className={styles.adaptRow}>
             <TextField
               select
               label="Audio mode"
@@ -209,8 +211,8 @@ export function VideoModeSection({
               <MenuItem value="replace">Replace original audio</MenuItem>
               <MenuItem value="mix">Mix with original audio</MenuItem>
             </TextField>
-          </div>
-          <div className={styles.ghActions}>
+          </Box>
+          <Box className={styles.ghActions}>
             <Button
               variant={variantFor(hasSegments)}
               size="small"
@@ -221,14 +223,14 @@ export function VideoModeSection({
             >
               {applyBusy ? `Applying… ${applyPct}%` : "Apply narration to video"}
             </Button>
-          </div>
+          </Box>
         </>
       )}
 
       {result && (
-        <div className={controls.stack}>
+        <Box className={controls.stack}>
           <video controls src={result.url} className={controls.playerVideo} />
-          <div className={styles.adaptRow}>
+          <Box className={styles.adaptRow}>
             <TextField
               label="Video name"
               size="small"
@@ -236,8 +238,8 @@ export function VideoModeSection({
               onChange={(e) => setResultName(e.target.value)}
               className={controls.fieldGrow}
             />
-          </div>
-          <div className={styles.ghActions}>
+          </Box>
+          <Box className={styles.ghActions}>
             <Button
               component="a"
               href={result.url}
@@ -247,13 +249,13 @@ export function VideoModeSection({
             >
               Download video
             </Button>
-            <span className={styles.ghMeta}>
+            <Box component="span" className={styles.ghMeta}>
               {resultSave === "saving" && "Saving to library…"}
               {resultSave === "done" && "In library - see the Files tab"}
               {resultSave === "failed" && "Library save failed"}
-            </span>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       )}
     </>
   );

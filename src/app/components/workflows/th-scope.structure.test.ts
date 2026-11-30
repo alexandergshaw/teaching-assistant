@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 import fs from "fs";
 import path from "path";
+import ts from "typescript";
 
 // L15: this file walks a real directory tree / reads many real files.
 // vitest's 5000ms default testTimeout treats that as slow-but-fine when
@@ -42,13 +43,35 @@ function listTsxFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-// Matches one <th ...> opening tag, non-greedy up to its own closing ">" -
-// [\s\S] (not a bare ".") so a tag whose props are spread across several
-// lines (routine in this codebase's JSX - see AutomationsPanel.tsx) is still
-// captured whole rather than truncated at the first newline. A fresh RegExp
-// is constructed per call site below rather than sharing one `g`-flagged
-// instance, so no call's `lastIndex` state can leak into another's.
-const TH_OPEN_TAG_SOURCE = "<th\\b[\\s\\S]*?>";
+// Resolve JSX through the MUI import and its rendered component, ignoring strings.
+function headerTags(source: string): { text: string; scoped: boolean }[] {
+  const file = ts.createSourceFile("headers.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const cells = new Set<string>();
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const moduleName = statement.moduleSpecifier.text;
+    const clause = statement.importClause;
+    if (moduleName === "@mui/material/TableCell" && clause?.name) cells.add(clause.name.text);
+    if (moduleName === "@mui/material" && clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const name of clause.namedBindings.elements) {
+        if ((name.propertyName ?? name.name).text === "TableCell") cells.add(name.name.text);
+      }
+    }
+  }
+  const headers: { text: string; scoped: boolean }[] = [];
+  function visit(node: ts.Node): void {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(file);
+      const attrs = node.attributes.properties.filter(ts.isJsxAttribute);
+      const rendered = attrs.find((attr) => attr.name.getText(file) === "component")?.initializer;
+      const isHeader = tag === "th" || (cells.has(tag) && rendered && ts.isStringLiteral(rendered) && rendered.text === "th");
+      if (isHeader) headers.push({ text: node.getText(file), scoped: attrs.some((attr) => attr.name.getText(file) === "scope" && !!attr.initializer) });
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return headers;
+}
 
 describe("every <th under workflows/** carries a scope= attribute", () => {
   const files = listTsxFiles(WORKFLOWS_DIR);
@@ -58,8 +81,15 @@ describe("every <th under workflows/** carries a scope= attribute", () => {
   });
 
   it("finds at least one <th to prove the scan is live, not a vacuous pass", () => {
-    const anyTh = files.some((f) => new RegExp(TH_OPEN_TAG_SOURCE).test(fs.readFileSync(f, "utf-8")));
+    const anyTh = files.some((f) => headerTags(fs.readFileSync(f, "utf-8")).length > 0);
     expect(anyTh).toBe(true);
+  });
+
+  it("detects scoped MUI headers and rejects headers without scope", () => {
+    const prefix = 'import { TableCell as Cell } from "@mui/material";';
+    expect(headerTags(prefix + 'const x = <Cell component="th" scope="col" />;')).toEqual([expect.objectContaining({ scoped: true })]);
+    expect(headerTags(prefix + 'const x = <Cell component="th" />;')).toEqual([expect.objectContaining({ scoped: false })]);
+    expect(headerTags('const x = "<th>";')).toEqual([]);
   });
 
   it("never renders a <th without scope=", () => {
@@ -67,10 +97,10 @@ describe("every <th under workflows/** carries a scope= attribute", () => {
     for (const file of files) {
       const source = fs.readFileSync(file, "utf-8");
       const rel = path.relative(process.cwd(), file).split(path.sep).join("/");
-      const matches = source.match(new RegExp(TH_OPEN_TAG_SOURCE, "g")) ?? [];
+      const matches = headerTags(source);
       for (const tag of matches) {
-        if (!tag.includes("scope=")) {
-          violations.push(`${rel}: ${tag.replace(/\s+/g, " ").trim()}`);
+        if (!tag.scoped) {
+          violations.push(`${rel}: ${tag.text.replace(/\s+/g, " ").trim()}`);
         }
       }
     }

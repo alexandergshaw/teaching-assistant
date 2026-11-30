@@ -1,5 +1,7 @@
 "use client";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import type React from "react";
 import { Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import type { CanvasModule, CanvasRubric } from "@/lib/canvas-modules";
@@ -203,10 +205,10 @@ export function ModulesHeaderBar({
   const editRubricSource = rubrics.find((r) => r.id === editRubricId)?.source;
   return (
     <>
-      <div className={styles.ccHeaderTop}>
-        <h2 className={styles.ccCourseTitle}>{courseName || "Course content"}</h2>
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Course copy</span>
+      <Box className={styles.ccHeaderTop}>
+        <Typography component="h2" variant="h5" className={styles.ccCourseTitle}>{courseName || "Course content"}</Typography>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Course copy</Box>
           <Button
             variant="outlined"
             size="small"
@@ -231,7 +233,7 @@ export function ModulesHeaderBar({
           >
             Import from…
           </Button>
-          <span className={styles.ccBarDivider} aria-hidden="true" />
+          <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
           <Button
             variant="outlined"
             size="small"
@@ -239,11 +241,11 @@ export function ModulesHeaderBar({
             disabled={busy || refreshing}
             title="Reload this course's content"
           >
-            {refreshing && <span className={styles.spinner} aria-hidden="true" />}
+            {refreshing && <Box component="span" className={styles.spinner} aria-hidden="true" />}
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
       <TextField
         type="search"
         size="small"
@@ -252,9 +254,9 @@ export function ModulesHeaderBar({
         value={moduleSearch}
         onChange={(e) => setModuleSearch(e.target.value)}
       />
-      <div className={styles.ccBar}>
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Select</span>
+      <Box className={styles.ccBar}>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Select</Box>
           <FormControlLabel
             control={<Checkbox checked={allSelected} onChange={toggleAll} disabled={allKeysLength === 0} size="small" />}
             label="Items"
@@ -280,12 +282,12 @@ export function ModulesHeaderBar({
             <MenuItem value="Page">Pages</MenuItem>
             <MenuItem value="File">Files</MenuItem>
           </TextField>
-        </div>
+        </Box>
 
-        <span className={styles.ccBarDivider} aria-hidden="true" />
+        <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Files</span>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Files</Box>
           <Button
             variant="outlined"
             size="small"
@@ -297,17 +299,17 @@ export function ModulesHeaderBar({
           >
             Bulk upload
           </Button>
-        </div>
+        </Box>
 
-        <span className={styles.ccBarDivider} aria-hidden="true" />
+        <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
         {/* AC1-AC6: the "Cartridge" group - one control per destination for a
             Common Cartridge (.imscc/.zip), so the instructor picks the
             destination rather than discovering only one of them. AC2:
             renders unconditionally - neither control below reads `modules`,
             any selection state, or `targets`. */}
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Cartridge</span>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Cartridge</Box>
           {/* AC3: NEVER gated - every step this runs is owner-scoped and
               never touches Canvas, so this must work with zero Canvas
               configuration. Opens the device file picker directly (AC1): one
@@ -347,16 +349,16 @@ export function ModulesHeaderBar({
             Upload to Canvas
           </Button>
           {!cartridgeUploadGate.allowed && (
-            <span id="cc-cartridge-upload-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
+            <Box component="span" id="cc-cartridge-upload-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
               {cartridgeUploadGate.reason}
-            </span>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <span className={styles.ccBarDivider} aria-hidden="true" />
+        <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Modules</span>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Modules</Box>
           {/* Unlike Rename/Schedule below, this is never disabled by an empty
               module list - bulk-creating a fresh module structure is exactly
               what an instructor needs on a brand-new, still-empty course.
@@ -406,16 +408,16 @@ export function ModulesHeaderBar({
               below) - the SAME reason applies to all of them, so this avoids
               repeating the sentence three times across two bar groups. */}
           {!courseWriteGate.allowed && (
-            <span id="cc-course-write-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
+            <Box component="span" id="cc-course-write-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
               {courseWriteGate.reason}
-            </span>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <span className={styles.ccBarDivider} aria-hidden="true" />
+        <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Syllabus</span>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Syllabus</Box>
           {/* AC1/AC9: the "Into module" target for the NEXT "Syllabus quiz"
               press - inline in this same ccBarGroup, following the grammar
               the Rubrics "Edit…" select and the deck-template picker already
@@ -481,9 +483,9 @@ export function ModulesHeaderBar({
               with no explanation. Own id/span because this reason is specific
               to THIS button, unlike the shared course-write-gate sentence. */}
           {!syllabusTargetResolution.ok && (
-            <span id="cc-syllabus-target-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
+            <Box component="span" id="cc-syllabus-target-reason" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
               {syllabusTargetResolution.reason}
-            </span>
+            </Box>
           )}
           <Button
             variant="outlined"
@@ -510,12 +512,12 @@ export function ModulesHeaderBar({
             onChange={onSyllabusTemplateFileChange}
             style={{ display: "none" }}
           />
-        </div>
+        </Box>
 
-        <span className={styles.ccBarDivider} aria-hidden="true" />
+        <Box component="span" className={styles.ccBarDivider} aria-hidden="true" />
 
-        <div className={styles.ccBarGroup}>
-          <span className={styles.ccBarLabel}>Rubrics</span>
+        <Box className={styles.ccBarGroup}>
+          <Box component="span" className={styles.ccBarLabel}>Rubrics</Box>
           <Button
             variant="outlined"
             size="small"
@@ -560,12 +562,12 @@ export function ModulesHeaderBar({
             Edit
           </Button>
           {editRubricSource === "account" && (
-            <span className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
+            <Box component="span" className={styles.ccBarLabel} style={{ color: "var(--text-secondary)", fontWeight: 400 }}>
               Account-level rubrics are shared across courses and can&apos;t be edited here.
-            </span>
+            </Box>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </>
   );
 }

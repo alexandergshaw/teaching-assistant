@@ -43,7 +43,7 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
   });
 
   return (
-    <section aria-labelledby={headingId}>
+    <Box component="section" aria-labelledby={headingId}>
       <Typography id={headingId} variant="subtitle1" component="h2">Automatic repository grading</Typography>
       {stale && <Alert severity="warning" role="status">Showing the last available automatic grading status while we retry.</Alert>}
       <Typography variant="body2" role="status">{status.githubRetryAt ? `GitHub rate limit reached. The worker can retry at ${new Date(status.githubRetryAt).toLocaleString()}. You can close this page.`
@@ -71,7 +71,7 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
           slotProps={{ input: { "aria-describedby": preferenceHintId } }}
           onChange={(_, enabled) => void setEnabled(enabled)} />}
       />
-      <p id={preferenceHintId}>Turning this off affects future openings. The background schedule is configured separately.</p>
+      <Typography component="p" variant="inherit" id={preferenceHintId}>Turning this off affects future openings. The background schedule is configured separately.</Typography>
       <Stack>
         <FormControlLabel
           label="Retry automatically when the GitHub API limit resets"
@@ -79,8 +79,8 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
             slotProps={{ input: { "aria-describedby": githubRetryHintId } }}
             onChange={(_, enabled) => void setGithubRetry(enabled)} />}
         />
-        <p id={githubRetryHintId}>When GitHub limits requests, the background worker waits and resumes the same run.
-          Turning this off ends a run that is waiting for GitHub.</p>
+        <Typography component="p" variant="inherit" id={githubRetryHintId}>When GitHub limits requests, the background worker waits and resumes the same run.
+          Turning this off ends a run that is waiting for GitHub.</Typography>
       </Stack>
       <AutomaticRepoGradeScheduleControl schedule={status.schedule} pending={pending} save={setSchedule} />
       {status.classQueue && <AutomaticRepoGradeClassQueue queue={status.classQueue} courses={courses} pending={pending}
@@ -89,8 +89,8 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
       {(recoveries.length > 0 || details.length > 0 || status.preparations.length > 0 || retryMessage) && <Box component="section"><Typography variant="subtitle2">Grading details and recovery</Typography>
       {recoveries.length > 0 && (
         <>
-          <h3>Feedback recovery</h3>
-          <p>This feedback is available to copy for 24 hours after grading.</p>
+          <Typography component="h3" variant="h6">Feedback recovery</Typography>
+          <Typography component="p" variant="inherit">This feedback is available to copy for 24 hours after grading.</Typography>
           {recoveries.map(({ id, label, repo, folder }) => (
             <RecoveryFeedback key={id} label={`${label} / ${repo} / ${folder}`} read={() => readRecovery(id)} />
           ))}
@@ -112,7 +112,7 @@ export function RepoGradesAutomaticStatus({ automatic }: { automatic: ReturnType
       )}
       {retryMessage && <Typography role="status" variant="body2">{retryMessage}</Typography>}
         </Box>}
-    </section>
+    </Box>
   );
 }
 
@@ -142,7 +142,7 @@ function RecoveryFeedback({ label, read }: { label: string; read: () => Promise<
       }}>
         Load feedback for {label}
       </Button>
-      {payload === null && <p role="status">Feedback could not be loaded.</p>}
+      {payload === null && <Typography component="p" variant="inherit" role="status">Feedback could not be loaded.</Typography>}
       {payload && <TextField label={`Recovery data for ${label}`} multiline rows={10} fullWidth
         slotProps={{ input: { readOnly: true } }} value={payload} />}
     </Stack>

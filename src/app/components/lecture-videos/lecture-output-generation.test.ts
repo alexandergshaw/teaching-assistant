@@ -75,6 +75,7 @@ describe("complete video output generation", () => {
     const result = await generateNarratedLectureVideo({ ...part, duration: 6 }, 0, emptyProject(), signal(), progress, io);
     expect(io.draft).toHaveBeenCalledTimes(2); expect(io.voice).toHaveBeenCalledTimes(4);
     expect(io.draft.mock.calls[1][2].guidance).toContain("ONE SHORTER NARRATION RETRY");
+    expect(io.draft.mock.calls[1][2].guidance).toContain("overall opening before specific actions and a grounded closing");
     expect(io.draft.mock.calls[1][2].guidance).toContain("Cue 2: start 2 s");
     expect(result.cues.map((cue) => cue.start)).toEqual(["0", "2"]);
     expect(result.cues.map((cue) => cue.text)).toEqual(["Open", "Review"]);
@@ -132,6 +133,22 @@ describe("complete video output generation", () => {
     expect(result).toMatchObject({ audioMode: "cues", output, cues: [expect.objectContaining({ text: cue.text, audio: expect.anything() })] });
     expect(part.cues).toEqual([]); expect(part.output).toBeUndefined();
     expect(io.context().close).toHaveBeenCalledOnce();
+  });
+  it("voices the accepted opening and closing exactly as the first and last script lines", async () => {
+    const io = runtime();
+    const opening = "Ever wondered how the budget cap changes your route choice?";
+    const closing = "Now you can compare only the routes that meet the cap.";
+    const phrases = [{ text: closing, direction: "pause" as const }];
+    io.draft.mockResolvedValueOnce([
+      { ...cue, id: "opening", start: "0", end: "6", text: opening },
+      { ...cue, id: "detail", start: "7", end: "12", text: "Check the listed route costs." },
+      { ...cue, id: "closing", start: "15", end: "20", text: closing, phrases },
+    ]);
+    const narrated = await generateNarratedLectureVideo({ ...part, duration: 20 }, 0, emptyProject(), signal(), vi.fn(), io);
+    expect(io.voice.mock.calls[0][0].text).toBe(opening);
+    expect(io.voice.mock.calls.at(-1)?.[0]).toMatchObject({ text: closing, phrases });
+    expect(narrated.cues.map(({ text }) => text)).toEqual([opening, "Check the listed route costs.", closing]);
+    expect(io.render.mock.calls[0][1].map(({ startSec }) => startSec)).toEqual([0, 7, 15]);
   });
   it("reuses voiced script cues and keeps the source-audio mix setting", async () => {
     const io = runtime(); const audio = { ...await io.voice(cue, undefined, signal()), deliveryMode: "natural" as const }; io.voice.mockClear();

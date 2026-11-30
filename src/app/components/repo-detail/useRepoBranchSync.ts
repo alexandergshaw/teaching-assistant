@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { listGithubReposAction, listGithubBranchesAction } from "../../actions";
 import type { GithubRepo } from "@/lib/github";
+import { readGithubPicker } from "./github-picker-read";
 
 const VC_REPO_KEY = "ta-vc-repo";
 const VC_BRANCH_KEY = "ta-vc-branch";
@@ -22,14 +23,22 @@ export function useRepoBranchSync(
   refreshVcCounts: (repoRef?: string) => void,
   resetForRepoChange: () => void
 ) {
+  const [reposError, setReposError] = useState<string | null>(null);
+  const [reposNonce, setReposNonce] = useState(0);
+  const [branchError, setBranchError] = useState<string | null>(null);
+  const activeRepo = useRef(repoRef);
+  useEffect(() => { activeRepo.current = repoRef; }, [repoRef]);
+
   // Load repos on mount
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setReposState("loading");
-      const r = await listGithubReposAction();
+      setReposError(null);
+      const r = await readGithubPicker(listGithubReposAction, "Repositories");
       if (cancelled) return;
       if ("error" in r) {
+        setReposError(r.error);
         setReposState("error");
         return;
       }
@@ -39,7 +48,7 @@ export function useRepoBranchSync(
     return () => {
       cancelled = true;
     };
-  }, [setRepos, setReposState]);
+  }, [setRepos, setReposState, reposNonce]);
 
   // Persist the selected repo + branch so the Repos subtab reopens where it was,
   // and point the attention badges at the newly selected repo.
@@ -67,9 +76,17 @@ export function useRepoBranchSync(
     }
     let cancelled = false;
     (async () => {
-      const r = await listGithubBranchesAction(repoRef);
+      // A new repository must not display the previous repository's files or
+      // branches. Explicit refreshes below retain the current loaded content.
+      setBranches([]);
+      setDefaultBranch("");
+      setBranch("");
+      resetForRepoChange();
+      setBranchError(null);
+      const r = await readGithubPicker(() => listGithubBranchesAction(repoRef), "Branches");
       if (cancelled) return;
       if ("error" in r) {
+        setBranchError(r.error);
         setBranches([]);
         setDefaultBranch("");
         setBranch("");
@@ -79,7 +96,6 @@ export function useRepoBranchSync(
       setDefaultBranch(r.defaultBranch);
       const storedBranch = typeof window !== "undefined" ? localStorage.getItem(VC_BRANCH_KEY) : null;
       setBranch(storedBranch && r.branches.includes(storedBranch) ? storedBranch : r.defaultBranch);
-      resetForRepoChange();
     })();
     return () => {
       cancelled = true;
@@ -88,8 +104,10 @@ export function useRepoBranchSync(
 
   const reloadBranches = async () => {
     if (!repoRef) return;
-    const r = await listGithubBranchesAction(repoRef);
-    if ("error" in r) return;
+    setBranchError(null);
+    const r = await readGithubPicker(() => listGithubBranchesAction(repoRef), "Branches");
+    if (activeRepo.current !== repoRef) return;
+    if ("error" in r) { setBranchError(r.error); return; }
     setBranches(r.branches);
     setDefaultBranch(r.defaultBranch);
     if (!r.branches.includes(branch)) {
@@ -97,5 +115,5 @@ export function useRepoBranchSync(
     }
   };
 
-  return { reloadBranches };
+  return { reloadBranches, branchError, reposError, reloadRepos: () => setReposNonce((value) => value + 1) };
 }

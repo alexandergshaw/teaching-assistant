@@ -6,6 +6,7 @@ import FormLabel from "@mui/material/FormLabel";
 import { useCallback, useEffect, useState } from "react";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
+import Button from "@mui/material/Button";
 import {
   listMyOrgsAction,
   listOrgReposAction,
@@ -23,6 +24,7 @@ import { resolveVcSubTabFromUrl, isVersionControlUrl, normalizeVcSubTab, parseUr
 import { buildTabHref, isPlainLeftClick } from "./tabs/tab-link";
 import { subtabSx } from "./tabs/subtab-style";
 import styles from "../page.module.css";
+import { readGithubPicker } from "./repo-detail/github-picker-read";
 
 const VC_ORG_KEY = "ta-vc-org";
 
@@ -34,9 +36,14 @@ const VC_ORG_KEY = "ta-vc-org";
 export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView }) {
   const { total: vcAttention } = useVcCounts();
   const [orgs, setOrgs] = useState<string[]>([]);
-  const [orgsState, setOrgsState] = useState<"loading" | "ready" | "unconfigured">("loading");
+  const [orgsState, setOrgsState] = useState<"loading" | "ready" | "error">("loading");
+  const [orgsError, setOrgsError] = useState<string | null>(null);
+  const [myReposError, setMyReposError] = useState<string | null>(null);
+  const [listsNonce, setListsNonce] = useState(0);
   const [selectedOrg, setSelectedOrg] = useState(() => (typeof window !== "undefined" ? localStorage.getItem(VC_ORG_KEY) ?? "" : ""));
   const [repos, setRepos] = useState<GithubRepo[]>([]);
+  const [reposOwner, setReposOwner] = useState("");
+  const [orgReposError, setOrgReposError] = useState<string | null>(null);
   const [orgReposNonce, setOrgReposNonce] = useState(0);
   const [myRepos, setMyRepos] = useState<GithubRepo[]>([]);
   const [subTab, setViewState] = useState<VcSubTab>(() => {
@@ -83,24 +90,29 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const r = await listMyOrgsAction();
+      setOrgsState("loading");
+      setOrgsError(null);
+      const r = await readGithubPicker(listMyOrgsAction, "Organizations");
       if (cancelled) return;
       if ("error" in r) {
-        setOrgsState("unconfigured");
+        setOrgsError(r.error);
+        setOrgsState("error");
         return;
       }
       setOrgs(r.orgs);
       setOrgsState("ready");
-      const mr = await listGithubReposAction();
+    })();
+    (async () => {
+      setMyReposError(null);
+      const mr = await readGithubPicker(listGithubReposAction, "Repositories");
       if (cancelled) return;
-      if (!("error" in mr)) {
-        setMyRepos(mr.repos);
-      }
+      if ("error" in mr) setMyReposError(mr.error);
+      else setMyRepos(mr.repos);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [listsNonce]);
 
   // Load the chosen org's repos for the template dropdown. Client-only fetch
   // effect, so the set-state-in-effect rule is suppressed here.
@@ -108,13 +120,16 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
     /* eslint-disable react-hooks/set-state-in-effect */
     if (!selectedOrg) {
       setRepos([]);
+      setOrgReposError(null);
       return;
     }
     let cancelled = false;
     (async () => {
-      const r = await listOrgReposAction(selectedOrg);
+      setOrgReposError(null);
+      const r = await readGithubPicker(() => listOrgReposAction(selectedOrg), "Organization repositories");
       if (cancelled) return;
-      if (!("error" in r)) setRepos(r.repos);
+      if ("error" in r) setOrgReposError(r.error);
+      else { setRepos(r.repos); setReposOwner(selectedOrg); }
     })();
     return () => {
       cancelled = true;
@@ -123,22 +138,18 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
   }, [selectedOrg, orgReposNonce]);
 
 
-  const externalTemplates = myRepos.filter((r) => r.isTemplate && !repos.some((o) => o.fullName === r.fullName));
-  const mergedRepos = [...repos, ...externalTemplates];
-
-  if (orgsState === "unconfigured") {
-    return (
-      <Box className={styles.form}>
-        <Typography component="p" variant="inherit" style={{ color: "var(--text-secondary)" }}>
-          GitHub isn&apos;t configured. Set the <Box component="code">GITHUB_TOKEN</Box> environment variable (a token that owns the
-          target organizations) to use Version Control Integration.
-        </Typography>
-      </Box>
-    );
-  }
+  const orgRepos = reposOwner === selectedOrg ? repos : [];
+  const externalTemplates = myRepos.filter((r) => r.isTemplate && !orgRepos.some((o) => o.fullName === r.fullName));
+  const mergedRepos = [...orgRepos, ...externalTemplates];
 
   return (
     <Box className={styles.form}>
+      {(orgsError || myReposError) && (
+        <Box>
+          <Typography component="p" variant="inherit" role="alert" className={styles.error}>{orgsError || myReposError}</Typography>
+          <Button size="small" disabled={orgsState === "loading"} onClick={() => setListsNonce((value) => value + 1)}>Retry loading GitHub lists</Button>
+        </Box>
+      )}
       <Tabs value={subTab} aria-label="Version control sections" variant="scrollable" scrollButtons="auto" sx={{ ...subtabSx, mb: "var(--space-1)" }}>
         {VC_SUB_TABS.map(([key, label]) => (
           <Tab key={key} component="a" href={viewHref(key)} value={key}
@@ -171,11 +182,17 @@ export default function VersionControlTab({ vcOrgView }: { vcOrgView: VcOrgView 
               loading={orgsState === "loading"}
               noOptionsText="No organizations"
             />
+            {orgReposError && (
+              <Box>
+                <Typography component="p" variant="inherit" role="alert" className={styles.error}>{orgReposError}</Typography>
+                <Button size="small" onClick={() => setOrgReposNonce((value) => value + 1)}>Retry loading organization repositories</Button>
+              </Box>
+            )}
             <Typography component="p" variant="inherit" className={styles.fieldHint}>
               Student repo assignment moved to the Workflows tab - run the &quot;Student Repo Assignment&quot; workflow.
             </Typography>
           </Box>
-          {selectedOrg && <OrgManagementPanel org={selectedOrg} repos={repos} onReposChanged={() => setOrgReposNonce((n) => n + 1)} />}
+          {selectedOrg && <OrgManagementPanel org={selectedOrg} repos={orgRepos} onReposChanged={() => setOrgReposNonce((n) => n + 1)} />}
         </>
         )}
       </Box>

@@ -44,7 +44,7 @@ export default function RepoDetail() {
   const [tab, setTab] = useState<"files" | "branches" | "copy" | "pulls" | "actions" | "copilot" | "settings">("files");
 
   const filesTab = useFilesTab(repoRef, branch, tab);
-  const { reloadBranches } = useRepoBranchSync(
+  const { reloadBranches, branchError, reposError, reloadRepos } = useRepoBranchSync(
     repoRef,
     branch,
     setRepos,
@@ -91,11 +91,16 @@ export default function RepoDetail() {
                   ? "Error loading repositories"
                   : "Choose a repository…"
             }
-            disabled={reposState === "loading"}
+            disabled={reposState === "loading" && repos.length === 0}
             loading={reposState === "loading"}
             noOptionsText="No repositories"
           />
-          {reposState === "error" && <Typography component="p" variant="inherit" className={styles.error}>Failed to load repositories</Typography>}
+          {reposState === "error" && (
+            <Box>
+              <Typography component="p" variant="inherit" role="alert" className={styles.error}>{reposError}</Typography>
+              <Button size="small" onClick={reloadRepos}>Retry loading repositories</Button>
+            </Box>
+          )}
         </Box>
         {repoRef && (
           <Box style={{ flex: "1 1 220px" }}>
@@ -107,6 +112,12 @@ export default function RepoDetail() {
               placeholder="Branch"
               noOptionsText="No branches"
             />
+            {branchError && (
+              <Box>
+                <Typography component="p" variant="inherit" role="alert" className={styles.error}>{branchError}</Typography>
+                <Button size="small" onClick={() => void reloadBranches()}>Retry loading branches</Button>
+              </Box>
+            )}
           </Box>
         )}
         <Button variant="outlined" size="small" onClick={() => createRepoPanel.setShowCreate((v) => !v)}>
@@ -151,6 +162,10 @@ export default function RepoDetail() {
       {repoRef && (
         <>
           <Tabs
+            aria-label="Repository sections"
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
             value={tab}
             onChange={(_, v) => setTab(v as "files" | "branches" | "copy" | "pulls" | "actions" | "copilot" | "settings")}
             sx={{

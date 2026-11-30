@@ -224,38 +224,83 @@ describe("describeScreenRecordingAction - combined wire-size budget across frame
     expect(callLlm).not.toHaveBeenCalled();
   });
 
-  it("uses exact frame times and a content-neutral voice-over prompt for Narrated Videos", async () => {
-    vi.mocked(callLlm).mockResolvedValue({
+  it("uses exact frame times and a conversational concept for a very short Narrated Video", async () => {
+    const text = "Parallax shifts views.";
+    const evidence = [{ frame: 1, detail: "Two camera views with different apparent positions" }];
+    vi.mocked(callLlm).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: '[{"start":0.5,"end":2.1,"text":"Watch the reveal."}]',
+      text: JSON.stringify({ opening: { text, topic: "Parallax", evidence }, closing: { text, takeaway: "shifts views", evidence }, segments: [{ start: 0.5, end: 2.3, text }] }),
       body: "",
-    } as never);
+    } as never).mockResolvedValueOnce({ ok: true, text: '{"issues":[]}' });
     const frames = [{ timeSec: 1.432, base64: base64OfWireBytes(1_000) }];
     const result = await generateVideoNarrationAction(frames, 2.3, "Audience: first-time users", "gemini", "general");
-    expect(result).toEqual({ segments: [{ start: 0.5, end: 2.1, text: "Watch the reveal." }] });
-    const payload = JSON.stringify(vi.mocked(callLlm).mock.lastCall?.[0]);
+    expect(result).toEqual({ segments: [{ start: 0.5, end: 2.3, text }] });
+    const payload = JSON.stringify(vi.mocked(callLlm).mock.calls[0][0]);
     expect(payload).toContain("t=1.432s");
     expect(payload).toContain("2.3 seconds long");
     expect(payload).toContain("Audience: first-time users");
     expect(payload).toContain("Do not narrate a reveal before it happens");
     expect(payload).not.toMatch(/classroom|lecture footage|first-person-plural|instructor would SAY/);
     expect(vi.mocked(callLlm).mock.lastCall?.[1]).toBe("gemini");
+    expect(vi.mocked(callLlm).mock.calls[1][0].contents[0].parts).toContainEqual({ inlineData: { mimeType: "image/jpeg", data: frames[0].base64 } });
   });
 
   it("asks Gemini for separate phrase delivery and keeps cues free of inline instructions", async () => {
     const frames = [{ timeSec: 0, base64: "ZmFrZQ==" }];
     const delivery = { mode: "custom", guidance: "Warm, with room to think" } as const;
-    vi.mocked(callLlm).mockResolvedValue({ ok: true, text: JSON.stringify([{ start: 0, end: 5, phrases: [
-      { text: "Now check the input [0].", direction: "pause" }, { text: "[sad] Compare the results.", direction: "hesitation" },
-    ] }]) });
-    expect(await generateVideoNarrationAction(frames, 5, "Project", "gemini", "general", delivery)).toEqual({ segments: [{
-      start: 0, end: 5, text: "Now check the input [0]. Compare the results.",
-      phrases: [{ text: "Now check the input [0].", direction: "pause" }, { text: "Compare the results.", direction: "hesitation" }],
-    }] });
-    const prompt = JSON.stringify(vi.mocked(callLlm).mock.lastCall?.[0]);
+    const opening = "Let's look at array indices.";
+    const closing = "Index [0] selects the first value.";
+    const evidence = [{ frame: 1, detail: "The array example shows index zero selecting its first value" }];
+    vi.mocked(callLlm).mockResolvedValueOnce({ ok: true, text: JSON.stringify({
+      opening: { text: opening, topic: "array indices", evidence }, closing: { text: closing, takeaway: "selects the first value", evidence },
+      segments: [{ start: 0, end: 4, phrases: [{ text: opening }] },
+        { start: 7, end: 11, phrases: [{ text: `[sad] ${closing}`, direction: "pause" }] }],
+    }) }).mockResolvedValueOnce({ ok: true, text: '{"issues":[]}' });
+    expect(await generateVideoNarrationAction(frames, 11, "Project", "gemini", "general", delivery)).toEqual({ segments: [
+      { start: 0, end: 4, text: opening, phrases: [{ text: opening }] },
+      { start: 7, end: 11, text: closing, phrases: [{ text: closing, direction: "pause" }] },
+    ] });
+    const prompt = JSON.stringify(vi.mocked(callLlm).mock.calls[0][0]);
     expect(prompt).toContain(delivery.guidance);
     expect(prompt).toContain("Put delivery directions only in direction");
+  });
+
+  it("reviews apparently valid bookends against the actual images and repairs unsupported claims once", async () => {
+    const frames = [0, 8, 15, 22].map((timeSec, index) => ({ timeSec, base64: Buffer.from(`frame ${index + 1}`).toString("base64") }));
+    const response = (value: unknown) => ({ ok: true as const, text: JSON.stringify(value), finishReason: "STOP" });
+    const draft = (opening: string, topic: string, closing: string, takeaway: string, detail: string) => ({
+      opening: { text: opening, topic, evidence: [{ frame: 1, detail }, { frame: 3, detail }] },
+      closing: { text: closing, takeaway, evidence: [{ frame: 4, detail }] },
+      segments: [{ start: 0, end: 8, text: opening }, { start: 8, end: 16, text: "Read the comparison." }, { start: 17, end: 24.847, text: closing }],
+    });
+    const rejected = draft("Ever wondered how Saturn's orbit works?", "Saturn's orbit", "Notice how the orbital period depends on distance.", "orbital period", "Diagram labels Saturn and orbital period");
+    const corrected = draft("Ever wondered how a budget cap changes your route choice?", "budget cap", "Notice how the cap rules out fast routes before you compare times.", "the cap rules out fast routes", "Chart compares route times under a budget cap");
+    vi.mocked(callLlm).mockResolvedValueOnce(response(rejected))
+      .mockResolvedValueOnce(response({ issues: ["opening_source", "closing_source"] }))
+      .mockResolvedValueOnce(response(corrected)).mockResolvedValueOnce(response({ issues: [] }));
+    const result = await generateVideoNarrationAction(frames, 24.847, "Explain the route trade-offs.", "gemini", "general");
+    expect(result).toEqual({ segments: corrected.segments });
+    const verifier = vi.mocked(callLlm).mock.calls[1][0].contents[0].parts;
+    expect(verifier[0]).toEqual({ text: expect.stringContaining("Saturn's orbit") });
+    expect(verifier.slice(1).filter((part) => "inlineData" in part).map((part) => part.inlineData.data)).toEqual(frames.map((frame) => frame.base64));
+    expect(vi.mocked(callLlm).mock.calls[2][0].contents[0].parts.at(-1)).toEqual({ text: expect.stringContaining("Remove unsupported topics") });
+    expect(vi.mocked(callLlm).mock.calls.map(([, , deadline]) => deadline)).toEqual(Array(4).fill(vi.mocked(callLlm).mock.calls[0][2]));
+    expect(callLlm).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps a rejected final line out of the narration after the bounded repair", async () => {
+    const frames = [0, 7, 15].map((timeSec) => ({ timeSec, base64: "ZmFrZQ==" }));
+    const evidence = [{ frame: 1, detail: "The assignment prompt" }, { frame: 3, detail: "The grading requirements" }];
+    const invalid = {
+      opening: { text: "Review the final phase.", topic: "final phase", evidence },
+      closing: { text: "Submit promptly.", takeaway: "Submit promptly", evidence: evidence.slice(1) },
+      segments: [{ start: 0, end: 5, text: "Review the final phase." }, { start: 8, end: 12, text: "Plan your career fair." }, { start: 14, end: 18, text: "Submit promptly." }],
+    };
+    vi.mocked(callLlm).mockResolvedValue({ ok: true, text: JSON.stringify(invalid) });
+    const result = await generateVideoNarrationAction(frames, 18, "", "gemini", "general");
+    expect(result).toHaveProperty("error", expect.stringContaining("whole-recording idea"));
+    expect(callLlm).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -279,17 +324,19 @@ describe("generateVideoNarrationAction - combined wire-size budget across frames
   });
 
   it("proceeds to the model call when the combined wire size is under budget", async () => {
-    vi.mocked(callLlm).mockResolvedValue({
+    const text = "Parallax shifts views.";
+    const evidence = [{ frame: 1, detail: "Two camera perspectives" }];
+    vi.mocked(callLlm).mockResolvedValueOnce({
       ok: true,
       status: 200,
-      text: '[{"start":0,"end":2,"text":"Narration segment."}]',
+      text: JSON.stringify({ opening: { text, topic: "Parallax", evidence }, closing: { text, takeaway: "shifts views", evidence }, segments: [{ start: 0, end: 2, text }] }),
       body: "",
-    } as never);
+    } as never).mockResolvedValueOnce({ ok: true, text: '{"issues":[]}' });
     const frames = [{ timeSec: 0, base64: base64OfWireBytes(1_000) }];
 
     const result = await generateVideoNarrationAction(frames, 2, "");
 
-    expect(callLlm).toHaveBeenCalledTimes(1);
+    expect(callLlm).toHaveBeenCalledTimes(2);
     expect("error" in result).toBe(false);
   });
 });

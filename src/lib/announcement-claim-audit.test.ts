@@ -1,0 +1,27 @@
+import { expect, it } from "vitest";
+import { announcementClaimSources, announcementClaimUnits, verifyAnnouncementClaims } from "./announcement-claim-audit";
+
+const sources = announcementClaimSources([{id:"chart", kind:"context", title:"Observations", instructions:[], anchors:[], evidence:[{source:"frame", quote:"Distance (km); Count; (4, 8)."}]}], "Office hours are Tuesday. Read the data observation guide.");
+const units = (s:string) => announcementClaimUnits("",s);
+it("allows teaching explanations and instructor-authorized resources and support backed by literal evidence", () => {
+  const text = units("Counts increase with distance.\nRead the data observation guide.\nOffice hours are Tuesday.");
+  expect(() => verifyAnnouncementClaims([
+    {id:0,kind:"teaching",proof:[]},
+    {id:1,kind:"resource",proof:[{source:1,quote:"Read the data observation guide."}]},
+    {id:2,kind:"schedule",proof:[{source:1,quote:"Office hours are Tuesday."}]},
+  ],text,sources)).not.toThrow();
+});
+it.each(["Consult the data observation guide.","Review the course resources.","Attend office hours.","Submit a journal."])("rejects an omitted or relabeled unsupported assertion: %s", text => {
+  expect(()=>verifyAnnouncementClaims([],units(text),sources)).toThrow(/every/);
+  expect(()=>verifyAnnouncementClaims([{id:0,kind:"teaching",proof:[]}],units(text),sources)).toThrow(/lacking/);
+  expect(()=>verifyAnnouncementClaims([{id:0,kind:"activity",proof:[{source:0,quote:"Distance (km)"}]}],units(text),sources)).toThrow(/lacking/);
+});
+it("rejects missing, fabricated, duplicate and style-only citations",()=> {
+  const proofOfPhoto = [{ id:0, text:"Take a screenshot of your confirmation." }];
+  expect(()=>verifyAnnouncementClaims([{id:0,kind:"activity",proof:[{source:0,quote:proofOfPhoto[0].text}]}],units("Upload your confirmation screenshot."),proofOfPhoto)).toThrow(/lacking/);
+  for(const proof of [[],[{source:3,quote:"Read the handbook."}],[{source:1,quote:"Office hours are Wednesday."}]]) {
+    expect(()=>verifyAnnouncementClaims([{id:0,kind:"courseFact",proof}],units("The session changed to accommodate our timeline."),sources)).toThrow();
+  }
+  const two = units("Hello.\nGoodbye.");
+  expect(()=>verifyAnnouncementClaims([{id:0,kind:"teaching",proof:[]},{id:0,kind:"teaching",proof:[]}],two,sources)).toThrow();
+});

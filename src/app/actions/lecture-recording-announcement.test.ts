@@ -22,6 +22,18 @@ function focusedResult(request: Parameters<typeof callLlm>[0], body: Record<stri
   return result({ ...body, participationScreens: body.participationScreens ?? manifest.map(({ frameId }) => ({ frameId, status: "none" })), minimumScreens: body.minimumScreens ?? manifest.map(({ frameId }) => ({ frameId, quotes: [] })) });
 }
 const acceptedReview = { grounded: true, styleMatched: true, conceptFirst: true, essentialFactsPreserved: true, issues: [] };
+async function positiveReview(request: Parameters<typeof callLlm>[0]) {
+  const { claimUnits, claimSources } = JSON.parse((request.contents[0].parts[2] as {text:string}).text).candidateData as {
+    claimUnits: {id:number;text:string}[]; claimSources: {id:number;text:string}[];
+  };
+  const claimAudit = claimUnits.map(({id,text}) => {
+    const words = new Set(text.toLowerCase().match(/[a-z0-9]{3,}/g));
+    const evidence = claimSources.map(source => ({source, score:(source.text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter(word => words.has(word)).length}))
+      .filter(item=>item.score).sort((a,b)=>b.score-a.score).slice(0,8);
+    return { id, kind:evidence.length ? "courseFact" : "teaching", proof:evidence.map(({source})=>({ source:source.id,quote:source.text.slice(0,500) })) };
+  });
+  return result({...acceptedReview,claimAudit});
+}
 const concept = "Understanding your work means connecting evidence with careful reasoning, so another person can see why your conclusion is useful.";
 function writtenFromRequest(request: Parameters<typeof callLlm>[0]) {
   const evidence = JSON.parse((request.contents[0].parts[0] as { text: string }).text).recordingEvidence;
@@ -49,7 +61,7 @@ describe("recording evidence actions", () => {
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result({ title:"Reading a relationship",message: writers++ ? good : "Consider environmental health in your journals and reach out via email.", evidenceIds:["s0_0"] });
       if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
         expect((request.contents[0].parts[2] as {text:string}).text).toContain(good);
-        return result(acceptedReview);
+        return positiveReview(request);
       }
       return result({ sections:[],issues:[],chartReadings:[reading],coverage:[{frameId:1,covered:true}] });
     });
@@ -97,7 +109,7 @@ describe("recording evidence actions", () => {
       }
       if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
         expect(JSON.parse((request.contents[0].parts[2] as { text: string }).text).candidateData.written.message).toBe(messages[1]);
-        return result(acceptedReview);
+        return positiveReview(request);
       }
       const frameIds = [1, 3, 4];
       return result({ sections: rows.map(({ line, ...row }, i) => ({ ...row, instructions: [line], anchors: [line], evidence: [{ source: "frame", frameId: frameIds[i], quote: `${row.title}\n${line}` }] })), issues: [], coverage: [1, 2, 3, 4].map((frameId) => ({ frameId, covered: true })) });
@@ -125,7 +137,7 @@ describe("recording evidence actions", () => {
       }
       if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) {
         expect(JSON.stringify(request)).toContain(mode);
-        return result(acceptedReview);
+        return positiveReview(request);
       }
       return result({ sections: [{ id: "career", kind: "optional", title: "Career fair Extra Credit", instructions: ["Take an event photo and write a 200-300 word reflection."], anchors: ["200-300"], evidence: [{ source: "frame", frameId: 3, quote: "Career fair Extra Credit\nTake an event photo and write a 200-300 word reflection." }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
     });
@@ -144,7 +156,7 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm).mockImplementation(async (request) => {
       if (request.systemInstruction?.startsWith(ANNOUNCEMENT_FACT_RULES)) return focusedResult(request, { facts: [], issues: [] });
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
-      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return positiveReview(request);
       const audit = JSON.stringify(request).includes("Candidate DATA:");
       return result({ sections: [make(audit ? audited : files, audit ? 2 : 1)], issues: [], coverage: [1, 2].map((frameId) => ({ frameId, covered: true })) });
     });
@@ -185,7 +197,7 @@ describe("recording evidence actions", () => {
         return focusedResult(request, { facts, issues: [] });
       }
       if (request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES) return result(writtenFromRequest(request));
-      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return result(acceptedReview);
+      if (request.systemInstruction === ANNOUNCEMENT_REVIEW_RULES) return positiveReview(request);
       if (JSON.stringify(request).includes("Candidate DATA:")) releaseFacts();
       return result({ sections: [{ id: "submission", kind: "assignment", title: "Submission", instructions: checklist, anchors: ["README.md"], evidence: [{ source: "frame", frameId: 1, quote: `Submission\n${checklist.join("\n")}` }] }], issues: [], coverage: [1, 2, 3].map((frameId) => ({ frameId, covered: true })) });
     });
@@ -328,7 +340,7 @@ describe("recording evidence actions", () => {
   it("returns Gemini's actual concept-first subject and prose unchanged after a separate successful review", async () => {
     const message = `Hi everyone,\n\n${concept}\n\n## Turn experience into understanding\n\nUse your reflection to connect what happened with what you learned. Submit your photo and a reflection of 120-180 words.`;
     const written = { title: "Make the reasoning behind your learning visible", message, evidenceIds: ["s0_0"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockImplementationOnce(positiveReview);
     const draft = await draftLectureRecordingAnnouncementAction({ sections: [section] });
     expect(draft).toEqual({ title: written.title, message: written.message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(2);
@@ -348,7 +360,7 @@ describe("recording evidence actions", () => {
       make("guide", "Final Project Phase 2 Guide", "resource", ["Read the Final Project Phase 2 Guide."]),
       make("rubric", "Assessment rubric", "context", ["Phase 1 Integration and Instructor Feedback", "AI: Scenario Testing and System Adaptability", "AI: Explainability and Executive Communication"]),
       make("privacy", "Privacy and anonymity", "context", ["Your responses are fully anonymized"]),
-      make("survey", "Extra credit survey", "optional", ["Screenshot your confirmation email by 11:59 PM on Sunday."]),
+      make("survey", "Extra credit survey", "optional", ["Screenshot your confirmation email and upload it to this assignment by 11:59 PM on Sunday."]),
       make("event", "Extra credit career fair", "optional", ["Attend a virtual or in-person career fair, take a photo and write a 200-300 word reflection about value, changes and how you found the event."]),
     ];
     const icons = [0x1f3ac, 0x1f4da, 0x1f4bb, 0x1f4c5].map((point) => String.fromCodePoint(point));
@@ -365,7 +377,7 @@ describe("recording evidence actions", () => {
     };
     const incomplete = { ...candidate, successCriteria: undefined };
     const formattedTask = { ...candidate, task: { ...candidate.task, heading: `### ${icons[1]} **${candidate.task.heading}**` } };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(formattedTask)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(formattedTask)).mockImplementationOnce(positiveReview);
     const message = `${candidate.opening}\n\n### ${icons[1]} ${candidate.task.heading}\n\n${candidate.task.body}\n\n### ${icons[2]} ${candidate.successCriteria.heading}\n\n${candidate.successCriteria.body}\n\n### ${icons[3]} ${candidate.optionalOpportunities.heading}\n\n${candidate.optionalOpportunities.body.join("\n\n")}`;
     expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: candidate.title, message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(3);
@@ -399,7 +411,7 @@ describe("recording evidence actions", () => {
       closing: "", evidenceIds: ["s0_0", "s0_1", "s1_0", "s2_0", "s3_0", "s4_0"],
     };
     const incomplete = { ...good, successCriteria: undefined };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(incomplete)).mockResolvedValueOnce(result(good)).mockImplementationOnce(positiveReview);
     const draft = await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar });
     expect(draft).toHaveProperty("message");
     if ("error" in draft) throw new Error(draft.error);
@@ -431,7 +443,7 @@ describe("recording evidence actions", () => {
     };
     const overlong = { ...concise, opening: `${concise.opening} ${"Consider the role of evidence in decisions that affect other people. ".repeat(20).trim()}` };
     vi.mocked(callLlm).mockResolvedValueOnce(result({ ...concise, optionalOpportunities: undefined }))
-      .mockResolvedValueOnce(result(overlong)).mockResolvedValueOnce(result(concise)).mockResolvedValueOnce(result(acceptedReview));
+      .mockResolvedValueOnce(result(overlong)).mockResolvedValueOnce(result(concise)).mockImplementationOnce(positiveReview);
 
     const response = await POST(new Request("https://test.example/api/lecture-output", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operation: "announcement", args: [{ sections, exemplar }] }),
@@ -455,7 +467,7 @@ describe("recording evidence actions", () => {
     const exemplar = "Use a friendly short paragraph and clear action. ".repeat(12) + "Forum discussion on Friday at https://unrelated.example";
     const message = `${concept}\n\nSubmit your photo and a reflection of 120-180 words, using your experience to explain what you learned.`;
     const written = { title: "Connect experience with insight", message, evidenceIds: ["s0_0"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(written)).mockImplementationOnce(positiveReview);
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section], exemplar })).toEqual({ title: written.title, message, issues: [] });
     const parts = vi.mocked(callLlm).mock.calls[0][0].contents[0].parts as { text: string }[];
     expect(parts[0].text).not.toMatch(/Friday|unrelated|Forum/);
@@ -471,7 +483,7 @@ describe("recording evidence actions", () => {
     ];
     const good = { title: "Compare the options", message: `${concept}\n\nCompare at least 3 scenarios. Responses are anonymous and your instructor only sees whether you completed the survey. For extra credit, reflect on how you found the event and what you would change.`, evidenceIds: ["s0_0", "s1_0", "s2_0"] };
     const bad = { ...good, message: good.message.replace("at least ", "").replace(" and your instructor only sees whether you completed the survey", "") };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockImplementationOnce(positiveReview);
 
     const exemplar = "A friendly short paragraph explains the concept and describes an action. ".repeat(10);
     expect(await draftLectureRecordingAnnouncementAction({ sections: facts, exemplar })).toEqual({ title: good.title, message: good.message, issues: [] });
@@ -482,7 +494,7 @@ describe("recording evidence actions", () => {
   });
   it("corrects invented exemplar facts without returning or silently formatting the rejected text", async () => {
     const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
-    vi.mocked(callLlm).mockResolvedValueOnce(result({ ...good, message: `${good.message}\n\nSubmit by Friday at https://unrelated.example` })).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result({ ...good, message: `${good.message}\n\nSubmit by Friday at https://unrelated.example` })).mockResolvedValueOnce(result(good)).mockImplementationOnce(positiveReview);
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(3);
     expect(JSON.stringify(vi.mocked(callLlm).mock.calls[1][0])).toContain("correctionRequired");
@@ -490,7 +502,7 @@ describe("recording evidence actions", () => {
   it("requests a measured compression of an over-budget candidate without weakening the final review", async () => {
     const good = { title: "Connect practice to evidence", message: "Hi everyone,\n\n" + concept + "\n\n## Put the ideas into practice\n\nSubmit a photo and a 120-180-word reflection.", evidenceIds: ["s0_0"] };
     const bad = { ...good, message: good.message + " More detail.".repeat(160) };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result(good)).mockImplementationOnce(positiveReview);
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     const parts = vi.mocked(callLlm).mock.calls[1][0].contents[0].parts;
     const { draftingBudget, correction, previousDraft } = JSON.parse((parts[2] as { text: string }).text).candidateData;
@@ -503,7 +515,7 @@ describe("recording evidence actions", () => {
   it("uses independent semantic review to reject misclassified actions and permits one corrective writer/reviewer round", async () => {
     const good = { title: "Connect learning with evidence", message: `Hi everyone,\n\n${concept}\n\n## Share your reasoning\n\nSubmit a photo and a reflection of 120-180 words.`, evidenceIds: ["s0_0"] };
     const bad = { ...good, message: good.message.replace("Submit a photo", "Optional: submit a photo") };
-    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result({ ...acceptedReview, grounded: false, essentialFactsPreserved: false, issues: ["The required reflection/photo became optional; restore required status."] })).mockResolvedValueOnce(result(good)).mockResolvedValueOnce(result(acceptedReview));
+    vi.mocked(callLlm).mockResolvedValueOnce(result(bad)).mockResolvedValueOnce(result({ ...acceptedReview, grounded: false, essentialFactsPreserved: false, issues: ["The required reflection/photo became optional; restore required status."] })).mockResolvedValueOnce(result(good)).mockImplementationOnce(positiveReview);
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     expect(callLlm).toHaveBeenCalledTimes(4);
     expect(new Set(vi.mocked(callLlm).mock.calls.map((call) => call[2]?.deadlineMs)).size).toBe(1);
@@ -526,14 +538,14 @@ describe("recording evidence actions", () => {
     vi.mocked(callLlm)
       .mockResolvedValueOnce(typeof invalid === "string" ? { ...result(null), text: invalid } : result(invalid))
       .mockResolvedValueOnce(result(good))
-      .mockResolvedValueOnce(result(acceptedReview));
+      .mockImplementationOnce(positiveReview);
 
     expect(await draftLectureRecordingAnnouncementAction({ sections: [section] })).toEqual({ title: good.title, message: good.message, issues: [] });
     const [initial, correction, review] = vi.mocked(callLlm).mock.calls.map(([request]) => request);
     expect(initial.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { required: ["title", "message", "evidenceIds"], properties: { evidenceIds: { minItems: 1, items: { type: "string" } } } } });
     expect(correction.generationConfig).toEqual(initial.generationConfig);
     expect(JSON.parse((correction.contents[0].parts[2] as { text: string }).text).candidateData.correction).toMatchObject({ correctionRequired: expect.stringContaining(detail), previousCandidate: invalid });
-    expect(review.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { required: ["grounded", "styleMatched", "conceptFirst", "essentialFactsPreserved", "issues"] } });
+    expect(review.generationConfig).toMatchObject({ responseMimeType: "application/json", responseJsonSchema: { required: ["grounded", "styleMatched", "conceptFirst", "essentialFactsPreserved", "issues", "claimAudit"] } });
   });
   it("rejects incomplete or invalid reviewer output rather than approving by a truthy field", async () => {
     vi.mocked(callLlm).mockImplementation(async (request) => request.systemInstruction === ANNOUNCEMENT_EDITOR_RULES ? result(writtenFromRequest(request)) : result({ approved: true }));

@@ -1,0 +1,121 @@
+name: Recording history release verification
+on:
+  push:
+    branches: [codex/history-ux-final-nov30]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [lint, types, regression, build, focused]
+    env:
+      TZ: America/Chicago
+      VITEST_MAX_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e6d338c6a81d9697c9da04bc65987604a6e66773
+          fetch-depth: 0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = e6d338c6a81d9697c9da04bc65987604a6e66773
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.gate == 'lint'
+        run: npm run lint
+      - if: matrix.gate == 'types'
+        run: npx --no-install tsc --noEmit
+      - if: matrix.gate == 'regression'
+        run: npm test
+      - if: matrix.gate == 'build'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-build-only
+        run: npm run build
+      - if: matrix.gate == 'focused'
+        run: npm run test:paths src/app/mui-adoption.structure.test.ts src/app/components/files/FileList.test.ts src/tools/agnostic-loop/supervisor.test.ts src/app/components/ui/AppLoading.test.ts src/app/components/ui/listGridLayout.structure.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/lib/grade/rubric-origin.test.ts src/app/actions/eleven-voice-library.test.ts src/app/actions/media-voice.guard.test.ts src/app/actions/media-voice.budget.test.ts src/app/components/lecture-videos src/lib/caption-burn.test.ts src/app/components/ui/modalAdoption.wiring.test.ts src/app/url-state.rec-view.test.ts src/lib/recording-launch.test.ts src/app/components/recording/recording-split.structure.test.ts src/file-size-ceiling.structure.test.ts src/app/components/home/navigation-initial-state.test.ts src/app/components/tabs/tab-link.wiring.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/components/message-replies/message-replies.structure.test.ts src/app/components/module-deck-capture/module-deck-capture.structure.test.ts src/app/components/snapshot-grading/snapshot-grading.structure.test.ts src/lib/rec-view-migration.test.ts src/app/url-state.vc-views.test.ts src/app/components/repo-grades/repoGradesCoursePicker.test.ts src/app/components/repo-grades/repoGradesDashboard.wiring.test.ts src/lib/courses-tab-helpers.test.ts src/lib/grades-due.test.ts src/lib/assignment-due-rule.test.ts src/lib/courses-hydration.test.ts src/app/url-state.files-view.test.ts src/app/components/tabs/topLevelTabs.wiring.test.ts src/app/components/LecturePlanPreviewModal.test.ts src/app/components/repo-grades/useRepoGradeTargetRequests.test.ts src/app/components/repo-grades/repoGradesAssignmentSources.test.ts src/app/components/repo-grades/repoGradesRubricSource.test.ts src/lib/workflows/registry/lms-target-guard.test.ts src/lib/grade/module14-optional-artifact.test.ts src/lib/github.digest.test.ts src/lib/repo-grades-dashboard/runner.pinned.test.ts src/app/actions/repo-grades-dashboard.test.ts src/app/actions/media.budget.test.ts src/lib/pptx.theme.test.ts src/lib/pptx.typography.test.ts src/lib/decks/pptx-validate.test.ts src/app/actions/institution-branded-decks.test.ts src/app/components/institution-directory src/lib/supabase/client.test.ts src/app/actions/action-guard-coverage.test.ts src/app/actions/wholesale-auth-mock-population.structure.test.ts src/lib/presentations/repository-template-renderer.test.ts src/app/components/powerpoint-templates/wiring.test.ts src/app/components/discussions src/app/components/grading-chat src/lib/no-emojis.test.ts src/lib/repo-grades-dashboard/review-draft.test.ts src/lib/repo-grades-dashboard/ledger.test.ts src/lib/repo-grades-dashboard/admission.test.ts src/app/components/repo-grades src/app/components/repo-grades-dashboard src/app/actions/repo-grade-target-request.test.ts src/app/api/recording-branded-deck/route.test.ts src/lib/decks/recording-brand-template.test.ts src/lib/decks/office-template-fill.test.ts src/lib/zip-caps.test.ts src/lib/zip-caps.office.test.ts src/app/api/recording-exemplar-deck/route.test.ts src/app/actions/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement.test.ts src/lib/lecture-recording-announcement-facts.test.ts src/lib/lecture-recording-announcement-editor.test.ts src/lib/narrate-video.announcement-encoding.test.ts src/app/api/lecture-output/route.test.ts src/app/actions/lecture-visual-captions.test.ts src/lib/lecture-output-transport.test.ts src/tools/strip-comments-agreement.structure.test.ts src/app/components/lecture-videos/lecture-project-cloud.test.ts src/app/components/lecture-videos/lecture-project-media.test.ts src/app/components/recording/recording-account-wiring.test.ts src/lib/recording-storage-session.test.ts src/lib/voice-id.account-storage.test.ts src/app/url-state.rec-view.test.ts src/supabase-migrations.rls-coverage.structure.test.ts src/app/components/wb-remembered-fab-launch.wiring.test.ts src/app/url-state.files-view.test.ts src/app/components/componentStorageKeys.structure.test.ts src/lib/canvas-client-boundary.runtime-graph.test.ts src/app/components/home/useAppNavigation.test.ts src/app/grid-layout.structure.test.ts src/lib/in-session-banner-overflow.wiring.test.ts src/app/components/CartridgeDropPanel.reorder.test.ts src/app/components/courses/page-module-css-classes.test.ts src/app/components/courses/page-module-css-orphan-classes.test.ts src/lib/recording-narration-overview.test.ts
+
+  table:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e6d338c6a81d9697c9da04bc65987604a6e66773
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0 esbuild@0.25.12
+      - run: |
+          cat > fixture.tsx <<'FIXTURE'
+          import AppThemeProvider from './src/app/components/AppThemeProvider';
+          import './src/app/globals.css';
+          import {createRoot} from 'react-dom/client';
+          import RecordingHistoryTable from './src/app/components/lecture-videos/RecordingHistoryTable';
+          const f=window.fixture={events:[],files:[],calls:[],previews:[], B:'Beta', fail:'', store:{
+          async list({query,sort,ascending,page,pageSize}){f.calls.push({query,sort,ascending,page,pageSize});const wait=f.delay||0;await new Promise(r=>setTimeout(r,wait));if(f.listFail) throw Error('Metadata unavailable');const data=(f.stress?Array.from({length:63},(_,i)=>({id:'id'+String(i).padStart(3,'0'),title:['Twin','Same','ALPHA','15%_Notes','Zulu'][i%5]+' '+(i%3),originalName:'lecture-'+i+'.webm',createdAt:'2026-11-'+String(1+i%26).padStart(2,'0')+'T01:00:00Z',duration:65})):['Alpha',f.B].map((title,i)=>({id:String(i),title,originalName:'clip.webm',createdAt:'2026-11-29T12:00:00Z',duration:5}))).filter(r=>(r.title+' '+r.originalName).toLowerCase().includes(query.trim().toLowerCase()));data.sort((a,b)=>((sort==='name'?a.title.toLowerCase().localeCompare(b.title.toLowerCase()):a.createdAt.localeCompare(b.createdAt))||a.id.localeCompare(b.id))*(ascending?1:-1));return {rows:data.slice(page*pageSize,(page+1)*pageSize),total:data.length}},
+          async rename(id,title){f.B=title},
+          async children(id){return f.files.filter(x=>x.recordingId===id)},
+          async openFile(id){return new Blob(['bytes:'+id])}}};
+          async function generate(id,kind,prompt,prev,progress,signal){
+          f.events.push({id,kind,prompt,prior:prev?.id});progress('Starting '+kind);await new Promise(r=>setTimeout(r,180));signal.throwIfAborted();
+          if(f.fail===kind)throw Error('fixture unavailable');
+          const version=f.files.filter(x=>x.kind===kind&&x.recordingId===id).length+1;
+          f.files.push({id:[id,kind,version].join('/'),recordingId:id,kind,variant:kind,label:kind,fileName:kind+'.bin',version,createdAt:'2026-11-29T12:00:00Z',prompt});return 'archived';}
+          createRoot(document.getElementById('root')!).render(<AppThemeProvider><RecordingHistoryTable store={f.store} revision={0} onGenerate={generate} onPreview={async id=>{f.previews.push(id)}}/></AppThemeProvider>);
+          FIXTURE
+          node -e "require('/tmp/history-browser/node_modules/esbuild').buildSync({entryPoints:['fixture.tsx'],outfile:'fixture.js',bundle:true,jsx:'automatic',define:{'process.env.NODE_ENV':JSON.stringify('production')}})"
+          cat > check.cjs <<'TEST'
+          const {chromium}=require('/tmp/history-browser/node_modules/playwright-core'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
+          try{
+          const p=await browser.newPage();p.setDefaultTimeout(6000);
+          const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.route('**/*',r=>new URL(r.request().url()).pathname.endsWith('.js')?r.fulfill({path:path.resolve('fixture.js'),contentType:'text/javascript'}):new URL(r.request().url()).pathname.endsWith('.css')?r.fulfill({path:path.resolve('fixture.css'),contentType:'text/css'}):r.fulfill({body:'<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"><main id="root"></main><script src="/entry.js"></script>',contentType:'text/html'}));
+          const labels=['CC','Narration','Announcement','Slides'], kinds=['captions','narration','announcement','slides'];let downloadCount=0,caseCount=0;
+          const button=(name,scope=p)=>scope.getByRole('button',{name,exact:true});
+          for(let mask=1;mask<=16;mask++){
+          await p.goto('http://localhost:49627/');await button('More actions for Alpha').click();await p.getByRole('menuitem',{name:'Generate multiple'}).click();
+          const dlg=p.getByRole('dialog');assert.ok(await button('Generate selected',dlg).isDisabled());
+          const selected=kinds.filter((_,i)=>mask===16||((mask>>i)&1));
+          for(let i=0;i<4;i++)if(selected.includes(kinds[i]))await dlg.getByRole('checkbox',{name:labels[i]}).check();
+          const prompt='Unique directions '+mask;await dlg.getByLabel('Instructions for this version').fill(prompt);
+          if(mask===16)await p.evaluate(()=>window.fixture.fail='slides');await button('Generate selected',dlg).click();
+          await p.getByText(mask===16?'Generation for Alpha finished with 1 unavailable output.':'Files for Alpha are ready.',{exact:true}).waitFor();
+          const ev=await p.evaluate(()=>window.fixture.events);
+          assert.deepEqual(ev.map(x=>x.kind).sort(),[...selected].sort());assert.ok(ev.every(x=>x.id==='0'&&x.prompt===prompt));
+          const group=p.getByRole('group',{name:'Generated files for Alpha'});for(const kind of selected.filter(k=>mask!==16||k!=='slides')){
+          const dl=p.waitForEvent('download');await button('Download '+kind+'.bin, version 1',group).click();assert.equal(fs.readFileSync(await (await dl).path(),'utf8'),'bytes:0/'+kind+'/1');downloadCount++}
+          if(mask===16){assert.ok(await p.getByText('Slides: fixture unavailable',{exact:true}).isVisible());assert.equal(await button('Download slides.bin, version 1',group).count(),0)}
+          assert.equal(await p.getByRole('group',{name:'Generated files for Beta'}).count(),0);caseCount++;
+          }
+          console.log('Output choices passed: 15 nonempty selections, every zero-selection guard, 1 provider failure; byte-verified downloads:',downloadCount);
+          await button('Regenerate captions.bin, version 1').click();const dlg=p.getByRole('dialog');await button('Reuse previous instructions',dlg).click();assert.equal(await dlg.getByLabel('Instructions for this version').inputValue(),'Unique directions 16');await dlg.getByLabel('Instructions for this version').fill('New instructions');await button('Regenerate',dlg).click();
+          await button('Download captions.bin, version 2').waitFor();assert.equal(await button('Download captions.bin, version 1').count(),0);await button('Earlier versions (1)').click();assert.ok(await button('Download captions.bin, version 1').isVisible());
+          assert.deepEqual(await p.evaluate(()=>window.fixture.events.at(-1)),{id:'0',kind:'captions',prompt:'New instructions',prior:'0/captions/1'});
+          await button('More actions for Beta').click();await p.getByRole('menuitem',{name:'Rename'}).click();await dlg.getByLabel('Recording name').fill('   ');assert.ok(await button('Save name',dlg).isDisabled());await dlg.getByLabel('Recording name').fill('  Later clip  ');await button('Save name',dlg).click();await button('More actions for Later clip').waitFor();assert.equal(await p.evaluate(()=>window.fixture.B),'Later clip');
+          await p.goto('http://localhost:49627/');const more=button('More actions for Alpha');await more.press('Enter');const menu=p.getByRole('menu');await menu.waitFor();await menu.press('Escape');await p.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='More actions for Alpha');await more.click();await p.getByRole('menuitem',{name:'Generate multiple'}).click();await p.getByRole('dialog').getByRole('button',{name:'Cancel'}).click();await p.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='More actions for Alpha');await more.click();await p.getByRole('menuitem',{name:'Preview'}).click();await p.waitForFunction(()=>window.fixture.previews.at(-1)==='0');
+          for(const [label,kind] of [['captions','captions'],['narration','narration'],['an announcement','announcement'],['slides','slides']]){await button('Generate '+label+' for Alpha').click();await button('Download '+kind+'.bin, version 1').waitFor()}assert.equal(await p.evaluate(()=>window.fixture.events.length),4);
+          const pair=button('Generate PowerPoint and announcement for Alpha');await pair.click();await button('Generate PowerPoint and announcement for Beta').click();await button('Download slides.bin, version 2').waitFor();await p.getByRole('group',{name:'Generated files for Beta'}).getByRole('button',{name:'Download slides.bin, version 1'}).waitFor();assert.deepEqual(await p.evaluate(()=>window.fixture.files.filter(f=>f.recordingId==='0').map(f=>f.kind+f.version).sort()),['announcement1','announcement2','captions1','narration1','slides1','slides2']);assert.equal(await p.evaluate(()=>window.fixture.files.filter(x=>x.recordingId==='1').length),2);
+          for(const colorScheme of ['dark','light']){await p.emulateMedia({colorScheme});await p.waitForFunction(c=>document.documentElement.dataset.theme===c,colorScheme);for(const [width,height] of [[1280,800],[360,640]]){await p.setViewportSize({width,height});await p.screenshot({path:'history-'+colorScheme+'-'+width+'-expanded.png'});await button('Hide files for Alpha').click();await button('Hide files for Beta').click();await p.screenshot({path:'history-'+colorScheme+'-'+width+'-collapsed.png'});await button('Show files for Alpha').click();await button('Show files for Beta').click();}}
+          console.log('Verified all direct actions, two concurrent pairs, focus restoration and eight screenshots.');
+          await p.goto('http://localhost:49627/');const search=p.getByRole('searchbox');await search.waitFor();await p.evaluate(()=>{window.fixture.stress=true});await search.fill('lecture-');await p.waitForFunction(()=>window.fixture.calls.at(-1)?.query==='lecture-');await p.waitForFunction(()=>document.querySelectorAll('tbody > tr').length>=20);const headers=p.getByRole('columnheader');const date=headers.filter({hasText:/Date/}),name=headers.filter({hasText:/Name/});assert.equal(await date.getAttribute('aria-sort'),'descending');await button('Go to next page').click();await p.getByText(/21[–-]40 of 63/).waitFor();const slice=()=>p.locator('tbody > tr').allTextContents();const prior=await slice();
+          await p.evaluate(()=>{window.fixture.listFail=true;window.fixture.delay=250});await button('Name').press('Enter');assert.equal(await date.getAttribute('aria-sort'),'descending');await p.getByRole('alert').filter({hasText:/could not be loaded|could not load|couldn.t load/i}).waitFor();assert.deepEqual(await slice(),prior);assert.equal(await date.getAttribute('aria-sort'),'descending');assert(await p.getByText(/21[–-]40 of 63/).isVisible());await p.evaluate(()=>{window.fixture.listFail=false;window.fixture.delay=0});await button('Retry').click();await p.waitForFunction(()=>document.querySelector('th[aria-sort="ascending"]')?.textContent.includes('Name'));assert(await p.getByText(/1[–-]20 of 63/).isVisible());
+          const names=()=>p.getByRole('button',{name:/^Show files for /}).evaluateAll(els=>els.map(e=>e.getAttribute('aria-label').replace(/^Show files for /,'').split(',')[0]));const pageOne=await names();assert.deepEqual(pageOne,[...pageOne].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase())));await button('Go to next page').click();await p.getByText(/21[–-]40 of 63/).waitFor();const both=pageOne.concat(await names());assert.deepEqual(both,[...both].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase())));await button('Name').press('Space');await p.waitForFunction(()=>document.querySelector('th[aria-sort="descending"]')?.textContent.includes('Name'));const desc=await names();assert.deepEqual(desc,[...desc].sort((a,b)=>b.toLowerCase().localeCompare(a.toLowerCase())));await search.fill('no such file');await p.getByText(/No recordings match/).waitFor();await search.fill('15%_');await p.getByText(/1[–-]12 of 12/).waitFor();await search.fill('lecture-0.webm');await p.getByText(/1[–-]1 of 1/).waitFor();const disclosure=p.getByRole('button',{name:/^Show files for /}).first();await disclosure.press('Enter');assert.equal(await p.getByRole('button',{name:/^Hide files for /}).getAttribute('aria-expanded'),'true');await p.getByRole('button',{name:/^Hide files for /}).press('Space');assert.equal(await disclosure.getAttribute('aria-expanded'),'false');
+          for(const [w,h] of [[1280,800],[768,800],[360,640],[320,640]]){await p.setViewportSize({width:w,height:h});const geometry=await p.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,rowHeight:document.querySelector('tbody tr').getBoundingClientRect().height}));console.log('Recording history row geometry',geometry);assert.ok(geometry.scroll<=w+1);await p.screenshot({path:'history-'+w+'.png'});}console.log('Verified four responsive widths, sorted pages, sort rollback/retry and query boundaries.');
+          assert.deepEqual(errs,[]);console.log('Passed regeneration, prior-prompt reuse, original-version recovery, parent isolation and rename validation.');
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1})
+          TEST
+          export CHROME_PATH=$(command -v google-chrome)
+          node check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recording-history-screenshots
+          path: history-*.png

@@ -554,6 +554,14 @@
     top: auto;
   }
 
+  /* The mobile cells repeat both headings. Let them use the full viewport
+     when scrolled horizontally without an identity column covering scores. */
+  .grid tbody .studentColumn { position: static; }
+  .repoSelectionRow { grid-template-columns: auto minmax(0, 1fr); }
+  .repoSelectionRow .repoIdentity, .repoSelectionRow .repoIdentityControls { display: contents; }
+  .repoSelectionRow :global(.MuiCheckbox-root) { justify-self: start; }
+  .repoSelectionRow .repoLink, .repoSelectionRow .repoIdentity > span { grid-column: 1 / -1; }
+
   .cellColumnLabel {
     display: block;
     font-size: var(--font-size-2xs);
@@ -706,7 +714,7 @@
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--card-border);
   background: var(--field-background);
-  position: relative;
+  position: sticky;
   inset-inline-start: 0;
 }
 .gradebookBar h3, .gradebookBar p { margin: 0; }

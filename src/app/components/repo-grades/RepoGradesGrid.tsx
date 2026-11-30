@@ -647,7 +647,7 @@ export default function RepoGradesGrid({
             {visibleColumns.map(({ folder, label }) => {
               return (
                 <TableCell role="cell" key={folder}>
-                  <Box component="span" className={styles.cellColumnLabel} aria-hidden="true">{label}</Box>
+                  <Box component="span" className={styles.cellColumnLabel} aria-hidden="true">{name ?? repos[0]?.name} · {label}</Box>
                   {!repos.length && <Box component="span" className={dashboardStyles.matrixMeta}>Submission unknown</Box>}
                   {repos.map((repo) => {
                     const row = repo.active;
@@ -729,4 +729,3 @@ function RepoGradebookIdentity({ repo, row, linked, selectedFolder, selected, on
     </Box>
   );
 }
-

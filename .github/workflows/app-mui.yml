@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Apply exact Material UI candidate
         run: |
-          git show f0d4742eeeb8b7715217157277958dea2be9bc57:qa/app-mui-5fd1180fc6e3.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show 73707ba535e24d1ca86bd5a6afdcb76bba0f4cfc:qa/app-mui-508661126cda.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "5fd1180fc6e347e9e6ac1d9ee260700d9a34ccca"
+          test "$(git write-tree)" = "508661126cda4b03f2ab8125e466672cc54e9dfe"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,12 +58,12 @@ jobs:
           fetch-depth: 0
       - name: Apply exact Material UI candidate
         run: |
-          git show f0d4742eeeb8b7715217157277958dea2be9bc57:qa/app-mui-5fd1180fc6e3.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
+          git show 73707ba535e24d1ca86bd5a6afdcb76bba0f4cfc:qa/app-mui-508661126cda.b64 | base64 -d | gzip -d > "$RUNNER_TEMP/grid.patch"
           git apply --index --binary "$RUNNER_TEMP/grid.patch"
-          test "$(git write-tree)" = "5fd1180fc6e347e9e6ac1d9ee260700d9a34ccca"
+          test "$(git write-tree)" = "508661126cda4b03f2ab8125e466672cc54e9dfe"
       - name: Stage tested commit
         run: |
-          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Migrate application views and controls to Material UI"
-          test "$(git rev-parse 'HEAD^{tree}')" = "5fd1180fc6e347e9e6ac1d9ee260700d9a34ccca"
+          git -c user.name=Codex -c user.email=codex@users.noreply.github.com commit -m "Complete Material UI migration across the application"
+          test "$(git rev-parse 'HEAD^{tree}')" = "508661126cda4b03f2ab8125e466672cc54e9dfe"
           git rev-parse HEAD
-          git push origin HEAD:refs/heads/codex/mui-verified-5fd1180fc6
+          git push origin HEAD:refs/heads/codex/mui-verified-508661126c

@@ -110,7 +110,7 @@ describe("recording history SDK requests", () => {
     expect(uploads).toBe(1);
   });
 
-  it("imports surviving artifacts exactly once and preserves multi-part announcements as project exports", async () => {
+  it("imports surviving artifacts once and links announcements to every explicitly identified source", async () => {
     let completed = false;
     const { store } = fixture((_url, init) => {
       if (init.method === "POST") { completed = true; return response(null, 201); }
@@ -125,6 +125,6 @@ describe("recording history SDK requests", () => {
     await store.importProject(project);
     await store.importProject(project);
     expect(source.mock.calls.map(([item]) => item.id)).toEqual(["p", "q"]);
-    expect(save.mock.calls.map(([write]) => [write.recordingId, write.kind, write.requestId])).toEqual([["p", "slides", "legacy-current"]]);
+    expect(save.mock.calls.map(([write]) => [write.recordingId, write.kind, write.requestId])).toEqual([["p", "slides", "legacy-current"], ["p", "announcement", "legacy-current"], ["q", "announcement", "legacy-current"]]);
   });
 });

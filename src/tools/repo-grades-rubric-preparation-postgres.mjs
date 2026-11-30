@@ -142,7 +142,7 @@ export async function runRubricPreparationCases({ owner, worker, contender, witn
     assert.equal(await worker.query(bootstrap(renamed, `'${fingerprint}'`, user, renamedVersion)), "f");
     await owner.query(`update public.course_hub set name = 'Intro to Programming' where id = '${course}';`);
     assert.equal(await worker.query(bootstrap(basis, `'${fingerprint}'`)), "t");
-    const readDefault = `select public.repo_grade_read_profile('${user}', '${course}', 'bootstrap', null)`;
+    const readDefault = `select public.repo_grade_read_profile('${user}', '${course}', 'bootstrap', null);`;
     assert.equal((await get(worker, readDefault)).startupDefault, true);
     await owner.query(`update public.course_hub set rubric_name = 'A course rubric' where id = '${course}';`);
     assert.equal(await worker.query(bootstrap(basis, `'${fingerprint}'`)), "t");

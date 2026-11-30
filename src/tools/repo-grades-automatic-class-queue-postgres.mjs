@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 
-const account = "00000000-0000-4000-8000-0000000000e1";
-const other = "00000000-0000-4000-8000-0000000000e2";
-const [a, b, c, foreign, later] = ["e1", "e2", "e3", "e4", "e5"].map((suffix) => `00000000-0000-4000-8000-0000000001${suffix}`);
-const lease = "00000000-0000-4000-8000-0000000002e1";
+const account = "00000000-0000-4000-8000-0000000000f1";
+const other = "00000000-0000-4000-8000-0000000000f2";
+const [a, b, c, foreign, later] = ["f1", "f2", "f3", "f4", "f5"].map((suffix) => `00000000-0000-4000-8000-0000000001${suffix}`);
+const lease = "00000000-0000-4000-8000-0000000002f1";
 
 export async function runAutomaticRepoGradeClassQueueCases({ owner, worker }) {
   await owner.query(`

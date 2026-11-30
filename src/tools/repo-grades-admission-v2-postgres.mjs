@@ -228,6 +228,13 @@ async function main() {
     console.log("PASS: v1 cross-ref admission, claim privileges and PostgreSQL transaction cases completed.");
     await runDispatchBoundaryCases({ owner, worker, contender, witness, waitForBlock });
     console.log("PASS: v1 tracked dispatch migration rollback, privileges and PostgreSQL transaction cases completed.");
+    // The historical preparation migration rejects pre-existing manual rows
+    // until its follow-up fix. Retire the completed phase's synthetic rows
+    // and any reservations they own before replaying that DDL unchanged.
+    await owner.query(`with retired as (
+      delete from public.repo_grade_attempts where mode = 'manual' returning generation
+    ) delete from public.repo_grade_reservations using retired
+      where repo_grade_reservations.generation = retired.generation;`);
     await owner.query(`begin; ${preparationMigration} rollback;`);
     const preparationAbsent = "select to_regclass('public.repo_grade_preparations') is null;";
     assert.equal(await owner.query(preparationAbsent), "t", "Preparation schema survived rollback in the writing session.");
@@ -299,7 +306,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error) => {
-    console.error(`FAIL: ${error.message}`);
+    console.error(`FAIL: ${error.stack || error.message}`);
     process.exitCode = 1;
   });
 }

@@ -178,18 +178,19 @@ export class RecordingHistoryStore {
     const completed = await imports.select("user_id").eq("user_id", this.account).maybeSingle();
     if (completed.error) throw completed.error;
     if (completed.data) return;
+    const available = new Set(project.parts.map(part => part.id));
+    const explicit = project.announcementPartIds;
+    const ids = explicit ?? (project.parts.length === 1 ? [project.parts[0].id] : []);
+    const linked = ids.length > 0 && ids.length <= 24 && new Set(ids).size === ids.length && ids.every(id => available.has(id));
+    const announcement = linked ? lectureAnnouncementDownload(project) : undefined;
     for (const [index, part] of project.parts.entries()) {
       await this.saveSource(part, true);
       const existing = new Set((await this.children(part.id)).map(file => file.variant));
       const downloads = lectureDownloads(part, index).filter(file => file.kind !== "original");
-      const ids = project.announcementPartIds ?? project.parts.map(source => source.id);
-      if (ids.length === 1 && ids[0] === part.id) {
-        const announcement = lectureAnnouncementDownload(project);
-        if (announcement) downloads.push(announcement);
-      }
+      if (announcement && ids.includes(part.id)) downloads.push(announcement);
       for (const file of downloads) {
         if (!existing.has(file.kind)) await this.saveOutput({ recordingId: part.id, requestId: "legacy-current",
-          kind: legacyOutputKind(file), file, settings: { imported: true } });
+          kind: legacyOutputKind(file), file, settings: file.kind === "announcement" ? { imported: true, sourceRecordingIds: ids } : { imported: true } });
       }
     }
     const { error } = await imports.insert({ user_id: this.account });

@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c8d2eb9c7ecde8f2ee831fd4f6e2f91928d6b36a
+          ref: codex/recording-history-edge-gates
           persist-credentials: false
       - run: |
           export PATH="$(pg_config --bindir):$PATH"

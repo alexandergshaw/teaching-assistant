@@ -867,7 +867,11 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
       </RepoGradesStickyHeader>
 
       {saved.incomplete && (
-        <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status">Saved results are incomplete. Older or unavailable attempts may be missing.</Typography>
+        <Typography component="p" variant="inherit" className={pageStyles.fieldHint} role="status">
+          {saved.readFailed ? "Some saved results could not be loaded. Refresh the gradebook to try again."
+            : saved.readingOlder ? "Loading older grading history…" : saved.hasOlder ? "Older grading history is available."
+              : "Saved grading history is unavailable for this course."}
+        </Typography>
       )}
       {(saved.hasOlder || saved.olderComplete) && (
         <Button type="button" size="small" aria-disabled={saved.checking || saved.olderComplete} onClick={saved.loadOlder}>

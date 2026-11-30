@@ -160,3 +160,28 @@ it("bounds a slow batch, preserves its confirmed rows and resumes at the uncompl
   expect(page?.results.size).toBe(1);
   expect(readHistory.mock.calls.map(([, , before]) => before)).toEqual([undefined, 99, 98]);
 });
+
+it("publishes a fresh score before slower older history finishes, including after a first-page failure", async () => {
+  vi.useFakeTimers();
+  const older = Promise.withResolvers<ReturnType<typeof loaded>>();
+  readHistory.mockRejectedValueOnce(new Error("transport"))
+    .mockResolvedValueOnce(loaded(58, 57)).mockReturnValueOnce(older.promise);
+  render();
+  await vi.advanceTimersByTimeAsync(0);
+  const progressive = render();
+  expect(progressive).toMatchObject({ pending: false, checking: true, readingOlder: true, readFailed: false });
+  expect(progressive.results.size).toBe(1);
+  expect(readHistory.mock.calls.map(([, , before]) => before)).toEqual([undefined, undefined, 57]);
+  older.resolve(loaded(3));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(render()).toMatchObject({ checking: false, incomplete: false, readingOlder: false });
+});
+
+it("stops after two failed cold reads and distinguishes this from paginated history", async () => {
+  vi.useFakeTimers();
+  readHistory.mockRejectedValue(new Error("transport"));
+  render();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(render()).toMatchObject({ pending: false, checking: false, incomplete: true, readFailed: true, hasOlder: false });
+  expect(readHistory).toHaveBeenCalledTimes(2);
+});

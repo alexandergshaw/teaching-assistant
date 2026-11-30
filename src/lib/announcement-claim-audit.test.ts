@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
-import { announcementClaimSources, announcementClaimUnits, claimAuditSchema, readClaimAudit, verifyAnnouncementClaims } from "./announcement-claim-audit";
+import { announcementClaimSources, announcementClaimUnits, claimAuditSchema, verifyAnnouncementClaims } from "./announcement-claim-audit";
 
 const sources = announcementClaimSources([{id:"chart", kind:"context", title:"Observations", instructions:[], anchors:[], evidence:[{source:"frame", quote:"Distance (km); Count; (4, 8)."}]}], "Office hours are Tuesday. Read the data observation guide.");
 const units = (s:string) => announcementClaimUnits("",s);
-it("requires every fixed reviewer property regardless of the returned property order",()=>{
-  const input=units("Workshop timing changes. Tuesday replaces Monday.");
-  expect(claimAuditSchema(input).required).toEqual(["c0","c1"]);
-  const row={kind:"teaching",proof:[]};
-  expect(readClaimAudit({c1:row,c0:row},input)).toEqual([{...row,id:0},{...row,id:1}]);
-  expect(()=>readClaimAudit({c0:row},input)).toThrow(/every/);
-  expect(()=>readClaimAudit({c0:row,c2:row},input)).toThrow(/c1/);
+it("accepts complete out-of-order manifests and rejects missing or unexpected IDs", () => {
+  const input = units("Workshop timing changes. Tuesday replaces Monday.");
+  expect(claimAuditSchema.type).toBe("array");
+  const row = { kind: "teaching", proof: [] };
+  expect(() => verifyAnnouncementClaims([{ ...row, id: 1 }, { ...row, id: 0 }], input, sources)).not.toThrow();
+  expect(() => verifyAnnouncementClaims([{ ...row, id: 0 }], input, sources)).toThrow(/every/);
+  expect(() => verifyAnnouncementClaims([{ ...row, id: 0 }, { ...row, id: 2 }], input, sources)).toThrow(/valid/);
 });
 it("allows teaching explanations and instructor-authorized resources and support backed by literal evidence", () => {
   const text = units("Counts increase with distance.\nRead the data observation guide.\nOffice hours are Tuesday.");

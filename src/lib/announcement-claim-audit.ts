@@ -11,22 +11,18 @@ export function announcementClaimSources(sections: AnnouncementSection[], instru
   return [...new Set([...quotes, ...(instructor?.trim() ? [instructor.trim()] : [])])].map((text, id) => ({ id, text }));
 }
 const proofSchema = { type:"object", additionalProperties:false, required:["source","quote"], properties:{ source:{ type:"integer" }, quote:{ type:"string" } } };
-const claimEntrySchema = { type:"object", additionalProperties:false,
-  required:["kind","proof"], properties:{kind:{type:"string",enum:categories},proof:{type:"array",maxItems:8,items:proofSchema}} };
-export function claimAuditSchema(units: ReturnType<typeof announcementClaimUnits>) {
-  const keys = units.map(unit => "c" + unit.id);
-  return { type:"object", additionalProperties:false, required:keys, properties:Object.fromEntries(keys.map(key=>[key,claimEntrySchema])) };
-}
-export function readClaimAudit(raw: unknown, units: ReturnType<typeof announcementClaimUnits>) {
-  if (!raw || typeof raw!=="object" || Array.isArray(raw)) throw new Error("Return the required named claim review entries.");
-  const obj = raw as Record<string,unknown>;
-  if (Object.keys(obj).length!==units.length) throw new Error("Return every named claim review entry.");
-  return units.map(({id}) => {
-    const value = obj["c"+id];
-    if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Missing claim review entry c"+id+".");
-    return {...value,id};
-  });
-}
+// The provider compiles array limits into states. verifyAnnouncementClaims enforces draft-specific bounds.
+export const claimAuditSchema = {
+  type: "array",
+  items: {
+    type: "object", additionalProperties: false, required: ["id", "kind", "proof"],
+    properties: {
+      id: { type: "integer" },
+      kind: { type: "string", enum: categories },
+      proof: { type: "array", items: proofSchema },
+    },
+  },
+};
 export const announcementClaimAuditRules = "Audit EACH numbered claimUnit, including title and headings, exactly once. Pure greetings and conceptual teaching explanations may be kind teaching with no proof. For directions to take action, named resources, support/contact channels, meeting logistics, graded obligations, and factual claims about course plans, motives, availability or status, return the appropriate kind and a proof for EVERY distinct assertion: a claimSource id plus its shortest exact supporting quote. The excerpt must entail that specific action, object, status or arrangement. Topic similarity and the exemplar do not establish support. For source-backed printed values, the supplied chart observation quotes are evidence. If ANY part lacks support, use kind unsupported, grounded false, and an issue telling the writer precisely what to remove. Do not replace a missing specific claim with a vague reference to other materials, staff help or changes to a timeline. Do not create busywork to pad a short announcement.";
 
 // Independent corroboration of logistical details is required even if the reviewer calls the sentence conceptual.

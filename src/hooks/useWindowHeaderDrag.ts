@@ -30,21 +30,24 @@ export interface WindowDragPos {
  * across re-renders without needing the position itself as a dependency.
  */
 export function useWindowHeaderDrag(
-  posRef: RefObject<WindowDragPos>,
-  setPos: (pos: WindowDragPos) => void
+  posRef: RefObject<WindowDragPos | null>,
+  setPos: (pos: WindowDragPos) => void,
+  boundToViewport = false
 ) {
   return useCallback(
     (e: React.MouseEvent) => {
       // A click that started on a header button (close, refresh) is not the
       // start of a drag.
       if ((e.target as HTMLElement).closest("button")) return;
+      const rect = boundToViewport ? e.currentTarget.closest('[role="dialog"]')?.getBoundingClientRect() : undefined;
+      const startPos = rect ? { x: rect.left, y: rect.top } : posRef.current;
+      if (!startPos || e.button !== 0) return;
       e.preventDefault();
       const startMouse: WindowDragPos = { x: e.clientX, y: e.clientY };
-      const startPos: WindowDragPos = { ...posRef.current };
       const onMove = (ev: MouseEvent) => {
         setPos({
-          x: Math.max(0, startPos.x + ev.clientX - startMouse.x),
-          y: Math.max(0, startPos.y + ev.clientY - startMouse.y),
+          x: Math.max(rect ? 8 : 0, Math.min(rect ? window.innerWidth - rect.width - 8 : Infinity, startPos.x + ev.clientX - startMouse.x)),
+          y: Math.max(rect ? 8 : 0, Math.min(rect ? window.innerHeight - rect.height - 8 : Infinity, startPos.y + ev.clientY - startMouse.y)),
         });
       };
       const onUp = () => {
@@ -54,6 +57,6 @@ export function useWindowHeaderDrag(
       document.addEventListener("mousemove", onMove);
       document.addEventListener("mouseup", onUp);
     },
-    [posRef, setPos]
+    [boundToViewport, posRef, setPos]
   );
 }

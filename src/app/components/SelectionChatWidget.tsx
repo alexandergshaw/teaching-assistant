@@ -6,6 +6,7 @@ import { IconButton } from "@mui/material";
 import { selectionChatAction } from "../actions";
 import { getStoredProvider } from "@/lib/llm-provider";
 import AiChatWindow from "./AiChatWindow";
+import { useWindowHeaderDrag } from "@/hooks/useWindowHeaderDrag";
 import { usePromptSuggestions } from "@/hooks/usePromptSuggestions";
 import type { ChatMessage } from "@/lib/chat/types";
 import styles from "../page.module.css";
@@ -142,30 +143,7 @@ export default function SelectionChatWidget() {
     }
   }, [chat, isLoading, messages, recordPrompt]);
 
-  // Chat header drag handler
-  const onHeaderMouseDown = useCallback((e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest("button")) return;
-    e.preventDefault();
-    const startMouse: Pos = { x: e.clientX, y: e.clientY };
-    const startPos: Pos = { ...dragPosRef.current! };
-
-    const onMove = (ev: MouseEvent) => {
-      const dx = ev.clientX - startMouse.x;
-      const dy = ev.clientY - startMouse.y;
-      setDragPos({
-        x: Math.max(0, startPos.x + dx),
-        y: Math.max(0, startPos.y + dy),
-      });
-    };
-
-    const onUp = () => {
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
-    };
-
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
-  }, [setDragPos]);
+  const onHeaderMouseDown = useWindowHeaderDrag(dragPosRef, setDragPos, true);
 
   if (!mounted) return null;
 

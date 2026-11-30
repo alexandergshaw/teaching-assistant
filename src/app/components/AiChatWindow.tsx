@@ -15,6 +15,7 @@ import MuiLink from "@mui/material/Link";
 import { guardRecordingRouteNavigation } from "@/lib/recording-route-guard";
 import { IconButton, TextField } from "@mui/material";
 import styles from "../page.module.css";
+import layout from "./AiChatWindow.module.css";
 import type { ChatAttachment, ChatMessage, ChatToneStatus } from "@/lib/chat/types";
 import {
   CHAT_ATTACHMENT_BUDGET_BYTES,
@@ -185,7 +186,11 @@ export default function AiChatWindow({
   const [attachError, setAttachError] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsId = useId();
+  const hasSettings = Boolean(responseMode || formality || toneStatus);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // "@institution" typeahead (SPEC-TYPEAHEAD.md). Always called (rules of
@@ -243,13 +248,35 @@ export default function AiChatWindow({
 
   // Focus input whenever the window mounts.
   useEffect(() => {
-    inputRef.current?.focus();
+    const previous = document.activeElement;
+    inputRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous !== document.body && previous.isConnected) {
+        previous.focus({ preventScroll: true });
+      } else {
+        document.querySelector<HTMLElement>('button[aria-label="Quick actions"]')?.focus({ preventScroll: true });
+      }
+    };
   }, []);
 
   // Auto-scroll to newest message.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const conversation = conversationRef.current;
+    if (conversation && messages.length) conversation.scrollTop = conversation.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    const panel = windowRef.current;
+    if (!panel) return;
+    const measure = () => {
+      panel.style.setProperty("--chat-used-width", panel.offsetWidth + "px");
+      panel.style.setProperty("--chat-used-height", panel.offsetHeight + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
 
   const handleSend = useCallback(() => {
     const trimmed = input.trim();
@@ -562,7 +589,7 @@ export default function AiChatWindow({
   // or wrapped in `.institutionTypeaheadAnchor` below, with no duplicate copy
   // to drift.
   const inputRow = (
-    <Box className={styles.selectionChatInputRow}>
+    <Box className={`${styles.selectionChatInputRow} ${layout.inputRow}`}>
       <input
         ref={fileInputRef}
         type="file"
@@ -632,10 +659,20 @@ export default function AiChatWindow({
 
   return (
     <Box
-      className={styles.selectionChatWindow}
-      style={{ left: position.x, top: position.y }}
+      ref={windowRef}
+      className={`${styles.selectionChatWindow} ${layout.window}`}
+      style={{
+        left: `clamp(8px, ${position.x}px, calc(100vw - var(--chat-used-width, 480px) - 8px))`,
+        top: `clamp(8px, ${position.y}px, calc(100dvh - var(--chat-used-height, 560px) - 8px))`,
+      }}
       role="dialog"
       aria-label={title}
+      onKeyDown={event => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
       onDragEnter={handleWindowDragEnter}
       onDragOver={handleWindowDragOver}
       onDragLeave={handleWindowDragLeave}
@@ -673,20 +710,28 @@ export default function AiChatWindow({
       )}
 
       {/* Header */}
-      <Box className={styles.selectionChatHeader} onMouseDown={onHeaderMouseDown}>
+      <Box className={`${styles.selectionChatHeader} ${layout.header}`} onMouseDown={onHeaderMouseDown}>
         <Box className={styles.selectionChatHeaderLeft}>
           {icon}
           <Box component="span">{title}</Box>
         </Box>
-        <Button type="submit"
+        {hasSettings && (
+          <Button type="button" size="small" aria-expanded={settingsOpen} aria-controls={settingsId}
+            onClick={() => {
+              setSettingsOpen(open => !open);
+              if (!settingsOpen && conversationRef.current) conversationRef.current.scrollTop = 0;
+            }}>Reply settings</Button>
+        )}
+        <IconButton type="button"
           className={`${styles.selectionChatClose} ${styles.selectionChatCloseIcon}`}
           onClick={onClose}
           aria-label="Close"
         >
           <CloseIcon />
-        </Button>
+        </IconButton>
       </Box>
 
+      <Box ref={conversationRef} className={layout.conversation} role="region" aria-label="Conversation" tabIndex={0}>
       {/* Optional context strip (selection chat) */}
       {contextText && (
         <Box className={styles.selectionChatContext} title={contextText}>
@@ -741,6 +786,7 @@ export default function AiChatWindow({
           contextText strip above) so the two never overlap when both are
           present. Reuses the same context-chip class/spacing; only the
           text color is overridden per state via a modifier class. */}
+      <Box id={settingsId} hidden={!settingsOpen} className={layout.settings}>
       {responseMode && <ResponseModeStrip {...responseMode} />}
       {formality && <FormalityStrip {...formality} />}
       {toneStatus === "active" && (
@@ -771,8 +817,9 @@ export default function AiChatWindow({
         </Box>
       )}
 
+      </Box>
       {/* Messages */}
-      <Box className={styles.selectionChatMessages}>
+      <Box className={`${styles.selectionChatMessages} ${layout.messages}`}>
         {messages.length === 0 && (
           <Typography component="p" variant="inherit" className={styles.selectionChatEmpty}>{emptyMessage}</Typography>
         )}
@@ -791,8 +838,8 @@ export default function AiChatWindow({
             <Box
               className={
                 m.role === "user"
-                  ? styles.selectionChatUserMsg
-                  : styles.selectionChatAiMsg
+                  ? `${styles.selectionChatUserMsg} ${layout.userMessage}`
+                  : `${styles.selectionChatAiMsg} ${layout.assistantMessage}`
               }
             >
               {m.text}
@@ -837,7 +884,7 @@ export default function AiChatWindow({
 
         {error && <Typography component="p" variant="inherit" className={styles.selectionChatError}>{error}</Typography>}
 
-        <Box ref={messagesEndRef} />
+
       </Box>
 
       {/* Files from the last exchange that were sent but contributed nothing
@@ -853,9 +900,9 @@ export default function AiChatWindow({
 
       {/* Suggestion bubbles — shown when the chat is empty */}
       {messages.length === 0 && suggestions.length > 0 && (
-        <Box className={styles.suggestionBubbles} aria-label="Suggested prompts">
+        <Box className={`${styles.suggestionBubbles} ${layout.suggestions}`} aria-label="Suggested prompts">
           {suggestions.map((s) => (
-            <Button type="submit"
+            <Button type="button"
               key={s}
               className={styles.suggestionBubble}
               onClick={() => onSend(s, [])}
@@ -868,12 +915,14 @@ export default function AiChatWindow({
         </Box>
       )}
 
+      </Box>
+      <Box className={layout.composer}>
       {/* Pending attachment chips — files selected but not yet sent. Image
           attachments (including anything just pasted) show a thumbnail so
           the user can confirm what they attached before sending (AC2) - other
           file types keep the existing name-only pill. */}
       {pendingFiles.length > 0 && (
-        <Box className={styles.attachmentChips}>
+        <Box className={`${styles.attachmentChips} ${layout.pending}`}>
           {pendingFiles.map((f) => {
             const isImage = f.mimeType.startsWith("image/");
             return (
@@ -940,6 +989,7 @@ export default function AiChatWindow({
       ) : (
         inputRow
       )}
+      </Box>
     </Box>
   );
 }

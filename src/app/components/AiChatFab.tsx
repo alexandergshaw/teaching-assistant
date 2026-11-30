@@ -40,8 +40,8 @@ import styles from "../page.module.css";
 
 interface Pos { x: number; y: number }
 
-const CHAT_W = 360;
-const CHAT_H = 420;
+const CHAT_W = 480;
+const CHAT_H = 560;
 const DIAL_BOTTOM = 24;
 const DIAL_RIGHT = 24;
 // MUI's default SpeedDial Fab diameter - needed to place the live-recording
@@ -290,7 +290,7 @@ export default function AiChatFab() {
         ? clampPosToViewport(saved, { width: CHAT_W, height: CHAT_H }, { width: window.innerWidth, height: window.innerHeight })
         : saved;
     }
-    if (typeof window !== "undefined" && readLS<boolean>("chat-open", false)) {
+    if (typeof window !== "undefined") {
       return {
         x: Math.max(8, window.innerWidth - CHAT_W - DIAL_RIGHT - 8),
         y: Math.max(8, window.innerHeight - CHAT_H - 100),
@@ -341,7 +341,7 @@ export default function AiChatFab() {
   useEffect(() => { writeLS("legibility-probe-open", legibilityProbeOpen); }, [legibilityProbeOpen]);
 
   // Persist position to localStorage whenever it changes.
-  useEffect(() => { writeLS("chat-pos", chatPos); }, [chatPos]);
+  useEffect(() => { if (chatOpen) writeLS("chat-pos", chatPos); }, [chatOpen, chatPos]);
   useEffect(() => { writeLS("live-class-pos", liveClassPos); }, [liveClassPos]);
 
   // Shared by both places that can open the chat window without an
@@ -404,7 +404,7 @@ export default function AiChatFab() {
   // keep their own byte-for-byte copy of this mousedown/mousemove/mouseup
   // dance; now shared via useWindowHeaderDrag once a THIRD window (Weekly
   // Checklist Overview) needed the identical algorithm.
-  const onChatHeaderMouseDown = useWindowHeaderDrag(chatPosRef, setChatPos);
+  const onChatHeaderMouseDown = useWindowHeaderDrag(chatPosRef, setChatPos, true);
   const onLiveClassHeaderMouseDown = useWindowHeaderDrag(liveClassPosRef, setLiveClassPos);
 
   // F2: every quick-actions menu entry OPENS its destination - it never

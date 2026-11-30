@@ -1,0 +1,47 @@
+.window.window {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 16px));
+  height: min(560px, calc(100dvh - 16px));
+  min-width: min(300px, calc(100vw - 16px));
+  min-height: min(280px, calc(100dvh - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.window .header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+}
+
+.conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.window .messages { overflow: visible; }
+.settings[hidden] { display: none; }
+.window .suggestions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.suggestions button { white-space: normal; text-align: start; }
+.composer { min-width: 0; }
+.window .inputRow { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.window .pending { max-height: min(6rem, 18dvh); overflow: auto; }
+
+@media (max-width: 480px) {
+  .window.window { resize: none; }
+  .window .header { cursor: default; }
+}
+.window .userMessage { justify-self: end; }
+.window .assistantMessage { justify-self: start; }
+.settings > div { white-space: normal; }
+.settings [role="group"] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+}
+.settings [role="group"] button { min-width: 0; white-space: normal; }

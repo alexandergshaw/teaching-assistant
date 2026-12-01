@@ -11,6 +11,7 @@ import { ANNOUNCEMENT_EDITOR_RULES, ANNOUNCEMENT_REVIEW_RULES, AnnouncementPacin
 import { formatAnnouncementEmojis } from "@/lib/announcement-emoji-format";
 import { chartReadingRules, verifiedChartSections } from "@/lib/announcement-chart-observations";
 import { announcementClaimSources, announcementClaimUnits, claimAuditSchema, verifyAnnouncementClaims, withoutUnsupportedSentences } from "@/lib/announcement-claim-audit";
+import { compactWorkshopCorrection } from "@/lib/announcement-schedule-correction";
 import {
   announcementCoverageIssues, parseAnnouncementIssues, parseAnnouncementSections,
   recoverAnnouncementSections,
@@ -283,7 +284,8 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
       try {
         writerText = compress ? await runStage("compressor", compressionInput) : await runStage("writer", { outputFormat, draftingBudget, correction: repair });
         candidate = announcementStageJson(writerText, "announcement writer");
-        rendered = formatAnnouncementEmojis(slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate, style, JSON.stringify(sections));
+        const authored = slots.length ? renderSectionedAnnouncement(candidate, slots, style) : candidate;
+        rendered = formatAnnouncementEmojis(compactWorkshopCorrection(authored, sections), style, JSON.stringify(sections));
         try { written = parseWrittenAnnouncement(rendered, sections, style); }
         catch (error) {
           if (!(error instanceof AnnouncementPacingError) || !slots.length) throw error;

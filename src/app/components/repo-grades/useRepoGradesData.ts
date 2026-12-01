@@ -22,11 +22,11 @@
 // uses (loadedKind !== kind), generalized here to a composite key so a course
 // switch, an org-prefix edit, or a manual reload all correctly restart the
 // derived-loading state without any effect ever writing "loading" itself.
+import { readGradebookCourses } from "./gradebookReads";
 import { useEffect, useState } from "react";
 import {
   listAssignmentTextSubmissionsAction,
   listCourseAssignmentsAction,
-  listCourseHubAction,
   listCourseRosterAction,
   loadOrgRepoTreesAction,
   updateCourseHubAction,
@@ -83,13 +83,13 @@ interface KeyedResult<T> {
 /** courses: loaded once on mount, no key needed - `null` means "the mount
  * effect has not resolved yet", which is the only "loading" state possible
  * for a fetch with no parameters to key on. */
-function useCourses(): { courses: Course[]; loading: boolean; error: string | null; setCourses: (updater: (prev: Course[]) => Course[]) => void } {
+function useCourses(accountId: string): { courses: Course[]; loading: boolean; error: string | null; setCourses: (updater: (prev: Course[]) => Course[]) => void } {
   const [result, setResult] = useState<{ data: Course[]; error: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await listCourseHubAction();
+      const res = await readGradebookCourses(accountId);
       if (cancelled) return;
       if ("error" in res) {
         setResult({ data: [], error: res.error });
@@ -100,7 +100,7 @@ function useCourses(): { courses: Course[]; loading: boolean; error: string | nu
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [accountId]);
 
   const setCourses = (updater: (prev: Course[]) => Course[]) => {
     setResult((prev) => (prev ? { ...prev, data: updater(prev.data) } : prev));
@@ -279,8 +279,8 @@ export interface UseRepoGradesDataResult {
   ) => Promise<{ confirmed: number } | { error: string }>;
 }
 
-export function useRepoGradesData(courseId: string, orgPrefix: string): UseRepoGradesDataResult {
-  const { courses, loading: coursesLoading, error: coursesError, setCourses } = useCourses();
+export function useRepoGradesData(courseId: string, orgPrefix: string, accountId: string): UseRepoGradesDataResult {
+  const { courses, loading: coursesLoading, error: coursesError, setCourses } = useCourses(accountId);
   const course = courses.find((c) => c.id === courseId) ?? null;
 
   // ---- org repo tree scan (AC3) ------------------------------------------

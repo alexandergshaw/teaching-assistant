@@ -232,7 +232,7 @@ describe("applyRepoGradeFeedbackFieldEdit is the ONE place a feedback-box edit r
 
     const details = stripComments(DASHBOARD_SOURCE);
     expect(details).toContain("const cell = repo.cells.get(folder)");
-    expect(details).toMatch(/\{draft && courseId && <RepoGradeInstructorReview key=\{draft.generation\} courseId=\{courseId\} generation=\{draft.generation\} sourceSha=\{draft.commit\}/);
+    expect(details).toMatch(/\{showReview && draft && courseId && <RepoGradeInstructorReview key=\{draft.generation\} courseId=\{courseId\} generation=\{draft.generation\} sourceSha=\{draft.commit\}/);
     expect(details).toMatch(/<RepoResultFeedback repo=\{repo.name\} folder=\{folder\} source="review-only draft"\s+feedback=\{\{ overall: draft.feedback/);
     expect(details).toMatch(/<SavedMatrixResult result=\{cell.saved\} repo=\{repo.name\} folder=\{folder\} feedback=\{feedback\}/);
   });
@@ -351,6 +351,7 @@ const FROZEN_REPO_GRADES_ROOTS = [
   // A16 wave 3 (docs/a16-wave3-scope.md WS-7): a new non-test .ts file in
   // this directory, so this frozen root set gains it in the same edit.
   "classTrendsFolderEntry.ts",
+  "gradebookReads.ts",
   "index.tsx",
   "instructorReviewAvailability.ts",
   "linkRepoUsernames.ts",

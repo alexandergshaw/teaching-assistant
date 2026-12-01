@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { readRepoGradeHistoryAction } from "@/app/actions/repo-grades-dashboard";
+import { readHistoryPage } from "./gradebookReads";
 import {
   buildSessionDiagnosticLog, formatSessionDiagnosticLogJson,
   readSessionDiagnosticLogState, resetSessionDiagnosticLogForTests,
@@ -7,12 +7,12 @@ import {
 import { loadRepoGradeHistoryPage } from "./useRepoGradeHistory";
 import { loadRepoGradeMatrixPages } from "./useRepoGradeMatrixResults";
 
-vi.mock("@/app/actions/repo-grades-dashboard", () => ({ readRepoGradeHistoryAction: vi.fn() }));
+vi.mock("./gradebookReads", () => ({ readHistoryPage: vi.fn() }));
 
 it("exports bounded history metrics for success, unavailable storage, and rejected transport", async () => {
   const at = "2026-11-05T00:00:00.000Z";
   resetSessionDiagnosticLogForTests(at);
-  vi.mocked(readRepoGradeHistoryAction)
+  vi.mocked(readHistoryPage)
     .mockResolvedValueOnce({
       status: "loaded", nextBefore: null,
       rows: [{
@@ -49,7 +49,7 @@ it("exports bounded history metrics for success, unavailable storage, and reject
 });
 
 it("resumes from the bounded batch cursor without rereading newer pages", async () => {
-  const readHistory = vi.mocked(readRepoGradeHistoryAction).mockReset()
+  const readHistory = vi.mocked(readHistoryPage).mockReset()
     .mockImplementation(async (_course, _account, before) => ({
       status: "loaded", rows: [], nextBefore: before === 100 ? null : (before ?? 110) - 1,
     }));
@@ -66,7 +66,7 @@ it("resumes from the bounded batch cursor without rereading newer pages", async 
 });
 
 it("retries a failed continuation at the same cursor and drops it if the course is unavailable", async () => {
-  const readHistory = vi.mocked(readRepoGradeHistoryAction).mockReset()
+  const readHistory = vi.mocked(readHistoryPage).mockReset()
     .mockResolvedValueOnce({ status: "storage-unavailable" })
     .mockResolvedValueOnce({ status: "course-unavailable" });
 

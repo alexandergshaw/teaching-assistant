@@ -482,6 +482,11 @@ export function recordingTeachingIssue(
     return "Remove graphic production notes and placeholders from learner-facing text. Put the actual instructional stages in the editable diagram.";
   }
   const body = slides.map((slide) => slideText(slide).join(" ")).join("\n");
+  const hasCountAxis = /\bcounts?\b/i.test(quotes.join(" ")) && /\b(?:plott?ed|scatter|axis|axes|chart|distance)\b/i.test(quotes.join(" "));
+  if (hasCountAxis && slides.some(slide => slideText(slide).some(line =>
+    /\b(?:two|both)\s+(?:\w+\s+){0,2}continuous\s+(?:variables|measurements|quantities)\b|\b(?:both variables|both axes)\s+(?:are|represent)\s+continuous\b|\bcounts?\s+(?:is|are|as)\s+(?:a\s+)?continuous\b/i.test(line)))) {
+    return "An observed count is discrete. Describe the two quantitative variables by name. Do not classify both as continuous.";
+  }
   const submissionRows = requirements.filter(({ kind }) => kind === "submission");
   const competingPath = competingSubmissionPath(slides, submissionRows, teaching.requiredFiles);
   if (competingPath) return `Remove or correct the submission path ${competingPath}. The independently checked submission source does not support it.`;

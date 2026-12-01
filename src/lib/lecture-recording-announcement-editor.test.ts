@@ -24,6 +24,10 @@ describe("Gemini-written announcement validation", () => {
     const style = announcementStyleProfile(plainExample);
     expect(parseWrittenAnnouncement(draft, schedule, style)).toEqual(draft);
     expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + " Visit the central hub." }, schedule, style)).toThrow(/hub/);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: draft.message + "\n\nWe will now meet on Tuesday afternoon." }, schedule, style)).toThrow(/Consolidate/);
+    const twoTimes = [row("schedule", "Workshop update", "context", ["Obsolete workshop: Monday 10:00 a.m. Updated workshop: Tuesday 2:30 p.m. Central."])];
+    expect(() => parseWrittenAnnouncement(draft, twoTimes, style)).toThrow(/superseded and current/);
+    expect(() => parseWrittenAnnouncement({ ...draft, message: "The Tuesday workshop at 2:30 p.m. Central replaces the Monday 10:00 a.m. listing." }, twoTimes, style)).not.toThrow();
   });
   it.each(["Use the assessment rubric.", "Submit a final report.", "We will meet in our next class."])("rejects an unsupported academic claim: %s", claim => {
     const draft = written();

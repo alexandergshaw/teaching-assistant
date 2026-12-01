@@ -306,7 +306,7 @@ export async function draftLectureRecordingAnnouncementAction(input: { sections:
             const trimmed = withoutUnsupportedSentences(written.title, written.message, claimAudit, claimSources);
             if (trimmed && !removalUsed) {
               removalUsed = true;
-              written = parseWrittenAnnouncement({ ...written, message: trimmed }, sections, style);
+              written = parseWrittenAnnouncement(formatAnnouncementEmojis({ ...written, message: trimmed }, style, JSON.stringify(sections)), sections, style);
               reviewCorrection = "Review this entire revised announcement independently. Verify every necessary source detail remains and every heading has meaningful content.";
             } else if (!citationRepairUsed && /cite an exact excerpt|every numbered title/.test(error.message)) {
               citationRepairUsed = true;

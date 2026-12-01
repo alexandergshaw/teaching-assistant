@@ -66,6 +66,15 @@ export function formatAnnouncementEmojis(draft: Record<string, unknown>, style: 
     }).join("");
   }).join("");
   const lines = draft.message.split("\n");
+  // A farewell stands on its own. Remove a trailing section label if its only content is the sign-off.
+  const lastHeading = lines.findLastIndex(line => /^#{1,6}\s/.test(line));
+  if (lastHeading >= 0) {
+    const content = lines.slice(lastHeading + 1).filter(line => line.trim());
+    if (!content.length || (content.length === 1 && isAnnouncementFarewell(content[0]))) {
+      lines.splice(lastHeading, 1);
+      while (lastHeading > 0 && !lines[lastHeading - 1]?.trim() && lines[lastHeading] === "") lines.splice(lastHeading, 1);
+    }
+  }
   let closingIndex = lines.findLastIndex(line => line.trim() !== "");
   if (closingIndex >= 0 && /^(?:professor|prof\.|dr\.|instructor)\s+\S+/i.test(lines[closingIndex].trim())) {
     closingIndex = lines.slice(0, closingIndex).findLastIndex(line => line.trim() !== "");

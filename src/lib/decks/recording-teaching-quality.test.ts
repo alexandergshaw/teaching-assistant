@@ -16,6 +16,12 @@ const slides = [
 const check = (entries = slides, source = facts) => recordingTeachingIssue(source, entries, "", 2);
 
 describe("recording slide teaching review", () => {
+  it("treats a count axis as discrete while allowing a genuinely continuous pair", () => {
+    const evidence = (quote: string) => ({ evidence: [{ quote, frame: 1 }], conceptual: false, requiredFiles: [], optionalActivities: [] });
+    const deck = [{ title: "Interpret a scatterplot", bullets: ["Identify the relationship between two continuous variables."] }];
+    expect(recordingTeachingIssue(evidence("Scatterplot: Distance (km) and Count"), deck, "", 1)).toMatch(/discrete/);
+    expect(recordingTeachingIssue(evidence("Scatterplot: Time and temperature"), deck, "", 1)).toBeUndefined();
+  });
   it("accepts an explanatory sequence with complete requirements and explicit optionality", () => {
     expect(check()).toBeUndefined();
   });

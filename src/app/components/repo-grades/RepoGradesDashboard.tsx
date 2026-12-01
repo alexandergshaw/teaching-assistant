@@ -1,3 +1,4 @@
+import { useState, type SyntheticEvent } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { isOwnerDecision } from "@/lib/access";
@@ -67,6 +68,13 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
   expandEvidence?: boolean;
 }) {
   const cell = repo.cells.get(folder);
+  const [reviewRequested, setReviewRequested] = useState(false);
+  const showReview = reviewRequested || expandEvidence;
+  function openReview(event: SyntheticEvent<HTMLElement>) {
+    if (event.target === event.currentTarget && event.currentTarget instanceof HTMLDetailsElement && event.currentTarget.open) {
+      setReviewRequested(true);
+    }
+  }
   const rawNoSubmission = cell?.automaticBlocks?.find((item) => item.noSubmission && !item.noSubmissionStale);
   const provenNoSubmission = newerVerifiedNoSubmission(cell?.saved, cell?.automaticBlocks)
     && noSubmissionMatchesScan(rawNoSubmission?.sourceRef, rawNoSubmission?.sourceSha, cell?.browser);
@@ -96,14 +104,14 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
         {!cell?.saved && scanStatus && scanStatus !== "ungraded" && <RepoGradeStatusChip status={scanStatus} />}
       </Box>
     </Box>
-    <Box component={cell?.saved ? "details" : "div"} {...(cell?.saved ? { open: expandEvidence } : {})} className={styles.evidencePanel}>
+    <Box component={cell?.saved ? "details" : "div"} {...(cell?.saved ? { open: expandEvidence, onToggle: openReview } : {})} className={styles.evidencePanel}>
     {cell?.saved && <Box component="summary" aria-label={`Grade evidence for ${repo.name} / ${folder || "Repository root"}`}>Grade evidence</Box>}
     {draft && <Alert severity="warning" role="status">
       Unscored provisional draft. {reviewLimitation ?? "Test coverage was not verified."} {draft.unexamined_artifacts?.length ? `Unexamined optional binary files: ${draft.unexamined_artifacts.map((item) => item.path).join(", ")}. These files were not assessed.` : "No optional files were excluded."}
       Instructor review is required.
     </Alert>}
-    {draft && courseId && <RepoGradeInstructorReview key={draft.generation} courseId={courseId} generation={draft.generation} sourceSha={draft.commit} areas={(draft.rubric ?? []).map(item => item.area)} />}
-    {cell?.saved && courseId && <RepoGradeHistoricalReview courseId={courseId} repo={repo.name} folder={folder} latestGeneration={cell.saved.latest.generation} />}
+    {showReview && draft && courseId && <RepoGradeInstructorReview key={draft.generation} courseId={courseId} generation={draft.generation} sourceSha={draft.commit} areas={(draft.rubric ?? []).map(item => item.area)} />}
+    {showReview && cell?.saved && courseId && <RepoGradeHistoricalReview courseId={courseId} repo={repo.name} folder={folder} latestGeneration={cell.saved.latest.generation} />}
     {draft?.module12_evidence && <FeedbackDisclosure compact title="Execution observations" label={`Execution observations: ${repo.name} / ${folder}`}>
       <Typography component="p" variant="body2">Coverage and source equivalence are unverified. Output is supplied by the submission and may be misleading.</Typography>
       {draft.module12_evidence.sourceReceipts.map(item => <Typography component="p" variant="body2" key={item.sourcePath}>

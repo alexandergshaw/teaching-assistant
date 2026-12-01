@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readRepoGradeHistoryAction } from "@/app/actions/repo-grades-dashboard";
+import { readHistoryPage } from "./gradebookReads";
 import { loadRepoGradeMatrixPages, useRepoGradeMatrixResults } from "./useRepoGradeMatrixResults";
 
 const hooks = vi.hoisted(() => {
@@ -46,11 +46,11 @@ const hooks = vi.hoisted(() => {
 });
 
 vi.mock("react", () => ({ useState: hooks.useState, useEffect: hooks.useEffect }));
-vi.mock("@/app/actions/repo-grades-dashboard", () => ({ readRepoGradeHistoryAction: vi.fn() }));
+vi.mock("./gradebookReads", () => ({ readHistoryPage: vi.fn() }));
 vi.mock("./repoFeedbackClipboard", () => ({ recordRepoFeedbackStorage: vi.fn() }));
 vi.mock("@/lib/session-diagnostic-log", () => ({ recordSessionDiagnosticEntry: vi.fn() }));
 
-const readHistory = vi.mocked(readRepoGradeHistoryAction);
+const readHistory = vi.mocked(readHistoryPage);
 
 function render(revision = 0, courseId = "course", accountId: string | null = "owner"): ReturnType<typeof useRepoGradeMatrixResults> {
   hooks.startRender();
@@ -74,7 +74,7 @@ function loaded(generation: number, nextBefore: number | null = null) {
       execution_receipts: null, module12_evidence: null, general_execution_evidence: null,
       general_review_feedback: null, review_reason: null,
     }],
-  } as const satisfies Awaited<ReturnType<typeof readRepoGradeHistoryAction>>;
+  } as const satisfies Awaited<ReturnType<typeof readHistoryPage>>;
 }
 
 afterEach(() => {

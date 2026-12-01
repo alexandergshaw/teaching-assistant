@@ -156,7 +156,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
     // source below. Already loaded by useRepoGradesData for assignmentOptions'
     // export half; this is the same load, not a second fetch.
     exportRubrics,
-  } = useRepoGradesData(uiState.courseId, uiState.orgPrefix);
+  } = useRepoGradesData(uiState.courseId, uiState.orgPrefix, accountId);
 
   // A7 W2 single-course default: with exactly one course and nothing written,
   // select it. A written id is never changed (a stale one yields null).
@@ -191,7 +191,8 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
   const targetedGrading = useRepoGradesTargetedGrading();
   const targetRequests = useRepoGradeTargetRequests(ownerId || null, selectedCourseId);
   const automaticBlocks = useRepoGradesAutomaticBlocks(ownerId, selectedCourseId);
-  const saved = useRepoGradeMatrixResults(selectedCourseId ?? "", ownerId, historyRevision);
+  const historyCourseId = selectedCourseId ?? (coursesLoading ? uiState.courseId : "");
+  const saved = useRepoGradeMatrixResults(historyCourseId, historyCourseId && isOwnerDecision(accessDecision) ? accountId : null, historyRevision);
   const draftSnapshot = useSyncExternalStore(drafts.subscribe, drafts.getSnapshot, () => null);
   const cellDraft = draftSnapshot?.courseId === selectedCourseId ? draftSnapshot : null;
   const cellEdits = cellDraft?.edits ?? EMPTY_REPO_GRADE_CELL_EDITS;

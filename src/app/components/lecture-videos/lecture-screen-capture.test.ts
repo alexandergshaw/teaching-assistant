@@ -68,11 +68,15 @@ describe("Narrated Videos screen capture", () => {
     expect(getDisplayMedia).toHaveBeenCalledTimes(1);
 
     const recorder = FakeRecorder.latest!;
+    expect(onState).toHaveBeenLastCalledWith({ phase: "starting", stream, notice: undefined });
+    capture.stop();
+    recorder.ondataavailable?.({ data: new Blob([]) });
+    expect(recorder.stop).not.toHaveBeenCalled();
+    recorder.ondataavailable?.({ data: new Blob(["first"]) });
     const state = onState.mock.lastCall?.[0];
     expect(state?.phase).toBe("recording");
     expect(state?.phase === "recording" && state.stream).toBe(recorder.stream);
     expect(recorder.stream).toBe(stream);
-    recorder.ondataavailable?.({ data: new Blob(["first"]) });
     capture.stop();
     capture.stop();
     expect(recorder.stop).toHaveBeenCalledTimes(1);
@@ -151,9 +155,9 @@ describe("Narrated Videos screen capture", () => {
     pending.resolve(previous.stream);
     await starting;
 
-    expect(onState.mock.calls.map(([state]) => state.phase)).toEqual(["opening", "idle", "opening", "recording"]);
+    expect(onState.mock.calls.map(([state]) => state.phase)).toEqual(["opening", "idle", "opening", "starting"]);
     const state = onState.mock.lastCall?.[0];
-    expect(state?.phase === "recording" && state.stream).toBe(current.stream);
+    expect(state?.phase === "starting" && state.stream).toBe(current.stream);
     expect(previous.video.stop).toHaveBeenCalledTimes(1);
     expect(current.video.stop).not.toHaveBeenCalled();
     expect(current.audio[0].stop).not.toHaveBeenCalled();
@@ -176,6 +180,7 @@ describe("Narrated Videos screen capture", () => {
     const { stream, video } = displayStream();
     getDisplayMedia.mockResolvedValue(stream);
     await capture.start(true);
+    FakeRecorder.latest!.ondataavailable?.({ data: new Blob(["frame"]) });
     expect(onState).toHaveBeenLastCalledWith({ phase: "recording", stream, notice: expect.stringContaining("not shared") });
     capture.stop();
     await vi.advanceTimersByTimeAsync(10000);

@@ -2,7 +2,7 @@ import { createCapturePicker } from "../recording/capture-picker";
 import { videoExtensionFromMimeType } from "../recording/discussion-capture";
 import { requestScreenShareStream, SCREEN_AUDIO_NOT_GRANTED_NOTICE } from "../recording/screen-source";
 
-export type ScreenCaptureState = ({ phase: "recording"; stream: MediaStream } | { phase: "idle" | "opening" | "finishing" }) & {
+export type ScreenCaptureState = ({ phase: "starting" | "recording"; stream: MediaStream } | { phase: "idle" | "opening" | "finishing" }) & {
   error?: string;
   notice?: string;
 };
@@ -75,7 +75,8 @@ export function createLectureScreenCapture({
         }
       };
 
-      current.finish = finish;
+      const notice = shareSystemAudio && !hasSystemAudio ? SCREEN_AUDIO_NOT_GRANTED_NOTICE : undefined;
+      current.finish = () => { if (chunks.length) finish(); };
       current.dispose = () => {
         clearTimeout(finishTimer);
         video.removeEventListener("ended", finish);
@@ -92,7 +93,9 @@ export function createLectureScreenCapture({
         }
       };
       recorder.ondataavailable = ({ data }) => {
-        if (session === current && data.size) chunks.push(data);
+        if (session !== current || !data.size) return;
+        chunks.push(data);
+        if (chunks.length === 1 && finishTimer === undefined) onState({ phase: "recording", stream, notice });
       };
       recorder.onerror = () => clear(current, "The browser stopped recording before the video could be saved.");
       recorder.onstop = () => {
@@ -107,12 +110,12 @@ export function createLectureScreenCapture({
         if (clear(current)) onCaptured(file, hasSystemAudio);
       };
       video.addEventListener("ended", finish, { once: true });
-      recorder.start(1000);
+      recorder.start(250);
       if (session !== current || finishTimer !== undefined) return;
       onState({
-        phase: "recording",
+        phase: "starting",
         stream,
-        notice: shareSystemAudio && !hasSystemAudio ? SCREEN_AUDIO_NOT_GRANTED_NOTICE : undefined,
+        notice,
       });
     } catch (error) {
       const pickerClosed = error instanceof DOMException && error.name === "NotAllowedError";

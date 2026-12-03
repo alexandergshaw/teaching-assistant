@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, List, ListItemButton, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { extractDeckSourceFileAction } from "@/app/actions/deck-source";
 import { transcribeLiveAudioAction } from "@/app/actions/live-class";
@@ -54,6 +54,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   const setAnnouncementScope = (scope: string) => update((previous) => ({ ...previous, announcementScope: scope }));
   const [capturing, setCapturing] = useState(false);
   const [captureStream, setCaptureStream] = useState<MediaStream | null>(null);
+  const pendingCaptures = useRef<{ file: File; hasSystemAudio: boolean }[]>([]);
   const [automaticProgress, setAutomaticProgress] = useState<LectureAutomaticProgress>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -397,6 +398,12 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
   </>;
 
   const projectReady = !loading && !loadError;
+  const importNextCapture = useEffectEvent(() => {
+    if (!projectReady || work.current) return;
+    const next = pendingCaptures.current.shift();
+    if (next) addRecordings([next.file], next.hasSystemAudio);
+  });
+  useLayoutEffect(() => { importNextCapture(); }, [projectReady, capturing, busy]);
 
   return (
     <Stack ref={workspace} spacing={3} sx={{ p: { xs: 1, md: 2 }, minWidth: 0 }}>
@@ -426,9 +433,18 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
         {taskFeedback}
       </Stack>}
 
+      </>}
       <Section title="Recordings" id="lecture-recordings">
         <Box sx={{ display: "grid", gap: 2, alignItems: "start", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: selected || screenPreview ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)" } }}>
           <Stack spacing={1} sx={{ minWidth: 0 }}>
+            <LectureScreenCapture active={active} disabled={Boolean(confirmation)}
+              audioPreferenceReady={projectReady} shareSystemAudio={projectReady && (project.shareSystemAudio ?? false)}
+              onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
+              onPreviewChange={setCaptureStream} onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => {
+                if (projectReady && !work.current) addRecordings([file], hasSystemAudio);
+                else pendingCaptures.current.push({ file, hasSystemAudio });
+              }} />
+            {projectReady && <>
             <Stack direction="row" spacing={1} sx={{ gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 10rem), 1fr))" }}>
               <UploadButton label="Upload recording video" accept={LECTURE_VIDEO_ACCEPT} multiple disabled={disabled} onFiles={(files) => addRecordings(files)} />
               <Button aria-haspopup="dialog" onClick={(event) => openPanel("context", event.currentTarget)}>Project context</Button>
@@ -445,10 +461,6 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             {canManageVoices && <LectureVoiceManager active={active} disabled={disabled || Boolean(confirmation)} selectedVoice={project.voice}
               selectionRequired={project.voiceSelectionRequired}
               onSelectVoice={selectProjectVoice} onVoiceSaved={voiceSaved} onVoiceDeleted={voiceDeleted} />}
-            <LectureScreenCapture active={active} disabled={Boolean(busy) || Boolean(confirmation)}
-              shareSystemAudio={project.shareSystemAudio ?? false}
-              onShareSystemAudioChange={(checked) => update((previous) => ({ ...previous, shareSystemAudio: checked }))}
-              onPreviewChange={setCaptureStream} onCapturingChange={setCapturing} onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)} />
             {project.parts.length > 0 && <>
               <List disablePadding aria-label="Recordings" sx={{ maxHeight: 180, overflowY: "auto" }}>
                 {project.parts.map((part, partIndex) => (
@@ -466,6 +478,7 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
               </Stack>
 
             </>}
+            </>}
           </Stack>
 
           {(selected || screenPreview) && <Stack spacing={1} sx={{ minWidth: 0 }}>
@@ -480,9 +493,10 @@ function LectureWorkspace({ account, active, canManageVoices }: { account: strin
             </>}
           </Stack>}
         </Box>
-        <LectureDownloads parts={project.parts} announcement={lectureAnnouncementDownload(project)} disabled={disabled} />
+        {projectReady && <LectureDownloads parts={project.parts} announcement={lectureAnnouncementDownload(project)} disabled={disabled} />}
       </Section>
 
+      {projectReady && <>
       {history.error && <Alert severity="warning" action={<Button onClick={history.retry}>Retry import</Button>}>{history.error}</Alert>}
       {history.archiveFailures > 0 && <Alert severity="warning" action={<Button onClick={history.retryArchive}>Retry saving files</Button>}>
         Some generated files could not be saved to Recording history.

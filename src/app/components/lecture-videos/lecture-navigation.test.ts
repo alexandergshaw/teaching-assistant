@@ -24,7 +24,9 @@ describe("lecture workspace shortcuts", () => {
     expect(recordingTile).toContain("<LectureScreenCapture");
     expect(recordingTile).toContain("<LectureRecordingPlayer");
     expect(recordingTile).toContain('onFiles={(files) => addRecordings(files)}');
-    expect(recordingTile).toContain('onCaptured={(file, hasSystemAudio) => addRecordings([file], hasSystemAudio)}');
+    expect(recordingTile).toContain('if (projectReady && !work.current) addRecordings([file], hasSystemAudio)');
+    expect(recordingTile).toContain('pendingCaptures.current.push({ file, hasSystemAudio })');
+    expect(recordingTile.indexOf("<LectureScreenCapture")).toBeLessThan(recordingTile.indexOf("Upload recording video"));
     const player = source("./LectureRecordingPlayer.tsx");
     expect(player).toContain("controls={ready} playsInline");
     expect(player).toContain("ensureFiniteDuration(video, controller.signal).then(finish, finish)");

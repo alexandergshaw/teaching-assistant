@@ -3,6 +3,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Checkbox, FormControlLabel, Stack, Typography } from "@mui/material";
 import { createLectureScreenCapture, type ScreenCaptureState } from "./lecture-screen-capture";
+import { LectureDownloadButton } from "./LectureDownloads";
+import type { LectureDownload } from "./lecture-downloads";
+import { requestLectureFileDownload } from "./lecture-output-downloads";
 
 type Props = {
   active: boolean;
@@ -11,11 +14,14 @@ type Props = {
   onPreviewChange: (stream: MediaStream | null) => void;
   onCaptured: (file: File, hasSystemAudio: boolean) => void;
   shareSystemAudio?: boolean;
+  audioPreferenceReady?: boolean;
   onShareSystemAudioChange?: (checked: boolean) => void;
 };
 
-export default function LectureScreenCapture({ active, disabled, onCapturingChange, onPreviewChange, onCaptured, shareSystemAudio = false, onShareSystemAudioChange }: Props) {
+export default function LectureScreenCapture({ active, disabled, onCapturingChange, onPreviewChange, onCaptured, shareSystemAudio = false, audioPreferenceReady = true, onShareSystemAudioChange }: Props) {
   const [state, setState] = useState<ScreenCaptureState>({ phase: "idle" });
+  const [lastRecording, setLastRecording] = useState<LectureDownload>();
+  const [downloadError, setDownloadError] = useState(false);
   const callbacks = useRef({ onCapturingChange, onPreviewChange, onCaptured });
   const capture = useRef<ReturnType<typeof createLectureScreenCapture> | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -43,7 +49,17 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
         callbacks.current.onPreviewChange(next.phase === "recording" ? next.stream : null);
       },
       onCapturingChange: (capturing) => callbacks.current.onCapturingChange?.(capturing),
-      onCaptured: (file, hasSystemAudio) => callbacks.current.onCaptured(file, hasSystemAudio),
+      onCaptured: (file, hasSystemAudio) => {
+        const original: LectureDownload = { id: "latest-capture", kind: "original", label: "Original recording", fileName: file.name, blob: file };
+        setLastRecording(original);
+        try {
+          requestLectureFileDownload(original);
+          setDownloadError(false);
+        } catch {
+          setDownloadError(true);
+        }
+        callbacks.current.onCaptured(file, hasSystemAudio);
+      },
     });
     void capture.current.start(shareSystemAudio);
   }
@@ -55,18 +71,18 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
         {capturing ? (
           <>
             <Button ref={stopButton} variant="contained" disabled={state.phase !== "recording"} onClick={() => capture.current?.stop()}>
-              Stop and add recording
+              Stop &amp; download
             </Button>
             <Button ref={cancelButton} onClick={() => capture.current?.cancel()}>Cancel recording</Button>
           </>
         ) : (
           <>
-            <Button ref={startButton} variant="outlined" disabled={!active || disabled} onClick={startCapture}>
+            <Button ref={startButton} variant="contained" disabled={!active || disabled} onClick={startCapture}>
               Record screen
             </Button>
             <FormControlLabel
               label="Include shared screen audio"
-              control={<Checkbox checked={shareSystemAudio} disabled={!active || disabled}
+              control={<Checkbox checked={shareSystemAudio} disabled={!active || disabled || !audioPreferenceReady}
                 onChange={(_, checked) => onShareSystemAudioChange?.(checked)} />}
             />
           </>
@@ -78,6 +94,10 @@ export default function LectureScreenCapture({ active, disabled, onCapturingChan
       </Typography>}
       {state.notice && <Alert severity="info">{state.notice}</Alert>}
       {state.error && <Alert severity="warning">{state.error}</Alert>}
+      {!capturing && lastRecording && <Stack spacing={0.5} sx={{ justifyItems: "start" }}>
+        <Typography variant="body2" role="status">{downloadError ? "Download the recording using the link below." : "Original video download requested."}</Typography>
+        <LectureDownloadButton file={lastRecording} label="Download last screen recording" disabled={false} />
+      </Stack>}
     </Stack>
   );
 }

@@ -781,7 +781,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
         )}
       </Box>
       <Accordion className={chatStyles.setupDisclosure} expanded={setupExpanded} onChange={(_, expanded) => setSetupExpanded(expanded)}>
-        <AccordionSummary ref={setupSummaryRef} expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
+        <AccordionSummary component="button" ref={setupSummaryRef} expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
         <AccordionDetails>
         <Box className={chatStyles.setupGrid}>
         <>

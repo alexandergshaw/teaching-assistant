@@ -30,6 +30,7 @@ import TabHeader from "../TabHeader";
 import RubricProvenance from "../grading-results/RubricProvenance";
 import GeneratedRubricCard from "../grading-results/GeneratedRubricCard";
 import SubmissionClassificationBadge from "../grading/SubmissionClassificationBadge";
+import { ChatShortcuts } from "./ChatShortcuts";
 import { ChatComposer } from "./ChatComposer";
 import { oversizedReviewCandidate, singleStudentOversizedRefusal } from "./oversizedReviewCandidate";
 import { createSingleProjectEnvelope } from "./single-project-envelope";
@@ -765,11 +766,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
     >
       <TabHeader eyebrow="Grading" title="Grading Chat" />
       <Box ref={sessionActionsRef} className={chatStyles.sessionActions}>
-        <Box component="nav" aria-label="Grading chat shortcuts" className={chatStyles.shortcuts}>
-          <Button size="small" onClick={() => { setSetupExpanded(true); setupSummaryRef.current?.focus(); setupSummaryRef.current?.scrollIntoView({ block: "start" }); }}>Setup</Button>
-          <Button size="small" onClick={() => { submissionsRef.current?.focus(); submissionsRef.current?.scrollIntoView({ block: "start" }); }}>Add submission</Button>
-          {hasRows && <Button size="small" onClick={() => { resultsRef.current?.focus(); resultsRef.current?.scrollIntoView({ block: "start" }); }}>Results ({driver.run?.results.length})</Button>}
-        </Box>
+        <ChatShortcuts setup={setupSummaryRef} submissions={submissionsRef} results={resultsRef} count={driver.run?.results.length ?? 0} openSetup={() => setSetupExpanded(true)} />
         <Button variant="outlined" size="small" disabled={preparing && !directPreparing} onClick={handleNewSession}
           aria-describedby={preparing && !directPreparing ? "grading-chat-new-session-unavailable" : undefined}>
           New session

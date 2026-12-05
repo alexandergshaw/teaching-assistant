@@ -30,6 +30,7 @@ import TabHeader from "../TabHeader";
 import RubricProvenance from "../grading-results/RubricProvenance";
 import GeneratedRubricCard from "../grading-results/GeneratedRubricCard";
 import SubmissionClassificationBadge from "../grading/SubmissionClassificationBadge";
+import { ChatShortcuts } from "./ChatShortcuts";
 import { ChatComposer } from "./ChatComposer";
 import { oversizedReviewCandidate, singleStudentOversizedRefusal } from "./oversizedReviewCandidate";
 import { createSingleProjectEnvelope } from "./single-project-envelope";
@@ -269,6 +270,9 @@ export function GradingChatPanel(props: GradingChatPanelProps) {
 function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: GradingChatPanelProps) {
   const [editInstance] = useState(newChatEditInstance);
   const panelRef = useRef<HTMLDivElement>(null);
+  const setupSummaryRef = useRef<HTMLButtonElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
+  const submissionsRef = useRef<HTMLDivElement>(null);
   const sessionActionsRef = useRef<HTMLDivElement>(null);
   const [setupExpanded, setSetupExpanded] = useState(true);
 
@@ -762,6 +766,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
     >
       <TabHeader eyebrow="Grading" title="Grading Chat" />
       <Box ref={sessionActionsRef} className={chatStyles.sessionActions}>
+        <ChatShortcuts setup={setupSummaryRef} submissions={submissionsRef} results={resultsRef} count={driver.run?.results.length ?? 0} openSetup={() => setSetupExpanded(true)} />
         <Button variant="outlined" size="small" disabled={preparing && !directPreparing} onClick={handleNewSession}
           aria-describedby={preparing && !directPreparing ? "grading-chat-new-session-unavailable" : undefined}>
           New session
@@ -773,7 +778,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
         )}
       </Box>
       <Accordion className={chatStyles.setupDisclosure} expanded={setupExpanded} onChange={(_, expanded) => setSetupExpanded(expanded)}>
-        <AccordionSummary expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
+        <AccordionSummary component="button" ref={setupSummaryRef} expandIcon={<Box component="span" aria-hidden="true">+</Box>}>{sessionReady ? "Assignment setup (locked)" : "Assignment setup"}</AccordionSummary>
         <AccordionDetails>
         <Box className={chatStyles.setupGrid}>
         <>
@@ -918,7 +923,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
       }} />
 
       {hasRows && driver.run && (
-        <Box component="section" aria-label="Grading results" className={chatStyles.stream} aria-busy={busy}>
+        <Box ref={resultsRef} tabIndex={-1} component="section" aria-label="Grading results" className={chatStyles.stream} aria-busy={busy}>
         {prioritySourceIndices.size > 0 && <Alert severity="info">Latest ZIP submissions appear first; earlier results remain below.</Alert>}{driver.run && <RubricProvenance run={driver.run} />}
         <SubmissionClassificationBadge classification={driver.run.submissionClassification} />
         {driver.generatedRubric && <GeneratedRubricCard generatedRubric={driver.generatedRubric} />}
@@ -972,7 +977,7 @@ function GradingChatPanelForAccount({ copiedKey, onCopy, onOpenPreview }: Gradin
         />
 
       </Box>
-      <Box className={chatStyles.stickyComposer}>
+      <Box ref={submissionsRef} role="region" aria-label="Add submission" tabIndex={-1} className={chatStyles.stickyComposer}>
         <PartialHandoffNotice omissions={partialOmissions} records={partialRecords} observer={authObserver} />
         {waitingArchiveNames.length > 0 && <Alert severity="info" role="status">Waiting for review: {waitingArchiveNames.join(", ")}. These archives have not yet been submitted.</Alert>}
         <LargeZipRecovery key={`${visibleDropEpoch}:${reviewFile?.id ?? "idle"}`} autoSubmit={reviewFile?.autoSubmit} knownIdentity={reviewFile?.knownIdentity} onManualOpen={() => archiveReviewQueue.current.reserve()} onSelectionStart={() => setPrioritySourceIndices(new Set())} onAdmitted={(indices) => setPrioritySourceIndices((previous) => new Set([...previous, ...indices]))} onSubmit={handlePartialHandoff} incomingFile={reviewFile?.file} onClose={() => { const next = archiveReviewQueue.current.complete(); setWaitingArchiveNames(archiveReviewQueue.current.waitingNames()); setReviewFile(next ? { ...next, id: ++reviewSequence.current } : null); }} />

@@ -30,7 +30,7 @@
   position: sticky;
   top: var(--chat-session-top);
   z-index: 3;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
+  display: grid; grid-template-columns: minmax(0, max-content) max-content;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) 0;
@@ -118,7 +118,7 @@
 }
 
 .splitActions {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), max-content));
+  display: grid; grid-template-columns: minmax(0, max-content) max-content;
   gap: var(--space-2);
   justify-content: start;
 }
@@ -244,5 +244,19 @@
 @media (max-width: 700px) {
   .setupGrid, .settingsGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.shortcuts {
+  display: grid;
+  grid-auto-columns: max-content;
+  grid-auto-flow: column;
+  align-items: center;
+}
+
+@media (max-width: 540px) {
+  .sessionActions {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
   }
 }

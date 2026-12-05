@@ -443,3 +443,7 @@ subprocesses and files. They do not establish worker semantic judgment, true
 provider identity, hostile-process isolation, reliable process-tree termination,
 live service behavior or rendered component behavior. No component is rendered
 by this repository's tests.
+
+## Release completion
+
+For app changes on the standing main-release path, a focused test pass triggers the full Linux gates. Continue in the same task through a green run on the exact candidate, a fast-forward to main, deployment of that revision, and execution of the requested user workflow in production. A preview or unit test alone cannot close the task. For recovery behavior, exercise the failure in an isolated user session and verify the resulting actions, including the contents of any copy or download. Report the gate run, main revision, and observed production result. If a stage fails, repair it and revalidate the candidate. If access blocks progress, identify the exact stage and keep the release open.

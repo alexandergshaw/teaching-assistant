@@ -50,22 +50,34 @@ export async function buildLectureAnnouncement(project: LectureProject, signal: 
     }
     if (speech.length > textBudget || part.focus.length > textBudget) report("Source text was shortened; review for omitted instructions.");
     if (frames.length) report("Screens were sampled; review for content between samples.");
-    if (!frames.length && !speech.trim() && !part.focus.trim()) throw new Error(`No spoken or visible content could be read from ${name}. Add captions or recording notes and try again.`);
+    if (!frames.length && !speech.trim() && !part.focus.trim()) { report("No spoken or visible content could be read."); continue; }
     if (!frames.length && !speech.trim()) report("Instructor notes only; recorded content was unavailable.");
-    const result = await runtime.read({ frames, speech: speech.slice(0, textBudget), notes: part.focus.slice(0, textBudget), duration: part.duration });
+    const result = await runtime.read({ frames, speech: speech.slice(0, textBudget), notes: part.focus.slice(0, textBudget), duration: part.duration }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : "Recording analysis failed." }));
     signal.throwIfAborted();
-    if ("error" in result) throw new Error(`${name}: ${result.error}`);
+    if ("error" in result) { report(result.error); continue; }
     result.issues.forEach((issue) => report(issue.message, issue.timeSec));
     if (!result.sections.length) report("No readable announcement instructions were identified. Review this recording before sending.");
     evidence.push({ recordingId: part.id, recordingTitle: name, sections: result.sections.map((section, sectionIndex) => ({ ...section, id: `part_${index}_section_${sectionIndex}` })) });
   }
-  if (evidence.reduce((count, item) => count + item.sections.length, 0) > 40) throw new Error("These recordings contain more than 40 announcement sections. Draft for the selected recording or choose fewer recordings.");
-  progress("Drafting the announcement…");
-  const result = await runtime.draft({ sections: evidence.flatMap((item) => item.sections), exemplar: project.announcementExemplar?.text, ...(project.revisionInstructions && { instructions: project.revisionInstructions }) });
-  signal.throwIfAborted();
-  if ("error" in result) throw new Error(result.error);
-  if (!result.message.trim()) throw new Error("The draft was empty. Review the recording evidence and try again.");
-  return { ...result, issues: [...issues, ...result.issues], evidence, partIds: project.parts.map((part) => part.id) };
+  try {
+    if (!evidence.some((item) => item.sections.length)) throw new Error("Recording details were unavailable.");
+    if (evidence.reduce((count, item) => count + item.sections.length, 0) > 40) throw new Error("These recordings contain more than 40 announcement sections. Draft for the selected recording or choose fewer recordings.");
+    progress("Drafting the announcement…");
+    const result = await runtime.draft({ sections: evidence.flatMap((item) => item.sections), exemplar: project.announcementExemplar?.text, ...(project.revisionInstructions && { instructions: project.revisionInstructions }) });
+    signal.throwIfAborted();
+    if ("error" in result) throw new Error(result.error);
+    if (!result.message.trim()) throw new Error("The draft was empty. Review the recording evidence and try again.");
+    return { ...result, issues: [...issues, ...result.issues], evidence, partIds: project.parts.map((part) => part.id) };
+  } catch (error) {
+    signal.throwIfAborted();
+    const titles = project.parts.map((part, index) => partName(part, index));
+    const sections = evidence.flatMap((item) => item.sections);
+    const title = sections[0]?.title || titles[0];
+    const intro = titles.length === 1 ? `Please take a look at “${titles[0]}”.` : `Please review these recordings: ${titles.join(", ")}.`;
+    const details = sections.map((section) => [section.title, ...section.instructions].join("\n"));
+    issues.push({ message: `Review before sharing. ${error instanceof Error ? error.message : "Announcement generation failed."} This draft uses the available recording details.` });
+    return { title, message: ["Hi everyone,", intro, ...details].join("\n\n"), issues, evidence, partIds: project.parts.map((part) => part.id) };
+  }
 }
 
 export function watchLink(value: string): string {

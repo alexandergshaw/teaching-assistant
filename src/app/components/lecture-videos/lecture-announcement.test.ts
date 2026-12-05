@@ -5,6 +5,7 @@ import { emptyProject, type LecturePart } from "./lectureProject";
 import type { AnnouncementSection } from "@/lib/lecture-recording-announcement";
 vi.mock("@/app/actions/lecture-recording-announcement", () => ({ readLectureAnnouncementEvidenceAction: vi.fn(), draftLectureRecordingAnnouncementAction: vi.fn() }));
 vi.mock("@/app/actions/media", () => ({ generateSlidesAction: vi.fn() }));
+vi.mock("./lecture-caption-transcription", () => ({ transcribeLectureRecordingSpeech: vi.fn() }));
 const part: LecturePart = { id: "p", title: "Screen recording", focus: "Include the extra practice", source: new File(["video"], "recording.webm"), duration: 24.848, cues: [], audioMode: "source", watchUrl: "https://watch.example.test/one" };
 const section: AnnouncementSection = { id: "one", kind: "assignment", title: "Explore Rize", instructions: ["Read pages 1-3"], anchors: ["pages 1-3"], evidence: [{ source: "frame", timeSec: 3, quote: "Read pages 1-3" }] };
 const runtime = () => ({
@@ -45,7 +46,7 @@ describe("recording announcement evidence", () => {
     expect(io.frames).toHaveBeenCalledOnce();
     expect(io.read).toHaveBeenCalledWith(expect.objectContaining({ speech: "[2-5 s] Read the handout" }));
   });
-  it("uses notes beyond media limits, reports missing visuals and fails with no evidence", async () => {
+  it("uses notes beyond media limits, reports missing visuals and returns a flagged draft with no evidence", async () => {
     const io = runtime();
     const result = await buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, duration: 4000 }] }, signal(), vi.fn(), io);
     expect(io.frames).not.toHaveBeenCalled();
@@ -53,7 +54,17 @@ describe("recording announcement evidence", () => {
     expect(result.issues.some((issue) => issue.message.includes("Instructor notes only"))).toBe(true);
     io.frames.mockResolvedValue([]);
     io.speech.mockRejectedValue(new Error("unreadable"));
-    await expect(buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, focus: "" }] }, signal(), vi.fn(), io)).rejects.toThrow("No spoken or visible content");
+    const fallback = await buildLectureAnnouncement({ ...emptyProject(), parts: [{ ...part, focus: "" }] }, signal(), vi.fn(), io);
+    expect(fallback.message).toContain(part.title);
+    expect(fallback.issues.some((issue) => issue.message.includes("Review before sharing"))).toBe(true);
+  });
+  it("keeps source instructions available for copying after a writer failure", async () => {
+    const io = runtime();
+    io.draft.mockRejectedValue(new Error("Writer unavailable"));
+    const project = { ...emptyProject(), parts: [part] };
+    const result = await buildLectureAnnouncement(project, signal(), vi.fn(), io);
+    expect(result.issues).toContainEqual({ message: expect.stringContaining("Writer unavailable") });
+    expect(copiedLectureAnnouncement({ ...project, announcementBody: result.message })).toContain("Read pages 1-3");
   });
   it("uses unique valid section IDs across recordings and aborts before drafting", async () => {
     const io = runtime();

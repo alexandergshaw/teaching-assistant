@@ -10,7 +10,7 @@ const results = read("GradingResults.tsx");
 const context = read("grading-results/GradingResultsContext.tsx");
 
 function composerContainsOnlyInput(source: string): boolean {
-  const start = source.indexOf("<Box ref={submissionsRef} role="region" aria-label="Add submission" tabIndex={-1} className={chatStyles.stickyComposer}>");
+  const start = source.indexOf('className={chatStyles.stickyComposer}>');
   if (start < 0) return false;
   const dock = source.slice(start, source.indexOf("</Box>", start));
   return dock.includes("<ChatComposer") && !/<(?:LedgerNotice|RecordingSplitConfirm|GradingProgress|ChatRepositoryEvidence|ChatRepositoryMappings|ChatFileRolePreview)\b/.test(dock);
@@ -19,7 +19,7 @@ function composerContainsOnlyInput(source: string): boolean {
 describe("responsive grading chat presentation wiring", () => {
   it("keeps every intake surface in flow, with only the input inside the dock", () => {
     expect(composerContainsOnlyInput(panel)).toBe(true);
-    const dock = panel.indexOf("<Box ref={submissionsRef} role="region" aria-label="Add submission" tabIndex={-1} className={chatStyles.stickyComposer}>");
+    const dock = panel.indexOf('className={chatStyles.stickyComposer}>');
     for (const name of ["LedgerNotice", "RecordingSplitConfirm", "GradingProgress"]) {
       expect(panel.indexOf("<" + name)).toBeGreaterThan(-1);
       expect(panel.indexOf("<" + name)).toBeLessThan(dock);

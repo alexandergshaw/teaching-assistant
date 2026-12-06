@@ -8,16 +8,13 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
 import RecordingWorkflowEditor from "./RecordingWorkflowEditor";
+import { LECTURE_VIDEO_ACCEPT } from "./lecture-videos/lectureMedia";
 
 type Frame = { timeSec: number; base64: string; included: boolean };
 type TargetTab = { id: number; key: string; title: string };
@@ -143,19 +140,24 @@ export default function RecordingWorkflowCompanion() {
     <AccordionDetails sx={grid}>
       <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
       <Box sx={buttons}>
-        <Button component="label" variant="outlined" disabled={busy}>Choose recording<input hidden type="file" accept="video/*" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void prepare(file); }} /></Button>
+        <Button component="label" variant="outlined" disabled={busy}>Choose recording<input hidden type="file" accept={LECTURE_VIDEO_ACCEPT} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void prepare(file); }} /></Button>
         <Button component="label" disabled={busy}>Load workflow JSON<input hidden type="file" accept="application/json,.json" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></Button>
       </Box>
       {fileName && <Typography variant="body2">Recording: {fileName}</Typography>}
       {frames.length > 0 && <Box sx={grid}>
         <Typography component="h3" variant="subtitle1">Review frames ({included} of {frames.length} selected)</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,15rem),1fr))", gap: 2 }}>
-          {frames.map((frame, index) => <Box key={index} sx={{ display: "grid", gap: 1, border: 1, borderColor: "divider", p: 1, borderRadius: 1 }}>
-            <Button aria-label={`Preview frame at ${frame.timeSec.toFixed(1)} seconds`} onClick={() => setPreview(frame)} sx={{ p: 0 }}>
+          {frames.map((frame, index) => <Box key={index} sx={{ display: "grid", gap: 1, border: 1, borderColor: "divider", p: 1, borderRadius: 1, ...(preview === frame ? { gridColumn: "1 / -1" } : {}) }}>
+            <Button aria-label={`Preview frame at ${frame.timeSec.toFixed(1)} seconds`} aria-expanded={preview === frame} aria-controls={`recording-frame-preview-${index}`} onClick={() => setPreview(preview === frame ? null : frame)} sx={{ p: 0 }}>
               {/* Local sampled frames use data URLs and are deliberately previewed before upload. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt={`Recording screen at ${frame.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${frame.base64}`} style={{ width: "100%", height: "auto" }} />
+              <img alt={`Recording screen at ${frame.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${frame.base64}`} style={{ width: "100%", height: "auto", maxHeight: "180px", objectFit: "contain" }} />
             </Button>
+            {preview === frame && <Box component="figure" id={`recording-frame-preview-${index}`} sx={{ display: "grid", gap: 1, m: 0 }}>
+              <Box component="img" alt={`Full recording screen at ${frame.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${frame.base64}`} sx={{ width: "100%", height: "auto" }} />
+              <Typography component="figcaption" variant="body2">Frame at {frame.timeSec.toFixed(1)} seconds</Typography>
+              <Button onClick={() => setPreview(null)}>Close preview</Button>
+            </Box>}
             <FormControlLabel label={`Share ${frame.timeSec.toFixed(1)}s frame`} control={<Checkbox checked={frame.included} disabled={busy} onChange={(_, checked) => { setFrames(previous => previous.map((item, i) => i === index ? { ...item, included: checked } : item)); setReviewed(false); }} />} />
           </Box>)}
         </Box>
@@ -185,11 +187,6 @@ export default function RecordingWorkflowCompanion() {
         </Box>}
       </Box>}
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
-      <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} maxWidth="lg" fullWidth>
-        <DialogTitle>Frame at {preview?.timeSec.toFixed(1)} seconds</DialogTitle>
-        <DialogContent>{preview && <Box component="img" alt={`Full recording screen at ${preview.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${preview.base64}`} sx={{ width: "100%", height: "auto" }} />}</DialogContent>
-        <DialogActions><Button onClick={() => setPreview(null)} autoFocus>Close preview</Button></DialogActions>
-      </Dialog>
     </AccordionDetails>
   </Accordion>;
 }

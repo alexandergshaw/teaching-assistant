@@ -104,6 +104,14 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
         {!cell?.saved && scanStatus && scanStatus !== "ungraded" && <RepoGradeStatusChip status={scanStatus} />}
       </Box>
     </Box>
+    {draft && <RepoResultCopy key={draft.generation} repo={repo.name} folder={folder} source="saved"
+      feedback={{ overall: draft.feedback ?? "", strengths: draft.feedback_sections?.strengths ?? "", improvements: draft.feedback_sections?.improvements ?? "", resubmitNotice: draft.feedback_sections?.resubmitNotice ?? "" }}
+      rubric={draft.rubric ?? []} distinguishSource={false} copyLabel="Copy review-only draft" />}
+    {generalAttempt?.general_review_feedback && <RepoResultCopy key={generalAttempt.generation} repo={repo.name} folder={folder} source="saved"
+      feedback={{ overall: generalAttempt.general_review_feedback.overall ?? "", strengths: "", improvements: "", resubmitNotice: "" }}
+      rubric={generalAttempt.general_review_feedback.rubric.map(item => ({ ...item, score: "" }))} distinguishSource={false} copyLabel="Copy unscored source review" />}
+    {scored && feedback && <RepoResultCopy key={scored.generation} repo={repo.name} folder={folder}
+      source="saved" feedback={feedback} rubric={scored.rubric ?? []} distinguishSource={false} />}
     <Box component={cell?.saved ? "details" : "div"} {...(cell?.saved ? { open: expandEvidence, onToggle: openReview } : {})} className={styles.evidencePanel}>
     {cell?.saved && <Box component="summary" aria-label={`Grade evidence for ${repo.name} / ${folder || "Repository root"}`}>Grade evidence</Box>}
     {draft && <Alert severity="warning" role="status">
@@ -194,14 +202,6 @@ export function RepoGradeResultDetails({ repo, folder, scanStatus, criterionOrde
     </Typography>}
     {!scanStatus && !draft && !provenNoSubmission && !cell?.saved?.scored && cell?.saved?.latest.status !== "no-submission" &&
       <Typography variant="caption" color="text.secondary">Submission unknown</Typography>}
-    {draft && <RepoResultCopy key={draft.generation} repo={repo.name} folder={folder} source="saved"
-      feedback={{ overall: draft.feedback ?? "", strengths: draft.feedback_sections?.strengths ?? "", improvements: draft.feedback_sections?.improvements ?? "", resubmitNotice: draft.feedback_sections?.resubmitNotice ?? "" }}
-      rubric={draft.rubric ?? []} distinguishSource={false} copyLabel="Copy review-only draft" />}
-    {generalAttempt?.general_review_feedback && <RepoResultCopy key={generalAttempt.generation} repo={repo.name} folder={folder} source="saved"
-      feedback={{ overall: generalAttempt.general_review_feedback.overall ?? "", strengths: "", improvements: "", resubmitNotice: "" }}
-      rubric={generalAttempt.general_review_feedback.rubric.map(item => ({ ...item, score: "" }))} distinguishSource={false} copyLabel="Copy unscored source review" />}
-    {scored && feedback && <RepoResultCopy key={scored.generation} repo={repo.name} folder={folder}
-      source="saved" feedback={feedback} rubric={scored.rubric ?? []} distinguishSource={false} />}
     </Box>
   </>;
 }

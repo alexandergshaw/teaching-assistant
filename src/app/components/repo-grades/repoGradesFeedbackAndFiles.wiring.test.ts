@@ -347,6 +347,7 @@ const FROZEN_REPO_GRADES_ROOTS = [
   "RepoGradesStatusBanners.tsx",
   // RG-SEARCH-STICKY Wave A: the sticky working-header shell (browser-safe only).
   "RepoGradesStickyHeader.tsx",
+  "RepoSchoolSearch.tsx",
   "RepoTargetGradeActions.tsx",
   // A16 wave 3 (docs/a16-wave3-scope.md WS-7): a new non-test .ts file in
   // this directory, so this frozen root set gains it in the same edit.

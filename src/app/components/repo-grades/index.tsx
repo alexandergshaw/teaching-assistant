@@ -38,6 +38,7 @@ import { useRepoGradeTargetRequests, type TargetCommand } from "./useRepoGradeTa
 import { useRepoChangedSubmissions } from "./useRepoChangedSubmissions";
 import { gradeSelectionKey, gradeSelectionRectangle, toggleGradeSelection, type GradeSelection } from "./repoGradeSelection";
 import { useRepoGradesAutomaticBlocks } from "../repo-grades-dashboard/useRepoGradesAutomaticBlocks";
+import { RepoSchoolSearch } from "./RepoSchoolSearch";
 import RepoGradesGithubQuota from "./RepoGradesGithubQuota";
 import { useRepoGradesData } from "./useRepoGradesData";
 import {
@@ -595,6 +596,7 @@ function AccountRepoGradesTab({ accountId }: { accountId: string }) {
         title="Repo Grades"
         subtitle="Review repository grades and feedback by class."
       />
+      <RepoSchoolSearch courses={courses} accountId={accountId} selectCourse={(courseId, searchQuery) => setUiState(prev => ({ ...prev, courseId, searchQuery }))} />
       <RepoGradesGithubQuota />
       <Accordion disableGutters elevation={0}>
         <AccordionSummary expandIcon={<SvgIcon><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" /></SvgIcon>}>

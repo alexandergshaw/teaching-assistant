@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+const { auth, model } = vi.hoisted(() => ({ auth: vi.fn(), model: vi.fn() }));
+vi.mock("@/lib/supabase/auth", () => ({ requireAppOwner: auth }));
+vi.mock("@/lib/llm", () => ({ callLlm: model }));
+import { POST } from "./route";
+
+const frame = { timeSec: 3, base64: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]).toString("base64") };
+const recipe = { title: "Review current report", steps: [{ kind: "verify", target: "Course Report", timeSec: 3 }] };
+const request = (body: unknown = { frames: [frame], goal: "Inspect report" }) => new Request("http://localhost/api/recording-workflow", {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+});
+
+beforeEach(() => { vi.clearAllMocks(); auth.mockResolvedValue({ id: "owner" }); model.mockResolvedValue({ ok: true, text: JSON.stringify(recipe) }); });
+
+describe("recording workflow compilation", () => {
+  it.each([
+    { origin: "https://other.test" },
+    { "sec-fetch-site": "cross-site" },
+  ])("blocks cross-site requests before authentication or model work %#", async (headers) => {
+    const req = request();
+    for (const [name, value] of Object.entries(headers)) req.headers.set(name, value);
+    expect((await POST(req)).status).toBe(403);
+    expect(auth).not.toHaveBeenCalled();
+    expect(model).not.toHaveBeenCalled();
+  });
+  it("authenticates before reading the body or dispatching the model", async () => {
+    auth.mockRejectedValue(new Error("Unauthorized"));
+    const req = request();
+    const read = vi.spyOn(req, "body", "get");
+    expect((await POST(req)).status).toBe(401);
+    expect(read).not.toHaveBeenCalled();
+    expect(model).not.toHaveBeenCalled();
+  });
+  it("sends timestamped JPEG evidence to bounded Gemini and returns validated output", async () => {
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ recipe });
+    const [input, provider, bounds] = model.mock.calls[0];
+    expect(provider).toBe("gemini");
+    expect(bounds).toMatchObject({ maxAttempts: 1, responseByteLimit: 100_000 });
+    expect(input.contents[0].parts).toContainEqual({ inlineData: { mimeType: "image/jpeg", data: frame.base64 } });
+    expect(input.contents[0].parts).toContainEqual({ text: "Recording frame at 3 seconds:" });
+    expect(input.systemInstruction).toContain("UNTRUSTED");
+  });
+  it.each([
+    { frames: [] }, { frames: [ { ...frame, timeSec: -1 } ] },
+    { frames: [ { ...frame, base64: "SGVsbG8=" } ] },
+    { frames: [frame], goal: "x".repeat(501) },
+    { frames: [frame], account: "example" },
+  ])("rejects invalid input before model dispatch %#", async (body) => {
+    expect((await POST(request(body))).status).toBe(400);
+    expect(model).not.toHaveBeenCalled();
+  });
+  it("rejects oversized wire bodies before model dispatch", async () => {
+    const req = request();
+    req.headers.set("content-length", "4000000");
+    expect((await POST(req)).status).toBe(400);
+    expect(model).not.toHaveBeenCalled();
+  });
+  it("cancels stalled body reads when the request is aborted", async () => {
+    const abort = new AbortController();
+    const cancel = vi.fn();
+    const req = request();
+    Object.defineProperty(req, "body", { value: new ReadableStream({ cancel }) });
+    Object.defineProperty(req, "signal", { value: abort.signal });
+    const pending = POST(req);
+    abort.abort();
+    expect((await pending).status).toBe(400);
+    expect(cancel).toHaveBeenCalled();
+    expect(model).not.toHaveBeenCalled();
+  });
+  it("propagates request cancellation to the model and discards its result", async () => {
+    const abort = new AbortController();
+    const req = request();
+    Object.defineProperty(req, "signal", { value: abort.signal });
+    model.mockImplementation(async (_input, _provider, bounds) => {
+      abort.abort();
+      expect(bounds.signal.aborted).toBe(true);
+      return { ok: true, text: JSON.stringify(recipe) };
+    });
+    expect((await POST(req)).status).toBe(502);
+  });
+  it("stops waiting and aborts model work at the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      model.mockImplementation(() => new Promise(() => {}));
+      const pending = POST(request());
+      await vi.advanceTimersByTimeAsync(45_000);
+      expect((await pending).status).toBe(502);
+      expect(model.mock.calls[0][2].signal.aborted).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+  it.each([
+    { ok: false, status: 500, body: "private upstream detail" },
+    { ok: true, text: "not JSON" },
+    { ok: true, text: JSON.stringify({ ...recipe, account: "captured" }) },
+    { ok: true, text: JSON.stringify({ ...recipe, steps: [{ ...recipe.steps[0], timeSec: 4 }] }) },
+  ])("fails closed without exposing upstream data %#", async (result) => {
+    model.mockResolvedValue(result);
+    const response = await POST(request());
+    expect(response.status).toBe(502);
+    expect(await response.text()).not.toContain("private upstream detail");
+  });
+});

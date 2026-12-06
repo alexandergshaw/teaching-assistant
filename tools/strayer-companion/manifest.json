@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Teaching Assistant - Replay Companion",
+  "version": "1.1.0",
+  "description": "Replay verified browser steps and prepare unposted Strayer feedback drafts.",
+  "permissions": [
+    "scripting",
+    "activeTab",
+    "storage",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "https://canvas.strayer.edu/*",
+    "https://canvadocs.instructure.com/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://teaching-assistant-pi.vercel.app/*"
+    ]
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzGy04w7XfFcKCoAOj+LQU8PoM+7YKvyrEpL3FRCk1Xrn8eyn5w7QVWq0atM1cf55esAgD10ednlnfrMIch/o2BCiIfyQ++LLaemo7hD5cV2PKdB1V4JY1SiSSNZwdU4feUVGelhGSUZMc+f6H7I8Wgui30mtWtNSxfDKcAEDuwq37mXYFd0P58fQ/jeDc26k3im70uYWznTMUggVKagcEa7e4tNIUZgeuoRBIUPleQb6WmEaZZYHv33fxxbqaGHsPWZVBjB+nTeSMj24ra7blIzvLUD3E9t+0czFSbuquBMekvR5akywhkr0sSNl1ik4s4zmLb81Ta1VfG5X61yjpQIDAQAB",
+  "action": {
+    "default_title": "Bind this HTTPS tab for Teaching Assistant replay"
+  },
+  "minimum_chrome_version": "106"
+}

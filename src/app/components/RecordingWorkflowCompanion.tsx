@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Accordion from "@mui/material/Accordion";
+import AccordionSummary from "@mui/material/AccordionSummary";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
+import RecordingWorkflowEditor from "./RecordingWorkflowEditor";
+
+type Frame = { timeSec: number; base64: string; included: boolean };
+type TargetTab = { id: number; key: string; title: string };
+type Reply = { tabs?: TargetTab[]; status?: string; error?: string; resumeToken?: string; uncertain?: boolean };
+type Runtime = { lastError?: { message?: string }; sendMessage: (id: string, message: object, callback: (reply?: Reply) => void) => void };
+const extensionId = "faemikklcnkaoaopggpgelpdlgkdbkpf";
+const grid = { display: "grid", gap: 2 };
+const buttons = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,12rem),1fr))", gap: 1 };
+const describeError = (error: unknown) => error instanceof Error ? error.message : "The operation could not be completed.";
+
+export default function RecordingWorkflowCompanion() {
+  const [frames, setFrames] = useState<Frame[]>([]);
+  const [fileName, setFileName] = useState("");
+  const [goal, setGoal] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const [preview, setPreview] = useState<Frame | null>(null);
+  const [recipe, setRecipe] = useState<RecordingRecipe | null>(null);
+  const [tabs, setTabs] = useState<TargetTab[]>([]);
+  const [selected, setSelected] = useState("");
+  const [resumeToken, setResumeToken] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  function resetReplay() { setResumeToken(""); setUncertain(false); }
+  function editRecipe(value: RecordingRecipe) { resetReplay(); setRecipe(value); }
+
+  async function prepare(file: File) {
+    setBusy(true); setError(""); setStatus("Sampling frames locally. No recording has been uploaded.");
+    setFrames([]); setRecipe(null); resetReplay(); setReviewed(false); setFileName(file.name);
+    const url = URL.createObjectURL(file);
+    const abort = new AbortController(); controller.current = abort;
+    try {
+      const { extractVideoFrames } = await import("@/lib/narrate-video");
+      const result = await extractVideoFrames(url, 24, { timestampNotes: "", signal: abort.signal });
+      setFrames(result.frames.map(frame => ({ timeSec: frame.timeSec, base64: frame.base64, included: false })));
+      setStatus(result.frames.length ? "Frames are ready. Preview and select the screens you want to share." : "No frames found. Try another recording.");
+    } catch (error) { if (!abort.signal.aborted) setError(describeError(error)); }
+    finally { URL.revokeObjectURL(url); setBusy(false); }
+  }
+
+  async function teach() {
+    resetReplay();
+    setBusy(true); setError(""); setStatus("Creating a workflow from the selected frames...");
+    const abort = new AbortController(); controller.current = abort;
+    try {
+      const response = await fetch("/api/recording-workflow", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: abort.signal,
+        body: JSON.stringify({ goal, frames: frames.filter(frame => frame.included).map(({ timeSec, base64 }) => ({ timeSec, base64 })) }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) throw new Error(result.error || "The recording could not be analyzed.");
+      setRecipe(parseRecordingRecipe(result.recipe));
+      setStatus("Workflow created. Review and edit its steps, then save or replay it.");
+    } catch (error) { if (!abort.signal.aborted) setError(describeError(error)); }
+    finally { setBusy(false); }
+  }
+
+  async function load(file: File) {
+    setError(""); setBusy(true); resetReplay();
+    try {
+      if (file.size > 1024 * 1024) throw new Error("Choose a workflow JSON file smaller than 1 MB.");
+      setRecipe(parseRecordingRecipe(JSON.parse(await file.text())));
+      setStatus(`Loaded ${file.name}. Review its steps before replay.`);
+    } catch (error) { setError(describeError(error)); }
+    finally { setBusy(false); }
+  }
+
+  function save() {
+    setError("");
+    try {
+      const validated = parseRecordingRecipe(recipe);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(validated, null, 2)], { type: "application/json" }));
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = "recording-workflow.json"; anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus("Workflow JSON downloaded. It contains steps only, without recording frames or tab credentials.");
+    } catch (error) { setError(describeError(error)); }
+  }
+
+  async function send(replay = false, resolveGeneration = false) {
+    setBusy(true); setError(""); setStatus(replay ? "Replaying in the selected tab. Waiting for the companion result..." : "Looking for connected tabs...");
+    try {
+      const runtime = (window as Window & { chrome?: { runtime?: Runtime } }).chrome?.runtime;
+      if (!runtime?.sendMessage) throw new Error("Install and enable the companion in Chrome, then open this app in that Chrome profile.");
+      const tab = tabs.find(tab => String(tab.id) === selected);
+      if (replay && !tab) throw new Error("Refresh tabs and choose the target tab first.");
+      const message = resolveGeneration && tab ? { action: "resolveGeneration", id: tab.id, key: tab.key }
+        : replay && tab ? { action: "replay", id: tab.id, key: tab.key, recipe: parseRecordingRecipe(recipe), ...(resumeToken ? { resumeToken } : {}) } : { action: "list" };
+      const reply = await new Promise<Reply>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("The companion has not returned a result. Check the target tab before retrying; replay may still be running.")), 120000);
+        try {
+          runtime.sendMessage(extensionId, message, value => {
+            clearTimeout(timer);
+            if (runtime.lastError || !value) reject(new Error(runtime.lastError?.message || "The companion did not respond. Check that it is enabled."));
+            else resolve(value);
+          });
+        } catch (error) { clearTimeout(timer); reject(error); }
+      });
+      if (reply.uncertain) setUncertain(true);
+      if (reply.error) { setResumeToken(""); throw new Error(reply.error); }
+      if (resolveGeneration) {
+        if (!reply.status) throw new Error("The companion returned no resolution result. Check the selected tab.");
+        resetReplay(); setStatus(reply.status);
+      } else if (!replay) {
+        const found = reply.tabs ?? []; setTabs(found);
+        if (!found.some(tab => String(tab.id) === selected)) resetReplay();
+        setSelected(previous => found.some(tab => String(tab.id) === previous) ? previous : found.length === 1 ? String(found[0].id) : "");
+        setStatus(found.length ? "Choose the tab where this workflow should run." : "No connected tabs. Open Strayer or bind another tab using the companion toolbar icon, then refresh.");
+      } else {
+        setResumeToken(reply.resumeToken || "");
+        if (!reply.status) throw new Error("The companion returned no outcome. Check the target tab before trying again.");
+        setStatus(reply.status);
+      }
+    } catch (error) { setError(describeError(error)); }
+    finally { setBusy(false); }
+  }
+
+  const included = frames.filter(frame => frame.included).length;
+  return <Accordion disableGutters sx={{ m: 2 }}>
+    <AccordionSummary><Typography component="h2">Teach a workflow from a recording</Typography></AccordionSummary>
+    <AccordionDetails sx={grid}>
+      <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
+      <Box sx={buttons}>
+        <Button component="label" variant="outlined" disabled={busy}>Choose recording<input hidden type="file" accept="video/*" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void prepare(file); }} /></Button>
+        <Button component="label" disabled={busy}>Load workflow JSON<input hidden type="file" accept="application/json,.json" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></Button>
+      </Box>
+      {fileName && <Typography variant="body2">Recording: {fileName}</Typography>}
+      {frames.length > 0 && <Box sx={grid}>
+        <Typography component="h3" variant="subtitle1">Review frames ({included} of {frames.length} selected)</Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,15rem),1fr))", gap: 2 }}>
+          {frames.map((frame, index) => <Box key={index} sx={{ display: "grid", gap: 1, border: 1, borderColor: "divider", p: 1, borderRadius: 1 }}>
+            <Button aria-label={`Preview frame at ${frame.timeSec.toFixed(1)} seconds`} onClick={() => setPreview(frame)} sx={{ p: 0 }}>
+              {/* Local sampled frames use data URLs and are deliberately previewed before upload. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt={`Recording screen at ${frame.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${frame.base64}`} style={{ width: "100%", height: "auto" }} />
+            </Button>
+            <FormControlLabel label={`Share ${frame.timeSec.toFixed(1)}s frame`} control={<Checkbox checked={frame.included} disabled={busy} onChange={(_, checked) => { setFrames(previous => previous.map((item, i) => i === index ? { ...item, included: checked } : item)); setReviewed(false); }} />} />
+          </Box>)}
+        </Box>
+        <TextField label="Task goal (optional)" value={goal} disabled={busy} multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} onChange={e => setGoal(e.target.value)} helperText="Describe the result you want to repeat. Do not include passwords or secrets." />
+        <FormControlLabel label="I reviewed the selected screens and excluded sign-in and sensitive content." control={<Checkbox checked={reviewed} disabled={busy} onChange={(_, checked) => setReviewed(checked)} />} />
+        <Button variant="contained" disabled={busy || !included || !reviewed} onClick={() => void teach()}>Create workflow from {included} selected frames</Button>
+      </Box>}
+      {recipe && <Box sx={grid}>
+        <RecordingWorkflowEditor recipe={recipe} onChange={editRecipe} disabled={busy} />
+        <Button variant="outlined" disabled={busy} onClick={save}>Save portable workflow JSON</Button>
+        <Typography component="h3" variant="subtitle1">Replay in Chrome</Typography>
+        <Typography variant="body2">Load the unpacked companion from Chrome Extensions with Developer mode enabled. Strayer tabs appear automatically. For another site, open the target tab and click the companion toolbar icon to explicitly bind it, then refresh below.</Typography>
+        <Box sx={buttons}>
+          <Button component="a" href="/strayer-companion.zip" download>Download Chrome companion</Button>
+          <Button disabled={busy} onClick={() => void send()}>Refresh tabs</Button>
+        </Box>
+        <TextField select label="Target browser tab" value={selected} disabled={busy || !tabs.length} onChange={e => { resetReplay(); setSelected(e.target.value); }}>
+          <MenuItem value="">Choose a connected tab</MenuItem>
+          {tabs.map(tab => <MenuItem key={tab.id} value={String(tab.id)}>{tab.title} · tab {tab.id}</MenuItem>)}
+        </TextField>
+        <Typography variant="body2">Replay acts on the selected live page. Keep that tab open and follow any manual step prompts. Review generated feedback in the page before submitting.</Typography>
+        {resumeToken && <Alert severity="info">Complete the manual action in the selected tab, then continue. Earlier steps will not run again.</Alert>}
+        <Button variant="contained" disabled={busy || !selected || !recipe.steps.length || uncertain} onClick={() => void send(true)}>{resumeToken ? "I completed this step - continue" : "Replay reviewed workflow in selected tab"}</Button>
+        {uncertain && <Box sx={grid}>
+          <Alert severity="warning">The companion could not verify a fresh feedback draft. Inspect the selected page before allowing another attempt.</Alert>
+          <Button disabled={busy || !selected} onClick={() => void send(true, true)}>I checked the draft - allow another attempt</Button>
+        </Box>}
+      </Box>}
+      <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
+      <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} maxWidth="lg" fullWidth>
+        <DialogTitle>Frame at {preview?.timeSec.toFixed(1)} seconds</DialogTitle>
+        <DialogContent>{preview && <Box component="img" alt={`Full recording screen at ${preview.timeSec.toFixed(1)} seconds`} src={`data:image/jpeg;base64,${preview.base64}`} sx={{ width: "100%", height: "auto" }} />}</DialogContent>
+        <DialogActions><Button onClick={() => setPreview(null)} autoFocus>Close preview</Button></DialogActions>
+      </Dialog>
+    </AccordionDetails>
+  </Accordion>;
+}

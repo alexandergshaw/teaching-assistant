@@ -1,5 +1,6 @@
 "use client";
 
+import RecordingWorkflowCompanion from "./components/RecordingWorkflowCompanion";
 import Box from "@mui/material/Box";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
@@ -732,7 +733,10 @@ export default function Home() {
                     <ArtifactDesignTab />
                   </TabShell>
                 )}
-                {manualView === "artifact-design" && automateView === "workflows" && <WorkflowsTab />}
+                {manualView === "artifact-design" && automateView === "workflows" && <>
+                  <RecordingWorkflowCompanion />
+                  <WorkflowsTab />
+                </>}
                 {manualView === "artifact-design" && automateView === "automations" && (
                   <AutomationsTabView onOpenWorkflow={openWorkflow} />
                 )}

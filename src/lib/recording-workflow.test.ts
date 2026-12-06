@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseRecordingRecipe } from "./recording-workflow";
 
 const step = (kind = "verify", timeSec = 0, target = "Inspect the current course report") => ({ kind, timeSec, target });
-const recipe = (steps = [step()]) => ({ title: "Review course evidence", steps });
+const recipe = (steps: unknown[] = [step()]) => ({ title: "Review course evidence", steps });
 
 describe("recording recipe validation", () => {
   it("preserves meaningful generic actions and uncertainty", () => {

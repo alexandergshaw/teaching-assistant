@@ -20,7 +20,7 @@ function scopes(courses: Course[]) {
   return [...Array.from(orgs, org => "org:" + org), ...Array.from(repos).filter(repo => !owners.has(repo.split("/")[0].toLowerCase())).map(repo => "repo:" + repo)];
 }
 
-export function RepoSchoolSearch({ courses, accountId, selectCourse }: { courses: Course[]; accountId: string; selectCourse: (id: string) => void }) {
+export function RepoSchoolSearch({ courses, accountId, selectCourse }: { courses: Course[]; accountId: string; selectCourse: (id: string, name: string) => void }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Match[]>([]);
   const [remaining, setRemaining] = useState<Page[]>([]);
@@ -74,7 +74,7 @@ export function RepoSchoolSearch({ courses, accountId, selectCourse }: { courses
       <Button variant="outlined" type="submit" disabled={busy || !courses.length || term.length < 2}>Search assignment titles</Button>
     </Box>
     {term.length >= 2 && <Typography variant="body2">{students.length} student matches</Typography>}
-    {students.map(({ course, name }) => <Button key={course.id + ":" + name} sx={{ justifySelf: "start" }} onClick={() => selectCourse(course.id)}>
+    {students.map(({ course, name }) => <Button key={course.id + ":" + name} sx={{ justifySelf: "start" }} onClick={() => selectCourse(course.id, name)}>
       {name} · {course.institution} · {course.name} {course.term}
     </Button>)}
     {hits.map(hit => <Link key={hit.url} href={hit.url} target="_blank" rel="noopener noreferrer">{hit.title} · {hit.repo}/{hit.path}</Link>)}

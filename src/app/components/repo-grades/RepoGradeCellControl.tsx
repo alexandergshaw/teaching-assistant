@@ -38,7 +38,7 @@ import { FormLabel } from "@mui/material";
 import { useId, useRef, useState } from "react";
 import { Collapse, ListItemText, MenuItem, Select, Typography } from "@mui/material";
 import TextField from "@mui/material/TextField";
-import { CopyStatus, useFeedbackCopy } from "./RepoDashboardFeedback";
+import { CopyStatus, RepoResultCopy, useFeedbackCopy } from "./RepoDashboardFeedback";
 import RepoGradeActionsMenu from "./RepoGradeActionsMenu";
 import RepoGradeRubricScores from "./RepoGradeRubricScores";
 import RepoGradeStatusChip from "./RepoGradeStatusChip";
@@ -531,6 +531,7 @@ export default function RepoGradeCellControl({
       {edit.rubricAreas.length > 0 && edit.generatedScore !== null && edit.score !== edit.generatedScore && (
         <Box component="span" className={styles.postReason}>Rubric scores are from the generated result ({edit.generatedScore}).</Box>
       )}
+      <RepoResultCopy repo={row.repo} folder={column.folder} source="browser" feedback={feedbackEdit} rubric={edit.rubricAreas} distinguishSource={hasSavedResult} />
       <CopyStatus copied={copiedKey !== null} failed={copyFailed} compact />
       <Collapse in={detailsOpen} timeout={0} unmountOnExit sx={{ width: "100%" }}>
           <RowFeedbackBoxes

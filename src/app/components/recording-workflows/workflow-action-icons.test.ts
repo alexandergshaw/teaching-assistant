@@ -30,7 +30,9 @@ describe("workflow action icon labels", () => {
         instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() }));
       const root = parse(html); root.querySelectorAll("style").forEach(style => style.remove());
       expect(root.textContent).toContain("sections 001, 002");
-      expect(root.querySelectorAll("button").find(button => button.textContent === "Start grading and watching")?.hasAttribute("disabled")).toBe(!supported);
+      const start = root.querySelector('button[aria-label="Start CIS110"]');
+      expect(start).not.toBeNull();
+      expect(start?.hasAttribute("disabled")).toBe(!supported);
     }
   });
   it("starts the saved all-assignment backlog from its child row before a dedicated window exists", () => {
@@ -45,7 +47,7 @@ describe("workflow action icon labels", () => {
           recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: ready },
         instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() }));
       const root = parse(markup);
-      const start = root.querySelectorAll("button").find(button => button.textContent.includes("Start grading and watching"));
+      const start = root.querySelector('button[aria-label="Start A"]');
       expect(start).toBeDefined(); expect(start!.hasAttribute("disabled")).toBe(!ready);
       expect(markup).toContain("all assignments"); expect(markup).toContain("Gemini"); expect(markup).toContain("Feedback stays in draft");
     }
@@ -89,16 +91,31 @@ describe("workflow action icon labels", () => {
     expect(archived).toContain(queuePaginationError);
     expect(buttonLabels(archived)).toEqual([]);
   });
-  it("keeps named child actions including Stop, Remove and Disconnect beside decorative icons", () => {
-    const markup = renderToStaticMarkup(createElement(WorkflowInstanceRow, { workflow,
+  it("keeps essential controls direct and meaningful while disclosing configuration and destructive actions", () => {
+    const props = { workflow,
       instance: { id: "i", name: "Morning", workflowId: "w", institutionId: "s", windowId: 10, dedicatedWindowSession: "session" },
-      manager, instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() }));
+      manager, instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() };
+    const markup = renderToStaticMarkup(createElement(WorkflowInstanceRow, props));
     const root = parse(markup); root.querySelectorAll("style").forEach(style => style.remove());
-    for (const label of ["Assign another institution", "Run", "Pause", "Stop", "Remove", "Disconnect saved window"]) {
+    for (const label of ["Assign another institution", "Run", "Remove", "Disconnect saved window", "Settings"]) {
       const button = root.querySelectorAll("button").find(button => button.textContent === label);
       expect(button, label).toBeDefined();
       expect(button?.querySelector('svg[aria-hidden="true"][focusable="false"]'), label).not.toBeNull();
     }
+    expect(root.querySelector('button[aria-label="Run Morning"]')?.closest("[hidden]")).toBeNull();
+    expect(root.querySelector('button[aria-label="Settings for Morning"]')?.getAttribute("aria-expanded")).toBe("false");
+    for (const label of ["Remove", "Assign another institution", "Disconnect saved window"]) expect(root.querySelectorAll("button").find(button => button.textContent === label)?.closest("[hidden]")).not.toBeNull();
+    expect(root.querySelector('button[aria-label="Pause Morning"]')).toBeNull();
+    expect(root.querySelector('button[aria-label="Stop Morning"]')).toBeNull();
+    const active = parse(renderToStaticMarkup(createElement(WorkflowInstanceRow, { ...props,
+      manager: { ...manager, workers: [{ instanceId: "i", state: "idle", mode: "once" }] } as unknown as typeof manager })));
+    for (const label of ["Pause Morning", "Stop Morning"]) {
+      const button = active.querySelector(`button[aria-label="${label}"]`);
+      expect(button?.closest("[hidden]")).toBeNull();
+      expect(button?.hasAttribute("disabled")).toBe(false);
+      expect(button?.querySelector('svg[aria-hidden="true"][focusable="false"]')).not.toBeNull();
+    }
+    expect(active.querySelector('button[aria-label="Run Morning"]')).toBeNull();
     expect(manager.request).not.toHaveBeenCalled();
   });
   it("keeps URL and assignment buttons labelled with decorative icons", () => {

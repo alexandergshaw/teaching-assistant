@@ -15,6 +15,8 @@ import RecordedWorkflowManager from "./recording-workflows/RecordedWorkflowManag
 import { LECTURE_VIDEO_ACCEPT } from "./lecture-videos/lectureMedia";
 
 type Frame = { timeSec: number; base64: string; included: boolean };
+type AuthoringDraft = { frames: Frame[]; fileName: string; sourceFile: File | null; sourceReference: { id: string; name: string | null } | null;
+  url: string | null; goal: string; reviewed: boolean; recipe: RecordingRecipe | null };
 type TargetTab = { id: number; key: string; title: string };
 type Reply = { tabs?: TargetTab[]; status?: string; error?: string; resumeToken?: string; uncertain?: boolean };
 type Runtime = { lastError?: { message?: string }; sendMessage: (id: string, message: object, callback: (reply?: Reply) => void) => void };
@@ -40,6 +42,9 @@ export default function RecordingWorkflowCompanion() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [previousDraft, setPreviousDraft] = useState<AuthoringDraft | null>(null);
+  const [reviewingWorkflow, setReviewingWorkflow] = useState("");
+  const [replayOpen, setReplayOpen] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const editorContainer = useRef<HTMLDivElement | null>(null);
   const focusReview = useRef(false);
@@ -51,6 +56,7 @@ export default function RecordingWorkflowCompanion() {
   function editRecipe(value: RecordingRecipe) { resetReplay(); setRecipe(value); }
 
   async function prepare(file: File) {
+    setPreviousDraft(null); setReviewingWorkflow("");
     setBusy(true); setError(""); setStatus("Sampling frames locally. No recording has been uploaded.");
     setFrames([]); setRecipe(null); resetReplay(); setReviewed(false); setFileName(file.name);
     setSourceFile(file); setSourceReference(null);
@@ -89,6 +95,7 @@ export default function RecordingWorkflowCompanion() {
     try {
       if (file.size > 1024 * 1024) throw new Error("Choose a workflow JSON file smaller than 1 MB.");
       setRecipe(parseRecordingRecipe(JSON.parse(await file.text())));
+      setPreviousDraft(null); setReviewingWorkflow("");
       setSourceFile(null); setSourceReference(null); setFileName(""); setFrames([]);
       setDraft(previous => ({ version: previous.version + 1, url: null }));
       setStatus(`Loaded ${file.name}. Review its steps before replay.`);
@@ -146,9 +153,18 @@ export default function RecordingWorkflowCompanion() {
   }
 
   const included = frames.filter(frame => frame.included).length;
-  const authoring = <Box component="section" aria-label="Teach a workflow from a recording" sx={{ ...grid, m: 2 }}>
+  const authoring = <Box component="section" aria-label="Teach a workflow from a recording" sx={grid}>
     <Typography component="h2" variant="h6">Teach a workflow from a recording</Typography>
-      <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
+      <Typography variant="body2">Choose a recording or import JSON. Review screens before sharing; keep sign-in and private content unchecked.</Typography>
+      {reviewingWorkflow && <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 1, alignItems: "center" }}>
+        <Typography variant="body2">Reviewing {reviewingWorkflow}</Typography>
+        {previousDraft && <Button disabled={busy} onClick={() => {
+          focusReview.current = true; resetReplay(); setFrames(previousDraft.frames); setFileName(previousDraft.fileName);
+          setSourceFile(previousDraft.sourceFile); setSourceReference(previousDraft.sourceReference); setGoal(previousDraft.goal); setReviewed(previousDraft.reviewed); setRecipe(previousDraft.recipe);
+          setDraft(current => ({ version: current.version + 1, url: previousDraft.url })); setPreviousDraft(null); setReviewingWorkflow("");
+          setStatus("Your previous draft and local recording are restored.");
+        }}>Return to draft</Button>}
+      </Box>}
       <Box sx={buttons}>
         <Button component="label" variant="outlined" disabled={busy}>Choose recording<input hidden type="file" accept={LECTURE_VIDEO_ACCEPT} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void prepare(file); }} /></Button>
         <Button component="label" disabled={busy}>Load workflow JSON<input hidden type="file" accept="application/json,.json" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></Button>
@@ -178,10 +194,11 @@ export default function RecordingWorkflowCompanion() {
       {recipe && <Box sx={grid} ref={editorContainer}>
         <RecordingWorkflowEditor recipe={recipe} onChange={editRecipe} disabled={busy} />
         <Button variant="outlined" disabled={busy} onClick={save}>Save portable workflow JSON</Button>
+        <Button sx={{ justifySelf: "start" }} aria-expanded={replayOpen} aria-controls="workflow-test-in-chrome" onClick={() => setReplayOpen(value => !value)}>Test in Chrome</Button>
+        <Box id="workflow-test-in-chrome" hidden={!replayOpen} sx={{ ...grid, "&[hidden]": { display: "none" } }}>
         <Typography component="h3" variant="subtitle1">Replay in Chrome</Typography>
-        <Typography variant="body2">Load the unpacked companion from Chrome Extensions with Developer mode enabled. Strayer tabs appear automatically. For another site, open the target tab and click the companion toolbar icon to explicitly bind it, then refresh below.</Typography>
+        <Typography variant="body2">Connect the companion using Connection &amp; help, then choose the exact live tab to test.</Typography>
         <Box sx={buttons}>
-          <Button component="a" href="/strayer-companion.zip" download>Download Chrome companion</Button>
           <Button disabled={busy} onClick={() => void send()}>Refresh tabs</Button>
         </Box>
         <TextField select label="Target browser tab" value={selected} disabled={busy || !tabs.length} onChange={e => { resetReplay(); setSelected(e.target.value); }}>
@@ -195,10 +212,13 @@ export default function RecordingWorkflowCompanion() {
           <Alert severity="warning">The companion could not verify a fresh feedback draft. Inspect the selected page before allowing another attempt.</Alert>
           <Button disabled={busy || !selected} onClick={() => void send(true, true)}>I checked the draft - allow another attempt</Button>
         </Box>}
+        </Box>
       </Box>}
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
   </Box>;
   return <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} draftVersion={draft.version} initialUrl={draft.url} onReview={workflow => {
+      if (recipe || sourceFile || frames.length || goal) setPreviousDraft(previous => previous || { recipe, sourceFile, sourceReference, frames, fileName, url: draft.url, goal, reviewed });
+      setReviewingWorkflow(workflow.title);
       focusReview.current = true; setRecipe({ ...workflow.recipe }); setSourceFile(null); setSourceReference(workflow.sourceRecordingId ? { id: workflow.sourceRecordingId, name: workflow.sourceRecordingName } : null);
       setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay();
       setDraft(previous => ({ version: previous.version + 1, url: workflow.url ?? null }));

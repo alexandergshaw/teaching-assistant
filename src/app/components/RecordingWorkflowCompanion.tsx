@@ -31,6 +31,7 @@ export default function RecordingWorkflowCompanion() {
   const [fileName, setFileName] = useState("");
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourceReference, setSourceReference] = useState<{ id: string; name: string | null } | null>(null);
+  const [draft, setDraft] = useState<{ version: number; url: string | null }>({ version: 0, url: null });
   const [expanded, setExpanded] = useState(false);
   const [goal, setGoal] = useState("");
   const [reviewed, setReviewed] = useState(false);
@@ -57,6 +58,7 @@ export default function RecordingWorkflowCompanion() {
     setBusy(true); setError(""); setStatus("Sampling frames locally. No recording has been uploaded.");
     setFrames([]); setRecipe(null); resetReplay(); setReviewed(false); setFileName(file.name);
     setSourceFile(file); setSourceReference(null);
+    setDraft(previous => ({ version: previous.version + 1, url: null }));
     const url = URL.createObjectURL(file);
     const abort = new AbortController(); controller.current = abort;
     try {
@@ -80,6 +82,7 @@ export default function RecordingWorkflowCompanion() {
       const result = await response.json();
       if (!response.ok || result.error) throw new Error(result.error || "The recording could not be analyzed.");
       setRecipe(parseRecordingRecipe(result.recipe));
+      setDraft(previous => ({ version: previous.version + 1, url: null }));
       setStatus("Workflow created. Review and edit its steps, then save or replay it.");
     } catch (error) { if (!abort.signal.aborted) setError(describeError(error)); }
     finally { setBusy(false); }
@@ -91,6 +94,7 @@ export default function RecordingWorkflowCompanion() {
       if (file.size > 1024 * 1024) throw new Error("Choose a workflow JSON file smaller than 1 MB.");
       setRecipe(parseRecordingRecipe(JSON.parse(await file.text())));
       setSourceFile(null); setSourceReference(null); setFileName(""); setFrames([]);
+      setDraft(previous => ({ version: previous.version + 1, url: null }));
       setStatus(`Loaded ${file.name}. Review its steps before replay.`);
     } catch (error) { setError(describeError(error)); }
     finally { setBusy(false); }
@@ -200,9 +204,10 @@ export default function RecordingWorkflowCompanion() {
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
     </AccordionDetails>
   </Accordion>
-    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} onReview={workflow => {
+    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} draftVersion={draft.version} initialUrl={draft.url} onReview={workflow => {
       focusReview.current = true; setRecipe({ ...workflow.recipe }); setSourceFile(null); setSourceReference(workflow.sourceRecordingId ? { id: workflow.sourceRecordingId, name: workflow.sourceRecordingName } : null);
       setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay(); setExpanded(true);
+      setDraft(previous => ({ version: previous.version + 1, url: workflow.url ?? null }));
     }} />
   </>;
 }

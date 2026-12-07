@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
-import type { WorkflowManagerState, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { normalizeWorkflowUrl, type WorkflowManagerState, type ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { extForFile, getRecordingFileById, getRecordingFileUrl, saveRecordingFile } from "@/lib/recording-files";
 import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
 import { callCompanion, readCompanionWindows, type CompanionWindow, type WorkerSnapshot } from "./companion-client";
@@ -96,10 +96,11 @@ export function useWorkflowManager() {
     return { windows, bindingToken: reply.bindingToken!, watchAvailable };
   }
 
-  async function saveRecipe(recipe: RecordingRecipe, sourceFile: File | null, sourceReference: { id: string; name: string | null } | null) {
+  async function saveRecipe(recipe: RecordingRecipe, sourceFile: File | null, sourceReference: { id: string; name: string | null } | null, rawUrl = "") {
     const validated = parseRecordingRecipe(recipe);
+    const url = normalizeWorkflowUrl(rawUrl);
     const content = JSON.stringify(validated);
-    saveAttempt.current = workflowSaveAttempt(saveAttempt.current, { epoch: auth.epoch, content, file: sourceFile, sourceId: sourceReference?.id }, () => crypto.randomUUID());
+    saveAttempt.current = workflowSaveAttempt(saveAttempt.current, { epoch: auth.epoch, content, file: sourceFile, sourceId: sourceReference?.id, url }, () => crypto.randomUUID());
     const attempt = saveAttempt.current;
     if (attempt.complete) { setNotice("This reviewed workflow is already saved. Edit its steps to save another workflow."); return; }
     let sourceRecordingId: string | undefined = sourceReference?.id;
@@ -115,7 +116,7 @@ export function useWorkflowManager() {
       }
     }
     if (!current()) return;
-    await request({ action: "saveWorkflow", id: attempt.id, recipe: validated, sourceRecordingId: sourceRecordingId ?? null, sourceRecordingName: sourceFile?.name ?? sourceReference?.name ?? null });
+    await request({ action: "saveWorkflow", id: attempt.id, recipe: validated, url, sourceRecordingId: sourceRecordingId ?? null, sourceRecordingName: sourceFile?.name ?? sourceReference?.name ?? null });
     if (current()) { attempt.complete = true; setNotice("Workflow saved to your account. Choose institutions explicitly to use it."); }
   }
 

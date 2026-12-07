@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editWorkflowEntry, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry } from "./recorded-workflow-manager";
+import { editWorkflowEntry, normalizeWorkflowUrl, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry } from "./recorded-workflow-manager";
 
 const workflowId = "11111111-1111-4111-8111-111111111111";
 const firstId = "22222222-2222-4222-8222-222222222222";
@@ -19,6 +19,44 @@ function fails(operation: () => unknown, status: number) {
 }
 
 describe("recorded workflow manager commands", () => {
+  it("normalizes optional bookmarks without changing their path, query or fragment meaning", () => {
+    expect(normalizeWorkflowUrl(" HTTPS://Example.COM:443/a/../course?q=one%20two#section ")).toBe("https://example.com/course?q=one%20two#section");
+    expect(normalizeWorkflowUrl("http://example.com:80")).toBe("http://example.com/");
+    for (const value of [undefined, null, "", "   "]) expect(normalizeWorkflowUrl(value)).toBeNull();
+  });
+  it.each(["javascript:alert(1)", "data:text/html,test", "file:///tmp/file", "//example.com", "example.com", "https:example.com",
+    "https://user:secret@example.com", "https://user@example.com", "https://example.com\\other", "https://exa\nmple.com",
+    "https://example.com/\u0000", "https://example.com/\u007f", "https://", 4, {}, "https://example.com/" + "a".repeat(4096),
+  ])("rejects unsafe or malformed bookmark %#", url => fails(() => normalizeWorkflowUrl(url), 400));
+  it("saves an initial bookmark and retries its canonical form without duplication", () => {
+    const command = { action: "saveWorkflow", id: workflowId, recipe, url: "https://EXAMPLE.com:443" };
+    const entry = editWorkflowEntry(null, command, institutions);
+    expect(entry.workflow.url).toBe("https://example.com/");
+    expect(editWorkflowEntry(entry, { ...command, url: "https://example.com/" }, institutions)).toBe(entry);
+    fails(() => editWorkflowEntry(entry, { ...command, url: "https://different.test" }, institutions), 409);
+  });
+  it("sets, updates and clears the bookmark without changing recipes, versions, assignments or instances", () => {
+    const entry = create(assigned());
+    const command = { action: "setWorkflowUrl", previousUrl: null, url: "https://EXAMPLE.com:443" };
+    const linked = editWorkflowEntry(entry, command, institutions);
+    expect(linked.workflow).toEqual({ ...entry.workflow, url: "https://example.com/" });
+    expect(linked.instances).toBe(entry.instances);
+    expect(editWorkflowEntry(linked, command, institutions)).toBe(linked);
+    const changed = editWorkflowEntry(linked, { ...command, previousUrl: "https://example.com", url: "http://example.com/course" }, institutions);
+    expect(changed.workflow.url).toBe("http://example.com/course");
+    const cleared = editWorkflowEntry(changed, { action: "setWorkflowUrl", previousUrl: "http://example.com/course", url: " " }, institutions);
+    expect(cleared.workflow.url).toBeNull();
+    expect(entry.workflow.url).toBeNull();
+  });
+  it("rejects stale bookmark replacement and incomplete commands without losing the existing value", () => {
+    const linked = editWorkflowEntry(saved(), { action: "setWorkflowUrl", previousUrl: null, url: "https://first.test" }, institutions);
+    fails(() => editWorkflowEntry(linked, { action: "setWorkflowUrl", previousUrl: null, url: "https://second.test" }, institutions), 409);
+    fails(() => editWorkflowEntry(linked, { action: "setWorkflowUrl", previousUrl: null, url: null }, institutions), 409);
+    for (const command of [{ action: "setWorkflowUrl", url: null }, { action: "setWorkflowUrl", previousUrl: "https://first.test" }]) {
+      fails(() => editWorkflowEntry(linked, command, institutions), 400);
+    }
+    expect(linked.workflow.url).toBe("https://first.test/");
+  });
   it("saves unassigned despite same LMS origins and leaves new institutions unassigned", () => {
     const entry = saved();
     expect(entry.workflow.assignmentInstitutionIds).toEqual([]);

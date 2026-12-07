@@ -20,7 +20,7 @@ export function useWorkflowManager() {
   const [busy, setBusy] = useState(false);
   const [browser, setBrowser] = useState<{ epoch: symbol; windows: CompanionWindow[]; bindingToken: string; watchAvailable: boolean }>();
   const [live, setLive] = useState<{ epoch: symbol; workers: WorkerSnapshot[] }>();
-  const [preview, setPreview] = useState<{ epoch: symbol; url: string; title: string; fileName: string }>();
+  const [preview, setPreview] = useState<{ epoch: symbol; workflowId: string; url: string; title: string; fileName: string }>();
   const mounted = useRef(true);
   const latch = useRef(false);
   const readSequence = useRef(0);
@@ -125,7 +125,7 @@ export function useWorkflowManager() {
     if (!current()) return;
     if (!file) throw new Error("The saved original recording is unavailable.");
     const url = await getRecordingFileUrl(supabase, file);
-    if (current()) setPreview({ epoch: auth.epoch, url, title: workflow.sourceRecordingName || workflow.title,
+    if (current()) setPreview({ epoch: auth.epoch, workflowId: workflow.id, url, title: workflow.sourceRecordingName || workflow.title,
       fileName: workflow.sourceRecordingName || `${file.name}.${extForFile(file)}` });
   }
 

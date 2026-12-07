@@ -59,6 +59,10 @@ jobs:
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
           const path = require('node:path');
+          const os = require('node:os');
+          const https = require('node:https');
+          const { randomUUID } = require('node:crypto');
+          const { spawnSync } = require('node:child_process');
           const { chromium } = require('playwright');
           // Exact packaged extension, isolated profile, synthetic pages and read-only scope API.
           // Production server CAS is exercised separately by manager storage/domain tests.
@@ -77,26 +81,41 @@ jobs:
             assert.deepEqual(manifest.optional_host_permissions, ['<all_urls>']);
             assert.ok(!manifest.host_permissions.includes('<all_urls>'));
             for (const file of ['workflow-windows.js', 'preview-permission.html', 'preview-permission.js']) assert.ok(fs.existsSync(path.join(extension, file)), file);
-            const c = await chromium.launchPersistentContext('', { channel: 'chromium', args: ['--enable-unsafe-extension-debugging', '--disable-extensions-except=' + extension, '--load-extension=' + extension] });
             const checks = [];
             const gradeWrites=[];
-            await c.exposeBinding('__qaGradeWrite',(_source,href)=>{gradeWrites.push(href);});
-            try {
-              let signedOwner = ownerId, requests = 0, holdProbe = 0, releaseProbe;
-              const scopes = new Map(ids.map(instanceId => [instanceId, { ownerId, workflowId, instanceId, url, windowId: null, bindingToken: null, dedicatedWindowSession: null, institutionId: 'SCHOOL@stable', institutionOrigin: host, institutionRevision: 0 }]));
-              await c.route('**/*', async route => {
-                const u = new URL(route.request().url());
+            const fixtureId=randomUUID(), served=[];
+            let signedOwner = ownerId, requests = 0, holdProbe = 0, releaseProbe;
+            const scopes = new Map(ids.map(instanceId => [instanceId, { ownerId, workflowId, instanceId, url, windowId: null, bindingToken: null, dedicatedWindowSession: null, institutionId: 'SCHOOL@stable', institutionOrigin: host, institutionRevision: 0 }]));
+            const tlsDir=fs.mkdtempSync(path.join(os.tmpdir(),'workflow-window-tls-'));
+            const key=path.join(tlsDir,'key.pem'),cert=path.join(tlsDir,'cert.pem');
+            const generated=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=workflow-fixture.test'],{encoding:'utf8'});
+            assert.equal(generated.status,0,'Cannot generate isolated fixture TLS certificate: '+generated.stderr);
+            const server=https.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)},async(req,res)=>{
+              const reply=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});res.end(body);};
+              try {
+                const u = new URL('https://'+req.headers.host+req.url);
+                served.push(u.origin+u.pathname);
+                if(u.pathname==='/__qa-write') {gradeWrites.push(u.origin);return reply(204,'text/plain','');}
                 if (u.origin === app && u.pathname === '/api/recorded-grading-workflows') {
                   requests++;
                   if (requests === holdProbe) await new Promise(resolve => { releaseProbe = resolve; });
                   const value = scopes.get(u.searchParams.get('instanceId'));
-                  return route.fulfill({status: value ? 200 : 404, contentType: 'application/json', body: JSON.stringify(value ? { ...value, ownerId: signedOwner } : {})});
+                  return reply(value?200:404,'application/json',JSON.stringify(value ? { ...value, ownerId: signedOwner } : {}));
                 }
-                if (u.origin === app) return route.fulfill({contentType:'text/html',body:'<title>Isolated workflow harness</title><h1>Synthetic manager</h1>'});
-                if ([host, 'https://unrelated.test'].includes(u.origin)) return route.fulfill({contentType:'text/html',body:'<title>Synthetic ' + u.pathname + '</title><body style="background:' + (u.pathname.includes('next') ? '#0055cc' : '#cc5500') + ';color:white;font:36px sans-serif"><h1>' + u.pathname + '</h1><p>No student or account data</p><button id="grade">Grade</button><button id="post">Post</button><output id="writes">0</output><script>grade.onclick=post.onclick=()=>{writes.textContent=Number(writes.textContent)+1;window.__qaGradeWrite(location.href)}</script>'});
-                return route.abort();
-              });
+                if (u.origin === app) return reply(200,'text/html','<title>Isolated workflow harness</title><meta name="qa-fixture" content="'+fixtureId+'"><h1>Synthetic manager</h1>');
+                if ([host, 'https://unrelated.test'].includes(u.origin)) return reply(200,'text/html','<title>Synthetic '+u.pathname+'</title><meta name="qa-fixture" content="'+fixtureId+'"><body style="background:'+(u.pathname.includes('next')?'#0055cc':'#cc5500')+';color:white;font:36px sans-serif"><h1>'+u.pathname+'</h1><p>No student or account data</p><button id="grade">Grade</button><button id="post">Post</button><output id="writes">0</output><script>grade.onclick=post.onclick=()=>{writes.textContent=Number(writes.textContent)+1;navigator.sendBeacon("/__qa-write",location.href)}</script>');
+                return reply(403,'text/plain','Unknown synthetic origin blocked');
+              } catch(error) {reply(500,'text/plain',String(error.message));}
+            });
+            await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+            const port=server.address().port;
+            // All host resolution goes to this loopback TLS server, including native-created
+            // tabs and service-worker fetches which can precede Playwright route attachment.
+            let c;
+            try {
+              c=await chromium.launchPersistentContext('', { channel: 'chromium',ignoreHTTPSErrors:true,args: ['--enable-unsafe-extension-debugging','--ignore-certificate-errors','--no-proxy-server','--disable-quic','--host-resolver-rules=MAP * 127.0.0.1:'+port,'--disable-extensions-except=' + extension, '--load-extension=' + extension] });
               const teaching = await c.newPage(); await teaching.goto(app);
+              assert.equal(await teaching.locator('meta[name="qa-fixture"]').getAttribute('content'),fixtureId);
               const worker = c.serviceWorkers()[0] || await c.waitForEvent('serviceworker');
               async function send(message) { return teaching.evaluate(m => new Promise((resolve,reject) => chrome.runtime.sendMessage('faemikklcnkaoaopggpgelpdlgkdbkpf',m,r=>chrome.runtime.lastError?reject(Error(chrome.runtime.lastError.message)):resolve(r))), message); }
               const browserToken = (await send({action:'workerWindows'})).bindingToken;
@@ -121,6 +140,10 @@ jobs:
                 }
                 assert.ok(page,'No Playwright page matched returned Chrome tab '+record.tabId+'; pages='+c.pages().map(p=>p.url()).join(', '));
                 await page.waitForLoadState();assert.equal(page.url(),url);
+                const identity=await page.evaluate(()=>({title:document.title,url:location.href,fixture:document.querySelector('meta[name="qa-fixture"]')?.content,counter:document.querySelector('#writes')?.textContent}));
+                console.log('Checking local fixture identity',JSON.stringify(identity));
+                assert.equal(identity.fixture,fixtureId,'Native tab must load only this loopback synthetic fixture');
+                assert.equal(identity.counter,'0');
                 await page.locator('#writes').waitFor({timeout:5000});
                 const actual=await worker.evaluate(id=>chrome.windows.get(id,{populate:true}),record.windowId);
                 assert.equal(actual.type,'normal');assert.equal(actual.tabs.length,1);assert.equal(actual.tabs[0].id,record.tabId);
@@ -193,18 +216,9 @@ jobs:
               assert.deepEqual(gradeWrites,[],'A grade/post handler fired in a synthetic document, including navigated or closed documents');
               for(const item of [one,two,three]) {console.log('Verifying untouched synthetic document',JSON.stringify({tabId:item.record.tabId,windowId:item.record.windowId,url:item.page.url(),closed:item.page.isClosed()}));assert.equal(await item.page.locator('#writes').textContent({timeout:5000}),'0');}
               checks.push('no preview pixels persisted and no grade/post action fired');
-              const result={browser: c.browser().version(),extensionVersion:manifest.version,checks};
+              const result={browser: c.browser().version(),extensionVersion:manifest.version,fixture:'loopback HTTPS; all host resolution mapped locally',servedRequests:served.length,checks};
               console.log(JSON.stringify(result,null,2));if(process.env.EVIDENCE)fs.writeFileSync(process.env.EVIDENCE,JSON.stringify(result,null,2)+'\n');
-            } finally {await c.close();}
+            } finally {await c?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
           })().catch(error=>{console.error(error);process.exitCode=1;});
           CHECK_WINDOWS
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node instance-window.cjs
-
-  migration-file:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.111.0
-      - run: supabase migration new institution_directory_logos

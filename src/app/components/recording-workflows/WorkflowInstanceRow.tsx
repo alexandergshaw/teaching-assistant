@@ -11,7 +11,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
-import { activeWorker, callCompanion, instanceRunRequest, supportsOpenAttemptWatch, type CompanionTab } from "./companion-client";
+import { activeWorker, callCompanion, instanceRunRequest, selectedAttemptScope, supportsOpenAttemptWatch, type CompanionTab } from "./companion-client";
 import type { useWorkflowManager } from "./useWorkflowManager";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
@@ -32,9 +32,10 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     ? window?.tabs.find(tab => tab.id === selected.tab.id && tab.key === selected.tab.key) : undefined;
   const options = window?.tabs.filter(item => item.origin === institution?.origin) ?? [];
   const assigned = workflow.assignmentInstitutionIds.includes(instance.institutionId);
+  const scope = selectedAttemptScope(tab, worker);
   const blocked = otherSession ? "This instance belongs to another Chrome session. Add a new instance." : !institution ? "Institution unavailable." : !assigned ? "Institution assignment was removed." : !institution.origin
     ? "Set this institution's LMS URL before running." : !manager.bindingToken ? "Refresh Chrome windows to connect."
-      : !window ? "Choose an available Chrome window." : !tab ? "Choose the exact attempt tab in this window." : "Ready for an explicit run.";
+      : !window ? "Choose an available Chrome window." : !options.length ? "No connected tab matches this institution's LMS origin. Open the page, bind it with the companion toolbar if needed, then refresh windows." : !tab ? "Choose the exact attempt tab in this window." : "Ready for an explicit run.";
 
   const run = () => manager.perform(async () => {
     const latest = await manager.request();
@@ -82,6 +83,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
         <MenuItem value="">Choose a window</MenuItem>
         {manager.windows.map(item => <MenuItem key={item.id} value={String(item.id)}>Window {item.id} ({item.tabs.length} connected tabs)</MenuItem>)}
       </TextField>
+      {scope && <Typography variant="caption">Scope: {scope}</Typography>}
       <TextField select size="small" label={`Attempt tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
         disabled={manager.busy || active || terminal || otherSession || !window || !options.length} onChange={event => {
           const chosen = options.find(item => String(item.id) === event.target.value);
@@ -97,6 +99,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{worker?.state || "Not connected"}</Typography>
       <Typography variant="body2">{worker?.status || worker?.reason || blocked}</Typography>
       {worker?.mode === "watch" && <Typography variant="caption" component="p">Watching open attempts only; no queue navigation.</Typography>}
+      {worker?.updatedAt && <Typography variant="caption" component="p">Status updated: {new Date(worker.updatedAt).toLocaleTimeString()}</Typography>}
       {terminal && <Typography variant="caption" component="p">Add a new instance to run again.</Typography>}
       {worker && !active && !terminal && <Typography variant="caption" component="p">{blocked}</Typography>}
     </TableCell>

@@ -67,6 +67,7 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
         <Button disabled={manager.busy} onClick={() => void manager.perform(async () => { await manager.refreshBrowser(); await manager.refreshWorkers(); })}>Refresh Chrome windows</Button>
         <Button component="a" href="/strayer-companion.zip" download>Download companion</Button>
       </Box>
+      <Typography variant="body2">Install the unpacked companion in Chrome Extensions with Developer mode enabled. Open the target page in your chosen window. For pages outside Strayer, click the companion toolbar icon to bind the tab, then refresh Chrome windows here.</Typography>
       <Alert severity="info">Run processes the selected attempt once. Optional watching checks open Strayer attempts in that window, course and assignment only when the final grade, criterion score and draft are empty and the report is verified. It does not navigate grading queues or open tabs. Report-backed grading stops at an unposted draft. Other explicitly bound pages support approved page checks and navigation only. Pause and Stop take effect at safe step boundaries.</Alert>
       <Box aria-live="polite" aria-atomic="true">{manager.error && <Alert severity="error">{manager.error}</Alert>}{manager.notice && <Alert severity="info">{manager.notice}</Alert>}</Box>
       {!data ? <Typography role="status">{manager.error ? "The saved library is unavailable. Refresh to retry." : "Loading saved workflows..."}</Typography> : <TableContainer tabIndex={0} role="region" aria-label="Workflow management table">
@@ -118,7 +119,7 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
     <Dialog open={!!manager.preview} onClose={manager.closePreview} fullWidth maxWidth="md">
       <DialogTitle>{manager.preview?.title || "Original recording"}</DialogTitle>
       <DialogContent>{manager.preview && <Box component="video" src={manager.preview.url} controls sx={{ width: "100%", maxHeight: "65vh" }} />}</DialogContent>
-      <DialogActions>{manager.preview && <Button component="a" href={manager.preview.url} download>Download original</Button>}<Button onClick={manager.closePreview}>Close</Button></DialogActions>
+      <DialogActions>{manager.preview && <Button disabled={manager.busy} onClick={() => void manager.perform(manager.downloadOriginal)}>Download original</Button>}<Button onClick={manager.closePreview}>Close</Button></DialogActions>
     </Dialog>
   </Box>;
 }

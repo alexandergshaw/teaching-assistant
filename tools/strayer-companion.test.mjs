@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import JSZip from 'jszip';
+import { execFileSync } from 'node:child_process';
 import { parseRecordingRecipe } from '../src/lib/recording-workflow.ts';
 const source = readFileSync(new URL('./strayer-companion/worker.js', import.meta.url), 'utf8');
 const url = 'https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&student_id=56';
@@ -420,9 +421,45 @@ await check('idle watcher survives MV3 suspension while in-flight restart blocks
   const blocked=fixture(ambiguous);assert.equal((await blocked.api.handle({action:'workerStatus',ownerId:'account-a'})).workers[0].state,'blocked');assert.equal(blocked.alarms.size,0);
   await restarted.api.handle({action:'workerStopOwner',ownerId:'account-a'});assert.equal(restarted.alarms.size,0);assert.equal((await drainWorker(restarted)).state,'stopped');
 });
+await check('stop during final watch-start tab read cannot rearm observation or become completed',async()=>{
+  const f=fixture();const request={...await workerRequest(f),mode:'watch'};let authCalls=0,release,entered;
+  const authorization={ownerId:request.ownerId,windowId:request.windowId,institutionId:request.institutionId,institutionOrigin:request.institutionOrigin,bindingToken:request.bindingToken};
+  f.setFetch(async()=>{authCalls++;return {ok:true,json:async()=>authorization};});
+  const get=f.chrome.tabs.get;
+  const waiting=new Promise(resolve=>{entered=resolve;});
+  f.chrome.tabs.get=async id=>{if(authCalls===1){entered();await new Promise(resolve=>{release=resolve;});}return get(id);};
+  const start=f.api.handle(request);await waiting;
+  assert.equal((await f.api.handle({action:'workerStop',ownerId:'account-a',instanceId:'instance-one'})).worker.state,'stopping');
+  release();assert.equal((await start).worker.state,'stopped');
+  assert.equal((await drainWorker(f)).state,'stopped');assert.equal(f.alarms.size,0);assert.equal(f.rating.clicks,undefined);assert.notEqual((await drainWorker(f)).completedAttempt,true);
+});
+await check('pause and stop during the last pre-dispatch scope read prevent the action itself',async()=>{
+  for(const action of ['workerPause','workerStop']) {
+    const f=fixture();await f.bind(f.tabs.get(2));const request=await workerRequest(f,2,'instance-one',['expand']);let authCalls=0,release,entered,gated=false;
+    const authorization={ownerId:request.ownerId,windowId:request.windowId,institutionId:request.institutionId,institutionOrigin:request.institutionOrigin,bindingToken:request.bindingToken};
+    f.setFetch(async()=>{authCalls++;return {ok:true,json:async()=>authorization};});
+    const get=f.chrome.tabs.get;const waiting=new Promise(resolve=>{entered=resolve;});
+    f.chrome.tabs.get=async id=>{if(authCalls===2&&!gated){gated=true;entered();await new Promise(resolve=>{release=resolve;});}return get(id);};
+    await f.api.handle(request);await waiting;
+    await f.api.handle({action,ownerId:'account-a',instanceId:'instance-one'});release();
+    const result=await settledWorker(f);assert.equal(result.state,action==='workerPause'?'paused':'stopped');assert.equal(f.disclosure.clicks,undefined);assert.notEqual(result.completedAttempt,true);
+    if(action==='workerPause'){await f.api.handle(request);assert.equal((await settledWorker(f)).state,'completed');assert.equal(f.disclosure.clicks,1);}
+  }
+});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
-  for(const name of ['manifest.json','worker.js']) assert.deepEqual(await zip.file(name).async('nodebuffer'),readFileSync(new URL(`./strayer-companion/${name}`,import.meta.url)));
+  for(const name of ['manifest.json','worker.js']) {
+    const path=`tools/strayer-companion/${name}`;
+    const working=readFileSync(new URL(`./strayer-companion/${name}`,import.meta.url));
+    const packaged=await zip.file(name).async('nodebuffer');
+    assert.deepEqual(packaged,working);
+    assert.ok(!working.includes(13),`${name} must use canonical LF bytes on every platform`);
+    // Apply the same clean filter used when Git writes this source to its index.
+    // Comparing hashes avoids staging files while proving normalization is inert.
+    const indexed=execFileSync('git',['hash-object',`--path=${path}`,'--stdin'],{input:working}).toString().trim();
+    const shipped=execFileSync('git',['hash-object','--no-filters','--stdin'],{input:packaged}).toString().trim();
+    assert.equal(shipped,indexed,`${name} ZIP must equal Git-normalized source`);
+  }
   assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).version,'1.2.0');
 });
 console.log(`${passed} executable companion regression checks passed.`);

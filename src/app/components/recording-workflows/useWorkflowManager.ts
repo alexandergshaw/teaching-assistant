@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSupabase } from "@/context/SupabaseProvider";
 import type { WorkflowManagerState, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
-import { getRecordingFileById, getRecordingFileUrl, saveRecordingFile } from "@/lib/recording-files";
+import { extForFile, getRecordingFileById, getRecordingFileUrl, saveRecordingFile } from "@/lib/recording-files";
 import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
 import { callCompanion, readCompanionWindows, type CompanionWindow, type WorkerSnapshot } from "./companion-client";
 import { workflowSaveAttempt, type WorkflowSaveAttempt } from "./workflow-save-attempt";
@@ -20,7 +20,7 @@ export function useWorkflowManager() {
   const [busy, setBusy] = useState(false);
   const [browser, setBrowser] = useState<{ epoch: symbol; windows: CompanionWindow[]; bindingToken: string; watchAvailable: boolean }>();
   const [live, setLive] = useState<{ epoch: symbol; workers: WorkerSnapshot[] }>();
-  const [preview, setPreview] = useState<{ epoch: symbol; url: string; title: string }>();
+  const [preview, setPreview] = useState<{ epoch: symbol; url: string; title: string; fileName: string }>();
   const mounted = useRef(true);
   const latch = useRef(false);
   const readSequence = useRef(0);
@@ -125,12 +125,24 @@ export function useWorkflowManager() {
     if (!current()) return;
     if (!file) throw new Error("The saved original recording is unavailable.");
     const url = await getRecordingFileUrl(supabase, file);
-    if (current()) setPreview({ epoch: auth.epoch, url, title: workflow.sourceRecordingName || workflow.title });
+    if (current()) setPreview({ epoch: auth.epoch, url, title: workflow.sourceRecordingName || workflow.title,
+      fileName: workflow.sourceRecordingName || `${file.name}.${extForFile(file)}` });
+  }
+
+  async function downloadOriginal() {
+    if (!preview || preview.epoch !== auth.epoch || !current()) return;
+    const response = await fetch(preview.url);
+    if (!response.ok) throw new Error("The original recording could not be downloaded. Reopen its preview and retry.");
+    const blob = await response.blob();
+    if (!current()) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = preview.fileName; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return {
     ownerId, current, data: loaded?.epoch === auth.epoch ? loaded.data : undefined,
-    error, notice, busy, perform, request, saveRecipe, refreshBrowser, refreshWorkers, openOriginal,
+    error, notice, busy, perform, request, saveRecipe, refreshBrowser, refreshWorkers, openOriginal, downloadOriginal,
     preview: preview?.epoch === auth.epoch ? preview : undefined, closePreview: () => setPreview(undefined),
     windows: browser?.epoch === auth.epoch ? browser.windows : [], bindingToken: browser?.epoch === auth.epoch ? browser.bindingToken : "",
     watchAvailable: browser?.epoch === auth.epoch && browser.watchAvailable,

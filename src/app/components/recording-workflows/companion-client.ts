@@ -8,6 +8,7 @@ export type WorkerSnapshot = {
   windowId: number; tabId: number; key: string;
   state: "running" | "watching" | "idle" | "pausing" | "paused" | "stopping" | "stopped" | "completed" | "blocked" | "manual";
   mode?: "once" | "watch";
+  approvedScope?: string;
   reason: string; status: string; updatedAt: number | string;
 };
 export type CompanionReply = {
@@ -71,3 +72,14 @@ export const activeWorker = (worker?: WorkerSnapshot) => !!worker && ["running",
 
 export const supportsOpenAttemptWatch = (workflow: ManagedWorkflow) => workflow.recipe.steps.length > 0 && workflow.recipe.steps.length <= 2 &&
   workflow.recipe.steps[0].kind === "rubricFromReport" && workflow.recipe.steps.every(step => ["rubricFromReport", "generateFeedback"].includes(step.kind));
+
+export function selectedAttemptScope(tab?: CompanionTab, worker?: WorkerSnapshot): string | null {
+  try {
+    const fields: unknown = JSON.parse(worker?.approvedScope || tab?.key || "null");
+    if (!Array.isArray(fields)) return null;
+    const offset = worker?.approvedScope ? 1 : 0;
+    const path = fields[offset], assignment = fields[offset + 1];
+    const course = typeof path === "string" ? path.match(/^\/courses\/(\d+)\/gradebook\/speed_grader\/?$/)?.[1] : undefined;
+    return course && typeof assignment === "string" && /^\d+$/.test(assignment) ? `Course ${course}, assignment ${assignment}` : null;
+  } catch { return null; }
+}

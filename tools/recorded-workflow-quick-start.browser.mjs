@@ -59,10 +59,13 @@ function render(){root.render(<ThemeProvider theme={theme} colorSchemeNode={null
 const compiled = await build({ stdin: { contents: entry, loader: "tsx", resolveDir: process.cwd() }, bundle: true, write: false,
   jsx: "automatic", define: { "process.env.NODE_ENV": JSON.stringify("production") } });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] });
+let page,stage='mount';const browserErrors=[];
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror',error=>browserErrors.push(error.message));
   await page.route("https://fixture.test/**", route => route.fulfill({ contentType: "text/html", body: '<meta name="viewport" content="width=device-width,initial-scale=1"><main id="root"></main>' }));
   async function mount(query = "") {
+    stage='mount '+(query||'single-start');
     await page.goto("https://fixture.test/" + query);
     await page.addStyleTag({content:readFileSync('src/app/globals.css','utf8')});
     await page.addScriptTag({ content: compiled.outputFiles[0].text });
@@ -94,6 +97,7 @@ try {
   const geometry=[];
   for(const [width,dark] of [[1536,false],[390,false],[1536,true]]){
     await page.setViewportSize({width,height:960});await mount('?operations'+(dark?'&dark':''));
+    stage='operations '+width+' '+(dark?'dark':'light');
     const panel=page.getByRole('region',{name:'Quick start workflows'});
     // Named sections have region semantics; measure the real shipped panel.
     const operational=page.getByRole('button',{name:/^Rename worker /});
@@ -131,10 +135,12 @@ try {
       assert.ok(rect&&rect.width>=24&&rect.height>=24&&rect.x>=0&&rect.x+rect.width<=width,name+' must be a visible usable target');
     }
     assert.match(await panel.innerText(),/3 drafted/);assert.match(await panel.innerText(),/4 (?:need review|review)/);
+    stage='direct Pause '+width+' '+dark;
     const pause=page.getByRole('button',{name:'Pause CIS376 A',exact:true});const hit=await pause.boundingBox();await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
     await page.getByRole('button',{name:'Resume CIS376 A',exact:true}).waitFor();
     await page.waitForFunction(()=>!window.fixtureManager.busy);
     assert.deepEqual(await page.evaluate(()=>window.observed),[{action:'pause',id:'a',ownerId:'owner'}]);
+    stage='exact-scope Resume '+width+' '+dark;
     await page.getByRole('button',{name:'Resume CIS110 30 and 33',exact:true}).press('Enter');
     await page.getByRole('button',{name:'Pause CIS110 30 and 33',exact:true}).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.observed),[{action:'pause',id:'a',ownerId:'owner'},{action:'start',id:'d',sections:['030','033']}]);
@@ -147,6 +153,7 @@ try {
     await page.getByRole('button',{name:'Manage Previous CIS376',exact:true}).click();
     assert.deepEqual((await page.evaluate(()=>window.observed)).slice(2),[{action:'manage',id:'blocked'},{action:'manage',id:'old'}]);
     assert.ok(await page.getByRole('button',{name:'Start CIS376 B',exact:true}).isEnabled());
+    stage='expanded grid alignment '+width+' '+dark;
     const alignment=await page.evaluate(()=>[...document.querySelectorAll('[data-worker-id]')].map(row=>{
       const columns=['checkbox','name','actions','scope','status'].map(key=>{
         const node=row.querySelector('[data-worker-column="'+(key==='checkbox'?'selection':key)+'"]');if(!node)throw Error('Missing semantic worker grid slot '+key);
@@ -181,5 +188,11 @@ try {
   }
   console.log(JSON.stringify({check:'operational panel geometry and real controls',geometry,zeroAutomaticDispatch:true,exactPausedScope:true,untouchedB:true}));
   console.log("PASS: mobile Quick start, one-click launch, keyboard bulk launch, partial failure, and untouched worker B");
+  stage='production manager rename and library';
   await verifyRename({browser,build});
+} catch(error) {
+  const diagnostics=page&&!page.isClosed()?await page.evaluate(()=>({viewport:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},events:window.observed,workers:window.fixtureManager?.workers,buttons:[...document.querySelectorAll('button')].filter(node=>node.getClientRects().length).map(node=>({name:node.getAttribute('aria-label')||node.textContent,disabled:node.disabled,expanded:node.getAttribute('aria-expanded')})),text:document.body.innerText.slice(0,12000)})).catch(()=>null):null;
+  console.error(JSON.stringify({check:'workflow browser failure',stage,error:error.message,browserErrors,diagnostics},null,2));
+  if(page&&!page.isClosed()&&process.env.WORKFLOW_ARTIFACT_DIR){mkdirSync(process.env.WORKFLOW_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.WORKFLOW_ARTIFACT_DIR,'workflow-failure.png'),fullPage:true}).catch(()=>{});}
+  throw error;
 } finally { await browser.close(); }

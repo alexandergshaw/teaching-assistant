@@ -87,4 +87,16 @@ describe("compact worker operations", () => {
     const disconnected = quickWorkerRows(f.manager).find(row => row.instance.id === "B")!;
     expect(disconnected.group).toBe("current"); expect(disconnected.unavailable).toContain("Connect the Chrome companion");
   });
+  it("separates failed Start feedback from its exact visible reason and keeps retries enabled", () => {
+    const f = fixture(); const rows = quickWorkerRows(f.manager);
+    for (const id of ["B", "110"]) {
+      const row = rows.find(item => item.instance.id === id)!;
+      const root = parse(renderToStaticMarkup(createElement(WorkflowWorkerRow, { row, manager: f.manager, selected: false, busy: false,
+        outcome: { state: "failed", reason: "Fixture window unavailable" }, onSelect: vi.fn(), onStart: vi.fn(), onControl: vi.fn() })));
+      root.querySelectorAll("style").forEach(style => style.remove());
+      expect(root.querySelector("[data-worker-reason]")?.textContent).toBe("Fixture window unavailable");
+      expect(root.querySelector('[role="status"]')?.textContent).toContain(id === "B" ? "Start failed" : "Paused · Action failed");
+      expect(root.querySelector(`button[aria-label="${id === "B" ? "Start B" : "Resume 110"}"]`)?.hasAttribute("disabled")).toBe(false);
+    }
+  });
 });

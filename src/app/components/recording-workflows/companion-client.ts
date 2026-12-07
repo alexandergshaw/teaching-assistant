@@ -13,7 +13,7 @@ export type WorkerSnapshot = {
 };
 export type CompanionReply = {
   version?: string; error?: string; windows?: CompanionWindow[]; bindingToken?: string;
-  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean };
+  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean; facCourseSelection?: boolean };
   worker?: WorkerSnapshot; workers?: WorkerSnapshot[];
 };
 type Runtime = { lastError?: { message?: string }; sendMessage(id: string, message: object, callback: (reply?: CompanionReply) => void): void };
@@ -50,6 +50,17 @@ export function readCompanionWindows(reply: CompanionReply): CompanionWindow[] {
 }
 
 export const isStrayerQueueTab = (tab: CompanionTab) => tab.origin === "https://fac.strayer.edu" && tab.key === "https://fac.strayer.edu/grading/needs-grading";
+
+export const queueCompanionUpdateMessage = "Update or reload the Chrome companion with automatic FAC course selection, then refresh Chrome windows before starting or resuming a queue monitor.";
+
+export function readCompanionRunCapabilities(reply: CompanionReply) {
+  const capabilities = reply.capabilities;
+  return {
+    watchAvailable: capabilities?.watchOpenStrayerAttempts === true,
+    queueAvailable: capabilities?.explicitStrayerTab === true && capabilities.automaticMonitoring === true &&
+      capabilities.pauseAtSafeBoundary === true && capabilities.queueDiscovery === true && capabilities.facCourseSelection === true,
+  };
+}
 
 export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, instance: ManagedInstance,
   institution: ManagedInstitution | undefined, windows: CompanionWindow[], selectedTab: CompanionTab | undefined, bindingToken: string, mode: NonNullable<WorkerSnapshot["mode"]> = "once") {

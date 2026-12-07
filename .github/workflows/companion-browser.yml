@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a0e78746c3a03502a18d5d3f352be6662057d88f
+          ref: b62d20708dead728f44dfc21b9f7e5772dac601c
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +77,7 @@ jobs:
           (async () => {
             const extension = path.resolve(process.env.EXTENSION);
             const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json')));
-            assert.equal(manifest.version, '1.4.1');
+            assert.equal(manifest.version, '1.4.2');
             assert.deepEqual(manifest.optional_host_permissions, ['<all_urls>']);
             assert.ok(!manifest.host_permissions.includes('<all_urls>'));
             for (const file of ['workflow-windows.js', 'preview-permission.html', 'preview-permission.js']) assert.ok(fs.existsSync(path.join(extension, file)), file);
@@ -222,3 +222,155 @@ jobs:
           })().catch(error=>{console.error(error);process.exitCode=1;});
           INSTANCE_THUMBNAIL_CHECK
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node instance-window.cjs
+      - name: Verify automatic FAC Courses selection in Chromium
+        run: |
+          cd /tmp/companion-harness
+          cat > fac-filter.cjs <<'FAC_FILTER_QA'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { chromium } = require('playwright');
+          
+          // Temporary Linux CI fixture. EXTENSION is the unpacked, already-built ZIP.
+          // A new ephemeral profile and intercepted synthetic origin never use a login.
+          const fac = 'https://fac.strayer.edu/grading/needs-grading';
+          const wanted = [1, 2, 3, 4, 5, 6].map(n => `CIS376-00${n}-1268`);
+          function markup(mode) {
+            return `<!doctype html><html><head><meta charset="utf-8"><title>Synthetic FAC filter fixture</title>
+            <style>body{font:16px sans-serif}label{display:block}label>div{display:inline-block;margin:4px}label>div+div{margin-left:12px}[hidden]{display:none!important}button,input{margin:3px}.course-options{border:1px solid #555;padding:8px}</style></head>
+            <body><main id="fixture"></main><script>
+            (() => {
+              const target=${JSON.stringify(wanted)};
+              const inventory=['CIS110-001-1268','CIS261-001-1268',...target];
+              const initial=${JSON.stringify(mode)};
+              const state={open:false, selected:new Set(initial==='partial'?[target[0],target[2],'CIS261-001-1268']:initial==='correct'?target:[]), events:[], renders:0, gradingClicks:0, anchorClicks:0};
+              const host=document.querySelector('#fixture');
+              const selectedGroup=code=>inventory.filter(value=>value.startsWith(code+'-'));
+              function render() {
+                state.renders++;
+                const allTarget=target.every(value=>state.selected.has(value)) && state.selected.size===target.length;
+                const chips=['CIS110','CIS261','CIS376'].filter(code=>selectedGroup(code).some(value=>state.selected.has(value)));
+                const groups=['CIS110','CIS261','CIS376'].map(code=>{
+                  const own=selectedGroup(code);
+                  return '<label class="course-group"><div><input type="checkbox" name="course" value="'+code+'"> '+code+'</div><div>'+own.length+' sections</div></label>'+own.map(value=>'<label class="course-section"><div><input type="checkbox" value="'+value+'"> '+value+'</div><div>8</div></label>').join('');
+                }).join('');
+                const rows=Array.from({length:allTarget?49:112},(_,i)=>{
+                  const section=allTarget?target[i%6]:inventory[i%inventory.length];
+                  return '<tr><td></td><td class="td-user td-learner"><button class="toggle-user">Synthetic Learner '+i+' <span class="fwn">'+section+'</span></button></td><td></td><td><a href="https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&amp;student_id='+(1000+i)+'">Week 9 - Submit Extra Credit Quiz Results</a></td><td></td><td>Dec 6 at 2:01 PM</td><td></td><td></td><td></td></tr>';
+                }).join('');
+                host.innerHTML='<div class="course-filter"><button class="action-menu--toggle'+(state.open?' active':'')+'">  Courses  </button><div class="course-options"'+(state.open?'':' hidden')+'>'+groups+'</div></div><div class="list--tags active-filter-list">'+chips.map(code=>'<button>'+code+'</button>').join('')+'<button>Overdue</button></div><input type="checkbox" id="unrelated" value="do-not-touch"><button id="grade">Grade</button><button id="post">Post</button><table><thead><tr>'+['','Name','Grade','Item','Prev','Submitted','Group','Tags',''].map(value=>'<th>'+value+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table><div class="tableSortable--pagination-wrapper"><span>'+(allTarget?49:112)+' results</span></div>';
+                for(const input of host.querySelectorAll('.course-filter input')) {
+                  const own=input.name==='course'?selectedGroup(input.value):[input.value];
+                  input.checked=own.every(value=>state.selected.has(value));
+                  input.indeterminate=input.name==='course' && own.some(value=>state.selected.has(value)) && !input.checked;
+                }
+              }
+              document.addEventListener('click',event=>{
+                if(event.target.matches('.course-filter .action-menu--toggle')) {
+                  state.events.push({kind:'menu',value:event.target.textContent.trim(),type:event.type});state.open=!state.open;render();
+                } else if(event.target.matches('input[type=checkbox]')) state.events.push({kind:'checkbox',value:event.target.value,type:event.type});
+                else if(event.target.closest('#grade,#post,.toggle-user')) state.gradingClicks++;
+                else if(event.target.closest('a')) {state.anchorClicks++;event.preventDefault();}
+              });
+              document.addEventListener('change',event=>{
+                if(!event.target.matches('.course-filter input[type=checkbox]')) return;
+                const input=event.target;
+                state.events.push({kind:'change',value:input.value,type:event.type});
+                const own=input.name==='course'?selectedGroup(input.value):[input.value];
+                for(const value of own) input.checked?state.selected.add(value):state.selected.delete(value);
+                render();
+              });
+              window.__facFixture={snapshot:()=>({selected:[...state.selected].sort(),open:state.open,events:state.events.slice(),renders:state.renders,gradingClicks:state.gradingClicks,anchorClicks:state.anchorClicks,unrelated:document.querySelector('#unrelated').checked})};
+              render();
+            })();</script></body></html>`;
+          }
+          
+          (async () => {
+            assert.ok(process.env.EXTENSION, 'EXTENSION must name the unpacked packaged extension');
+            const extension=path.resolve(process.env.EXTENSION);
+            assert.equal(JSON.parse(fs.readFileSync(path.join(extension,'manifest.json'),'utf8')).version,'1.4.2');
+            let context;
+            const blocked=[];
+            const checks=[];
+            let mode='unfiltered';
+            try {
+              context=await chromium.launchPersistentContext('', {
+                channel:'chromium', headless:true,
+                args:['--no-proxy-server','--disable-background-networking','--disable-extensions-except='+extension,'--load-extension='+extension]
+              });
+              await context.route('**/*', async route => {
+                if(route.request().url()===fac) return route.fulfill({status:200,contentType:'text/html',body:markup(mode)});
+                blocked.push(route.request().url());
+                return route.abort('blockedbyclient');
+              });
+              const worker=context.serviceWorkers().find(candidate=>candidate.url().endsWith('/worker.js')) || await context.waitForEvent('serviceworker');
+              assert.ok(worker.url().endsWith('/worker.js'));
+              const shipped=await worker.evaluate(()=>({version:chrome.runtime.getManifest().version,reconcile:typeof reconcileFacCourseFilter,read:typeof readFacQueue}));
+              assert.deepEqual(shipped,{version:'1.4.2',reconcile:'function',read:'function'});
+              const page=await context.newPage();
+              await page.goto(fac,{waitUntil:'domcontentloaded'});
+              const tabId=await worker.evaluate(async expected=>{
+                const tabs=(await chrome.tabs.query({url:expected})).filter(tab=>tab.url===expected);
+                if(tabs.length!==1)throw Error('Expected one exact synthetic FAC tab');
+                return tabs[0].id;
+              },fac);
+              async function invoke(name,sections) {
+                return worker.evaluate(async ({tabId,expected,name,sections})=>{
+                  const frames=await chrome.webNavigation.getAllFrames({tabId});
+                  const frame=frames.find(value=>value.frameId===0 && value.url===expected && value.documentLifecycle==='active');
+                  if(!frame?.documentId)throw Error('Exact active FAC document was not found');
+                  const injected=await chrome.scripting.executeScript({
+                    target:{tabId,documentIds:[frame.documentId]},
+                    func:name==='reconcile'?reconcileFacCourseFilter:readFacQueue,
+                    args:name==='reconcile'?[expected]:[expected,sections]
+                  });
+                  if(injected.length!==1 || injected[0].documentId!==frame.documentId)throw Error('Injection result did not match the pinned FAC document');
+                  return injected[0].result;
+                },{tabId,expected:fac,name,sections});
+              }
+              async function reconcile(label,expectCheckboxChanges) {
+                const before=await page.evaluate(()=>window.__facFixture.snapshot());
+                let selection;
+                for(let i=0;i<20;i++) {
+                  const old=await page.evaluate(()=>window.__facFixture.snapshot().events.filter(event=>event.type==='click').length);
+                  const result=await invoke('reconcile');
+                  assert.equal(result.ok,true,label+': '+result.error);
+                  const fresh=await page.evaluate(()=>window.__facFixture.snapshot().events.filter(event=>event.type==='click').length);
+                  assert.ok(fresh-old<=1,'Each injected reconciliation may make at most one native click');
+                  if(result.value.ready){selection=result.value;break;}
+                }
+                assert.ok(selection,label+': filter did not converge');
+                assert.deepEqual(selection.sections,wanted);
+                const snapshot=await page.evaluate(()=>window.__facFixture.snapshot());
+                assert.deepEqual(snapshot.selected,wanted);
+                assert.equal(snapshot.open,false,label+': picker must end closed');
+                assert.equal(snapshot.unrelated,false);
+                assert.equal(snapshot.gradingClicks,0);assert.equal(snapshot.anchorClicks,0);
+                assert.ok(snapshot.events.every(event=>event.kind==='menu'||/^(CIS110|CIS261|CIS376)(-\d{3}-\d+)?$/.test(event.value)),'Only native Courses controls may be touched');
+                const beforeChanges=before.events.filter(event=>event.kind==='change').length;
+                const afterChanges=snapshot.events.filter(event=>event.kind==='change').length;
+                expectCheckboxChanges?assert.ok(afterChanges>beforeChanges):assert.equal(afterChanges,beforeChanges);
+                const queue=await invoke('read',selection.sections);
+                assert.equal(queue.ok,true,label+': '+queue.error);
+                assert.equal(queue.value.rows.length,49);
+                assert.deepEqual([...new Set(queue.value.rows.map(row=>row.courseCode))].sort(),wanted);
+                assert.deepEqual(queue.value.courseSections,wanted);
+                assert.equal(context.pages().filter(candidate=>candidate.url()===fac).length,1);
+                assert.equal(context.pages().filter(candidate=>/speed_grader/.test(candidate.url())).length,0);
+                checks.push(label);
+              }
+              await reconcile('unfiltered native DOM becomes exclusively all six CIS376 sections',true);
+              await reconcile('already correct closed picker verifies without changing any checkbox',false);
+              await page.reload({waitUntil:'domcontentloaded'});
+              assert.deepEqual(await page.evaluate(()=>window.__facFixture.snapshot().selected),[]);
+              await reconcile('cold reload resets and packaged code reapplies all six sections',true);
+              mode='partial';
+              await page.reload({waitUntil:'domcontentloaded'});
+              assert.deepEqual(await page.evaluate(()=>window.__facFixture.snapshot().selected),['CIS261-001-1268',wanted[0],wanted[2]].sort());
+              await reconcile('partial CIS376 plus another course converges after a second reload',true);
+              assert.equal(blocked.filter(value=>/speed_grader|\/grade|\/post/.test(value)).length,0,'No grading navigation or write was attempted');
+              console.log(JSON.stringify({fixture:'packaged FAC filter Chromium',version:shipped.version,checks,gradingActions:0,realAccountsUsed:0},null,2));
+            } finally {if(context)await context.close();}
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          FAC_FILTER_QA
+          EXTENSION=/tmp/companion-harness/extension xvfb-run -a node fac-filter.cjs

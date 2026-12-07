@@ -1,8 +1,9 @@
 # LMS-family recorded grading workflows and institution workers
 
 Status: implementation plan, independently reviewed without findings by
-`recheck_recorded_workers` on 2026-12-06. Planning only on
-2026-12-06; no worker, recording upload, database change or grading run is
+`recheck_recorded_workers` on 2026-12-06. The live Strayer prerequisite passed
+and independent test-contract authoring and first-slice scoping started on
+2026-12-06. No institution monitor, recording upload or database change is
 created by this document. Owner: main coordinator. Backlog item:
 `LMS-FAMILY-RECORDED-GRADING-WORKERS`.
 
@@ -22,20 +23,49 @@ Saving a family workflow makes it available automatically to every currently
 owned institution with the same canonical LMS type and to future matching
 institutions. Availability does not grant browser access or start grading.
 
-This is the **first follow-up after the current live Strayer verification**,
-before unrelated backlog work. The prerequisite is
-`STRAYER-RECORDED-GRADING-LIVE-VERIFICATION`: demonstrate a real different
-attempt, rubric values justified by its report, invocation of the existing
-Generate Feedback control, and a fresh draft, stopping before posting. The
-current live attempt halted at an identity check before the rubric; remediation
-and verification remain open. A fixture pass or an old draft cannot close it.
+This is the **first follow-up after the live Strayer verification**, before
+unrelated backlog work. The coordinator reported that prerequisite
+`STRAYER-RECORDED-GRADING-LIVE-VERIFICATION` passed on 2026-12-06 with companion
+1.1.2, using a different real Week 8 attempt. The authorized live browser
+inspection found five correct answers and initially empty rubric and draft;
+the replay selected Exemplary for five points from that report evidence. The
+existing Generate Feedback control then populated fresh feedback, and the
+operator stopped before posting. The coordinator reported 82 words in the
+fresh draft; this document preserves that operator observation and does not
+claim an independently rerun word-count command. No student text or identifiers
+are copied into this plan. The earlier identity-check halt remains a failed
+first attempt, resolved by remediation and the subsequent successful live run.
+
+This evidence closes only the existing Strayer replay prerequisite. It does
+not establish family inheritance, original recording retention, monitoring,
+cross-institution isolation, restart recovery or other LMS compatibility. The
+closed prerequisite row was removed from the backlog under its existing
+no-done-row convention. Its full live evidence remains the coordinator's
+browser activity; the facts above are the durable scoped handoff.
+
+The first follow-up activity started immediately: the coordinator dispatched
+independent acceptance/test-contract authoring while this seat reconciled the
+queue and first implementation slice. Proceed with that activity without
+another user approval dependency. Integrate the accepted test contract and
+exact feature closure command when available; do not invent a green command
+from the documentation checks.
+
+The first bounded slice is library matching in
+`src/lib/recorded-grading-library.test.ts`: owner isolation, stable institution
+identity, canonical LMS matching and selection of the latest reviewed version.
+Its proposed instrument is
+`npx vitest run src/lib/recorded-grading-library.test.ts`. This is the independent
+test author's active seam, not a reported passing test and not closure of the
+larger feature. It does not cover original storage, monitoring or browser work.
+Keep the parent backlog item's `verify: null` until whole-feature acceptance
+has a real executable contract.
 
 The durable queue is `docs/backlog.yml`; `docs/BACKLOG.md` is its generated
-view. The follow-up names the prerequisite in `blocked_by`. The selector in
+view. The fulfilled prerequisite is removed from `blocked_by`. The selector in
 `src/tools/backlog/next.ts` sorts scoped actionable IDs lexically, so moving a
-YAML row does not enforce this priority. At prerequisite completion, the
-coordinator must admit this exact item explicitly through the configured
-native loop, with this plan and the live evidence, before automatic unrelated
+YAML row does not enforce this priority. The coordinator continues this exact
+item explicitly, carrying this plan and the live evidence into the configured
+native loop when available, before automatic unrelated
 selection. No native supervisor store or routing grant was identified for this
 activity; this document does not claim one was created or that a worker is
 already scheduled. The row remains unscoped until an independent test author

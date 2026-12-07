@@ -11,7 +11,7 @@ let watchAttempts = {};
 let workersLoaded;
 let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
-const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, facCourseSelection: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
 const monitoring = mode => mode === "watch" || mode === "queue";
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
@@ -133,11 +133,17 @@ async function watchTick(worker) {
     if (["watching", "idle"].includes(worker.state)) {
       worker.state = "idle";
       worker.reason = worker.mode === "queue" ? "waiting-new-submission" : "waiting-open-attempts";
-      worker.status = worker.mode === "queue" ? "Waiting for one newly listed CIS376 extra-credit quiz in the FAC Needs Grading queue." : `Watching approved open attempts only; ${eligibleCount} prepared this check. Existing grades/drafts and previously seen revisions are skipped. Wider queue discovery is unavailable.`;
+      worker.status = worker.mode === "queue" ? `Watching all ${worker.queueCourseSections?.length || "verified"} CIS376 sections for one newly listed extra-credit quiz in FAC Needs Grading.` : `Watching approved open attempts only; ${eligibleCount} prepared this check. Existing grades/drafts and previously seen revisions are skipped. Wider queue discovery is unavailable.`;
       delete worker.activeTabId;
       delete worker.activeKey;
     } else await chrome.alarms.clear(alarmName(worker));
   } catch (error) {
+    if (worker.mode === "queue" && error.retryableFacObservation && !worker.inFlight && !worker.activeTabId && !pendingControl(worker)) {
+      worker.state = "idle";
+      worker.reason = "retrying-fac-observation";
+      worker.status = `FAC observation will retry automatically; the verified baseline is preserved. ${error.message || "The page is still loading."}`;
+      return;
+    }
     worker.state = "blocked";
     worker.reason = worker.inFlight ? "dispatch-needs-review" : "watch-evidence-unavailable";
     worker.status = error.message || "Observation stopped because attempt evidence could not be verified.";
@@ -164,7 +170,7 @@ async function workerAuthorization(worker) {
   finally { clearTimeout(timer); }
 }
 const workerSnapshot = worker => {
-  const { recipe, resumeToken, queueBaseline, queueCandidate, queueFilters, queueScope, ...snapshot } = worker;
+  const { recipe, resumeToken, queueBaseline, queueCandidate, queueFilters, queueScope, queueCourseSections, ...snapshot } = worker;
   return snapshot;
 };
 async function saveWorkers() {
@@ -202,7 +208,7 @@ async function workerAction(message) {
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
       windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
     }
-    return { version: "1.4.1", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.4.2", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -268,6 +274,7 @@ async function workerAction(message) {
       worker.queueBaseline = previous.queueBaseline;
       worker.queueScope = previous.queueScope;
       worker.queueFilters = previous.queueFilters;
+      worker.queueCourseSections = previous.queueCourseSections;
     }
     if (previous?.queueCandidate) { worker.queueCandidate = previous.queueCandidate; worker.queueWeek = previous.queueWeek; }
   }

@@ -40,10 +40,73 @@ function nextQueueAttempt(previous, rows) {
 }
 
 // Executed in the exact FAC document. Extract only data from an identifiable queue table.
-function readFacQueue(expected) {
+function reconcileFacCourseFilter(expected) {
+  const fail = error => ({ok:false,error});
+  if (location.href !== expected) return fail("The FAC queue changed or requires sign-in.");
+  const text = el => (el?.innerText || el?.textContent || "").replace(/\s+/g," ").trim();
+  const pickers = [...document.querySelectorAll(".course-filter")].filter(el => el.getClientRects().length);
+  if (pickers.length !== 1) return fail("Waiting for one identifiable FAC Courses picker.");
+  const picker = pickers[0];
+  const toggles = [...picker.querySelectorAll(".action-menu--toggle")].filter(el => el.getClientRects().length && text(el) === "Courses");
+  if (toggles.length !== 1) return fail("The FAC Courses control is ambiguous.");
+  const toggle = toggles[0];
+  const open = toggle.classList.contains("active") || picker.classList.contains("active") || toggle.getAttribute("aria-expanded") === "true";
+  if (!open) { toggle.click(); return {ok:true,value:{ready:false}}; }
+  const groups = [...picker.querySelectorAll('label.course-group input[type="checkbox"][name="course"]')];
+  const sections = [...picker.querySelectorAll('label.course-section input[type="checkbox"]')];
+  if (!groups.length || !sections.length) {
+    if (!open) { toggle.click(); return {ok:true,value:{ready:false}}; }
+    return fail("Waiting for the FAC Courses section inventory.");
+  }
+  if (new Set(groups.map(el => el.value)).size !== groups.length || groups.some(el => !/^[A-Z]+\d+$/.test(el.value)) ||
+      new Set(sections.map(el => el.value)).size !== sections.length || sections.some(el => !/^([A-Z]+\d+)-\d{3}-\d+$/.test(el.value) || !groups.some(group => el.value.startsWith(group.value + "-"))))
+    return fail("The FAC course and section inventory is ambiguous.");
+  const target = groups.filter(el => el.value === "CIS376" && text(el.closest("label.course-group").querySelector("div")) === "CIS376");
+  const wanted = sections.filter(el => el.value.startsWith("CIS376-"));
+  if (target.length !== 1 || !wanted.length) return fail("The current CIS376 course sections could not be identified.");
+  const count = [...target[0].closest("label.course-group").children].map(el => /^(\d+)\s+sections?$/.exec(text(el))).find(Boolean);
+  if (!count || Number(count[1]) !== wanted.length) return fail("The CIS376 section inventory is incomplete.");
+  // Native clicks let FAC update its own state. Never change unrelated controls.
+  const mismatch = sections.find(el => el.checked !== el.value.startsWith("CIS376-") || el.indeterminate);
+  const groupMismatch = groups.find(el => el.checked !== (el === target[0]) || el.indeterminate);
+  if (mismatch || groupMismatch) {
+    if (!open) { toggle.click(); return {ok:true,value:{ready:false}}; }
+    const control = groupMismatch || mismatch;
+    if (control.disabled || !control.getClientRects().length) return fail("A FAC course checkbox is unavailable.");
+    control.click();
+    return {ok:true,value:{ready:false}};
+  }
+  const chips = [...document.querySelectorAll(".list--tags.active-filter-list button")].filter(el => el.getClientRects().length && /^(?:[A-Z]+\d+)(?:-\d{3}-\d+)?$/.test(text(el)));
+  if (chips.length !== 1 || text(chips[0]) !== "CIS376") return fail("Waiting for the sole CIS376 course filter chip.");
+  const verifiedSections = wanted.map(el => el.value).sort();
+  if (open) toggle.click();
+  return {ok:true,value:{ready:true,sections:verifiedSections}};
+}
+
+function readFacQueue(expected, expectedSections) {
   if (location.href !== expected) return {ok:false, error:"The FAC queue changed or requires sign-in."};
   const text = el => (el?.innerText || el?.textContent || "").replace(/\s+/g, " ").trim();
   const visible = el => !!el?.getClientRects().length;
+  // Every page read verifies the native picker state, including hidden checkboxes.
+  if (expectedSections) {
+    const pickers = [...document.querySelectorAll(".course-filter")].filter(visible);
+    if (pickers.length !== 1) return {ok:false,error:"The verified FAC course picker disappeared."};
+    const groups = [...pickers[0].querySelectorAll('label.course-group input[type="checkbox"][name="course"]')];
+    const sections = [...pickers[0].querySelectorAll('label.course-section input[type="checkbox"]')];
+    const actual = sections.filter(el => el.value.startsWith("CIS376-")).map(el => el.value).sort();
+    const chips = [...document.querySelectorAll(".list--tags.active-filter-list button")].filter(el => visible(el) && /^(?:[A-Z]+\d+)(?:-\d{3}-\d+)?$/.test(text(el)));
+    const target = groups.filter(el => el.value === "CIS376" && text(el.closest("label.course-group").querySelector("div")) === "CIS376");
+    const count = target.length === 1 && [...target[0].closest("label.course-group").children].map(el => /^(\d+)\s+sections?$/.exec(text(el))).find(Boolean);
+    const unmounted = !groups.length && !sections.length && ![...pickers[0].querySelectorAll(".action-menu--toggle")].some(el => el.classList.contains("active") || el.getAttribute("aria-expanded") === "true");
+    if ((!unmounted && (groups.filter(el => el.value === "CIS376").length !== 1 ||
+        !count || Number(count[1]) !== actual.length ||
+        new Set(groups.map(el => el.value)).size !== groups.length || groups.some(el => !/^[A-Z]+\d+$/.test(el.value)) ||
+        new Set(sections.map(el => el.value)).size !== sections.length || sections.some(el => !/^([A-Z]+\d+)-\d{3}-\d+$/.test(el.value) || !groups.some(group => el.value.startsWith(group.value + "-"))) ||
+        groups.some(el => el.indeterminate || el.checked !== (el.value === "CIS376")) ||
+        sections.some(el => el.indeterminate || el.checked !== el.value.startsWith("CIS376-")) ||
+        JSON.stringify(actual) !== JSON.stringify(expectedSections))) || chips.length !== 1 || text(chips[0]) !== "CIS376")
+      return {ok:false,error:"The FAC CIS376 course or section selection changed."};
+  }
   const index = (labels, pattern) => labels.findIndex(label => pattern.test(label));
   const tables = [...document.querySelectorAll("table,[role=table],[role=grid]")].filter(visible).map(table => {
     const labels = [...table.querySelectorAll("thead th,[role=columnheader]")].map(text);
@@ -67,7 +130,9 @@ function readFacQueue(expected) {
     const anchorRoot = nativeFac ? cells[title] : tr;
     const links = [...new Set([...anchorRoot.querySelectorAll("a[href]")].map(a=>a.href).filter(h=>{try {const u=new URL(h);return u.origin==="https://canvas.strayer.edu" && /^\/courses\/\d+\/gradebook\/speed_grader\/?$/.test(u.pathname);}catch{return false;}}))];
     const itemLinks = nativeFac ? [...cells[title].querySelectorAll("a[href]")].filter(a=>links.includes(a.href)) : [];
-    rows.push({courseCode:text(courseNodes[0]),title:itemLinks.length===1?text(itemLinks[0]):text(cells[title]),url:links.length===1?links[0]:null});
+    const courseCode = text(courseNodes[0]);
+    if (expectedSections && !expectedSections.includes(courseCode)) return {ok:false,error:"Waiting for FAC results scoped to the selected CIS376 sections."};
+    rows.push({courseCode,title:itemLinks.length===1?text(itemLinks[0]):text(cells[title]),url:links.length===1?links[0]:null});
   }
   let scope = "course-column";
   let filters = "[]";
@@ -113,7 +178,7 @@ function readFacQueue(expected) {
       return {ok:false,error:"The FAC queue total could not be verified."};
     scope = pagers.length ? "pager" : "results";
     const controls = [...document.querySelectorAll('select,input[type="search"],input[type="text"],input[type="checkbox"],input[type="radio"],[role="combobox"]')]
-      .filter(el => visible(el) && !el.closest("table,[role=table],[role=grid]") && !el.querySelector('option[name="pagination"]'));
+      .filter(el => visible(el) && !el.closest("table,[role=table],[role=grid],.course-filter") && !el.querySelector('option[name="pagination"]'));
     filters = JSON.stringify(controls.map(el => [
       el.getAttribute("name") || el.getAttribute("aria-label") || el.id || el.tagName,
       el.type === "checkbox" || el.type === "radio" ? [el.value, el.checked] : el.tagName === "SELECT"
@@ -121,7 +186,7 @@ function readFacQueue(expected) {
     ]));
   }
   if (!rows.length && !/\b(?:no (?:results|records|submissions|items)|nothing to grade|0 (?:results|records|items))\b/i.test(text(table))) return {ok:false,error:"Waiting for the FAC queue to finish loading."};
-  return {ok:true,value:{scope,filters,rows,...(pagination && {pagination})}};
+  return {ok:true,value:{scope,filters,rows,...(expectedSections && {courseSections:expectedSections}),...(pagination && {pagination})}};
 }
 
 async function exactFacQueueTab(id, windowId) {
@@ -191,7 +256,8 @@ async function collectFacQueuePages(first, readPage, selectPage, isCancelled) {
     await selectPage(page);
     const view = await readPage(page);
     if (view.pagination?.page !== page || view.pagination.total !== total ||
-        JSON.stringify(view.pagination.ranges) !== plan || view.scope !== first.scope || view.filters !== first.filters)
+        JSON.stringify(view.pagination.ranges) !== plan || view.scope !== first.scope || view.filters !== first.filters ||
+        JSON.stringify(view.courseSections) !== JSON.stringify(first.courseSections))
       throw new Error("FAC pagination or filters changed while scanning the queue.");
     return view.rows;
   };
@@ -214,7 +280,7 @@ async function collectFacQueuePages(first, readPage, selectPage, isCancelled) {
     if (seen.size !== total) throw new Error("The full FAC result set could not be verified.");
     if (JSON.stringify(await read(1)) !== JSON.stringify(pages[0])) throw new Error("FAC page one changed before the scan finished.");
     restored = true;
-    return {scope:first.scope,filters:first.filters,rows:pages.flat()};
+    return {scope:first.scope,filters:first.filters,rows:pages.flat(),...(first.courseSections && {courseSections:first.courseSections})};
   } finally {
     if (!restored) await selectPage(1);
   }
@@ -222,7 +288,7 @@ async function collectFacQueuePages(first, readPage, selectPage, isCancelled) {
 
 async function currentQueueRows(worker) {
   const previous = await queueTop(worker.tabId, facQueueUrl);
-  if (!previous) throw new Error("The signed-in FAC Needs Grading document is unavailable.");
+  if (!previous) throw Object.assign(new Error("Waiting for the signed-in FAC Needs Grading document to finish loading."),{retryableFacObservation:true});
   // Refresh the queue only, never a grading tab containing a draft.
   await chrome.tabs.reload(worker.tabId);
   const until = Date.now() + 25000;
@@ -233,9 +299,21 @@ async function currentQueueRows(worker) {
     await verifyFacQueueWindow(worker);
     frame = await queueTop(worker.tabId, facQueueUrl);
     if (frame && frame.documentId !== previous.documentId) {
+      reason = "Waiting for automatic CIS376 course selection and complete FAC results.";
       let first;
-      try { first = await execute(worker.tabId, readFacQueue, [facQueueUrl], frame); }
-      catch (error) { reason = error.message; }
+      let courseSections;
+      try {
+        const selection = await execute(worker.tabId, reconcileFacCourseFilter, [facQueueUrl], frame);
+        if (selection.ready) {
+          courseSections = selection.sections;
+          first = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections], frame);
+          // A filter click can precede its network response. Require settled evidence.
+          await new Promise(resolve => setTimeout(resolve,400));
+          const settled = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections], frame);
+          if (JSON.stringify(first) !== JSON.stringify(settled)) first = null;
+        }
+      }
+      catch (error) { first = null; reason = error.message; }
       if (first) {
         const selectPage = async page => {
           await verifyFacQueueWindow(worker);
@@ -247,7 +325,7 @@ async function currentQueueRows(worker) {
             if (pendingControl(worker)) throw new Error("FAC observation was cancelled.");
             await verifyFacQueueWindow(worker);
             try {
-              const view = await execute(worker.tabId,readFacQueue,[facQueueUrl],frame);
+              const view = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections],frame);
               if (view.pagination?.page === page) return view;
             } catch (error) { message = error.message; }
             await new Promise(resolve => setTimeout(resolve,150));
@@ -263,7 +341,9 @@ async function currentQueueRows(worker) {
     }
     await new Promise(resolve => setTimeout(resolve, 400));
   } while (Date.now() < until);
-  throw new Error(reason);
+  const error = new Error(reason);
+  error.retryableFacObservation = true;
+  throw error;
 }
 
 async function discoverQueueAttempt(worker) {
@@ -275,14 +355,16 @@ async function discoverQueueAttempt(worker) {
   if (worker.queueCandidate) throw new Error("Opening the pending attempt was interrupted. Review the dedicated window.");
   const observation = await currentQueueRows(worker);
   if (!observation || pendingControl(worker)) return [];
-  const { rows, scope, filters } = observation;
+  const { rows, scope, filters, courseSections } = observation;
+  if (!Array.isArray(courseSections) || !courseSections.length) throw new Error("The FAC CIS376 section scope was not verified.");
   // A different presentation or filter can reveal older submissions.
-  const sameScope = worker.queueScope === scope && worker.queueFilters === filters;
+  const sameScope = worker.queueScope === scope && worker.queueFilters === filters && JSON.stringify(worker.queueCourseSections) === JSON.stringify(courseSections);
   const candidate = sameScope ? nextQueueAttempt(worker.queueBaseline, rows) : null;
   if (!candidate) {
     worker.queueBaseline = [...new Set([...(worker.queueBaseline || []), ...eligibleQueueUrls(rows)])];
     worker.queueScope = scope;
     worker.queueFilters = filters;
+    worker.queueCourseSections = courseSections;
     return [];
   }
   if (!await workerAuthorization(worker)) throw new Error("The queue instance assignment could not be verified.");
@@ -297,6 +379,34 @@ async function discoverQueueAttempt(worker) {
   if (!await workerAuthorization(worker)) throw new Error("The account or instance assignment changed before opening the new attempt.");
   await workerScope(worker);
   if (pendingControl(worker)) return [];
+  // Recheck the native selection and current results immediately before opening.
+  const frame = await queueTop(worker.tabId,facQueueUrl);
+  if (pendingControl(worker)) return [];
+  try {
+    let selection;
+    const verificationUntil = Date.now() + 5000;
+    do {
+      if (pendingControl(worker)) { delete worker.queueCandidate; return []; }
+      selection = await execute(worker.tabId,reconcileFacCourseFilter,[facQueueUrl],frame);
+      if (selection.ready) break;
+      await new Promise(resolve => setTimeout(resolve,150));
+    } while (Date.now() < verificationUntil);
+    if (!selection.ready || JSON.stringify(selection.sections) !== JSON.stringify(courseSections)) {
+      delete worker.queueCandidate;
+      delete worker.queueCourseSections;
+      return [];
+    }
+    if (pendingControl(worker)) return [];
+    const finalView = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections],frame);
+    if (finalView.scope !== scope || finalView.filters !== filters || (finalView.pagination && (finalView.pagination.page !== 1 || finalView.pagination.total !== rows.length)) ||
+        JSON.stringify(finalView.rows) !== JSON.stringify(rows.slice(0,finalView.rows.length)))
+      throw new Error("The FAC results changed before opening; observation will retry.");
+  } catch (error) {
+    delete worker.queueCandidate;
+    error.retryableFacObservation = true;
+    throw error;
+  }
+  if (pendingControl(worker)) { delete worker.queueCandidate; return []; }
   const created = await chrome.tabs.create({windowId:worker.windowId,url:candidate,active:true});
   if (created.windowId !== worker.windowId || !Number.isInteger(created.id)) throw new Error("The new attempt failed to open in the assigned window.");
   worker.activeTabId = created.id;

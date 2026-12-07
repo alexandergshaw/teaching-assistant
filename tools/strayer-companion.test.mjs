@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import JSZip from 'jszip';
 import { execFileSync } from 'node:child_process';
 import { parseRecordingRecipe } from '../src/lib/recording-workflow.ts';
+import { createFacDom, facUrl, facRows, targetSections } from './strayer-companion-filter.test.mjs';
 const source = readFileSync(new URL('./strayer-companion/worker.js', import.meta.url), 'utf8');
 const url = 'https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&student_id=56';
 const preview = 'https://canvadocs.instructure.com/sessions/abc';
@@ -73,6 +74,7 @@ function fixture(initialStorage = {}) {
   vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe };', context);
   const replay = steps => context.api.handle({action: 'replay', id: 1, key: context.api.attemptKey(url), recipe: {title: 'Quiz draft', steps: steps.map(kind => ({kind, target: 'Course details', timeSec: 0}))}});
   return {api: context.api, chrome: context.chrome, replay, bind, external, tabs, body, rating, selected, nav, navs, input, finalGrade, trigger, middle, assignment, disclosure, exact, reportDoc, frame,alarms,fireAlarm(name){alarmListener({name});},setFetch(fn){context.fetch=fn;},setOnline(value){context.navigator.onLine=value;},
+    runFac(func, args, document) {context.location={href:facUrl};context.document=document;return func(...args);},
     setFrames(value) {frames = value;}, setInjection(value) {injectionMode = value;}, defer(fn) {deferred.push(fn);}, topWindow, reportSelf, storage };
 }
 let passed = 0;
@@ -507,6 +509,7 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
   };
   const exec = f.chrome.scripting.executeScript;
   f.chrome.scripting.executeScript = async arg => {
+    if (arg.func.name === 'reconcileFacCourseFilter') return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value:{ready:true,sections:targetSections}}}];
     if (arg.func.name === 'selectFacQueuePage') {
       activePage = arg.args[1];
       assert.ok(activePage === 1 || activePage === 2);
@@ -514,7 +517,7 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
       return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value:true}}];
     }
     if(arg.func.name !== 'readFacQueue') return exec(arg);
-    const value = {scope, filters, rows:structuredClone(queueRows)};
+    const value = {scope, filters, courseSections:targetSections, rows:structuredClone(queueRows)};
     if (paginated) {
       value.pagination = {total:queueRows.length, page:activePage, ranges:[[1,200],[201,queueRows.length]]};
       value.rows = activePage === 1 ? value.rows.slice(0, 200) : value.rows.slice(200);
@@ -572,6 +575,176 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
   assert.equal(f.alarms.size,0);
   assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
 });
+async function nativeQueueFixture() {
+  const {f, request}=await queueFixture();
+  const dom=createFacDom();
+  const opened=[];
+  const history=[];
+  let revision=0;
+  const getFrames=f.chrome.webNavigation.getAllFrames;
+  f.chrome.webNavigation.getAllFrames=async arg=>{
+    const frames=await getFrames(arg);
+    if(arg.tabId===3) frames[0].documentId+='-native-'+revision;
+    return frames;
+  };
+  const exec=f.chrome.scripting.executeScript;
+  const native={f,request,dom,opened,history,beforeRead:null,beforeReconcile:null,afterReload:null};
+  f.chrome.scripting.executeScript=async arg=>{
+    if(!['readFacQueue','reconcileFacCourseFilter'].includes(arg.func.name)) return exec(arg);
+    if(arg.func.name==='readFacQueue') {
+      assert.deepEqual(Array.from(arg.args[1]),targetSections,'production must supply the verified dynamic section scope');
+      await native.beforeRead?.();
+    } else await native.beforeReconcile?.();
+    return [{frameId:0,documentId:arg.target.documentIds[0],result:await f.runFac(arg.func,arg.args,dom.document)}];
+  };
+  f.chrome.tabs.reload=async id=>{
+    assert.equal(id,3,'only the FAC queue is refreshed');
+    revision++;
+    dom.reset();
+    history.push(dom.state.events.length);
+    await native.afterReload?.();
+  };
+  f.chrome.tabs.create=async options=>{
+    assert.equal(options.windowId,101);
+    opened.push(options.url);
+    const tab={id:4,windowId:101,url:options.url,status:'complete',title:'SpeedGrader'};
+    f.tabs.set(4,tab);
+    return tab;
+  };
+  return native;
+}
+async function finishQueue(f) {
+  for(let n=0;n<150;n++) {
+    const result=await drainWorker(f);
+    if(result && !['running','watching','stopping','pausing'].includes(result.state)) return result;
+  }
+  assert.fail('FAC worker did not reach a bounded observation result');
+}
+const baselineOf=f=>structuredClone(f.storage.workerInstances.find(worker=>worker.instanceId==='instance-a').queueBaseline);
+await check('real FAC native clicks reapply all six sections on every cold refresh, preserve 49 historical rows and open exactly one new attempt',async()=>{
+  const {f,request,dom,opened,history}=await nativeQueueFixture();
+  await f.api.handle(request);
+  assert.equal((await finishQueue(f)).state,'idle');
+  assert.equal(baselineOf(f).length,49);
+  assert.deepEqual(opened,[]);
+  for(let i=0;i<2;i++) {
+    f.fireAlarm('ta-worker:instance-a');
+    assert.equal((await finishQueue(f)).state,'idle');
+    assert.deepEqual([...dom.state.selected].sort(),targetSections);
+    assert.deepEqual(opened,[],'old historical attempts must remain baseline-only');
+    assert.ok(dom.state.events.length>history.at(-1),'cold reload clears filters and must produce fresh native selection clicks');
+  }
+  dom.state.rows.push({url:url.replace('student_id=56','student_id=57'),courseCode:targetSections[5],title:'Week 9 - Submit Extra Credit Quiz Results'});
+  f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(f);
+  assert.equal(result.state,'completed',result.status);
+  assert.deepEqual(opened,[url.replace('student_id=56','student_id=57')]);
+  assert.equal(f.rating.clicks,1);
+  assert.equal(f.trigger.clicks,1);
+  assert.equal(f.finalGrade.value,'');
+  assert.equal(f.alarms.size,0);
+});
+for(const [name,mutate] of [
+  ['temporary FAC loading',dom=>{dom.state.loading=true;}],
+  ['missing picker',dom=>{dom.state.omitPicker=true;}],
+  ['duplicate picker',dom=>{dom.state.duplicatePicker=true;}],
+  ['mixed queue',dom=>{dom.state.rows.push({...facRows(1)[0],courseCode:'CIS110-001-1268'});}],
+  ['unknown section',dom=>{dom.state.rows.push({...facRows(1)[0],courseCode:'CIS376-999-1268'});}],
+  ['ambiguous row',dom=>{dom.state.rows.push({...facRows(1)[0],courseCode:'CIS376-001-1268 CIS110-001-1268'});}],
+  ['unfamiliar course UI',dom=>{dom.state.countOverride=7;}]
+]) await check(`native worker refuses ${name}, retains baseline and keeps watching without grading`,async()=>{
+  const {f,request,dom,opened}=await nativeQueueFixture();
+  await f.api.handle(request);assert.equal((await finishQueue(f)).state,'idle');
+  const previous=baselineOf(f);
+  mutate(dom);dom.render();
+  f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(f);
+  assert.equal(result.state,'idle',result.status);
+  assert.equal(result.reason,'retrying-fac-observation');
+  assert.deepEqual(baselineOf(f),previous,'a failed observation must not replace the verified baseline');
+  assert.deepEqual(opened,[]);
+  assert.equal(f.rating.clicks,undefined);
+  assert.equal(f.trigger.clicks,undefined);
+  assert.ok(f.alarms.has('ta-worker:instance-a'));
+  if(name==='temporary FAC loading') {
+    dom.state.loading=false;dom.render();f.fireAlarm('ta-worker:instance-a');
+    assert.equal((await finishQueue(f)).state,'idle');
+    assert.deepEqual(opened,[],'recovering from timeout must not rediscover historical attempts as new');
+  }
+});
+for(const action of ['workerPause','workerStop']) await check(`native FAC observation honors ${action} during loading and does not rearm`,async()=>{
+  const native=await nativeQueueFixture();const {f,request,dom,opened}=native;
+  await f.api.handle(request);await finishQueue(f);
+  const previous=baselineOf(f);dom.state.loading=true;
+  let controlled=false;
+  native.beforeRead=async()=>{
+    if(!controlled) {controlled=true;await f.api.handle({action,ownerId:'account-a',instanceId:'instance-a'});}
+  };
+  f.fireAlarm('ta-worker:instance-a');
+  assert.equal((await finishQueue(f)).state,action==='workerPause'?'paused':'stopped');
+  assert.deepEqual(opened,[]);assert.deepEqual(baselineOf(f),previous);assert.equal(f.alarms.size,0);
+});
+await check('native FAC retry still honors signout before any new attempt dispatch',async()=>{
+  const {f,request,dom,opened}=await nativeQueueFixture();
+  await f.api.handle(request);await finishQueue(f);
+  dom.state.loading=true;f.fireAlarm('ta-worker:instance-a');await finishQueue(f);
+  f.setFetch(async()=>({ok:false}));f.fireAlarm('ta-worker:instance-a');
+  assert.equal((await finishQueue(f)).state,'paused');assert.deepEqual(opened,[]);assert.equal(f.alarms.size,0);
+});
+for(const action of ['workerPause','workerStop']) await check(`native FAC ${action} during final predispatch read prevents a grading tab`,async()=>{
+  const native=await nativeQueueFixture();const {f,request,dom,opened}=native;
+  await f.api.handle(request);await finishQueue(f);
+  dom.state.rows.push({url:url.replace('student_id=56','student_id=57'),courseCode:targetSections[5],title:'Week 9 - Submit Extra Credit Quiz Results'});
+  native.beforeRead=async()=>{
+    if(f.storage.workerInstances[0].queueCandidate) await f.api.handle({action,ownerId:'account-a',instanceId:'instance-a'});
+  };
+  f.fireAlarm('ta-worker:instance-a');
+  assert.equal((await finishQueue(f)).state,action==='workerPause'?'paused':'stopped');
+  assert.deepEqual(opened,[],'control requests arriving during final FAC read must prevent tab creation');
+  assert.equal(f.rating.clicks,undefined);assert.equal(f.trigger.clicks,undefined);assert.equal(f.alarms.size,0);
+});
+await check('historical queue attempts remain remembered across other-filter changes and later reappearance',async()=>{
+  const {f,request,dom,opened}=await nativeQueueFixture();
+  await f.api.handle(request);await finishQueue(f);
+  const previous=baselineOf(f);
+  const historic=dom.state.rows.shift();dom.state.search='older items hidden';
+  f.fireAlarm('ta-worker:instance-a');assert.equal((await finishQueue(f)).state,'idle');
+  assert.deepEqual(baselineOf(f),previous,'changing filter signature must preserve cumulative seen attempt history');
+  dom.state.rows.push(historic);
+  f.fireAlarm('ta-worker:instance-a');assert.equal((await finishQueue(f)).state,'idle');
+  assert.deepEqual(opened,[],'a previously observed historical attempt must never become a fresh candidate');
+});
+await check('a failed settled reread cannot reuse an earlier readable FAC snapshot as the baseline',async()=>{
+  const native=await nativeQueueFixture();const {f,request,dom,opened}=native;
+  let reads=0;
+  native.beforeRead=()=>{if(++reads===2){dom.state.loading=true;dom.render();}};
+  await f.api.handle(request);
+  const result=await finishQueue(f);
+  assert.equal(result.state,'idle');assert.equal(result.reason,'retrying-fac-observation');
+  assert.equal(baselineOf(f),undefined,'one good read followed by failed stabilization is not a complete observation');
+  assert.deepEqual(opened,[]);assert.ok(f.alarms.has('ta-worker:instance-a'));
+  native.beforeRead=null;dom.state.loading=false;
+  f.fireAlarm('ta-worker:instance-a');assert.equal((await finishQueue(f)).state,'idle');
+  assert.equal(baselineOf(f).length,49);assert.deepEqual(opened,[]);
+});
+await check('a failed final predispatch FAC read clears candidate and retries without losing the baseline',async()=>{
+  const native=await nativeQueueFixture();const {f,request,dom,opened}=native;
+  await f.api.handle(request);await finishQueue(f);
+  const previous=baselineOf(f);
+  dom.state.rows.push({url:url.replace('student_id=56','student_id=57'),courseCode:targetSections[5],title:'Week 9 - Submit Extra Credit Quiz Results'});
+  native.beforeRead=()=>{
+    if(f.storage.workerInstances[0].queueCandidate){dom.state.loading=true;dom.render();}
+  };
+  f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(f);
+  assert.equal(result.state,'idle',result.status);assert.equal(result.reason,'retrying-fac-observation');
+  assert.equal(f.storage.workerInstances[0].queueCandidate,undefined);
+  assert.deepEqual(baselineOf(f),previous);assert.deepEqual(opened,[]);assert.ok(f.alarms.has('ta-worker:instance-a'));
+  native.beforeRead=null;dom.state.loading=false;
+  f.fireAlarm('ta-worker:instance-a');assert.equal((await finishQueue(f)).state,'completed');
+  assert.deepEqual(opened,[url.replace('student_id=56','student_id=57')]);
+  assert.equal(f.rating.clicks,1);assert.equal(f.trigger.clicks,1);
+});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
   const expected=readdirSync(new URL('./strayer-companion/',import.meta.url)).sort();
@@ -590,7 +763,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, '1.4.1');
+  assert.equal(manifest.version, '1.4.2');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [

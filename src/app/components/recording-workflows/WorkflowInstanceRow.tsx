@@ -12,7 +12,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { queueRecoveryCommand, queueRecoveryEvidence } from "@/lib/recorded-queue-recovery";
-import { activeWorker, isStrayerQueueTab, callCompanion, instanceRunRequest, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
+import { activeWorker, isStrayerQueueTab, callCompanion, instanceRunRequest, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
 import InstanceWindowPreview from "./InstanceWindowPreview";
@@ -61,7 +61,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     const command = instanceRunRequest(manager.ownerId, freshWorkflow, freshInstance, freshInstitution, fresh.windows, tab, fresh.bindingToken, mode);
     if (mode !== "once" && freshInstitution?.origin !== "https://canvas.strayer.edu") throw new Error("Watching open attempts currently requires a verified Strayer institution.");
     if (mode === "watch" && (!fresh.watchAvailable || !supportsOpenAttemptWatch(freshWorkflow))) throw new Error("Watching requires an updated companion and a Strayer rubric workflow with optional feedback only.");
-    if (mode === "queue" && (!fresh.queueAvailable)) throw new Error("Refresh Chrome windows with the queue-capable companion enabled.");
+    if (mode === "queue" && !fresh.queueAvailable) throw new Error(queueCompanionUpdateMessage);
     await manager.request({ action: "bindInstance", workflowId: workflow.id, instanceId: instance.id, institutionId: freshInstance.institutionId,
       expectedInstitutionRevision: freshInstance.institutionRevision ?? 0, windowId: freshInstance.windowId, bindingToken: fresh.bindingToken });
     if (!manager.current()) return;
@@ -138,7 +138,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
           })}>Disconnect saved window</Button>
         <Typography variant="caption">Use after a browser restart or to replace an idle window. The old Chrome window stays open and detached.</Typography>
       </Box>}
-      {mode === "queue" && <Typography variant="caption">Only new CIS376 extra-credit quiz submissions from fac.strayer.edu/grading/needs-grading are eligible.</Typography>}
+      {mode === "queue" && <Typography variant="caption">The worker sets FAC Courses to all CIS376 sections and keeps checking for new extra-credit quiz submissions. It stops after one eligible draft.</Typography>}
       {scope && <Typography variant="caption">Scope: {scope}</Typography>}
       <TextField select size="small" label={`${mode === "queue" ? "Queue" : "Attempt"} tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
         disabled={manager.busy || active || terminal || otherSession || !window || !options.length} onChange={event => {
@@ -155,11 +155,12 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
         <MenuItem value="queue" disabled={!manager.queueAvailable || !instance.dedicatedWindowSession || !supportsQueueMonitor(workflow)}>Wait for one new submission</MenuItem>
       </TextField>}
       {!worker && institution?.origin === "https://canvas.strayer.edu" && !supportsOpenAttemptWatch(workflow) && <Typography variant="caption">Watching requires only a report-backed rubric step, optionally followed by feedback.</Typography>}
+      {manager.bindingToken && !manager.queueAvailable && institution?.origin === "https://canvas.strayer.edu" && supportsQueueMonitor(workflow) && (!worker || (resumable && mode === "queue")) && <Typography variant="caption">{queueCompanionUpdateMessage}</Typography>}
     </Box></TableCell>
     <TableCell data-label="Status" sx={{ minWidth: 190 }}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{worker?.state || "Not connected"}</Typography>
       <Typography variant="body2">{worker?.status || worker?.reason || blocked}</Typography>
-      {worker?.mode === "queue" && <Typography variant="caption" component="p">CIS376 extra-credit quizzes in the Faculty Assistant Center Needs Grading queue. Stops after one eligible draft.</Typography>}
+      {worker?.mode === "queue" && <Typography variant="caption" component="p">The worker sets FAC Courses to all CIS376 sections and keeps checking for new extra-credit quizzes. Stops after one eligible draft.</Typography>}
       {worker?.mode === "watch" && <Typography variant="caption" component="p">Watching open attempts only; no queue navigation.</Typography>}
       {worker?.updatedAt && <Typography variant="caption" component="p">Status updated: {new Date(worker.updatedAt).toLocaleTimeString()}</Typography>}
       {terminal && <Typography variant="caption" component="p">{recoverable ? "Recover this instance before reloading the companion to retain the blocked run." : "Add a new instance to run again."}</Typography>}

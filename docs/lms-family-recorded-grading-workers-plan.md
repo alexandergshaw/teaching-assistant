@@ -1,9 +1,8 @@
 # Assigned grading workflows and named Chrome-window workers
 
-Status: implementation plan revised on 2026-12-06 to the owner's explicit
-assignment and named-instance model; this revision needs independent review.
-The earlier family-inheritance plan was independently reviewed by
-`recheck_recorded_workers`; that verdict does not cover this replacement.
+The owner revised the plan on 2026-12-06 to require explicit assignments and
+named instances. Independent review checked this revision against the table,
+the Chrome companion and the limits of its open-attempt watcher.
 The live Strayer prerequisite passed
 and independent test-contract authoring and first-slice scoping started on
 2026-12-06. No institution monitor, recording upload or database change is
@@ -127,14 +126,17 @@ browser verification. The prior live companion 1.1.2 replay proves only the
 prerequisite described above. Do not report the newer candidate as live merely
 because its source, manifest or packaged ZIP exists.
 
+The reuse survey below records the pre-change baseline unless a row explicitly
+describes the 1.2.0 candidate. Current candidate behavior is summarized above.
+
 | Existing seam | Reuse and required change |
 |---|---|
-| `src/app/components/WorkflowsTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | Keep the current Workflows placement and editor. The companion currently samples local frames and downloads recipe JSON; it does not persist the original recording or explicit assignments. Add save/restore, individual/bulk assignment and named window-bound instances here. |
+| `src/app/components/WorkflowsTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | The pre-change companion sampled local frames and downloaded recipe JSON without original-recording persistence or explicit assignments. The candidate retains the Workflows placement and editor and adds the manager's save/restore, assignment and named-instance controls described above. |
 | `src/lib/recording-workflow.ts`, `src/app/api/recording-workflow/route.ts` | Reuse validated recipe steps and the report-backed rubric/final Generate Feedback boundary. Add a versioned envelope outside the existing strict recipe parser. |
 | `src/lib/recording-files.ts` | Existing private recording metadata/object persistence and workflow references are the starting point. Prove owner access, upload compensation and deletion semantics before reuse; current best-effort object removal is insufficient for durable cleanup. |
 | `src/lib/workflow-defs.ts`, `src/lib/workflows/types.ts` | Existing owner-scoped custom definitions provide library integration. Recorded browser recipes need an explicit supported type/version rather than being coerced into unrelated step types. |
 | `src/lib/institution-directory.ts`, `institution-directory-storage.ts`, `institutions.ts`, `institution-removal.ts` | Use owner-scoped directory LMS metadata, reconciled with legacy institutions. Canonical families already include Canvas, Blackboard and Brightspace. Acronyms are mutable/display identities, not safe global worker IDs. Existing removal hides legacy data; preserve that behavior. |
-| `tools/strayer-companion/worker.js`, `manifest.json`, `tools/strayer-companion.test.mjs` | Reuse verified tab/frame/document and recipe guards. The candidate adds alarm permission and open-attempt watching; host permissions remain scoped to Strayer Canvas and its report origin. General queue monitoring still requires verified adapters and durable scheduling; source presence is not live evidence. |
+| `tools/strayer-companion/worker.js`, `manifest.json`, `tools/strayer-companion.test.mjs` | The pre-change extension allowed Strayer Canvas and its report origin. The 1.2.0 candidate retains those hosts and adds `https://teaching-assistant-pi.vercel.app/*` for authenticated scope probes, plus alarm permission and open-attempt watching. These permissions are confirmed in the candidate manifest, not evidence of live deployment. General queue monitoring still requires verified adapters and durable scheduling. |
 | `src/lib/workflow-schedules.ts`, `workflow-triggers.ts`, `workflow-trigger-runner.ts`, `workflow-runs.ts` | Reuse status/history, claim concepts and diagnostics where compatible. Headless server execution cannot access the user's browser login. Do not label this browser worker headless-safe or route it through an API-backed trigger by accident. |
 
 This is source inspection, not proof of live institution inventory, saved

@@ -11,6 +11,16 @@ let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
 const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: false, pauseAtSafeBoundary: true, neverPosts: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
+const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
+async function controlledWorkerResponse(worker) {
+  if (worker.state === "pausing") worker.state = "paused";
+  if (worker.state === "stopping") worker.state = "stopped";
+  worker.status = "Control request acknowledged before observation or execution started.";
+  if (worker.mode === "watch") await chrome.alarms.clear(alarmName(worker));
+  worker.updatedAt = Date.now();
+  await saveWorkers();
+  return { worker: workerSnapshot(worker) };
+}
 function approvedWatchScope(raw) {
   if (!attemptKey(raw)) return null;
   const url = new URL(raw);
@@ -42,7 +52,7 @@ async function watchTick(worker) {
   worker.state = "watching";
   try {
     if (!await workerAuthorization(worker)) {
-      worker.state = worker.state === "stopping" ? "stopped" : "paused";
+      worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
       worker.reason = "reauthentication-required";
       worker.status = "Sign in to the original account and restore this instance assignment, then explicitly resume observation.";
       await chrome.alarms.clear(alarmName(worker));
@@ -72,7 +82,7 @@ async function watchTick(worker) {
       if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
       if (runningAttempts.has(key)) continue;
       if (!await workerAuthorization(worker)) {
-        worker.state = worker.state === "stopping" ? "stopped" : "paused";
+        worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
         worker.reason = "reauthentication-required";
         worker.status = "Sign in to the original Teaching Assistant account, then explicitly resume observation. No new attempt was dispatched.";
         break;
@@ -224,26 +234,24 @@ async function workerAction(message) {
   try { await workerScope(worker); await saveWorkers(); }
   catch (error) { worker.state = "blocked"; worker.reason = "scope-unavailable"; worker.status = error.message; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
   if (!await workerAuthorization(worker)) {
-    worker.state = worker.state === "stopping" ? "stopped" : "paused";
+    worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
     worker.reason = "reauthentication-required";
     worker.status = "Sign in to the original account and restore this instance's exact window assignment before resuming.";
     await saveWorkers();
     return { worker: workerSnapshot(worker) };
   }
-  if (["pausing", "stopping"].includes(worker.state)) {
-    worker.state = worker.state === "stopping" ? "stopped" : "paused";
-    worker.status = "Control request acknowledged before execution started.";
-    await saveWorkers();
-    return { worker: workerSnapshot(worker) };
-  }
+  if (pendingControl(worker)) return controlledWorkerResponse(worker);
   if (mode === "watch") {
     const selected = await boundTab(worker.tabId, worker.key);
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
     worker.approvedScope = approvedWatchScope(selected.url);
     if (!worker.approvedScope) { worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
     worker.state = "idle";
     worker.status = "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
     await saveWorkers();
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
     await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
     Promise.resolve().then(() => watchTick(worker)).catch(() => {});
     return { worker: workerSnapshot(worker) };
   }
@@ -251,7 +259,7 @@ async function workerAction(message) {
     try {
       const result = await handle({ action: "replay", id: worker.tabId, key: worker.key, recipe: worker.recipe, resumeToken: worker.resumeToken }, worker);
       worker.resumeToken = result.resumeToken;
-      worker.state = worker.state === "stopping" ? "stopped" : result.paused ? "paused" : result.resumeToken ? "manual" : "completed";
+      worker.state = result.cancelled || ["stopping", "stopped"].includes(worker.state) ? "stopped" : result.paused ? "paused" : result.resumeToken ? "manual" : "completed";
       if (!result.paused && !result.resumeToken && !result.cancelled) worker.completedAttempt = true;
       worker.status = result.status;
     } catch (error) {
@@ -678,9 +686,24 @@ async function handle(message, worker) {
         if ((await chrome.storage.session.get(generationKey))[generationKey]) { const error = new Error("Feedback generation was already dispatched for this attempt. Review it manually before another generation."); error.uncertain = true; throw error; }
         await chrome.storage.session.set({[generationKey]: {url: tab.url, createdAt: Date.now()}});
       }
-      try { await workerScope(worker); status = await execute(tab.id, pageAction, [tab.url, step.kind, step.target, report], top); }
+      let injectionStarted = false;
+      try {
+        await workerScope(worker);
+        // The last Chrome/auth read can yield to Pause/Stop. Keep this check
+        // synchronous with dispatch; there is no await on the normal path.
+        if (pendingControl(worker)) {
+          if (step.kind === "generateFeedback") await chrome.storage.session.remove(generationKey);
+          if (["stopping", "stopped"].includes(worker.state)) return { status: "Stopped before dispatch. Nothing was posted.", cancelled: true };
+          const token = crypto.randomUUID();
+          await chrome.storage.session.set({ [pendingKey]: { token, id: message.id, key: message.key, url: initial.url, recipe: recipeJson, nextIndex: index, reportIdentity: reportIdentity || null, createdAt: Date.now() } });
+          if (["stopping", "stopped"].includes(worker.state)) return { status: "Stopped before dispatch. Nothing was posted.", cancelled: true };
+          return { status: "Paused before dispatch. Nothing was posted.", paused: true, resumeToken: token };
+        }
+        injectionStarted = true;
+        status = await execute(tab.id, pageAction, [tab.url, step.kind, step.target, report], top);
+      }
       catch (error) {
-        if (step.kind === "generateFeedback" && error.dispatched === false) await chrome.storage.session.remove(generationKey);
+        if (step.kind === "generateFeedback" && (!injectionStarted || error.dispatched === false)) await chrome.storage.session.remove(generationKey);
         else if (step.kind === "generateFeedback") error.uncertain = true;
         throw error;
       }

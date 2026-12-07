@@ -1,7 +1,7 @@
 name: Pinned workflow redesign Linux release checks
 on:
   push:
-    branches: [codex/recording-workflow-replay-dec6]
+    branches: [codex/workflow-grid-linux-check]
 permissions:
   contents: read
 jobs:

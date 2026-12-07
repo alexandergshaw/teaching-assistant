@@ -1,5 +1,4 @@
-import { parseRecordingRecipe } from "@/lib/recording-workflow";
-import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { workflowExecutionRecipe, type ManagedInstance, type ManagedInstitution, type ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 
 export type CompanionTab = { id: number; key: string; title: string; origin: string };
 export type CompanionWindow = { id: number; tabs: CompanionTab[] };
@@ -86,7 +85,7 @@ export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, i
     if (origin !== "https://canvas.strayer.edu" || !instance.dedicatedWindowSession || !isStrayerQueueTab(target) || !supportsQueueMonitor(workflow)) throw new Error("Queue monitoring requires the Strayer Faculty Assistant Center Needs Grading page in the assigned dedicated window and a report-backed quiz workflow.");
   } else if (target.origin !== origin) throw new Error("The selected tab does not match this institution's LMS origin.");
   if (!bindingToken) throw new Error("Refresh Chrome windows before running.");
-  const recipe = parseRecordingRecipe(workflow.recipe);
+  const recipe = workflowExecutionRecipe(workflow);
   if (origin !== "https://canvas.strayer.edu" && recipe.steps.some(step => step.kind === "rubricFromReport" || step.kind === "generateFeedback")) throw new Error("Report-backed grading is currently available only for verified Strayer attempts.");
   return { action: "workerStart", ownerId, instanceId: instance.id, workflowId: workflow.id, workflowVersion: workflow.version,
     institutionId: institution.id, institutionOrigin: origin, windowId: instance.windowId, tabId: target.id, key: target.key,

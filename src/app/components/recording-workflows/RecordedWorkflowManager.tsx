@@ -24,6 +24,7 @@ import WorkflowInstanceRow from "./WorkflowInstanceRow";
 import WorkflowUrl from "./WorkflowUrl";
 import WorkflowQueueSettings from "./WorkflowQueueSettings";
 import WorkflowQuickStart from "./WorkflowQuickStart";
+import WorkflowName from "./WorkflowName";
 import WorkflowSaveControls from "./WorkflowSaveControls";
 import { updateInstanceDraft, type InstanceDraft } from "./instance-draft";
 import { useWorkflowManager } from "./useWorkflowManager";
@@ -127,7 +128,7 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
               const scopeId = workflowRowScope(group, workflow.id);
               return <Fragment key={scopeId}><TableBody id={group.kind === "institution" && group.items[0].workflow.id === workflow.id ? `institution-group-${group.id}` : undefined}>
             <TableRow sx={{ bgcolor: "action.hover" }}>
-              <TableCell component="th" scope="row"><Button startIcon={<WorkflowActionIcon kind={expanded.has(scopeId) ? "collapse" : "expand"} />} id={`workflow-disclosure-${scopeId}`} aria-label={`${expanded.has(scopeId) ? "Hide" : "Show"} instances for ${workflow.title}`} aria-expanded={expanded.has(scopeId)} aria-controls={`workflow-instances-${scopeId}`} onClick={() => setExpanded(previous => { const next = new Set(previous); if (next.has(scopeId)) next.delete(scopeId); else next.add(scopeId); return next; })}>{expanded.has(scopeId) ? "Hide instances" : "Show instances"}</Button><Typography sx={{ fontWeight: 600 }}>{workflow.title}</Typography><Typography variant="caption">{workflow.sourceRecordingName || "Imported workflow; no original recording"}</Typography><WorkflowUrl workflow={workflow} manager={manager} onOpen={() => openWorkflowWindow(workflow, scopeId)} /><WorkflowQueueSettings workflow={workflow} manager={manager} /></TableCell>
+              <TableCell component="th" scope="row"><Button startIcon={<WorkflowActionIcon kind={expanded.has(scopeId) ? "collapse" : "expand"} />} id={`workflow-disclosure-${scopeId}`} aria-label={`${expanded.has(scopeId) ? "Hide" : "Show"} instances for ${workflow.title}`} aria-expanded={expanded.has(scopeId)} aria-controls={`workflow-instances-${scopeId}`} onClick={() => setExpanded(previous => { const next = new Set(previous); if (next.has(scopeId)) next.delete(scopeId); else next.add(scopeId); return next; })}>{expanded.has(scopeId) ? "Hide instances" : "Show instances"}</Button><WorkflowName name={workflow.title} workflowId={workflow.id} manager={manager} /><Typography variant="caption">{workflow.sourceRecordingName || "Imported workflow; no original recording"}</Typography><WorkflowUrl workflow={workflow} manager={manager} onOpen={() => openWorkflowWindow(workflow, scopeId)} /><WorkflowQueueSettings workflow={workflow} manager={manager} /></TableCell>
               <TableCell data-label="Institutions">{workflow.assignmentInstitutionIds.map(id => data.institutions.find(item => item.id === id)?.label || "Unavailable institution").join(", ") || "Not assigned"}</TableCell>
               <TableCell data-label="Instances">{instances.filter(instance => !instance.archivedQueueRun).length} instances in this group</TableCell>
               <TableCell data-label="Status">Saved version {workflow.version}</TableCell>

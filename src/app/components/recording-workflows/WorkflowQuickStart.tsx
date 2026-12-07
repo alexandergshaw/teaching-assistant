@@ -7,6 +7,7 @@ import Checkbox from "@mui/material/Checkbox";
 import Typography from "@mui/material/Typography";
 import { recordingSectionScope } from "@/lib/recording-workflow";
 import WorkflowActionIcon from "./WorkflowActionIcon";
+import WorkflowName from "./WorkflowName";
 import { QuickStartWorkers, quickStartTargets, type QuickStartOutcome } from "./quick-start-workers";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
@@ -52,7 +53,8 @@ export default function WorkflowQuickStart({ manager, instanceWindows }: {
             setSelected(previous => checked ? [...new Set([...previous, instance.id])] : previous.filter(id => id !== instance.id));
           }} />
         <Box sx={{ display: "grid", minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{instance.name} · {institution}</Typography>
+          <WorkflowName name={instance.name} workflowId={workflow.id} instanceId={instance.id} manager={manager} />
+          <Typography variant="caption">{institution}</Typography>
           <Typography variant="caption">{workflow.title} · {saved ? `${saved.courseCode} · ${recordingSectionScope(saved.sections)} · ${saved.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} · ${saved.weeks.length ? `weeks ${saved.weeks.join(", ")}` : "all weeks"} · ${saved.policy === "one-new" ? "one new submission" : "existing submissions, then watch"}` : "CIS376 · all sections · weekly extra-credit quizzes · existing submissions, then watch"}</Typography>
           <Typography variant="caption" role="status">{status?.state === "started" ? reason || status.reason : status?.reason || reason || "Ready to start"}</Typography>
         </Box>

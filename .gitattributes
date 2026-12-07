@@ -1,2 +1,5 @@
 # The generated backlog is compared byte for byte with the renderer output.
 docs/BACKLOG.md text eol=lf
+# Keep downloaded extension bytes identical to Git's source on every platform.
+tools/strayer-companion/manifest.json text eol=lf
+tools/strayer-companion/worker.js text eol=lf

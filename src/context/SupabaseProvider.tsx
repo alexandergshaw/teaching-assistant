@@ -2,6 +2,7 @@
 
 import { setSessionDiagnosticAccount } from "@/lib/session-diagnostic-log";
 import { clearManualRepoGradeDiagnostics } from "@/app/components/repo-grades/manualRepoGradeDiagnostics";
+import { notifyCompanionAccountChange } from "@/app/components/recording-workflows/companion-client";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -56,6 +57,7 @@ export function SupabaseProvider({
     let previousAccount: string | null = null;
     function applySession(next: Session | null) {
       const nextAccount = next?.user.id ?? null;
+      notifyCompanionAccountChange(previousAccount, nextAccount);
       if (previousAccount && previousAccount !== nextAccount) clearManualRepoGradeDiagnostics(previousAccount);
       setSessionDiagnosticAccount(nextAccount);
       previousAccount = nextAccount;

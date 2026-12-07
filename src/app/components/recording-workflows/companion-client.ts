@@ -1,0 +1,85 @@
+import { parseRecordingRecipe } from "@/lib/recording-workflow";
+import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+
+export type CompanionTab = { id: number; key: string; title: string; origin: string };
+export type CompanionWindow = { id: number; tabs: CompanionTab[] };
+export type WorkerSnapshot = {
+  ownerId: string; instanceId: string; workflowId: string; workflowVersion: number;
+  windowId: number; tabId: number; key: string;
+  state: "running" | "watching" | "idle" | "pausing" | "paused" | "stopping" | "stopped" | "completed" | "blocked" | "manual";
+  mode?: "once" | "watch";
+  approvedScope?: string;
+  reason: string; status: string; updatedAt: number | string;
+};
+export type CompanionReply = {
+  version?: string; error?: string; windows?: CompanionWindow[]; bindingToken?: string;
+  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean };
+  worker?: WorkerSnapshot; workers?: WorkerSnapshot[];
+};
+type Runtime = { lastError?: { message?: string }; sendMessage(id: string, message: object, callback: (reply?: CompanionReply) => void): void };
+
+/** Account changes revoke execution even while the Workflows view is unmounted. */
+export function notifyCompanionAccountChange(previousOwnerId: string | null, nextOwnerId: string | null) {
+  if (!previousOwnerId || previousOwnerId === nextOwnerId || typeof window === "undefined") return;
+  void callCompanion({ action: "workerStopOwner", ownerId: previousOwnerId }).catch(() => {
+    // Background workers independently check the app owner before dispatch.
+  });
+}
+
+export function callCompanion(message: object): Promise<CompanionReply> {
+  const runtime = (window as Window & { chrome?: { runtime?: Runtime } }).chrome?.runtime;
+  if (!runtime?.sendMessage) return Promise.reject(new Error("Open this app in Chrome with the updated companion enabled."));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The companion did not return a result. Refresh status before retrying; an already dispatched action may still finish.")), 15000);
+    try {
+      runtime.sendMessage("faemikklcnkaoaopggpgelpdlgkdbkpf", message, reply => {
+        clearTimeout(timer);
+        if (runtime.lastError || !reply) reject(new Error(runtime.lastError?.message || "The companion did not respond."));
+        else if (reply.error) reject(new Error(reply.error));
+        else resolve(reply);
+      });
+    } catch (error) { clearTimeout(timer); reject(error); }
+  });
+}
+
+export function readCompanionWindows(reply: CompanionReply): CompanionWindow[] {
+  if (!reply.capabilities?.explicitStrayerTab || !Array.isArray(reply.windows) || !reply.bindingToken) {
+    throw new Error("Update the Chrome companion to version 1.2.0 or later, then refresh windows.");
+  }
+  return reply.windows;
+}
+
+export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, instance: ManagedInstance,
+  institution: ManagedInstitution | undefined, windows: CompanionWindow[], selectedTab: CompanionTab | undefined, bindingToken: string) {
+  if (!ownerId.trim()) throw new Error("Sign in before running a workflow.");
+  if (!institution?.origin) throw new Error("Set a verified LMS URL for this institution before running.");
+  if (!workflow.assignmentInstitutionIds.includes(instance.institutionId)) throw new Error("Assign this workflow to the institution before running.");
+  if (workflow.id !== instance.workflowId || institution.id !== instance.institutionId) throw new Error("The workflow or institution binding changed. Refresh the library.");
+  const origin = new URL(institution.origin).origin;
+  if (origin !== institution.origin || !origin.startsWith("https://")) throw new Error("The institution needs an exact HTTPS LMS origin before running.");
+  const target = windows.find(item => item.id === instance.windowId)?.tabs.find(tab => tab.id === selectedTab?.id && tab.key === selectedTab.key);
+  if (!target) throw new Error("Refresh Chrome windows and select the current attempt within this instance's window.");
+  if (target.origin !== origin) throw new Error("The selected tab does not match this institution's LMS origin.");
+  if (!bindingToken) throw new Error("Refresh Chrome windows before running.");
+  const recipe = parseRecordingRecipe(workflow.recipe);
+  if (origin !== "https://canvas.strayer.edu" && recipe.steps.some(step => step.kind === "rubricFromReport" || step.kind === "generateFeedback")) throw new Error("Report-backed grading is currently available only for verified Strayer attempts.");
+  return { action: "workerStart", ownerId, instanceId: instance.id, workflowId: workflow.id, workflowVersion: workflow.version,
+    institutionId: institution.id, institutionOrigin: origin, windowId: instance.windowId, tabId: target.id, key: target.key,
+    bindingToken, recipe };
+}
+
+export const activeWorker = (worker?: WorkerSnapshot) => !!worker && ["running", "watching", "idle", "pausing", "stopping"].includes(worker.state);
+
+export const supportsOpenAttemptWatch = (workflow: ManagedWorkflow) => workflow.recipe.steps.length > 0 && workflow.recipe.steps.length <= 2 &&
+  workflow.recipe.steps[0].kind === "rubricFromReport" && workflow.recipe.steps.every(step => ["rubricFromReport", "generateFeedback"].includes(step.kind));
+
+export function selectedAttemptScope(tab?: CompanionTab, worker?: WorkerSnapshot): string | null {
+  try {
+    const fields: unknown = JSON.parse(worker?.approvedScope || tab?.key || "null");
+    if (!Array.isArray(fields)) return null;
+    const offset = worker?.approvedScope ? 1 : 0;
+    const path = fields[offset], assignment = fields[offset + 1];
+    const course = typeof path === "string" ? path.match(/^\/courses\/(\d+)\/gradebook\/speed_grader\/?$/)?.[1] : undefined;
+    return course && typeof assignment === "string" && /^\d+$/.test(assignment) ? `Course ${course}, assignment ${assignment}` : null;
+  } catch { return null; }
+}

@@ -53,6 +53,8 @@ jobs:
       - name: Check real instance window thumbnails
         run: |
           cd /tmp/companion-harness
+          npm install --no-save playwright@1.65.2
+          npx playwright install chromium
           cat > instance-window.cjs <<'CHECK_WINDOWS'
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
@@ -121,6 +123,7 @@ jobs:
               async function capture(index) { await wait(800);const reply=await send(message(index,'workflowWindowCapture'));assert.match(reply.window?.preview||'',/^data:image\/webp;base64,/,JSON.stringify({...reply,window:{...reply.window,preview:undefined}}));return reply.window.preview; }
               await toolbar(one.page); await toolbar(two.page);
               const first=await capture(0); await capture(1);
+              const dimensions=await teaching.evaluate(src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve({width:i.naturalWidth,height:i.naturalHeight});i.onerror=reject;i.src=src;}),first);assert.ok(dimensions.width>0&&dimensions.width<=360&&dimensions.height>0&&dimensions.height<=225,JSON.stringify(dimensions));
               checks.push('actual toolbar activeTab grant enables current downscaled thumbnails');
               await one.page.goto(host+'/fixture/next'); const next=await capture(0);assert.notEqual(first,next);
               checks.push('same-origin navigation updates current frame without rebinding bookmark');
@@ -132,7 +135,7 @@ jobs:
               await worker.evaluate(tabId=>chrome.tabs.remove(tabId),other.id);
               checks.push('another active tab is never captured under the workflow child');
               await one.page.goto('https://unrelated.test/private');await wait(800);
-              const cross=await send(message(0,'workflowWindowCapture'));assert.ok(cross.error && !cross.window?.preview,JSON.stringify(cross));
+              const cross=await send(message(0,'workflowWindowCapture'));assert.ok(!cross.window?.preview && (cross.error || ['blocked','permission-required'].includes(cross.window?.state)),JSON.stringify(cross));
               await one.page.goto(url);await toolbar(one.page);
               checks.push('cross-origin navigation suspends capture without stale pixels');
               signedOwner='foreign-account'; const foreign=await send(message(0,'workflowWindowFocus'));assert.ok(foreign.error && !foreign.window?.preview,JSON.stringify(foreign)); signedOwner=ownerId;

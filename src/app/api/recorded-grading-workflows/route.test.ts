@@ -22,6 +22,14 @@ beforeEach(() => {
 });
 
 describe("authenticated recorded workflow route", () => {
+  it.each([null, { source: "strayer-needs-grading", courseCode: "CIS376", sections: "all", assignment: "weekly-extra-credit-quiz", weeks: [], policy: "one-new" }])("returns saved workflow version and nullable validated queue authorization %#", async queueConfig => {
+    const scope = { ownerId: "owner-a", windowId: 11, institutionId: "school@old", institutionOrigin: "https://canvas.strayer.edu", bindingToken: "binding", workflowVersion: 2, queueConfig };
+    mocks.scope.mockResolvedValue(scope);
+    const response = await GET(new Request("https://app.test/api/recorded-grading-workflows?probe=owner&workflowId=workflow&instanceId=instance", { headers: { origin: "chrome-extension://faemikklcnkaoaopggpgelpdlgkdbkpf" } }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(scope);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
   it("returns only the authenticated saved bookmark through the dedicated window probe", async () => {
     const workflowId = "11111111-1111-4111-8111-111111111111";
     const instanceId = "22222222-2222-4222-8222-222222222222";

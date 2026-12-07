@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ManagedInstance, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import type { useWorkflowManager } from "./useWorkflowManager";
+import type { WorkerSnapshot } from "./companion-client";
+import { startInstanceWorker, type InstanceRunMode } from "./start-instance-worker";
+
+const queueTab = { id: 42, key: "https://fac.strayer.edu/grading/needs-grading", origin: "https://fac.strayer.edu", title: "Needs Grading" };
+const attempt = { ...queueTab, origin: "https://canvas.strayer.edu", key: "attempt" };
+const instance: ManagedInstance = { id: "i", workflowId: "w", institutionId: "school", name: "A", windowId: 7, dedicatedWindowSession: "dedicated", institutionRevision: 2 };
+const workflow: ManagedWorkflow = { id: "w", title: "Review", version: 1, url: queueTab.key, assignmentInstitutionIds: ["school"], sourceRecordingId: null, sourceRecordingName: null,
+  recipe: { title: "Review", steps: [{ kind: "rubricFromReport", target: "Report", timeSec: 0 }, { kind: "generateFeedback", target: "Draft", timeSec: 1 }] } };
+function fixture(saved = workflow, capabilities = {}, tab = queueTab) {
+  const data = { ownerId: "owner", instances: [instance], workflows: [saved], institutions: [{ id: "school", label: "School", origin: "https://canvas.strayer.edu" }] };
+  const browser = { version: "1.5.0", windows: [{ id: 7, tabs: [tab] }], bindingToken: "binding", queueAvailable: true, backlogAvailable: true, watchAvailable: true,
+    recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, ...capabilities };
+  const sent: Record<string, unknown>[] = [];
+  vi.stubGlobal("window", { chrome: { runtime: { sendMessage: (_id: string, command: Record<string, unknown>, callback: (reply: object) => void) => {
+    sent.push(command); callback(command.action === "workerPrepareQueue" ? { queueTab } : { worker: { ownerId: "owner", instanceId: "i" } });
+  } } } });
+  const manager = { ownerId: "owner", current: () => true, bindingToken: "binding", request: vi.fn(async () => data), refreshBrowser: vi.fn(async () => browser), refreshWorkers: vi.fn() } as unknown as ReturnType<typeof useWorkflowManager>;
+  const openWindow = vi.fn(async () => {});
+  const run = (mode: InstanceRunMode = "queue-backlog", worker?: WorkerSnapshot) => startInstanceWorker({ manager, workflow: saved, instance, mode, tab, worker, openWindow });
+  return { manager, browser, data, sent, openWindow, run };
+}
+afterEach(() => vi.unstubAllGlobals());
+describe("explicit instance Start", () => {
+  it("opens its window, prepares FAC, refreshes scope and starts backlog with revision; no other instance starts", async () => {
+    const f = fixture(); await f.run();
+    expect(f.openWindow).toHaveBeenCalledOnce();
+    expect(f.manager.refreshBrowser).toHaveBeenCalledTimes(3);
+    expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
+    expect(f.sent[1]).toMatchObject({ instanceId: "i", windowId: 7, institutionRevision: 2, mode: "queue", queuePolicy: "existing-and-new" });
+  });
+  it("keeps old one-new queue runs and once runs compatible without prepare or policy upgrade", async () => {
+    const f = fixture(workflow, { backlogAvailable: false }); await f.run("queue");
+    expect(f.openWindow).not.toHaveBeenCalled(); expect(f.sent).toHaveLength(1); expect(f.sent[0]).not.toHaveProperty("queuePolicy");
+    const once = fixture(workflow, {}, attempt); await once.run("once");
+    expect(once.openWindow).not.toHaveBeenCalled(); expect(once.sent[0]).toMatchObject({ mode: "once", tabId: 42 });
+  });
+  it("resumes the worker's original policy without preparing a new queue", async () => {
+    const f = fixture(); await f.run("queue", { mode: "queue", state: "paused" } as WorkerSnapshot);
+    expect(f.openWindow).not.toHaveBeenCalled(); expect(f.sent[0]).not.toHaveProperty("queuePolicy");
+    await expect(f.run("queue-backlog", { mode: "queue", state: "paused" } as WorkerSnapshot)).rejects.toThrow(/original/);
+  });
+  it("requires saved policy and new capabilities before opening any window", async () => {
+    const configured = { ...workflow, recipe: { ...workflow.recipe, queue: { source: "strayer-needs-grading" as const, courseCode: "CIS376", sections: "all" as const, assignment: "all-assignments" as const, weeks: [], policy: "one-new" as const } } };
+    const f = fixture(configured); await expect(f.run()).rejects.toThrow(/saved queue policy/); expect(f.openWindow).not.toHaveBeenCalled();
+    const outdated = fixture(configured, { generalAssignmentAssessmentAvailable: false });
+    await expect(outdated.run("queue")).rejects.toThrow(/Download companion/); expect(outdated.sent).toEqual([]);
+    const ready = fixture(configured); await ready.run("queue");
+    expect(ready.sent[1]).toMatchObject({ queuePolicy: "one-new", recipe: configured.recipe });
+  });
+  it("revokes backlog on a later older handshake and rejects a replaced prepared tab", async () => {
+    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, backlogAvailable: vi.mocked(f.manager.refreshBrowser).mock.calls.length < 3 }));
+    await expect(f.run()).rejects.toThrow(/Download companion/); expect(f.sent).toHaveLength(1);
+    const moved = fixture(); moved.browser.windows[0].tabs = [{ ...queueTab, key: "replaced" }];
+    await expect(moved.run()).rejects.toThrow(/current attempt/); expect(moved.sent).toHaveLength(1);
+  });
+  it("does not dispatch after account authority changes during prepare", async () => {
+    const f = fixture(); f.manager.current = () => f.sent.length === 0;
+    await f.run(); expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue"]);
+  });
+  it("stops before dispatch when preparing FAC changes the binding or saved scope", async () => {
+    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, bindingToken: vi.mocked(f.manager.refreshBrowser).mock.calls.length === 3 ? "new" : "binding" }));
+    await expect(f.run()).rejects.toThrow(/session changed/); expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue"]);
+    const changed = fixture(); vi.mocked(changed.manager.request).mockImplementation(async () => ({ ...changed.data, instances: [{ ...instance, windowId: vi.mocked(changed.manager.request).mock.calls.length >= 3 ? 9 : 7 }] }));
+    await expect(changed.run()).rejects.toThrow(/scope changed/); expect(changed.sent).toHaveLength(1);
+  });
+});

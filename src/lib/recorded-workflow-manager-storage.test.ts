@@ -74,6 +74,31 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("persists normalized queue edits in account storage, protects revisions, and returns validated runner authorization", async () => {
+    const fixture = database();
+    const queueRecipe = { title: "Review course evidence", steps: [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }] };
+    await changeWorkflowManager(fixture.db, "a", { ...save, recipe: queueRecipe });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: 11 });
+    await changeWorkflowManager(fixture.db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
+    const before = await getWorkflowManager(fixture.db, "a");
+    const queue = { source: "strayer-needs-grading", courseCode: " cis376 ", sections: "all", assignment: "weekly-extra-credit-quiz", weeks: [3, 1], policy: "existing-and-new" };
+    const edit = { action: "setWorkflowQueue", workflowId, expectedVersion: 1, queue };
+    await changeWorkflowManager(fixture.db, "a", edit);
+    const after = await getWorkflowManager(fixture.db, "a");
+    expect(after.instances).toEqual(before.instances);
+    expect(after.workflows[0]).toMatchObject({ version: 2, recipe: { queue: { ...queue, courseCode: "CIS376", weeks: [1, 3] } } });
+    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId)).toMatchObject({ workflowVersion: 2, queueConfig: after.workflows[0].recipe.queue });
+    await expect(changeWorkflowManager(fixture.db, "a", edit)).rejects.toMatchObject({ status: 409 });
+    await expect(changeWorkflowManager(fixture.db, "a", { ...edit, expectedVersion: 2, queue: { ...queue, weeks: [100] } })).rejects.toMatchObject({ status: 400 });
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].version).toBe(2);
+    await changeWorkflowManager(fixture.db, "a", { ...edit, expectedVersion: 2, queue: { ...queue, assignment: "all-assignments", weeks: [] } });
+    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId)).toMatchObject({ workflowVersion: 3, queueConfig: { ...queue, courseCode: "CIS376", assignment: "all-assignments", weeks: [] } });
+    expect((await getWorkflowManager(fixture.db, "a")).instances).toEqual(before.instances);
+    await changeWorkflowManager(fixture.db, "a", { ...edit, expectedVersion: 3, queue: null });
+    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId)).toMatchObject({ workflowVersion: 4, queueConfig: null });
+    expect((await getWorkflowManager(fixture.db, "b")).workflows).toEqual([]);
+  });
   it("recovers exactly one verified pre-dispatch FAC failure and permanently revokes the previous row's scope", async () => {
     const fixture = database();
     const { db } = fixture;
@@ -88,7 +113,7 @@ describe("recorded workflow manager persistence with real domain and CAS code", 
     }
     await changeWorkflowManager(db, "a", { action: "claimWorkflowWindow", workflowId, instanceId: firstId, institutionId: "SCHOOL@old",
       expectedInstitutionRevision: 0, url: origin, windowId: 11, dedicatedWindowSession: firstId, previousWindowId: null, previousDedicatedWindowSession: null });
-    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
+    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId, workflowVersion: 1, queueConfig: null });
     const { instances: [first, sibling], workflows: [workflow] } = await getWorkflowManager(db, "a");
     const observed = { updatedAt: 1733946720000, tabId: 5 };
     const worker = { ...observed, state: "blocked", reason: queueEvidenceReason, status: queuePaginationError, mode: "queue", key: queueUrl,
@@ -267,7 +292,7 @@ describe("recorded workflow manager persistence with real domain and CAS code", 
     const writes = fixture.writeCount();
     await changeWorkflowManager(fixture.db, "a", bind);
     expect(fixture.writeCount()).toBe(writes);
-    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId)).toEqual({ ownerId: "a", windowId: 11, institutionId: "SCHOOL@old", institutionOrigin: "https://shared.test", bindingToken: secondId });
+    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId)).toEqual({ ownerId: "a", windowId: 11, institutionId: "SCHOOL@old", institutionOrigin: "https://shared.test", bindingToken: secondId, workflowVersion: 1, queueConfig: null });
     await expect(getInstanceScope(fixture.db, "b", workflowId, firstId)).rejects.toMatchObject({ status: 404 });
     await expect(getInstanceScope(fixture.db, "a", workflowId, secondId)).rejects.toMatchObject({ status: 404 });
     await expect(getInstanceScope(fixture.db, "a", "bad", firstId)).rejects.toMatchObject({ status: 400 });

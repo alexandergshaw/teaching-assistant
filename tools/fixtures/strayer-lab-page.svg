@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900" viewBox="0 0 640 900">
+  <rect width="640" height="900" fill="white"/>
+  <rect x="32" y="32" width="576" height="90" fill="#123d58"/>
+  <g font-family="Arial, sans-serif">
+    <text x="52" y="72" font-size="24" fill="white">Synthetic uCertify Lab Report</text>
+    <text x="52" y="102" font-size="16" fill="white">Week 9 - Network configuration lab</text>
+    <text x="40" y="165" font-size="20">Example Learner</text>
+    <text x="40" y="200" font-size="18">Completed 8 of 10 required lab tasks.</text>
+    <text x="40" y="245" font-size="16">Configuration verification: 8 passed, 2 incomplete</text>
+    <text x="40" y="290" font-size="16">Task 1 - Configure network address: PASS</text>
+    <text x="40" y="325" font-size="16">Task 2 - Confirm DNS lookup: PASS</text>
+    <text x="40" y="360" font-size="16">Task 3 - Verify default gateway: PASS</text>
+    <text x="40" y="395" font-size="16">Tasks 4-8 - Validate connectivity checks: PASS</text>
+    <text x="40" y="430" font-size="16">Task 9 - Document recovery procedure: INCOMPLETE</text>
+    <text x="40" y="465" font-size="16">Task 10 - Explain root cause: INCOMPLETE</text>
+    <text x="40" y="530" font-size="16">Troubleshooting evidence</text>
+    <rect x="40" y="550" width="560" height="160" fill="#f0f3f5"/>
+    <text x="55" y="585" font-size="15">Gateway ping: 4 replies, 0 packets lost</text>
+    <text x="55" y="620" font-size="15">DNS server: resolved the example host address</text>
+    <text x="55" y="655" font-size="15">Summary: corrected the adapter configuration</text>
+    <text x="40" y="840" font-size="12" fill="#555">Synthetic test evidence. No real learner data. Page 1 of 1.</text>
+  </g>
+</svg>

@@ -59,7 +59,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     try { recipe = parseRecordingRecipe(command.recipe); } catch { return invalid("Review the recipe before saving it."); }
     const sourceRecordingId = command.sourceRecordingId == null ? null : managerId(command.sourceRecordingId);
     const sourceRecordingName = optionText(command.sourceRecordingName, 255);
-    const url = normalizeWorkflowUrl(command.url);
+    const url = normalizeWorkflowUrl(command.url) ?? (recipe.queue ? "https://fac.strayer.edu/grading/needs-grading" : null);
     if (current) {
       if (JSON.stringify(current.workflow.recipe) === JSON.stringify(recipe) &&
           current.workflow.sourceRecordingId === sourceRecordingId && current.workflow.sourceRecordingName === sourceRecordingName &&
@@ -70,6 +70,19 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   if (!current) return invalid("This workflow is no longer available.", 404);
   const { workflow, instances } = current;
+  if (command.action === "setWorkflowQueue") {
+    if (!Object.hasOwn(command, "queue") || !Number.isSafeInteger(command.expectedVersion)) return invalid("Include the saved workflow version and queue settings.");
+    if (command.expectedVersion !== workflow.version) return invalid("This workflow changed in another tab. Refresh before saving queue settings.", 409);
+    let recipe: RecordingRecipe;
+    const { queue: oldQueue, ...base } = workflow.recipe;
+    void oldQueue;
+    try { recipe = parseRecordingRecipe(command.queue === null ? base : { ...base, queue: command.queue }); }
+    catch { return invalid("Queue settings require a valid course and exactly rubric assessment followed by Generate Feedback."); }
+    if (JSON.stringify(recipe) === JSON.stringify(workflow.recipe)) return current;
+    if (workflow.version >= Number.MAX_SAFE_INTEGER) return invalid("Workflow version limit reached.", 409);
+    return { workflow: { ...workflow, recipe, version: workflow.version + 1,
+      url: normalizeWorkflowUrl(workflow.url) ?? (recipe.queue ? "https://fac.strayer.edu/grading/needs-grading" : null) }, instances };
+  }
   if (command.action === "setWorkflowUrl") {
     if (!Object.hasOwn(command, "previousUrl") || !Object.hasOwn(command, "url")) return invalid("Include the previous and next workflow URL.");
     const url = normalizeWorkflowUrl(command.url);

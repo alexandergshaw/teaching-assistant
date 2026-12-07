@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 33b56d128a3e07857e63dc969ac5808d0627bd5a
+          ref: 7c7c759060479ae52a2591b7994328274a2655be
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -376,12 +376,4 @@ jobs:
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node fac-filter.cjs
       - name: Verify mixed CIS376 assignments against the packaged Chrome companion
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('tools/strayer-companion-browser.test.mjs')
-          s=p.read_text().replace("result.queueCounts?.drafted===3","result.queueCounts?.pending===0 && result.queueCounts.drafted+result.queueCounts.skipped+result.queueCounts.needsReview===3")
-          anchor="  assert.deepEqual(result?.queueCounts"
-          assert anchor in s
-          p.write_text(s.replace(anchor,"  console.log('SYNTHETIC ITEM RESULTS', await worker.evaluate(async()=> (await chrome.storage.session.get('workerInstances')).workerInstances.flatMap(w=>(w.queueItems||[]).map(i=>[i.state,i.reason]))));\n"+anchor))
-          PY
           EXTENSION=/tmp/companion-harness/extension PLAYWRIGHT_MODULE=/tmp/companion-harness/node_modules/playwright xvfb-run -a node tools/strayer-companion-browser.test.mjs

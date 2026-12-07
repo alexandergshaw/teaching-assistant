@@ -73,6 +73,46 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("persists and clears owner-scoped bookmarks while reading legacy absent URLs as null", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    await changeWorkflowManager(fixture.db, "b", { ...save, url: "https://foreign.test/link" });
+    const old = fixture.tables.recording_account_state.find(row => row.user_id === "a")!.value as { workflow: Row };
+    delete old.workflow.url;
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBeNull();
+    const update = { action: "setWorkflowUrl", workflowId, previousUrl: null, url: "HTTP://example.com:80/course?x=1#unit" };
+    await changeWorkflowManager(fixture.db, "a", update);
+    const writes = fixture.writeCount();
+    await changeWorkflowManager(fixture.db, "a", update);
+    expect(fixture.writeCount()).toBe(writes);
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBe("http://example.com/course?x=1#unit");
+    expect((await getWorkflowManager(fixture.db, "b")).workflows[0].url).toBe("https://foreign.test/link");
+    await expect(changeWorkflowManager(fixture.db, "a", { ...update, url: "https://stale.test" })).rejects.toMatchObject({ status: 409 });
+    await changeWorkflowManager(fixture.db, "a", { ...update, previousUrl: "http://example.com/course?x=1#unit", url: null });
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBeNull();
+  });
+  it("preserves both a bookmark edit and a concurrent independent instance creation through CAS", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await Promise.all([
+      changeWorkflowManager(fixture.db, "a", { action: "setWorkflowUrl", workflowId, previousUrl: null, url: "https://example.com" }),
+      changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: 11 }),
+    ]);
+    const state = await getWorkflowManager(fixture.db, "a");
+    expect(state.workflows[0].url).toBe("https://example.com/");
+    expect(state.instances.map(instance => instance.id)).toEqual([firstId]);
+    expect(state.workflows[0].version).toBe(1);
+  });
+  it("refuses unsafe bookmarks in commands and persisted state without exposing a clickable URL", async () => {
+    const fixture = database();
+    await expect(changeWorkflowManager(fixture.db, "a", { ...save, url: "javascript:alert(1)" })).rejects.toMatchObject({ status: 400 });
+    expect(fixture.writeCount()).toBe(0);
+    await changeWorkflowManager(fixture.db, "a", save);
+    const entry = fixture.tables.recording_account_state[0].value as { workflow: Row };
+    entry.workflow.url = "javascript:alert(1)";
+    await expect(getWorkflowManager(fixture.db, "a")).rejects.toThrow("Unreadable saved workflow");
+  });
   it("exposes only current bound owner scope and refuses unbound, foreign, removed or malformed scope", async () => {
     const fixture = database();
     await changeWorkflowManager(fixture.db, "a", save);

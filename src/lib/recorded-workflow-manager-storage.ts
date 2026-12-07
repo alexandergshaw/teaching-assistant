@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./supabase/types";
 import { parseRecordingRecipe } from "./recording-workflow";
 import { readRecordingAccountState, RecordingAccountConflict, saveRecordingAccountState } from "./recording-account-state";
-import { editWorkflowEntry, managerId, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
+import { editWorkflowEntry, managerId, normalizeWorkflowUrl, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
 
 type Client = SupabaseClient<Database>;
 const namespace = "recording-tools";
@@ -25,7 +25,7 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
         !entry.instances.every(i => i.workflowId === w.id && assigned.includes(i.institutionId) && validText(i.name, 256) &&
           (i.bindingToken === undefined || (i.windowId !== null && !!managerId(i.bindingToken))) &&
           (i.windowId === null || (Number.isSafeInteger(i.windowId) && i.windowId >= 0)))) throw new Error();
-    return { workflow: { ...w, recipe }, instances: entry.instances };
+    return { workflow: { ...w, recipe, url: normalizeWorkflowUrl(w.url) }, instances: entry.instances };
   } catch {
     throw new Error("Unreadable saved workflow.");
   }

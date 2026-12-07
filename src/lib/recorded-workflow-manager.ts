@@ -5,6 +5,7 @@ export type ManagedInstance = { id: string; workflowId: string; institutionId: s
 export type ManagedWorkflow = {
   id: string; title: string; recipe: RecordingRecipe; version: number;
   sourceRecordingId: string | null; sourceRecordingName: string | null; assignmentInstitutionIds: string[];
+  url?: string | null;
 };
 export type WorkflowManagerState = { ownerId: string; workflows: ManagedWorkflow[]; instances: ManagedInstance[]; institutions: ManagedInstitution[] };
 export type WorkflowEntry = { workflow: ManagedWorkflow; instances: ManagedInstance[] };
@@ -15,6 +16,22 @@ const invalid = (message: string, status = 400): never => { throw new WorkflowMa
 export function managerId(value: unknown): string {
   if (typeof value !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)) return invalid("Invalid workflow or instance identifier.");
   return value.toLowerCase();
+}
+/** A user-opened bookmark only; never a runner destination or server fetch. */
+export function normalizeWorkflowUrl(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string" || value.length > 4096 || /[\u0000-\u001f\u007f\\]/.test(value)) {
+    return invalid("Use an HTTP or HTTPS URL without credentials or control characters.");
+  }
+  const text = value.trim();
+  if (!text) return null;
+  if (!/^https?:\/\//i.test(text)) return invalid("Use a complete HTTP or HTTPS URL.");
+  let url: URL;
+  try { url = new URL(text); } catch { return invalid("Use a valid HTTP or HTTPS URL."); }
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password || url.href.length > 4096) {
+    return invalid("Use an HTTP or HTTPS URL without credentials.");
+  }
+  return url.href;
 }
 function optionText(value: unknown, max: number): string | null {
   if (value == null) return null;
@@ -41,15 +58,26 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     try { recipe = parseRecordingRecipe(command.recipe); } catch { return invalid("Review the recipe before saving it."); }
     const sourceRecordingId = command.sourceRecordingId == null ? null : managerId(command.sourceRecordingId);
     const sourceRecordingName = optionText(command.sourceRecordingName, 255);
+    const url = normalizeWorkflowUrl(command.url);
     if (current) {
       if (JSON.stringify(current.workflow.recipe) === JSON.stringify(recipe) &&
-          current.workflow.sourceRecordingId === sourceRecordingId && current.workflow.sourceRecordingName === sourceRecordingName) return current;
+          current.workflow.sourceRecordingId === sourceRecordingId && current.workflow.sourceRecordingName === sourceRecordingName &&
+          normalizeWorkflowUrl(current.workflow.url) === url) return current;
       return invalid("Another workflow already uses this identifier. Refresh the table.", 409);
     }
-    return { workflow: { id, title: recipe.title, recipe, version: 1, sourceRecordingId, sourceRecordingName, assignmentInstitutionIds: [] }, instances: [] };
+    return { workflow: { id, title: recipe.title, recipe, version: 1, sourceRecordingId, sourceRecordingName, assignmentInstitutionIds: [], url }, instances: [] };
   }
   if (!current) return invalid("This workflow is no longer available.", 404);
   const { workflow, instances } = current;
+  if (command.action === "setWorkflowUrl") {
+    if (!Object.hasOwn(command, "previousUrl") || !Object.hasOwn(command, "url")) return invalid("Include the previous and next workflow URL.");
+    const url = normalizeWorkflowUrl(command.url);
+    const previous = normalizeWorkflowUrl(command.previousUrl);
+    const existing = normalizeWorkflowUrl(workflow.url);
+    if (url === existing) return current;
+    if (previous !== existing) return invalid("This workflow URL changed in another tab. Refresh before applying your changes.", 409);
+    return { workflow: { ...workflow, url }, instances };
+  }
   const owned = new Set(institutions.map(i => i.id));
   if (command.action === "assign") {
     const next = ids(command.institutionIds);

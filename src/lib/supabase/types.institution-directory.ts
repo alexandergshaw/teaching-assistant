@@ -2,6 +2,7 @@ export interface InstitutionDirectoryProfileRow {
   user_id: string; acronym: string; full_name: string; email_client: string;
   email_client_other_name: string; lms_other_name: string; faculty_portal_url: string;
   website_url: string; department: string; created_at: string; updated_at: string;
+  logo_src?: string | null; logo_revision?: number;
 }
 export type InstitutionDirectoryProfileInsert = Omit<InstitutionDirectoryProfileRow, "created_at" | "updated_at"> & {
   created_at?: string; updated_at?: string;

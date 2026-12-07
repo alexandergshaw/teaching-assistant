@@ -2,14 +2,15 @@ import { requireAppOwner, SERVICE_UNAVAILABLE_MESSAGE } from "@/lib/supabase/aut
 import { createClient } from "@/lib/supabase/server";
 import { readBoundedZipStream } from "@/lib/grade/bounded-zip-stream";
 import { WorkflowManagerError } from "@/lib/recorded-workflow-manager";
-import { changeWorkflowManager, getInstanceScope, getWorkflowManager } from "@/lib/recorded-workflow-manager-storage";
+import { changeWorkflowManager, getInstanceScope, getWorkflowManager, getWorkflowWindowScope } from "@/lib/recorded-workflow-manager-storage";
 
 const headers = { "Cache-Control": "private, no-store" };
 const errorResponse = (error: string, status: number) => Response.json({ error }, { status, headers });
 async function handle(request: Request, write: boolean) {
   const url = new URL(request.url);
   const origin = request.headers.get("origin");
-  const probe = !write && url.searchParams.get("probe") === "owner";
+  const windowProbe = !write && url.searchParams.get("probe") === "workflowWindow";
+  const probe = !write && (url.searchParams.get("probe") === "owner" || windowProbe);
   const companionProbe = probe && origin === "chrome-extension://faemikklcnkaoaopggpgelpdlgkdbkpf";
   if (!companionProbe && (request.headers.get("sec-fetch-site") === "cross-site" || (origin && origin !== url.origin))) return errorResponse("Open this workflow in the teaching app.", 403);
   const account = request.headers.get("x-workflow-owner");
@@ -22,9 +23,11 @@ async function handle(request: Request, write: boolean) {
     if (probe) {
       const workflowId = url.searchParams.get("workflowId");
       const instanceId = url.searchParams.get("instanceId");
-      if ((workflowId === null) !== (instanceId === null)) return errorResponse("Specify both workflow and instance.", 400);
-      const scope = workflowId !== null && instanceId !== null
-        ? await getInstanceScope(await createClient(), user.id, workflowId, instanceId) : { ownerId: user.id };
+      if (windowProbe && (!workflowId || !instanceId)) return errorResponse("Specify a saved workflow and instance.", 400);
+      if (!windowProbe && (workflowId === null) !== (instanceId === null)) return errorResponse("Specify both workflow and instance.", 400);
+      const scope = windowProbe ? await getWorkflowWindowScope(await createClient(), user.id, workflowId!, instanceId!)
+        : workflowId !== null && instanceId !== null
+          ? await getInstanceScope(await createClient(), user.id, workflowId, instanceId) : { ownerId: user.id };
       return Response.json(scope, { headers: companionProbe ? {
         ...headers, "Access-Control-Allow-Origin": origin!, "Access-Control-Allow-Credentials": "true", Vary: "Origin",
       } : headers });

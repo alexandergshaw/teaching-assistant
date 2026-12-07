@@ -1,12 +1,14 @@
 import { recordSessionDiagnosticEntry, type SessionDiagnosticEntry } from "./session-diagnostic-log";
 
 export type InstitutionDirectoryOperation =
-  | "list" | "create-profile" | "update-profile" | "remove-profile" | "create-column" | "rename-column" | "save-value" | "clear-value" | "remove-column" | "external-open";
+  | "list" | "create-profile" | "update-profile" | "remove-profile" | "create-column" | "rename-column" | "save-value" | "clear-value" | "remove-column" | "external-open" | "save-logo" | "remove-logo";
 export type InstitutionDirectoryOutcome = "success" | "failure";
-export type InstitutionDirectoryTarget = "profile" | "column" | "value" | "directory" | "email" | "lms" | "faculty-portal" | "institution-website" | "custom-column-link" | "password-manager-help";
+export type InstitutionDirectoryTarget = "profile" | "column" | "value" | "directory" | "email" | "lms" | "faculty-portal" | "institution-website" | "custom-column-link" | "password-manager-help" | "logo";
 
 const LABELS: Record<InstitutionDirectoryOperation, string> = {
   list: "Load institution directory",
+  "save-logo": "Save institution logo",
+  "remove-logo": "Remove institution logo",
   "create-profile": "Create institution profile",
   "update-profile": "Update institution profile",
   "remove-profile": "Remove institution profile",

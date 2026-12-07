@@ -394,15 +394,16 @@ describe("artifact-design subtab (the Automate container)", () => {
     expect(isManualViewType("artifact-design")).toBe(true);
   });
 
-  it("has exactly three inner destinations - Templates, Workflows, Automations - in that order (AC-W2-1)", () => {
+  it("has recording workflows beside Workflows in the Automate destinations", () => {
     const inner = getInnerDestinations("artifact-design");
     expect(inner).not.toBeNull();
     expect(inner?.map((d) => d.id)).toEqual([
       "artifact-design",
       "artifact-design-workflows",
+      "artifact-design-recording",
       "artifact-design-automations",
     ]);
-    expect(inner?.map((d) => d.label)).toEqual(["Artifact Templates", "Workflows", "Automations"]);
+    expect(inner?.map((d) => d.label)).toEqual(["Artifact Templates", "Workflows", "Workflow from a Recording", "Automations"]);
   });
 
   it("names its inner nav distinctly (AC-W2-7)", () => {
@@ -414,6 +415,7 @@ describe("artifact-design subtab (the Automate container)", () => {
     for (const [id, view] of [
       ["artifact-design", "templates"],
       ["artifact-design-workflows", "workflows"],
+      ["artifact-design-recording", "recording"],
       ["artifact-design-automations", "automations"],
     ] as const) {
       const resolved = resolveStateFromDestinationId(id, "content", "new", "modules", "chat");
@@ -428,8 +430,8 @@ describe("artifact-design subtab (the Automate container)", () => {
     expect(resolved.automateView).toBe("automations");
   });
 
-  it("registers exactly the three automateView members", () => {
-    expect([...AUTOMATE_VIEWS]).toEqual(["templates", "workflows", "automations"]);
+  it("registers every automateView member", () => {
+    expect([...AUTOMATE_VIEWS]).toEqual(["templates", "workflows", "recording", "automations"]);
     expect(isAutomateView("workflows")).toBe(true);
     expect(isAutomateView("drafts")).toBe(false);
   });

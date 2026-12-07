@@ -19,6 +19,94 @@ function fails(operation: () => unknown, status: number) {
 }
 
 describe("recorded workflow manager commands", () => {
+  it("explicitly disconnects only idle dedicated previews and invalidates delayed opens without changing school or siblings", () => {
+    const entry = create(create(assigned()), secondId, 22);
+    entry.workflow.url = "https://example.test/";
+    entry.instances[0].dedicatedWindowSession = workflowId;
+    const disconnect = { action: "disconnectWorkflowWindow", instanceId: firstId, institutionId: "A@old", expectedInstitutionRevision: 0, previousWindowId: 11, previousDedicatedWindowSession: workflowId };
+    for (const override of [{ previousWindowId: 22 }, { previousDedicatedWindowSession: secondId }, { expectedInstitutionRevision: 1 }, { institutionId: "B@old" }]) fails(() => editWorkflowEntry(entry, { ...disconnect, ...override }, institutions), 409);
+    fails(() => editWorkflowEntry(create(assigned()), disconnect, institutions), 409);
+    const bound = editWorkflowEntry(entry, { action: "bindInstance", instanceId: firstId, windowId: 11, bindingToken: secondId }, institutions);
+    fails(() => editWorkflowEntry(bound, disconnect, institutions), 409);
+    const cleared = editWorkflowEntry(entry, disconnect, institutions);
+    expect(cleared.instances[0]).toEqual({ ...entry.instances[0], windowId: null, dedicatedWindowSession: undefined, institutionRevision: 1 });
+    expect(cleared.instances[1]).toBe(entry.instances[1]);
+    expect(editWorkflowEntry(cleared, disconnect, institutions)).toBe(cleared);
+    const open = { action: "claimWorkflowWindow", instanceId: firstId, institutionId: "A@old", expectedInstitutionRevision: 0, url: entry.workflow.url, windowId: 33, dedicatedWindowSession: secondId, previousWindowId: null, previousDedicatedWindowSession: null };
+    fails(() => editWorkflowEntry(cleared, open, institutions), 409);
+    expect(editWorkflowEntry(cleared, { ...open, expectedInstitutionRevision: 1 }, institutions).instances[0].windowId).toBe(33);
+  });
+  it("rejects delayed manual selection and execution binds after a school change while accepting legacy revision-zero clients", () => {
+    const both = editWorkflowEntry(assigned(), { action: "assign", institutionIds: ["A@old", "B@old"], previousInstitutionIds: ["A@old"] }, institutions);
+    const entry = editWorkflowEntry(both, { action: "createInstance", id: firstId, institutionId: "A@old", windowId: null }, institutions);
+    const manual = { action: "updateInstance", instanceId: firstId, previousWindowId: null, windowId: 11 };
+    expect(editWorkflowEntry(entry, manual, institutions).instances[0].windowId).toBe(11);
+    fails(() => editWorkflowEntry(entry, { ...manual, institutionId: "B@old", expectedInstitutionRevision: 0 }, institutions), 409);
+    const moved = editWorkflowEntry(entry, { action: "setInstanceInstitution", instanceId: firstId, previousInstitutionId: "A@old", institutionId: "B@old", expectedInstitutionRevision: 0, previousWindowId: null, previousDedicatedWindowSession: null }, institutions);
+    fails(() => editWorkflowEntry(moved, manual, institutions), 409);
+    fails(() => editWorkflowEntry(moved, { ...manual, institutionId: "A@old", expectedInstitutionRevision: 0 }, institutions), 409);
+    const scoped = { institutionId: "B@old", expectedInstitutionRevision: 1 };
+    const selected = editWorkflowEntry(moved, { ...manual, ...scoped }, institutions);
+    const bind = { action: "bindInstance", instanceId: firstId, windowId: 11, bindingToken: secondId };
+    fails(() => editWorkflowEntry(selected, bind, institutions), 409);
+    fails(() => editWorkflowEntry(selected, { ...bind, institutionId: "A@old", expectedInstitutionRevision: 0 }, institutions), 409);
+    expect(editWorkflowEntry(selected, { ...bind, ...scoped }, institutions).instances[0].bindingToken).toBe(secondId);
+  });
+  it("reassigns an idle preview atomically without transferring its window or changing sibling rows", () => {
+    const both = editWorkflowEntry(assigned(), { action: "assign", institutionIds: ["A@old", "B@old"], previousInstitutionIds: ["A@old"] }, institutions);
+    const entry = create(create(both), secondId, 22);
+    entry.workflow.url = "https://example.test/";
+    entry.instances[0].dedicatedWindowSession = workflowId;
+    const command = { action: "setInstanceInstitution", instanceId: firstId, previousInstitutionId: "A@old", institutionId: "B@old", expectedInstitutionRevision: 0, previousWindowId: 11, previousDedicatedWindowSession: workflowId };
+    const changed = editWorkflowEntry(entry, command, institutions);
+    expect(changed.instances[0]).toEqual({ ...entry.instances[0], institutionId: "B@old", institutionRevision: 1, windowId: null, dedicatedWindowSession: undefined });
+    expect(changed.instances[1]).toBe(entry.instances[1]);
+    expect(editWorkflowEntry(changed, command, institutions)).toBe(changed);
+    expect(entry.instances[0].windowId).toBe(11);
+    const returned = editWorkflowEntry(changed, { ...command, previousInstitutionId: "B@old", institutionId: "A@old", expectedInstitutionRevision: 1, previousWindowId: null, previousDedicatedWindowSession: null }, institutions);
+    expect(returned.instances[0].institutionRevision).toBe(2);
+    fails(() => editWorkflowEntry(returned, { action: "claimWorkflowWindow", instanceId: firstId, institutionId: "A@old", expectedInstitutionRevision: 0, url: entry.workflow.url, windowId: 33, dedicatedWindowSession: secondId, previousWindowId: null, previousDedicatedWindowSession: null }, institutions), 409);
+    fails(() => editWorkflowEntry(returned, command, institutions), 409);
+  });
+  it("protects school changes against stale windows, foreign assignments and execution bindings", () => {
+    const both = editWorkflowEntry(assigned(), { action: "assign", institutionIds: ["A@old", "B@old"], previousInstitutionIds: ["A@old"] }, institutions);
+    const entry = create(both);
+    const command = { action: "setInstanceInstitution", instanceId: firstId, previousInstitutionId: "A@old", institutionId: "B@old", expectedInstitutionRevision: 0, previousWindowId: 11, previousDedicatedWindowSession: null };
+    for (const override of [{ previousInstitutionId: "stale" }, { expectedInstitutionRevision: 1 }, { previousWindowId: 12 }, { previousDedicatedWindowSession: workflowId }, { institutionId: "foreign" }]) fails(() => editWorkflowEntry(entry, { ...command, ...override }, institutions), 409);
+    fails(() => editWorkflowEntry(entry, command, institutions.slice(0, 1)), 409);
+    fails(() => editWorkflowEntry(create(assigned()), command, institutions), 409);
+    fails(() => editWorkflowEntry(entry, { ...command, previousWindowId: undefined }, institutions), 400);
+    const bound = editWorkflowEntry(entry, { action: "bindInstance", instanceId: firstId, windowId: 11, bindingToken: workflowId }, institutions);
+    fails(() => editWorkflowEntry(bound, command, institutions), 409);
+    expect(editWorkflowEntry(entry, command, institutions).instances[0].windowId).toBeNull();
+  });
+  it("atomically claims a child window independently of execution and permits only confirmed-closed CAS reopen", () => {
+    const created = editWorkflowEntry(assigned(), { action: "createInstance", id: firstId, institutionId: "A@old", windowId: null }, institutions);
+    const entry = editWorkflowEntry(created, { action: "setWorkflowUrl", previousUrl: null, url: "https://example.test" }, institutions);
+    const claim = { action: "claimWorkflowWindow", institutionId: "A@old", expectedInstitutionRevision: 0, instanceId: firstId, url: "https://example.test/", windowId: 31, dedicatedWindowSession: secondId, previousWindowId: null, previousDedicatedWindowSession: null };
+    const opened = editWorkflowEntry(entry, claim, institutions);
+    expect(opened.instances[0]).toMatchObject({ windowId: 31, dedicatedWindowSession: secondId });
+    expect(opened.instances[0].bindingToken).toBeUndefined();
+    expect(editWorkflowEntry(opened, claim, institutions)).toBe(opened);
+    fails(() => editWorkflowEntry(opened, { ...claim, windowId: 32 }, institutions), 409);
+    const reopen = { ...claim, windowId: 32, dedicatedWindowSession: workflowId, previousWindowId: 31, previousDedicatedWindowSession: secondId };
+    fails(() => editWorkflowEntry(opened, reopen, institutions), 409);
+    const reopened = editWorkflowEntry(opened, { ...reopen, previousWindowClosed: true }, institutions);
+    expect(reopened.instances[0]).toMatchObject({ windowId: 32, dedicatedWindowSession: workflowId });
+    fails(() => editWorkflowEntry(reopened, { action: "updateInstance", instanceId: firstId, previousWindowId: 32, windowId: null }, institutions), 409);
+  });
+  it("refuses dedicated claims over manual or execution-bound windows, stale URLs and removed institutions", () => {
+    const withUrl = (entry: WorkflowEntry) => editWorkflowEntry(entry, { action: "setWorkflowUrl", previousUrl: null, url: "https://example.test" }, institutions);
+    const manual = withUrl(create(assigned()));
+    const claim = { action: "claimWorkflowWindow", institutionId: "A@old", expectedInstitutionRevision: 0, instanceId: firstId, url: "https://example.test/", windowId: 31, dedicatedWindowSession: secondId, previousWindowId: null, previousDedicatedWindowSession: null };
+    fails(() => editWorkflowEntry(manual, claim, institutions), 409);
+    const fresh = withUrl(editWorkflowEntry(assigned(), { action: "createInstance", id: firstId, institutionId: "A@old", windowId: null }, institutions));
+    fails(() => editWorkflowEntry(fresh, { ...claim, url: "https://changed.test" }, institutions), 409);
+    fails(() => editWorkflowEntry(fresh, claim, []), 409);
+    const opened = editWorkflowEntry(fresh, claim, institutions);
+    const running = editWorkflowEntry(opened, { action: "bindInstance", instanceId: firstId, windowId: 31, bindingToken: workflowId }, institutions);
+    fails(() => editWorkflowEntry(running, { ...claim, windowId: 32, previousWindowId: 31, previousDedicatedWindowSession: secondId, previousWindowClosed: true }, institutions), 409);
+  });
   it("normalizes optional bookmarks without changing their path, query or fragment meaning", () => {
     expect(normalizeWorkflowUrl(" HTTPS://Example.COM:443/a/../course?q=one%20two#section ")).toBe("https://example.com/course?q=one%20two#section");
     expect(normalizeWorkflowUrl("http://example.com:80")).toBe("http://example.com/");

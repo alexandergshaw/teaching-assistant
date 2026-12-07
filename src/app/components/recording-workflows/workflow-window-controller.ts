@@ -56,6 +56,7 @@ export class WorkflowWindowController {
   configure(instances: readonly ManagedInstance[], workflows: readonly ManagedWorkflow[]) {
     const next = new Map<string, Target>();
     for (const instance of instances) {
+      if (instance.archivedQueueRun) continue;
       const workflow = workflows.find(item => item.id === instance.workflowId);
       let url: string | null = null;
       try { url = normalizeWorkflowUrl(workflow?.url); } catch { /* Unsupported addresses never become browser requests. */ }

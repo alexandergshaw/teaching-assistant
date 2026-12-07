@@ -164,7 +164,7 @@ async function workerAuthorization(worker) {
   finally { clearTimeout(timer); }
 }
 const workerSnapshot = worker => {
-  const { recipe, resumeToken, queueBaseline, queueCandidate, ...snapshot } = worker;
+  const { recipe, resumeToken, queueBaseline, queueCandidate, queueFilters, queueScope, ...snapshot } = worker;
   return snapshot;
 };
 async function saveWorkers() {
@@ -202,7 +202,7 @@ async function workerAction(message) {
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
       windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
     }
-    return { version: "1.4.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.4.1", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -264,7 +264,11 @@ async function workerAction(message) {
   if (mode === "queue") {
     if (worker.key !== facQueueUrl || recipe.steps.length !== 2 || recipe.steps[1].kind !== "generateFeedback" || !message.dedicatedWindowSession || (previous && previous.dedicatedWindowSession !== message.dedicatedWindowSession)) throw new Error("Select the bound FAC Needs Grading tab in this dedicated Strayer window and a rubric plus feedback workflow.");
     worker.dedicatedWindowSession = message.dedicatedWindowSession;
-    if (previous?.queueBaseline) worker.queueBaseline = previous.queueBaseline;
+    if (previous?.queueBaseline) {
+      worker.queueBaseline = previous.queueBaseline;
+      worker.queueScope = previous.queueScope;
+      worker.queueFilters = previous.queueFilters;
+    }
     if (previous?.queueCandidate) { worker.queueCandidate = previous.queueCandidate; worker.queueWeek = previous.queueWeek; }
   }
   if (previous?.activeTabId) Object.assign(worker, { activeTabId: previous.activeTabId, activeKey: previous.activeKey, approvedScope: previous.approvedScope });

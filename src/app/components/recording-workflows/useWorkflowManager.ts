@@ -95,7 +95,7 @@ export function useWorkflowManager() {
     const queueAvailable = reply.capabilities?.queueDiscovery === true;
     const watchAvailable = reply.capabilities?.watchOpenStrayerAttempts === true;
     if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable });
-    return { windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable };
+    return { version: reply.version, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable };
   }
 
   async function saveRecipe(recipe: RecordingRecipe, sourceFile: File | null, sourceReference: { id: string; name: string | null } | null, rawUrl = "") {

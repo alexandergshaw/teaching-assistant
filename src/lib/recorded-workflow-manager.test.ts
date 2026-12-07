@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editWorkflowEntry, normalizeWorkflowUrl, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry } from "./recorded-workflow-manager";
+import { editWorkflowEntry, normalizeWorkflowUrl, workflowExecutionRecipe, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry } from "./recorded-workflow-manager";
 
 const workflowId = "11111111-1111-4111-8111-111111111111";
 const firstId = "22222222-2222-4222-8222-222222222222";
@@ -19,6 +19,49 @@ function fails(operation: () => unknown, status: number) {
 }
 
 describe("recorded workflow manager commands", () => {
+  it("renames workflow labels and recipe titles without changing execution version, source or bound children", () => {
+    const entry = create(create(assigned()), secondId, 22);
+    entry.instances[0].bindingToken = secondId;
+    entry.instances[0].dedicatedWindowSession = workflowId;
+    const execution = workflowExecutionRecipe(entry.workflow);
+    const command = { action: "renameWorkflow", workflowId, previousName: recipe.title, name: "  CIS376 browser review  " };
+    const renamed = editWorkflowEntry(entry, command, institutions);
+    expect(renamed.workflow).toEqual({ ...entry.workflow, title: "CIS376 browser review", recipe: { ...entry.workflow.recipe, title: "CIS376 browser review" }, executionTitle: recipe.title });
+    expect(renamed.instances).toBe(entry.instances);
+    expect(workflowExecutionRecipe(renamed.workflow)).toEqual(execution);
+    expect(editWorkflowEntry(renamed, command, institutions)).toBe(renamed);
+    const again = editWorkflowEntry(renamed, { ...command, previousName: renamed.workflow.title, name: "Evidence browser" }, institutions);
+    expect(again.workflow.executionTitle).toBe(recipe.title);
+    expect(workflowExecutionRecipe(again.workflow)).toEqual(execution);
+    expect(entry.workflow.title).toBe(recipe.title);
+    fails(() => editWorkflowEntry(renamed, { ...command, name: "Stale rename" }, institutions), 409);
+    fails(() => editWorkflowEntry(entry, { ...command, workflowId: secondId }, institutions), 404);
+  });
+  it("renames one execution-bound browser with name CAS while preserving workflow, identity and sibling metadata", () => {
+    const entry = create(create(assigned()), secondId, 22);
+    Object.assign(entry.instances[0], { institutionRevision: 4, bindingToken: secondId, dedicatedWindowSession: workflowId });
+    const command = { action: "renameInstance", workflowId, instanceId: firstId, previousName: "Review", name: "  CIS110 sections 30 and 33  " };
+    const renamed = editWorkflowEntry(entry, command, institutions);
+    expect(renamed.workflow).toBe(entry.workflow);
+    expect(renamed.instances[0]).toEqual({ ...entry.instances[0], name: "CIS110 sections 30 and 33" });
+    expect(renamed.instances[1]).toBe(entry.instances[1]);
+    expect(editWorkflowEntry(renamed, command, institutions)).toBe(renamed);
+    fails(() => editWorkflowEntry(renamed, { ...command, name: "Stale browser" }, institutions), 409);
+    fails(() => editWorkflowEntry(entry, { ...command, instanceId: workflowId }, institutions), 404);
+  });
+  it("validates rename commands before changing stored labels or execution titles", () => {
+    const entry = create(assigned());
+    for (const action of ["renameWorkflow", "renameInstance"]) {
+      const command = { action, workflowId, instanceId: firstId, previousName: action === "renameWorkflow" ? recipe.title : "Review", name: "New browser" };
+      for (const name of [null, undefined, "", " ", "A".repeat(121), "Bad\nname", 5]) fails(() => editWorkflowEntry(entry, { ...command, name }, institutions), 400);
+      fails(() => editWorkflowEntry(entry, { ...command, previousName: null }, institutions), 400);
+      const { previousName, ...missing } = command; void previousName;
+      fails(() => editWorkflowEntry(entry, missing, institutions), 400);
+    }
+    fails(() => editWorkflowEntry(entry, { action: "renameWorkflow", workflowId, previousName: recipe.title, name: "https://private.test" }, institutions), 400);
+    expect(entry.workflow.executionTitle).toBeUndefined();
+    expect(entry.workflow.title).toBe(recipe.title);
+  });
   it("edits saved queue settings with optimistic version checks while preserving source, siblings and archives", () => {
     const entry = create(create(assigned()), secondId, 22);
     entry.workflow.recipe.steps = [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }];

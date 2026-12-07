@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import JSZip from 'jszip';
 import { execFileSync } from 'node:child_process';
@@ -50,7 +50,7 @@ function fixture(initialStorage = {}) {
   const tabs = new Map([[1, { id: 1, windowId: 101, url, title: 'SpeedGrader' }], [2, { id: 2, windowId: 102, url: 'https://example.org/course', title: 'Generic course' }]]);
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
-  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:file=>vm.runInContext(readFileSync(new URL(`./strayer-companion/${file}`,import.meta.url),'utf8'),context), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
+  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:(...files)=>files.forEach(file=>vm.runInContext(readFileSync(new URL(`./strayer-companion/${file}`,import.meta.url),'utf8'),context)), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
     getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
     setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
@@ -262,7 +262,7 @@ await check('companion and application parsers enforce identical boundaries', ()
   for(const value of cases){let app,companion,appError,companionError;try{app=parseRecordingRecipe(value);}catch(error){appError=error.message;}try{companion=f.api.parseReplayRecipe(value);}catch(error){companionError=error.message;}assert.equal(companionError,appError);if(!appError)assert.equal(JSON.stringify(companion),JSON.stringify(app));}
 });
 async function workerRequest(f, tabId=1, instanceId='instance-one', kinds=['rubricFromReport']) {
-  const browser=await f.api.handle({action:'workerWindows'});
+  const browser=await f.api.handle({action:'workerWindows',ownerId:'account-a'});
   const tab=browser.windows.flatMap(window=>window.tabs).find(tab=>tab.id===tabId);
   return {action:'workerStart',ownerId:'account-a',instanceId,institutionId:'institution-a',institutionOrigin:tab.origin,bindingToken:browser.bindingToken,workflowId:'workflow-a',workflowVersion:1,windowId:f.tabs.get(tabId).windowId,tabId,key:tab.key,recipe:{title:'Reviewed workflow',steps:kinds.map(kind=>({kind,target:'Course details',timeSec:0}))}};
 }
@@ -446,9 +446,97 @@ await check('pause and stop during the last pre-dispatch scope read prevent the 
     if(action==='workerPause'){await f.api.handle(request);assert.equal((await settledWorker(f)).state,'completed');assert.equal(f.disclosure.clicks,1);}
   }
 });
+await check('queue refuses a generic LMS or a stale Chrome binding before starting any work', async () => {
+  const f = fixture();
+  await f.bind(f.tabs.get(2));
+  const recipe = ['rubricFromReport', 'generateFeedback'];
+  const generic = await workerRequest(f, 2, 'instance-a', recipe);
+  const strayer = await workerRequest(f, 1, 'instance-a', recipe);
+  await assert.rejects(f.api.handle({ ...generic, mode: 'queue' }));
+  await assert.rejects(f.api.handle({ ...strayer, mode: 'queue', bindingToken: 'stale-token' }));
+  assert.equal(f.rating.clicks, undefined);
+  assert.equal(f.trigger.clicks, undefined);
+  assert.equal(f.alarms.size, 0);
+});
+async function queueFixture() {
+  const record = {ownerId:'account-a',workflowId:'workflow-a',instanceId:'instance-a',institutionId:'institution-a',institutionOrigin:'https://canvas.strayer.edu',dedicatedWindowSession:'window-session-a',windowId:101,tabId:1,url:'https://canvas.strayer.edu/',bindingToken:'chrome-session-a'};
+  const f = fixture({ workerBindingToken: record.bindingToken, dedicatedWorkflowWindows:[record] });
+  const queueUrl = 'https://fac.strayer.edu/grading/needs-grading';
+  f.tabs.set(3, { id:3, windowId:101, url:queueUrl, title:'Needs Grading' });
+  f.tabs.set(5, { id:5, windowId:404, url:queueUrl, title:'Unrelated window' });
+  const query = f.chrome.tabs.query;
+  f.chrome.tabs.query = async options => options?.url === queueUrl ? [f.tabs.get(3),f.tabs.get(5)] : query(options);
+  f.setFetch(async () => ({ok:true,json:async()=>({...record})}));
+  const list = await f.api.handle({action:'workerWindows', ownerId:'account-a'});
+  assert.deepEqual(Array.from(list.windows.flatMap(w=>w.tabs).filter(t=>t.key===queueUrl),t=>t.id),[3]);
+  const other = await f.api.handle({action:'workerWindows', ownerId:'account-b'});
+  assert.equal(other.windows.flatMap(w=>w.tabs).some(t=>t.key===queueUrl),false);
+  const request = { ...await workerRequest(f, 3, 'instance-a', ['rubricFromReport', 'generateFeedback']), institutionOrigin: 'https://canvas.strayer.edu', dedicatedWindowSession: 'window-session-a' };
+  return { f, request: { ...request, mode: 'queue' } };
+}
+await check('revoked account pauses queue monitoring before opening an attempt or mutating the rubric', async () => {
+  const { f, request } = await queueFixture();
+  let opened = 0;
+  f.chrome.tabs.create = async () => { opened++; throw Error('Unexpected attempt window'); };
+  f.setFetch(async () => ({ ok: false }));
+  const result = await f.api.handle({ ...request, mode: 'queue' });
+  assert.equal(result.worker.state, 'paused');
+  assert.equal(opened, 0);
+  assert.equal(f.rating.clicks, undefined);
+  assert.equal(f.trigger.clicks, undefined);
+  assert.equal(f.alarms.size, 0);
+  assert.equal((await f.api.handle({ action: 'workerStatus', ownerId: 'account-a', instanceId: 'instance-b' })).workers.length, 0);
+});
+await check('one new eligible queue attempt opens in A, fills the rubric, generates once and leaves B idle', async () => {
+  const {f, request} = await queueFixture();
+  const queueRows = [{url, courseCode:'CIS376', title:'Week 9 - Submit Extra Credit Quiz Results'}];
+  const opened = [];
+  let revision = 0;
+  const getFrames = f.chrome.webNavigation.getAllFrames;
+  f.chrome.webNavigation.getAllFrames = async arg => {
+    const frames = await getFrames(arg);
+    if(arg.tabId === 3) frames[0].documentId += '-' + revision;
+    return frames;
+  };
+  const exec = f.chrome.scripting.executeScript;
+  f.chrome.scripting.executeScript = async arg => {
+    if(arg.func.name !== 'readFacQueue') return exec(arg);
+    return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value:structuredClone(queueRows)}}];
+  };
+  f.chrome.tabs.reload = async id => { assert.equal(id,3); revision++; };
+  f.chrome.tabs.create = async options => {
+    assert.equal(options.windowId,101);
+    opened.push(options.url);
+    const tab = {id:4,windowId:101,url:options.url,status:'complete',title:'SpeedGrader'};
+    f.tabs.set(tab.id,tab);
+    return tab;
+  };
+  await f.api.handle(request);
+  await drainWorker(f);
+  assert.equal(opened.length,0,'first snapshot must leave the entire existing queue alone');
+  queueRows.push({url:url.replace('student_id=56','student_id=77'),courseCode:'CIS110',title:queueRows[0].title});
+  f.fireAlarm('ta-worker:instance-a');
+  await drainWorker(f);
+  assert.equal(opened.length,0,'a new submission from another course must never open');
+  const fresh=url.replace('student_id=56','student_id=57');
+  queueRows.push({url:fresh,courseCode:'CIS376',title:queueRows[0].title});
+  f.fireAlarm('ta-worker:instance-a');
+  for(let n=0;n<12;n++) await drainWorker(f);
+  const {[0]:result}= (await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-a'})).workers;
+  assert.equal(result.state,'completed',result.status);
+  assert.deepEqual(opened,[fresh]);
+  assert.equal(f.rating.clicks,1);
+  assert.equal(f.trigger.clicks,1);
+  assert.equal(f.body.innerText,'A fresh feedback draft for Jane.');
+  assert.equal(f.finalGrade.value,'');
+  assert.equal(f.alarms.size,0);
+  assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
+});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
-  for(const name of ['manifest.json','worker.js','workflow-windows.js','preview-permission.html','preview-permission.js']) {
+  const expected=readdirSync(new URL('./strayer-companion/',import.meta.url)).sort();
+  assert.deepEqual(Object.keys(zip.files).sort(),expected);
+  for(const name of expected) {
     const path=`tools/strayer-companion/${name}`;
     const working=readFileSync(new URL(`./strayer-companion/${name}`,import.meta.url));
     const packaged=await zip.file(name).async('nodebuffer');
@@ -460,7 +548,16 @@ await check('downloaded companion package exactly matches the reviewed extension
     const shipped=execFileSync('git',['hash-object','--no-filters','--stdin'],{input:packaged}).toString().trim();
     assert.equal(shipped,indexed,`${name} ZIP must equal Git-normalized source`);
   }
-  assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).version,'1.3.0');
+  const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
+  const bridge = await fixture().api.handle({ action: 'workerWindows' });
+  assert.equal(manifest.version, '1.4.0');
+  assert.equal(bridge.version, manifest.version);
+  assert.equal(bridge.capabilities.queueDiscovery, true);
+  assert.deepEqual(manifest.host_permissions.slice().sort(), [
+    'https://canvas.strayer.edu/*', 'https://canvadocs.instructure.com/*',
+    'https://fac.strayer.edu/*', 'https://teaching-assistant-pi.vercel.app/*'
+  ].sort());
 });
 await import('./strayer-companion-windows.test.mjs');
+await import('./strayer-companion-queue.test.mjs');
 console.log(`${passed} executable companion regression checks passed.`);

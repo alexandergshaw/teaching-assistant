@@ -25,14 +25,18 @@ beforeEach(() => {
 });
 
 describe("workflow tab's rendered content order", () => {
-  it("puts the single Quick start before authoring and management in DOM and keyboard order", () => {
+  it("puts a visible Create entry before the single Quick start and library while retaining a hidden authoring draft", () => {
     const root = parse(renderToStaticMarkup(createElement(RecordingWorkflowCompanion)));
     root.querySelectorAll("style").forEach(style => style.remove());
-    const sections = root.querySelectorAll("section[aria-label]").map(section => section.getAttribute("aria-label"));
-    expect(sections).toEqual(["Quick start workflows", "Teach a workflow from a recording", "Saved recorded workflows"]);
-    const labels = root.querySelectorAll('button, [role="button"]').map(button => button.getAttribute("aria-label") || button.textContent.trim());
-    expect(labels.indexOf("Start A")).toBeLessThan(labels.indexOf("Choose recording"));
-    expect(labels.indexOf("Choose recording")).toBeLessThan(labels.indexOf("Refresh library"));
+    const sections = root.querySelectorAll("section[aria-label]").filter(section => !section.closest("[hidden]")).map(section => section.getAttribute("aria-label"));
+    expect(sections).toEqual(["Quick start workflows", "Saved recorded workflows"]);
+    const labels = root.querySelectorAll('button, [role="button"]').filter(button => !button.closest("[hidden]")).map(button => button.getAttribute("aria-label") || button.textContent.trim());
+    expect(labels.indexOf("Create workflow")).toBeLessThan(labels.indexOf("Start A"));
+    expect(labels.indexOf("Start A")).toBeLessThan(labels.indexOf("Refresh library"));
+    expect(labels).not.toContain("Choose recording");
+    const authoring = root.querySelector('section[aria-label="Teach a workflow from a recording"]');
+    expect(authoring?.closest("[hidden]")?.id).toBe("workflow-authoring");
+    expect(root.querySelector('button[aria-controls="workflow-authoring"]')?.getAttribute("aria-expanded")).toBe("false");
     expect(root.querySelectorAll('section[aria-label="Quick start workflows"]')).toHaveLength(1);
     expect(useManager).toHaveBeenCalledOnce(); expect(useWindows).toHaveBeenCalledOnce();
     expect(state.windows.action).not.toHaveBeenCalled(); expect(state.manager.perform).not.toHaveBeenCalled();
@@ -43,6 +47,9 @@ describe("workflow tab's rendered content order", () => {
     const root = parse(renderToStaticMarkup(createElement(RecordingWorkflowCompanion)));
     expect(root.querySelectorAll('section[aria-label="Teach a workflow from a recording"]')).toHaveLength(1);
     expect(root.querySelectorAll('[role="button"]').some(button => button.textContent.includes("Choose recording"))).toBe(true);
+    const create = root.querySelector('button[aria-controls="workflow-authoring"]');
+    expect(create?.closest("[hidden]")).toBeNull();
+    expect(create?.hasAttribute("disabled")).toBe(false);
     expect(root.querySelectorAll('section[aria-label="Quick start workflows"]')).toHaveLength(0);
     expect(useManager).toHaveBeenCalledOnce(); expect(useWindows).toHaveBeenCalledOnce();
   });

@@ -18,7 +18,7 @@ export function useWorkflowManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [browser, setBrowser] = useState<{ epoch: symbol; windows: CompanionWindow[]; bindingToken: string; watchAvailable: boolean }>();
+  const [browser, setBrowser] = useState<{ epoch: symbol; windows: CompanionWindow[]; bindingToken: string; watchAvailable: boolean; queueAvailable: boolean }>();
   const [live, setLive] = useState<{ epoch: symbol; workers: WorkerSnapshot[] }>();
   const [preview, setPreview] = useState<{ epoch: symbol; workflowId: string; url: string; title: string; fileName: string }>();
   const mounted = useRef(true);
@@ -89,11 +89,13 @@ export function useWorkflowManager() {
   }, [hasActive, current, refreshWorkers]);
 
   async function refreshBrowser() {
-    const reply = await callCompanion({ action: "workerWindows" });
+    if (!ownerId || !current()) throw new Error("Sign in again before refreshing Chrome windows.");
+    const reply = await callCompanion({ action: "workerWindows", ownerId });
     const windows = readCompanionWindows(reply);
+    const queueAvailable = reply.capabilities?.queueDiscovery === true;
     const watchAvailable = reply.capabilities?.watchOpenStrayerAttempts === true;
-    if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, watchAvailable });
-    return { windows, bindingToken: reply.bindingToken!, watchAvailable };
+    if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable });
+    return { windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable };
   }
 
   async function saveRecipe(recipe: RecordingRecipe, sourceFile: File | null, sourceReference: { id: string; name: string | null } | null, rawUrl = "") {
@@ -146,6 +148,7 @@ export function useWorkflowManager() {
     error, notice, busy, perform, request, saveRecipe, refreshBrowser, refreshWorkers, openOriginal, downloadOriginal,
     preview: preview?.epoch === auth.epoch ? preview : undefined, closePreview: () => setPreview(undefined),
     windows: browser?.epoch === auth.epoch ? browser.windows : [], bindingToken: browser?.epoch === auth.epoch ? browser.bindingToken : "",
+    queueAvailable: browser?.epoch === auth.epoch && browser.queueAvailable,
     watchAvailable: browser?.epoch === auth.epoch && browser.watchAvailable,
     workers, setNotice, setError,
   };

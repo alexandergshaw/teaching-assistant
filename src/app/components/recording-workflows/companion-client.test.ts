@@ -18,6 +18,17 @@ describe("explicit instance execution boundary", () => {
     expect(request()).toEqual({ action: "workerStart", ownerId: "owner", instanceId: "instance", workflowId: "workflow", workflowVersion: 3,
       institutionId: "school", institutionOrigin: "https://canvas.strayer.edu", windowId: 7, tabId: 42, key: "exact-attempt", bindingToken: "browser-session", recipe: workflow.recipe });
   });
+  it("requires the exact FAC queue, a dedicated window and both reviewed steps for queue monitoring", () => {
+    const queue = { ...tab, origin: "https://fac.strayer.edu", key: "https://fac.strayer.edu/grading/needs-grading" };
+    const dedicated = { ...instance, dedicatedWindowSession: "window-session" };
+    const run = (target = queue, bound: ManagedInstance = dedicated, recipe = workflow) => instanceRunRequest("owner", recipe, bound, institution, [{ id: 7, tabs: [target] }], target, "browser-session", "queue");
+    expect(run()).toMatchObject({ key: queue.key, dedicatedWindowSession: "window-session", tabId: queue.id });
+    expect(() => run(queue, instance)).toThrow(/dedicated window/);
+    expect(() => run(tab)).toThrow(/Needs Grading/);
+    expect(() => run({ ...queue, key: queue.key + "?course=OTHER" })).toThrow(/Needs Grading/);
+    expect(() => run(queue, dedicated, { ...workflow, recipe: { ...workflow.recipe, steps: workflow.recipe.steps.slice(0, 1) } })).toThrow(/quiz workflow/);
+    expect(() => instanceRunRequest("owner", workflow, dedicated, institution, [{ id: 7, tabs: [queue] }], queue, "browser-session")).toThrow(/LMS origin/);
+  });
   it("rejects missing authority, assignment changes, foreign origins and moved or replaced tabs", () => {
     expect(() => request({ institution: { ...institution, origin: null } })).toThrow(/LMS URL/);
     expect(() => request({ workflow: { ...workflow, assignmentInstitutionIds: [] } })).toThrow(/Assign/);

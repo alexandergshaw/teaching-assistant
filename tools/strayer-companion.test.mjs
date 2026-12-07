@@ -944,6 +944,64 @@ await check('queue preparation requires authenticated assignment and only opens 
   assert.equal(f.tabs.get(20).url,facUrl);assert.equal(f.storage.workerInstances,undefined);
   assert.equal(f.rating.clicks,undefined);assert.equal(f.trigger.clicks,undefined);
 });
+await check('queue preparation waits for cold committed FAC URL and reuses pending exact tabs before immediate worker start',async()=>{
+  for(const existing of [false,true]) {
+    const {f,request}=await queueFixture();let opens=0,reads=0;
+    f.chrome.windows={get:async id=>({id,type:'normal'})};
+    f.chrome.tabs.query=async options=>[...f.tabs.values()].filter(tab=>options?.windowId===undefined || tab.windowId===options.windowId);
+    f.tabs.delete(3);
+    const pending={id:20,windowId:101,url:'about:blank',pendingUrl:facUrl,status:'loading'};
+    if(existing)f.tabs.set(20,pending);
+    f.chrome.tabs.create=async options=>{opens++;assert.equal(options.url,facUrl);f.tabs.set(20,pending);return {...pending};};
+    const get=f.chrome.tabs.get;
+    f.chrome.tabs.get=async id=>{
+      if(id===20&&++reads===3){pending.url=facUrl;delete pending.pendingUrl;pending.status='loading';}
+      return get(id);
+    };
+    const prepared=await f.api.handle({...request,action:'workerPrepareQueue'});
+    assert.equal(prepared.queueTab.id,20);assert.equal(opens,existing?0:1);assert.ok(reads>=4);
+    assert.equal(f.tabs.get(20).url,facUrl);assert.equal(f.tabs.get(20).pendingUrl,undefined);
+    const started=await f.api.handle({...request,tabId:20});
+    assert.notEqual(started.worker.reason,'scope-unavailable',started.worker.status);
+    await f.api.handle({action:'workerStop',ownerId:'account-a',instanceId:'instance-a'});
+    assert.equal(f.rating.clicks,undefined);assert.equal(f.trigger.clicks,undefined);
+  }
+});
+await check('queue preparation times out pending navigation without reopening then reconciles its committed tab safely',async()=>{
+  const {f,request}=await queueFixture();let opens=0;
+  f.chrome.windows={get:async id=>({id,type:'normal'})};
+  f.chrome.tabs.query=async options=>[...f.tabs.values()].filter(tab=>options?.windowId===undefined || tab.windowId===options.windowId);
+  f.tabs.delete(3);
+  const pending={id:20,windowId:101,pendingUrl:facUrl,status:'loading'};
+  f.chrome.tabs.create=async()=>{opens++;f.tabs.set(20,pending);return {...pending};};
+  const prepare={...request,action:'workerPrepareQueue'};
+  await assert.rejects(f.api.handle(prepare),/not committed|timed out/);
+  assert.equal(opens,1);assert.equal(f.storage.dedicatedWorkflowWindows[0].queueTabOpening,true);
+  pending.url=facUrl;delete pending.pendingUrl;
+  assert.equal((await f.api.handle(prepare)).queueTab.id,20);assert.equal(opens,1);
+  assert.equal(f.storage.dedicatedWorkflowWindows[0].queueTabOpening,undefined);
+});
+await check('queue preparation preserves redirected moved or ambiguous pending tabs without returning a target',async()=>{
+  for(const failure of ['redirect','pending-other','moved','ambiguous']) {
+    const {f,request}=await queueFixture();let opens=0,reads=0;
+    f.chrome.windows={get:async id=>({id,type:'normal'})};
+    f.chrome.tabs.query=async options=>[...f.tabs.values()].filter(tab=>options?.windowId===undefined || tab.windowId===options.windowId);
+    const target=f.tabs.get(3);target.pendingUrl=facUrl;target.status='loading';
+    if(failure==='ambiguous')f.tabs.set(20,{id:20,windowId:101,pendingUrl:facUrl,status:'loading'});
+    const get=f.chrome.tabs.get;
+    f.chrome.tabs.get=async id=>{
+      if(id===3&&++reads===1){
+        if(failure==='redirect'){target.url='https://fac.strayer.edu/login';delete target.pendingUrl;}
+        if(failure==='pending-other')target.pendingUrl='https://fac.strayer.edu/login';
+        if(failure==='moved')target.windowId=404;
+      }
+      return get(id);
+    };
+    f.chrome.tabs.create=async()=>{opens++;throw Error('Must preserve existing browsing');};
+    await assert.rejects(f.api.handle({...request,action:'workerPrepareQueue'}),/redirect|unrelated|moved|ambiguous/);
+    assert.equal(opens,0);assert.equal(f.rating.clicks,undefined);assert.equal(f.trigger.clicks,undefined);
+  }
+});
 const queueConfig=(changes={})=>({source:'strayer-needs-grading',courseCode:'ACC100',sections:'all',assignment:'weekly-extra-credit-quiz',weeks:[9],policy:'existing-and-new',...changes});
 async function configuredBacklog(options={}) {
   const sections=['ACC100-002-1268','ACC100-004-1268'];

@@ -33,7 +33,7 @@ export default function RecordingQueueSettings({ recipe, onChange, disabled, app
     <Typography variant="body2">{queue ? `Configured: ${queue.courseCode}, all sections, ${queue.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"}; ${queue.weeks.length ? `weeks ${queue.weeks.join(", ")}` : "all weeks"}; ${queue.policy === "existing-and-new" ? "existing and new submissions" : "one new submission"}.` : "Optional: configure a queue for this rubric and feedback workflow."}</Typography>
     <Typography variant="body2">All assignments use each assignment&apos;s own rubric and submitted work. Recognized weekly extra-credit quizzes use their course report when applicable. Missing or unsupported evidence pauses for your review.</Typography>
     <Typography variant="body2">Each eligible attempt ends with an unposted feedback draft. Queue changes apply on a new run; active runs with older settings pause automatically.</Typography>
-    <Typography variant="body2">When the saved workflow has no URL, enabling this queue sets its dedicated window to https://fac.strayer.edu/grading/needs-grading. Existing custom URLs are kept.</Typography>
+    <Typography variant="body2">If the workflow has no saved URL, its dedicated window opens Strayer Needs Grading.</Typography>
     {!supported && <Typography variant="body2">Queue settings require the rubric assessment step followed by Generate feedback draft. Review the steps first.</Typography>}
     <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
       <TextField label="Course code" value={courseCode} disabled={disabled || !supported} placeholder="CIS376" onChange={e => setCourseCode(e.target.value)} />

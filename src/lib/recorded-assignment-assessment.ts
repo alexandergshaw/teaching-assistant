@@ -78,7 +78,7 @@ export function validateAssessmentResult(raw: unknown, req: AssessmentRequest) {
     if (!criterion || seen.has(criterion.id) || !criterion.ratings.some(r => r.id === row.ratingId)) throw Error("Unknown or duplicate rating.");
     seen.add(criterion.id);
     const evidence = string(row.evidence, 4000).trim();
-    const page = /^Page ([1-9]\d?): (\S[\s\S]{8,})$/.exec(evidence);
+    const page = /^Page ([1-9]\d?):\s+(\S[\s\S]{11,})$/.exec(evidence);
     const grounded = req.text.includes(evidence) || (page && Number(page[1]) <= req.pages.length);
     if (!grounded) throw Error("Evidence could not be traced to this submission.");
     return { criterionId: criterion.id, ratingId: row.ratingId as string, evidence };

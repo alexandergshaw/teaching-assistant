@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), client: vi.fn(), change: vi.fn(), read: vi.fn(), scope: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), client: vi.fn(), change: vi.fn(), read: vi.fn(), scope: vi.fn(), windowScope: vi.fn() }));
 vi.mock("@/lib/supabase/auth", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/supabase/auth")>(), requireAppOwner: mocks.auth,
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.client }));
-vi.mock("@/lib/recorded-workflow-manager-storage", () => ({ changeWorkflowManager: mocks.change, getWorkflowManager: mocks.read, getInstanceScope: mocks.scope }));
+vi.mock("@/lib/recorded-workflow-manager-storage", () => ({ changeWorkflowManager: mocks.change, getWorkflowManager: mocks.read, getInstanceScope: mocks.scope, getWorkflowWindowScope: mocks.windowScope }));
 import { GET, POST } from "./route";
 import { SERVICE_UNAVAILABLE_MESSAGE } from "@/lib/supabase/auth";
 import { WorkflowManagerError } from "@/lib/recorded-workflow-manager";
@@ -22,6 +22,36 @@ beforeEach(() => {
 });
 
 describe("authenticated recorded workflow route", () => {
+  it("returns only the authenticated saved bookmark through the dedicated window probe", async () => {
+    const workflowId = "11111111-1111-4111-8111-111111111111";
+    const instanceId = "22222222-2222-4222-8222-222222222222";
+    const result = { ownerId: "owner-a", workflowId, instanceId, url: "https://example.test/course", windowId: null, bindingToken: null, dedicatedWindowSession: null, institutionId: "school", institutionOrigin: "https://school.test" };
+    mocks.windowScope.mockResolvedValue(result);
+    const origin = "chrome-extension://faemikklcnkaoaopggpgelpdlgkdbkpf";
+    const response = await GET(new Request(`https://app.test/api/recorded-grading-workflows?probe=workflowWindow&workflowId=${workflowId}&instanceId=${instanceId}`, { headers: { origin, "sec-fetch-site": "cross-site" } }));
+    expect(response.status).toBe(200); expect(await response.json()).toEqual(result);
+    expect(mocks.windowScope).toHaveBeenCalledExactlyOnceWith(db, "owner-a", workflowId, instanceId);
+    expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.scope).not.toHaveBeenCalled(); expect(mocks.change).not.toHaveBeenCalled();
+  });
+  it("fails closed for a missing bookmark, missing ID and stale account window probe", async () => {
+    const base = "https://app.test/api/recorded-grading-workflows?probe=workflowWindow";
+    expect((await GET(new Request(base))).status).toBe(400);
+    expect((await GET(new Request(base + "&workflowId=missing"))).status).toBe(400);
+    expect(mocks.client).not.toHaveBeenCalled();
+    mocks.windowScope.mockRejectedValue(new WorkflowManagerError("This workflow no longer has an available URL.", 404));
+    expect((await GET(new Request(base + "&workflowId=missing&instanceId=missing"))).status).toBe(404);
+    const calls = mocks.windowScope.mock.calls.length;
+    expect((await GET(new Request(base + "&workflowId=missing&instanceId=missing", { headers: { "x-workflow-owner": "owner-b" } }))).status).toBe(403);
+    expect(mocks.windowScope).toHaveBeenCalledTimes(calls);
+    expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.change).not.toHaveBeenCalled();
+  });
+  it.each([["https://foreign.test", "GET"], ["chrome-extension://other", "GET"], ["chrome-extension://faemikklcnkaoaopggpgelpdlgkdbkpf", "POST"]])("restricts dedicated window probe origin/method %#", async (origin, method) => {
+    const req = new Request("https://app.test/api/recorded-grading-workflows?probe=workflowWindow&workflowId=one", { method, headers: { origin, "sec-fetch-site": "cross-site" } });
+    expect((await (method === "GET" ? GET(req) : POST(req))).status).toBe(403);
+    expect(mocks.auth).not.toHaveBeenCalled(); expect(mocks.client).not.toHaveBeenCalled();
+  });
   it("reads only the authenticated instance scope for a paired companion probe", async () => {
     const workflowId = "11111111-1111-4111-8111-111111111111";
     const instanceId = "22222222-2222-4222-8222-222222222222";

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./supabase/types";
 import type { InstitutionDirectoryColumn, InstitutionDirectoryProfile, InstitutionDirectoryRecord, InstitutionDirectoryState, DirectoryColumnType } from "./institution-directory";
 import { removeInstitutionDeckObjects } from "./institution-branded-decks-storage";
+import { institutionLogoSrc } from "./institution-logo";
 
 type Client = SupabaseClient<Database>;
 type ProfileRow = Database["public"]["Tables"]["institution_directory_profiles"]["Row"];
@@ -63,6 +64,9 @@ export async function listInstitutionDirectory(
     const fields = fieldsByAcronym.get(row.acronym);
     return {
       profile: mapProfile(row),
+      createdAt: row.created_at,
+      logoSrc: institutionLogoSrc(row.logo_src),
+      logoRevision: row.logo_revision ?? 0,
       commonValues: {
         email: fieldValue(fields, "email"),
         outlookUrl: fieldValue(fields, "outlookUrl"),

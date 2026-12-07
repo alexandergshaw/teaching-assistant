@@ -4,7 +4,6 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import TabHeader from "./TabHeader";
-import RecordingWorkflowCompanion from "./RecordingWorkflowCompanion";
 import { useAutomation } from "./workflows/useAutomation";
 import { useWorkflowOptions } from "./workflows/useWorkflowOptions";
 import { useWorkflowRun } from "./workflows/useWorkflowRun";
@@ -813,7 +812,6 @@ export default function WorkflowsTab({ autoBuild = false }: { autoBuild?: boolea
         title={autoBuild ? "Auto Build" : "Composite actions"}
         subtitle={autoBuild ? "Build a course from the description on a course tile." : "Kick off multi-step jobs that chain the app's tools together: schedules, repos, lecture materials, and LMS population in one run."}
       />
-      {!autoBuild && <RecordingWorkflowCompanion key={user?.id ?? "signed-out"} />}
 
       <Box style={{ display: "grid", gridAutoFlow: "row", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))", gap: "var(--space-5)", alignItems: "flex-start", alignContent: "start" }}>
         {!autoBuild && <WorkflowListSidebar

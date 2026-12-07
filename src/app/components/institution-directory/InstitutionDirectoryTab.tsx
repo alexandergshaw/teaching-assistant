@@ -35,6 +35,8 @@ import {
 } from "./institution-directory-handlers";
 import ProfileEditor, { type DirectoryProfileInput } from "./ProfileEditor";
 import InstitutionBrandedDeckCell from "./InstitutionBrandedDeckCell";
+import InstitutionLogo from "./InstitutionLogo";
+import InstitutionLogoControls from "./InstitutionLogoControls";
 import { DIRECTORY_LOAD_TIMEOUT_MS, directoryLoaderForAccount, selectDirectoryAccount } from "./directory-loader";
 import { createClient } from "@/lib/supabase/client";
 import { useDraftNavigation } from "./useDraftNavigation";
@@ -338,7 +340,7 @@ function InstitutionDirectoryPanel({ account, authFailed, retryAuth }: { account
             <TableBody>{state.records.map((record) => {
               const lms = resolveInstitutionLmsAction(record);
               return <TableRow key={record.profile.acronym}>
-                <TableCell><strong>{record.profile.acronym}</strong>{record.profile.fullName && <Box>{record.profile.fullName}</Box>}<Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></Box></TableCell>
+                <TableCell><Box sx={{ display: "grid", gridTemplateColumns: record.logoSrc ? "auto minmax(0,1fr)" : "1fr", alignItems: "center", gap: 1 }}><InstitutionLogo src={record.logoSrc} label={record.profile.fullName || record.profile.acronym} /><Box><strong>{record.profile.acronym}</strong>{record.profile.fullName && <Box>{record.profile.fullName}</Box>}</Box></Box><Box style={{ display: "grid", gridAutoFlow: "column", alignContent: "start", gap: 4 }}><Button size="small" disabled={busy} onClick={() => openEditor(record)}>Edit</Button><Button size="small" color="error" onClick={() => void removeProfile(record)} disabled={busy}>Remove</Button></Box>{authenticated && <InstitutionLogoControls key={`${account}:${record.profile.acronym}:${record.createdAt}`} account={account} record={record} disabled={busy} onChanged={() => load(true)} />}</TableCell>
                 <TableCell>{record.commonValues.email || "Not set"}<Box><Destination href={record.commonValues.outlookUrl} label="Open email" target="email" /></Box></TableCell>
                 <TableCell>{record.profile.emailClient === "other" ? record.profile.emailClientOtherName : record.profile.emailClient || "Not set"}</TableCell>
                 <TableCell>{record.commonValues.lmsType === "other" ? record.profile.lmsOtherName : record.commonValues.lmsType || "Not set"}<Box>{lms.kind === "open" ? <Link href={lms.href} target="_blank" rel="noopener noreferrer" onClick={() => recordInstitutionDirectoryDiagnostic("external-open", "success", "lms")}>Open LMS</Link> : lms.kind === "not-set" ? <Box component="span">LMS link not set</Box> : <Box component="span">LMS link unavailable; edit this row to correct it.</Box>}</Box></TableCell>

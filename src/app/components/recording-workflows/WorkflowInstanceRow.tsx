@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import WorkflowActionIcon from "./WorkflowActionIcon";
+import InstitutionLabel from "./InstitutionLabel";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
@@ -13,12 +15,16 @@ import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { activeWorker, callCompanion, instanceRunRequest, selectedAttemptScope, supportsOpenAttemptWatch, type CompanionTab } from "./companion-client";
 import type { useWorkflowManager } from "./useWorkflowManager";
+import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
+import InstanceWindowPreview from "./InstanceWindowPreview";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
 const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(4.5rem,1fr))", gap: 0.5 };
 
-export default function WorkflowInstanceRow({ workflow, instance, institution, manager }: {
+export default function WorkflowInstanceRow({ workflow, instance, institution, manager, instanceWindows, onAssign, onInstitutionChanged }: {
   workflow: ManagedWorkflow; instance: ManagedInstance; institution?: ManagedInstitution; manager: Manager;
+  instanceWindows: ReturnType<typeof useWorkflowWindowPreviews>;
+  onAssign: () => void; onInstitutionChanged: (institutionId: string) => void;
 }) {
   const [selected, setSelected] = useState<{ tab: CompanionTab; bindingToken: string; windowId: number }>();
   const [watch, setWatch] = useState(false);
@@ -42,7 +48,8 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     const freshInstance = latest.instances.find(item => item.id === instance.id);
     const freshWorkflow = latest.workflows.find(item => item.id === workflow.id);
     const freshInstitution = latest.institutions.find(item => item.id === instance.institutionId);
-    if (!freshInstance || !freshWorkflow || freshInstance.windowId !== instance.windowId || freshWorkflow.version !== workflow.version) {
+    if (!freshInstance || !freshWorkflow || freshInstance.windowId !== instance.windowId || freshWorkflow.version !== workflow.version ||
+      freshInstance.institutionId !== instance.institutionId || (freshInstance.institutionRevision ?? 0) !== (instance.institutionRevision ?? 0)) {
       throw new Error("The saved instance or workflow changed. Review the refreshed row before running.");
     }
     const fresh = await manager.refreshBrowser();
@@ -52,7 +59,8 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     const mode = worker?.mode || (watch ? "watch" : "once");
     if (mode === "watch" && freshInstitution?.origin !== "https://canvas.strayer.edu") throw new Error("Watching open attempts currently requires a verified Strayer institution.");
     if (mode === "watch" && (!fresh.watchAvailable || !supportsOpenAttemptWatch(freshWorkflow))) throw new Error("Watching requires an updated companion and a Strayer rubric workflow with optional feedback only.");
-    await manager.request({ action: "bindInstance", workflowId: workflow.id, instanceId: instance.id, windowId: freshInstance.windowId, bindingToken: fresh.bindingToken });
+    await manager.request({ action: "bindInstance", workflowId: workflow.id, instanceId: instance.id, institutionId: freshInstance.institutionId,
+      expectedInstitutionRevision: freshInstance.institutionRevision ?? 0, windowId: freshInstance.windowId, bindingToken: fresh.bindingToken });
     if (!manager.current()) return;
     const reply = await callCompanion({ ...command, mode });
     if (!manager.current()) return;
@@ -70,19 +78,55 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     if (status.workers.some(item => item.instanceId === instance.id)) throw new Error("This instance already has a run. Stop it and add a new instance to choose another window.");
     if (!manager.current()) return;
     await manager.request({ action: "updateInstance", workflowId: workflow.id, instanceId: instance.id,
+      institutionId: instance.institutionId, expectedInstitutionRevision: instance.institutionRevision ?? 0,
       previousWindowId: instance.windowId, windowId: value ? Number(value) : null });
     setSelected(undefined);
   });
 
   return <TableRow>
-    <TableCell sx={{ pl: 4 }}><Typography variant="body2">{instance.name}</Typography></TableCell>
-    <TableCell data-label="Institution">{institution?.label || "Institution unavailable"}</TableCell>
+    <TableCell sx={{ pl: 4 }}><Typography variant="body2">{instance.name}</Typography><Typography variant="caption">{workflow.title}</Typography></TableCell>
+    <TableCell data-label="Institution"><Box sx={{ display: "grid", gap: 1, minWidth: "10rem" }}>
+      <TextField id={`instance-institution-edit-${instance.id}`} select size="small" label={`Institution for ${instance.name}`} value={instance.institutionId}
+        disabled={manager.busy || active || !!instance.bindingToken} onChange={event => {
+          const institutionId = event.target.value;
+          if (institutionId === instance.institutionId) return;
+          void manager.perform(async () => {
+            await manager.request({ action: "setInstanceInstitution", workflowId: workflow.id, instanceId: instance.id, institutionId,
+              previousInstitutionId: instance.institutionId, expectedInstitutionRevision: instance.institutionRevision ?? 0,
+              previousWindowId: instance.windowId, previousDedicatedWindowSession: instance.dedicatedWindowSession ?? null });
+            if (!manager.current()) return;
+            setSelected(undefined);
+            manager.setNotice(instance.windowId === null ? "Instance institution updated." : "Instance institution updated. Its old Chrome window stays open but is detached; open a new window for this institution.");
+            onInstitutionChanged(institutionId);
+          });
+        }}>
+        {!manager.data?.institutions.some(item => item.id === instance.institutionId && workflow.assignmentInstitutionIds.includes(item.id)) && <MenuItem value={instance.institutionId}><InstitutionLabel institution={institution} /></MenuItem>}
+        {manager.data?.institutions.filter(item => workflow.assignmentInstitutionIds.includes(item.id)).sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id)).map(item => <MenuItem key={item.id} value={item.id}><InstitutionLabel institution={item} /></MenuItem>)}
+      </TextField>
+      <Button startIcon={<WorkflowActionIcon kind="institution" />} size="small" disabled={manager.busy} onClick={onAssign}>Assign another institution</Button>
+      {instance.bindingToken && <Typography variant="caption">This instance has an execution binding. Create a new instance to use another institution.</Typography>}
+    </Box></TableCell>
     <TableCell data-label="Chrome window and attempt" sx={{ minWidth: 230 }}><Box sx={{ display: "grid", gap: 1 }}>
-      <TextField select size="small" label={`Chrome window for ${instance.name}`} value={window ? String(window.id) : ""}
-        disabled={manager.busy || !!worker || !!instance.bindingToken || !manager.bindingToken} onChange={event => void changeWindow(event.target.value)}>
+      <InstanceWindowPreview instance={instance} workflow={workflow} windows={instanceWindows} disabled={manager.busy} />
+      <TextField select size="small" label={`Chrome window for ${instance.name}`} value={instance.windowId !== null ? String(instance.windowId) : ""}
+        disabled={manager.busy || !!worker || !!instance.bindingToken || !!instance.dedicatedWindowSession || !manager.bindingToken} onChange={event => void changeWindow(event.target.value)}>
         <MenuItem value="">Choose a window</MenuItem>
+        {!window && instance.windowId !== null && <MenuItem value={String(instance.windowId)}>Window {instance.windowId} (refresh Chrome windows for replay)</MenuItem>}
         {manager.windows.map(item => <MenuItem key={item.id} value={String(item.id)}>Window {item.id} ({item.tabs.length} connected tabs)</MenuItem>)}
       </TextField>
+      {instance.dedicatedWindowSession && <Typography variant="caption">This instance uses its dedicated window. Refresh Chrome windows and select an attempt before running.</Typography>}
+      {instance.dedicatedWindowSession && !instance.bindingToken && <Box sx={{ display: "grid", gap: 0.5 }}>
+        <Button startIcon={<WorkflowActionIcon kind="disconnect" />} size="small" disabled={manager.busy || active || resumable}
+          aria-label={`Disconnect saved window for ${instance.name}`} onClick={() => void manager.perform(async () => {
+            await manager.request({ action: "disconnectWorkflowWindow", workflowId: workflow.id, instanceId: instance.id,
+              institutionId: instance.institutionId, expectedInstitutionRevision: instance.institutionRevision ?? 0,
+              previousWindowId: instance.windowId, previousDedicatedWindowSession: instance.dedicatedWindowSession });
+            if (!manager.current()) return;
+            setSelected(undefined);
+            manager.setNotice("Saved window disconnected. Its Chrome window stays open. Open this instance's URL to create a new dedicated window.");
+          })}>Disconnect saved window</Button>
+        <Typography variant="caption">Use after a browser restart or to replace an idle window. The old Chrome window stays open and detached.</Typography>
+      </Box>}
       {scope && <Typography variant="caption">Scope: {scope}</Typography>}
       <TextField select size="small" label={`Attempt tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
         disabled={manager.busy || active || terminal || otherSession || !window || !options.length} onChange={event => {
@@ -104,10 +148,10 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
       {worker && !active && !terminal && <Typography variant="caption" component="p">{blocked}</Typography>}
     </TableCell>
     <TableCell><Box sx={actions}>
-      <Button disabled={manager.busy || active || terminal || otherSession || !tab || !assigned} onClick={() => void run()}>{worker?.state === "manual" ? "Resume after manual review" : resumable ? "Resume" : watch ? "Start watching" : "Run"}</Button>
-      <Button disabled={manager.busy || !worker || !["running", "watching", "idle"].includes(worker.state)} onClick={() => void control("workerPause")}>Pause</Button>
-      <Button disabled={manager.busy || !worker || ["stopped", "completed", "blocked"].includes(worker.state)} onClick={() => void control("workerStop")}>Stop</Button>
-      <Button disabled={manager.busy || active} onClick={() => void manager.perform(async () => {
+      <Button startIcon={<WorkflowActionIcon kind={watch && !resumable ? "watch" : "play"} />} disabled={manager.busy || active || terminal || otherSession || !tab || !assigned} onClick={() => void run()}>{worker?.state === "manual" ? "Resume after manual review" : resumable ? "Resume" : watch ? "Start watching" : "Run"}</Button>
+      <Button startIcon={<WorkflowActionIcon kind="pause" />} disabled={manager.busy || !worker || !["running", "watching", "idle"].includes(worker.state)} onClick={() => void control("workerPause")}>Pause</Button>
+      <Button startIcon={<WorkflowActionIcon kind="stop" />} disabled={manager.busy || !worker || ["stopped", "completed", "blocked"].includes(worker.state)} onClick={() => void control("workerStop")}>Stop</Button>
+      <Button startIcon={<WorkflowActionIcon kind="remove" />} disabled={manager.busy || active} onClick={() => void manager.perform(async () => {
         const reply = await callCompanion({ action: "workerStatus", ownerId: manager.ownerId, instanceId: instance.id });
         if (!Array.isArray(reply.workers)) throw new Error("Connect the companion and verify this instance is stopped before removing it.");
         if (reply.workers.some(item => item.instanceId === instance.id && (activeWorker(item) || ["paused", "manual"].includes(item.state)))) throw new Error("Stop this instance before removing it.");

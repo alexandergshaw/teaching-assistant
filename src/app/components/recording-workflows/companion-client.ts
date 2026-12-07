@@ -26,7 +26,7 @@ export function notifyCompanionAccountChange(previousOwnerId: string | null, nex
   });
 }
 
-export function callCompanion(message: object): Promise<CompanionReply> {
+export function callCompanion<T = CompanionReply>(message: object): Promise<T> {
   const runtime = (window as Window & { chrome?: { runtime?: Runtime } }).chrome?.runtime;
   if (!runtime?.sendMessage) return Promise.reject(new Error("Open this app in Chrome with the updated companion enabled."));
   return new Promise((resolve, reject) => {
@@ -36,7 +36,7 @@ export function callCompanion(message: object): Promise<CompanionReply> {
         clearTimeout(timer);
         if (runtime.lastError || !reply) reject(new Error(runtime.lastError?.message || "The companion did not respond."));
         else if (reply.error) reject(new Error(reply.error));
-        else resolve(reply);
+        else resolve(reply as T);
       });
     } catch (error) { clearTimeout(timer); reject(error); }
   });

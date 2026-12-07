@@ -114,7 +114,7 @@ describe("W2: the Automate container (AC-W2-3, AC-W2-4, AC-W2-6)", () => {
   });
 
   it("an explicit automateView param is honoured and round-trips", () => {
-    for (const view of ["workflows", "automations"] as const) {
+    for (const view of ["workflows", "recording", "automations"] as const) {
       const url = `?tab=manual&manualView=artifact-design&automateView=${view}`;
       const parsed = parseUrlState(url);
       expect(parsed.automateView).toBe(view);

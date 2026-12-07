@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import WorkflowActionIcon from "./WorkflowActionIcon";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Typography from "@mui/material/Typography";
@@ -23,9 +24,9 @@ export default function WorkflowAssignments({ workflow, manager, onClose }: {
     </Box>
     {!institutions.length && <Typography variant="body2">Add institutions in Settings to assign this workflow.</Typography>}
     <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(9rem,max-content))", gap: 1 }}>
-      <Button disabled={manager.busy || !institutions.length} onClick={() => setSelected(institutions.map(item => item.id))}>Select all institutions</Button>
-      <Button disabled={manager.busy || !selected.length} onClick={() => setSelected([])}>Clear selection</Button>
-      <Button variant="contained" disabled={manager.busy} onClick={() => void manager.perform(async () => {
+      <Button startIcon={<WorkflowActionIcon kind="select" />} disabled={manager.busy || !institutions.length} onClick={() => setSelected(institutions.map(item => item.id))}>Select all institutions</Button>
+      <Button startIcon={<WorkflowActionIcon kind="clear" />} disabled={manager.busy || !selected.length} onClick={() => setSelected([])}>Clear selection</Button>
+      <Button startIcon={<WorkflowActionIcon kind="save" />} variant="contained" disabled={manager.busy} onClick={() => void manager.perform(async () => {
         const removed = workflow.assignmentInstitutionIds.filter(id => !selected.includes(id));
         const affected = manager.data?.instances.filter(instance => instance.workflowId === workflow.id && removed.includes(instance.institutionId)) ?? [];
         if (affected.length) throw new Error("Stop and remove the institution's instances before removing its assignment.");
@@ -33,7 +34,7 @@ export default function WorkflowAssignments({ workflow, manager, onClose }: {
         await manager.request({ action: "assign", workflowId: workflow.id, institutionIds: selected, previousInstitutionIds: workflow.assignmentInstitutionIds });
         if (manager.current()) { manager.setNotice("Institution assignments saved. Instances run only when you select Run."); onClose(); }
       })}>Save assignments</Button>
-      <Button disabled={manager.busy} onClick={onClose}>Cancel</Button>
+      <Button startIcon={<WorkflowActionIcon kind="clear" />} disabled={manager.busy} onClick={onClose}>Cancel</Button>
     </Box>
   </Box>;
 }

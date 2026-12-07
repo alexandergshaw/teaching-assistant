@@ -16,6 +16,13 @@ const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, au
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
 const monitoring = mode => mode === "watch" || mode === "queue";
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
+function queueConfigValues(queue) {
+  return queue ? [queue.source, queue.courseCode, queue.sections, queue.assignment, queue.weeks, queue.policy] : null;
+}
+function recipeFingerprint(value) {
+  const recipe = parseReplayRecipe(value);
+  return JSON.stringify([recipe.title, recipe.steps.map(step => [step.kind, step.target, step.timeSec]), queueConfigValues(recipe.queue)]);
+}
 async function controlledWorkerResponse(worker) {
   if (worker.state === "pausing") worker.state = "paused";
   if (worker.state === "stopping") worker.state = "stopped";
@@ -171,7 +178,7 @@ async function workerAuthorization(worker) {
     if (worker.recipe.queue) {
       if (owner?.workflowVersion !== worker.workflowVersion || !owner.queueConfig) return false;
       const saved = parseReplayRecipe({ ...worker.recipe, queue: owner.queueConfig }).queue;
-      if (JSON.stringify(saved) !== JSON.stringify(worker.recipe.queue)) return false;
+      if (JSON.stringify(queueConfigValues(saved)) !== JSON.stringify(queueConfigValues(worker.recipe.queue))) return false;
     } else if (owner?.queueConfig) return false;
     if (worker.mode === "queue") {
       const record = dedicatedWindows.get(dedicatedKey(worker));
@@ -277,7 +284,7 @@ async function workerAction(message) {
   const institutionUrl = new URL(message.institutionOrigin);
   if (institutionUrl.protocol !== "https:" || institutionUrl.origin !== message.institutionOrigin) throw new Error("The institution requires an exact HTTPS origin.");
   if (previous && !["paused", "manual"].includes(previous.state)) throw new Error("This instance already started. Reconcile its status; use a new instance for another attempt.");
-  if (previous && ((previous.mode || "once") !== mode || previous.institutionId !== message.institutionId || previous.institutionOrigin !== message.institutionOrigin || previous.windowId !== message.windowId || previous.tabId !== message.tabId || previous.key !== message.key || previous.workflowId !== message.workflowId || previous.workflowVersion !== message.workflowVersion || JSON.stringify(previous.recipe) !== JSON.stringify(recipe))) throw new Error("A paused instance must keep its exact mode, institution, window, tab and workflow version.");
+  if (previous && ((previous.mode || "once") !== mode || previous.institutionId !== message.institutionId || previous.institutionOrigin !== message.institutionOrigin || previous.windowId !== message.windowId || previous.tabId !== message.tabId || previous.key !== message.key || previous.workflowId !== message.workflowId || previous.workflowVersion !== message.workflowVersion || recipeFingerprint(previous.recipe) !== recipeFingerprint(recipe))) throw new Error("A paused instance must keep its exact mode, institution, window, tab and workflow version.");
   for (const other of workers.values()) {
     if (other.instanceId !== message.instanceId && liveWorkerStates.has(other.state) && (other.windowId === message.windowId || other.key === message.key)) throw new Error("This Chrome window or attempt is already assigned to an active instance.");
     if (mode === "once" && other.instanceId !== message.instanceId && other.key === message.key && (other.completedAttempt || other.state === "completed")) throw new Error("This attempt already completed in another instance. Review it manually; automatic repeat is blocked.");
@@ -622,7 +629,7 @@ async function readReport(tab, expectedCourse, queueWeek) {
   return { ...report, ...(expectedCourse ? { queueWeek } : {}), preview, frame, top: top[0] };
 }
 function reportFingerprint(report) {
-  return JSON.stringify([report.name.toLowerCase(), report.week, report.correct, report.preview, report.frame.documentId, report.top.documentId]);
+  return JSON.stringify([report.name.toLowerCase(), report.week, report.correct, [report.preview.src, report.preview.frameIndex], report.frame.documentId, report.top.documentId]);
 }
 async function confirmReport(tab, report, expectedCourse) {
   const current = await readReport(tab, expectedCourse, report.queueWeek);
@@ -722,7 +729,7 @@ async function handle(message, worker) {
     await workerScope(worker);
     const initial = await boundTab(message.id, message.key);
     const pendingKey = `pending:${message.id}`;
-    const recipeJson = JSON.stringify(message.recipe);
+    const recipeJson = recipeFingerprint(recipe);
     let startIndex = 0;
     let reportIdentity;
     if (message.resumeToken !== undefined) {

@@ -119,7 +119,30 @@ jobs:
               assert.equal(denied.window?.state,'permission-required',JSON.stringify(denied));assert.ok(!denied.window.preview);
               checks.push('capture without user grant returns no pixels');
               const browserCdp=await c.browser().newBrowserCDPSession();
-              async function toolbar(page) { const session=await c.newCDPSession(page);const {targetInfo}=await session.send('Target.getTargetInfo');await browserCdp.send('Extensions.triggerAction',{id:extensionId,targetId:targetInfo.targetId});await session.detach(); }
+              async function toolbar(page) {
+                const session=await c.newCDPSession(page);
+                const {targetInfo:pageInfo}=await session.send('Target.getTargetInfo');
+                await session.detach();
+                const {targetInfos:tabs}=await browserCdp.send('Target.getTargets',{filter:[{type:'tab'},{exclude:true}]});
+                let tab=tabs.find(candidate=>candidate.targetId===pageInfo.parentId);
+                if(!tab) {
+                  // Resolve parentage through actual CDP attachments, never matching the shared URL.
+                  for(const candidate of tabs) {
+                    const relation=await c.browser().newBrowserCDPSession();
+                    const attached=[];relation.on('Target.attachedToTarget',event=>attached.push(event.targetInfo));
+                    try {
+                      await relation.send('Target.autoAttachRelated',{targetId:candidate.targetId,waitForDebuggerOnStart:false,filter:[{type:'tab'},{type:'page'},{exclude:true}]});
+                      for(let n=0;n<10&&!attached.some(info=>info.targetId===pageInfo.targetId);n++)await wait(50);
+                      if(attached.some(info=>info.targetId===pageInfo.targetId)) {tab=candidate;break;}
+                    } finally {
+                      await relation.send('Target.setAutoAttach',{autoAttach:false,waitForDebuggerOnStart:false,flatten:true}).catch(()=>{});
+                      await relation.detach();
+                    }
+                  }
+                }
+                assert.ok(tab,'Could not resolve the exact parent tab target for page '+pageInfo.targetId);
+                await browserCdp.send('Extensions.triggerAction',{id:extensionId,targetId:tab.targetId});
+              }
               async function capture(index) { await wait(800);const reply=await send(message(index,'workflowWindowCapture'));assert.match(reply.window?.preview||'',/^data:image\/webp;base64,/,JSON.stringify({...reply,window:{...reply.window,preview:undefined}}));return reply.window.preview; }
               await toolbar(one.page); await toolbar(two.page);
               const first=await capture(0); await capture(1);

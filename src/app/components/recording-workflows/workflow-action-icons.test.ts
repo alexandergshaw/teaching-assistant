@@ -6,6 +6,7 @@ import WorkflowInstanceRow from "./WorkflowInstanceRow";
 import WorkflowAssignments from "./WorkflowAssignments";
 import WorkflowUrl from "./WorkflowUrl";
 import type { ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { queueEvidenceReason, queuePaginationError } from "@/lib/recorded-queue-recovery";
 import type { useWorkflowManager } from "./useWorkflowManager";
 
 const workflow: ManagedWorkflow = { id: "w", title: "Review", version: 1, sourceRecordingId: null, sourceRecordingName: null,
@@ -15,6 +16,26 @@ const manager = { busy: false, bindingToken: "", workers: [], windows: [], data:
 
 // Server markup checks preserve labels and decorative icon semantics; no browser click is simulated.
 describe("workflow action icon labels", () => {
+  it("offers recovery only for the matching blocked queue and renders its archived row without interactive actions", () => {
+    const first = { id: "i", name: "Quiz review A", workflowId: "w", institutionId: "s", windowId: 10, bindingToken: "bound", dedicatedWindowSession: "session" };
+    const before = { status: queuePaginationError, reason: queueEvidenceReason, tabId: 4, updatedAt: 100 } as const;
+    const worker = { ...before, instanceId: "i", ownerId: "owner", workflowId: "w", workflowVersion: 1, institutionId: "s", institutionOrigin: "https://canvas.strayer.edu",
+      windowId: 10, bindingToken: "bound", dedicatedWindowSession: "session", state: "blocked", mode: "queue", approvedScope: null, key: "https://fac.strayer.edu/grading/needs-grading" };
+    const props = { workflow: { ...workflow, recipe: { ...workflow.recipe, steps: [
+      { kind: "rubricFromReport" as const, target: "Rubric", timeSec: 0 }, { kind: "generateFeedback" as const, target: "Draft", timeSec: 1 }] } },
+      instance: first, manager: { ...manager, ownerId: "owner", workers: [worker] } as unknown as typeof manager,
+      instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() };
+    const buttonLabels = (html: string) => {
+      const root = parse(html); root.querySelectorAll("style").forEach(style => style.remove());
+      return root.querySelectorAll("button").map(button => button.textContent);
+    };
+    expect(buttonLabels(renderToStaticMarkup(createElement(WorkflowInstanceRow, props)))).toContain("Recover queue instance");
+    expect(buttonLabels(renderToStaticMarkup(createElement(WorkflowInstanceRow, { ...props, instance: { ...first, id: "B" } })))).not.toContain("Recover queue instance");
+    const archived = renderToStaticMarkup(createElement(WorkflowInstanceRow, { ...props, instance: { ...first, archivedQueueRun: { ...before, successorId: "new" } } }));
+    expect(archived).toContain("Quiz review A (previous run)");
+    expect(archived).toContain(queuePaginationError);
+    expect(buttonLabels(archived)).toEqual([]);
+  });
   it("keeps named child actions including Stop, Remove and Disconnect beside decorative icons", () => {
     const markup = renderToStaticMarkup(createElement(WorkflowInstanceRow, { workflow,
       instance: { id: "i", name: "Morning", workflowId: "w", institutionId: "s", windowId: 10, dedicatedWindowSession: "session" },

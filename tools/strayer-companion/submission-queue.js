@@ -69,20 +69,59 @@ function readFacQueue(expected) {
     const itemLinks = nativeFac ? [...cells[title].querySelectorAll("a[href]")].filter(a=>links.includes(a.href)) : [];
     rows.push({courseCode:text(courseNodes[0]),title:itemLinks.length===1?text(itemLinks[0]):text(cells[title]),url:links.length===1?links[0]:null});
   }
+  let scope = "course-column";
+  let filters = "[]";
+  let pagination;
   if (course < 0) {
     const pagers = [...document.querySelectorAll('label:has(select option[name="pagination"])')].filter(visible);
-    const complete = pager => {
-      const selected = pager.querySelector("select")?.selectedOptions?.[0];
-      const total = /^of\s+([\d,]+)$/i.exec(text(pager.querySelector("b")));
-      const range = /^(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)$/.exec(text(selected));
-      const count = value => Number(value.replace(/,/g, ""));
-      return total && count(total[1]) === rows.length &&
-        (rows.length === 0 || range && count(range[1]) === 1 && count(range[2]) === rows.length);
+    const counters = [...document.querySelectorAll(".tableSortable--pagination-wrapper > span")]
+      .filter(el => visible(el) && /\bresults?\b/i.test(text(el)));
+    const number = value => Number(value.replace(/,/g, ""));
+    const pagerInfo = pager => {
+      const select = pager.querySelector("select");
+      const options = [...select.options];
+      const totalText = /^of\s+([\d,]+)$/i.exec(text(pager.querySelector("b")));
+      const total = totalText && number(totalText[1]);
+      if (total === null || total > 10000 || !options.length || options.length > 50) return null;
+      const page = select.selectedIndex + 1;
+      if (page < 1 || page > options.length) return null;
+      if (total === 0) return rows.length === 0 && options.length === 1 ? {page, total, ranges:[]} : null;
+      const ranges = [];
+      let start = 1;
+      for (const [i, option] of options.entries()) {
+        const match = /^(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)$/.exec(text(option));
+        if (!match || option.getAttribute("name") !== "pagination" || option.getAttribute("value") !== String(i + 1)) return null;
+        const end = number(match[2]);
+        if (number(match[1]) !== start || end < start || end > total) return null;
+        ranges.push([start, end]);
+        start = end + 1;
+      }
+      if (start !== total + 1 || ranges[page-1][1] - ranges[page-1][0] + 1 !== rows.length) return null;
+      return {page,total,ranges};
     };
-    if (!pagers.length || !pagers.every(complete)) return {ok:false,error:"The FAC queue must show every result on one page before observing new submissions."};
+    const info = pagers.map(pagerInfo);
+    if (info.length && (!info[0] || !info.every(item => JSON.stringify(item) === JSON.stringify(info[0]))))
+      return {ok:false,error:"The FAC queue page ranges or row counts are incomplete."};
+    const totalRows = info.length ? info[0].total : rows.length;
+    if (totalRows > 10000) return {ok:false,error:"The FAC queue exceeds the supported observation size."};
+    if (info[0]?.ranges.length > 1) pagination = info[0];
+    const exactTotal = el => {
+      const match = /^(0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)\s+results?$/i.exec(text(el));
+      return match && number(match[1]) === totalRows;
+    };
+    if ((!pagers.length && !counters.length) || !counters.every(exactTotal))
+      return {ok:false,error:"The FAC queue total could not be verified."};
+    scope = pagers.length ? "pager" : "results";
+    const controls = [...document.querySelectorAll('select,input[type="search"],input[type="text"],input[type="checkbox"],input[type="radio"],[role="combobox"]')]
+      .filter(el => visible(el) && !el.closest("table,[role=table],[role=grid]") && !el.querySelector('option[name="pagination"]'));
+    filters = JSON.stringify(controls.map(el => [
+      el.getAttribute("name") || el.getAttribute("aria-label") || el.id || el.tagName,
+      el.type === "checkbox" || el.type === "radio" ? [el.value, el.checked] : el.tagName === "SELECT"
+        ? [...el.selectedOptions].map(option => option.value || text(option)) : el.value ?? text(el)
+    ]));
   }
-  if (!rows.length && course >= 0 && !/\b(?:no (?:results|records|submissions|items)|nothing to grade|0 (?:results|records|items))\b/i.test(text(table))) return {ok:false,error:"Waiting for the FAC queue to finish loading."};
-  return {ok:true,value:rows};
+  if (!rows.length && !/\b(?:no (?:results|records|submissions|items)|nothing to grade|0 (?:results|records|items))\b/i.test(text(table))) return {ok:false,error:"Waiting for the FAC queue to finish loading."};
+  return {ok:true,value:{scope,filters,rows,...(pagination && {pagination})}};
 }
 
 async function exactFacQueueTab(id, windowId) {
@@ -123,20 +162,104 @@ async function queueTop(tabId, url) {
   return frames.find(frame => frame.frameId === 0 && frame.url === url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
 }
 
+// Executed inside the pinned FAC document. Only the native paging select is changed.
+function selectFacQueuePage(expected, page) {
+  if (location.href !== expected || !Number.isInteger(page) || page < 1 || page > 50)
+    return {ok:false,error:"The FAC pagination target changed."};
+  const selects = [...document.querySelectorAll('label:has(select option[name="pagination"]) select')]
+    .filter(el => el.getClientRects().length);
+  if (!selects.length || !selects.every(select => [...select.options].filter(option =>
+    option.getAttribute("name") === "pagination" && option.value === String(page)).length === 1))
+    return {ok:false,error:"The requested FAC page is unavailable."};
+  const select = selects[0];
+  if (select.value !== String(page)) {
+    select.value = String(page);
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  return {ok:true,value:page};
+}
+
+async function collectFacQueuePages(first, readPage, selectPage, isCancelled) {
+  if (!first.pagination) return first;
+  const {total,ranges} = first.pagination;
+  const plan = JSON.stringify(ranges);
+  const pages = [];
+  const seen = new Set();
+  let restored = false;
+  const read = async page => {
+    if (isCancelled()) throw new Error("FAC observation was cancelled.");
+    await selectPage(page);
+    const view = await readPage(page);
+    if (view.pagination?.page !== page || view.pagination.total !== total ||
+        JSON.stringify(view.pagination.ranges) !== plan || view.scope !== first.scope || view.filters !== first.filters)
+      throw new Error("FAC pagination or filters changed while scanning the queue.");
+    return view.rows;
+  };
+  // Scan each page twice. Matching totals alone cannot detect a reordered list.
+  try {
+    for (let page = 1; page <= ranges.length; page++) {
+      const rows = page === 1 && first.pagination.page === 1 ? first.rows : await read(page);
+      for (const row of rows) {
+        const key = canonicalQueueAttempt(row.url);
+        if (!key || seen.has(key)) throw new Error("FAC pages contain overlapping or unverifiable attempt links.");
+        seen.add(key);
+      }
+      pages.push(rows);
+    }
+    for (let page = 1; page <= ranges.length; page++) {
+      const rows = await read(page);
+      if (JSON.stringify(rows) !== JSON.stringify(pages[page-1]))
+        throw new Error("The FAC queue changed during the scan.");
+    }
+    if (seen.size !== total) throw new Error("The full FAC result set could not be verified.");
+    if (JSON.stringify(await read(1)) !== JSON.stringify(pages[0])) throw new Error("FAC page one changed before the scan finished.");
+    restored = true;
+    return {scope:first.scope,filters:first.filters,rows:pages.flat()};
+  } finally {
+    if (!restored) await selectPage(1);
+  }
+}
+
 async function currentQueueRows(worker) {
   const previous = await queueTop(worker.tabId, facQueueUrl);
   if (!previous) throw new Error("The signed-in FAC Needs Grading document is unavailable.");
   // Refresh the queue only, never a grading tab containing a draft.
-  if (worker.queueBaseline) await chrome.tabs.reload(worker.tabId);
+  await chrome.tabs.reload(worker.tabId);
   const until = Date.now() + 25000;
   let reason = "The FAC queue did not return after refresh.";
+  let frame;
   do {
     if (pendingControl(worker)) return null;
     await verifyFacQueueWindow(worker);
-    const frame = await queueTop(worker.tabId, facQueueUrl);
-    if (frame && (!worker.queueBaseline || frame.documentId !== previous.documentId)) {
-      try { return await execute(worker.tabId, readFacQueue, [facQueueUrl], frame); }
+    frame = await queueTop(worker.tabId, facQueueUrl);
+    if (frame && frame.documentId !== previous.documentId) {
+      let first;
+      try { first = await execute(worker.tabId, readFacQueue, [facQueueUrl], frame); }
       catch (error) { reason = error.message; }
+      if (first) {
+        const selectPage = async page => {
+          await verifyFacQueueWindow(worker);
+          return execute(worker.tabId,selectFacQueuePage,[facQueueUrl,page],frame);
+        };
+        const readPage = async page => {
+          let message = "The FAC page did not finish switching.";
+          do {
+            if (pendingControl(worker)) throw new Error("FAC observation was cancelled.");
+            await verifyFacQueueWindow(worker);
+            try {
+              const view = await execute(worker.tabId,readFacQueue,[facQueueUrl],frame);
+              if (view.pagination?.page === page) return view;
+            } catch (error) { message = error.message; }
+            await new Promise(resolve => setTimeout(resolve,150));
+          } while (Date.now() < until);
+          throw new Error(message);
+        };
+        try { return await collectFacQueuePages(first, readPage, selectPage, () => pendingControl(worker) || Date.now() >= until); }
+        catch (error) {
+          if (pendingControl(worker)) return null;
+          reason = error.message;
+        }
+      }
     }
     await new Promise(resolve => setTimeout(resolve, 400));
   } while (Date.now() < until);
@@ -150,11 +273,16 @@ async function discoverQueueAttempt(worker) {
     return [tab];
   }
   if (worker.queueCandidate) throw new Error("Opening the pending attempt was interrupted. Review the dedicated window.");
-  const rows = await currentQueueRows(worker);
-  if (!rows || pendingControl(worker)) return [];
-  const candidate = nextQueueAttempt(worker.queueBaseline, rows);
+  const observation = await currentQueueRows(worker);
+  if (!observation || pendingControl(worker)) return [];
+  const { rows, scope, filters } = observation;
+  // A different presentation or filter can reveal older submissions.
+  const sameScope = worker.queueScope === scope && worker.queueFilters === filters;
+  const candidate = sameScope ? nextQueueAttempt(worker.queueBaseline, rows) : null;
   if (!candidate) {
     worker.queueBaseline = [...new Set([...(worker.queueBaseline || []), ...eligibleQueueUrls(rows)])];
+    worker.queueScope = scope;
+    worker.queueFilters = filters;
     return [];
   }
   if (!await workerAuthorization(worker)) throw new Error("The queue instance assignment could not be verified.");

@@ -2,6 +2,276 @@ const appOrigin = "https://teaching-assistant-pi.vercel.app";
 const canvasOrigin = "https://canvas.strayer.edu";
 const reportOrigin = "https://canvadocs.instructure.com";
 const running = new Set();
+const runningAttempts = new Set();
+const workers = new Map();
+const watchBusy = new Set();
+let watchAttempts = {};
+let workersLoaded;
+let workerBindingToken;
+const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: false, pauseAtSafeBoundary: true, neverPosts: true };
+const alarmName = worker => `ta-worker:${worker.instanceId}`;
+const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
+async function controlledWorkerResponse(worker) {
+  if (worker.state === "pausing") worker.state = "paused";
+  if (worker.state === "stopping") worker.state = "stopped";
+  worker.status = "Control request acknowledged before observation or execution started.";
+  if (worker.mode === "watch") await chrome.alarms.clear(alarmName(worker));
+  worker.updatedAt = Date.now();
+  await saveWorkers();
+  return { worker: workerSnapshot(worker) };
+}
+function approvedWatchScope(raw) {
+  if (!attemptKey(raw)) return null;
+  const url = new URL(raw);
+  return JSON.stringify([url.origin, url.pathname, url.searchParams.get("assignment_id")]);
+}
+
+async function loadWorkers() {
+  if (!workersLoaded) workersLoaded = (async () => {
+    workerBindingToken = (await chrome.storage.session.get("workerBindingToken")).workerBindingToken || crypto.randomUUID();
+    await chrome.storage.session.set({ workerBindingToken });
+    watchAttempts = (await chrome.storage.session.get("watchAttempts")).watchAttempts || {};
+    const saved = (await chrome.storage.session.get("workerInstances")).workerInstances || [];
+    for (const worker of saved) {
+      if (worker.mode === "watch" && ["idle", "watching"].includes(worker.state) && !worker.inFlight) {
+        worker.state = "idle";
+        await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
+      } else if (liveWorkerStates.has(worker.state)) {
+        Object.assign(worker, { state: "blocked", reason: "session-restart", status: "The companion restarted during execution or observation. Inspect the attempt before starting a new instance." });
+        await chrome.alarms?.clear(alarmName(worker));
+      }
+      workers.set(worker.instanceId, worker);
+    }
+  })();
+  return workersLoaded;
+}
+async function watchTick(worker) {
+  if (watchBusy.has(worker.instanceId) || !["idle", "watching"].includes(worker.state)) return;
+  watchBusy.add(worker.instanceId);
+  worker.state = "watching";
+  try {
+    if (!await workerAuthorization(worker)) {
+      worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
+      worker.reason = "reauthentication-required";
+      worker.status = "Sign in to the original account and restore this instance assignment, then explicitly resume observation.";
+      await chrome.alarms.clear(alarmName(worker));
+      return;
+    }
+    await workerScope(worker);
+    const tabs = await listRead(() => chrome.tabs.query({ windowId: worker.windowId, url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null);
+    if (!Array.isArray(tabs)) throw new Error("The assigned window inventory could not be verified.");
+    let eligibleCount = 0;
+    const resumeTarget = worker.resumeToken ? { tabId: worker.activeTabId, key: worker.activeKey } : null;
+    for (const tab of tabs) {
+      if (!["watching", "idle"].includes(worker.state)) break;
+      if (tab.windowId !== worker.windowId || !tab.url || approvedWatchScope(tab.url) !== worker.approvedScope || tab.discarded || tab.frozen) continue;
+      const key = attemptKey(tab.url);
+      if (resumeTarget && (tab.id !== resumeTarget.tabId || key !== resumeTarget.key)) continue;
+      worker.activeTabId = tab.id;
+      worker.activeKey = key;
+      await workerScope(worker);
+      const report = await listRead(() => readReport(tab), null);
+      if (!report) throw new Error("An approved open attempt's report is unavailable or ambiguous. Observation stopped without grading it.");
+      const revision = JSON.stringify([key, report.name.normalize("NFKC").toLowerCase(), report.week, report.correct]);
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
+      const eligibility = worker.resumeToken ? { eligible: true } : await listRead(() => execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top), null);
+      if (!eligibility || typeof eligibility.eligible !== "boolean") throw new Error("The attempt's ungraded state could not be verified. Observation stopped without grading it.");
+      if (!eligibility.eligible) continue;
+      if (!["watching", "idle"].includes(worker.state)) break;
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
+      if (runningAttempts.has(key)) continue;
+      if (!await workerAuthorization(worker)) {
+        worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
+        worker.reason = "reauthentication-required";
+        worker.status = "Sign in to the original Teaching Assistant account, then explicitly resume observation. No new attempt was dispatched.";
+        break;
+      }
+      if (!["watching", "idle"].includes(worker.state)) break;
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
+      eligibleCount++;
+      watchAttempts[revision] = { instanceId: worker.instanceId, ownerId: worker.ownerId, state: "dispatched" };
+      await chrome.storage.session.set({ watchAttempts });
+      worker.inFlight = true;
+      worker.status = "Preparing one verified ungraded open attempt. No posting or LMS navigation.";
+      await saveWorkers();
+      const result = await handle({ action: "replay", id: tab.id, key, recipe: worker.recipe, resumeToken: worker.resumeToken }, worker);
+      worker.resumeToken = result.resumeToken;
+      worker.inFlight = false;
+      if (result.cancelled || worker.state === "stopping") worker.state = "stopped";
+      else if (result.paused) worker.state = "paused";
+      else if (result.resumeToken) worker.state = "manual";
+      watchAttempts[revision].state = result.resumeToken ? "paused" : result.cancelled ? "stopped" : "completed";
+      await chrome.storage.session.set({ watchAttempts });
+      worker.status = result.status;
+      if (!["watching", "idle"].includes(worker.state)) break;
+      delete worker.activeTabId;
+      delete worker.activeKey;
+    }
+    if (worker.state === "pausing") worker.state = "paused";
+    if (worker.state === "stopping") worker.state = "stopped";
+    if (["watching", "idle"].includes(worker.state)) {
+      worker.state = "idle";
+      worker.reason = "waiting-open-attempts";
+      worker.status = `Watching approved open attempts only; ${eligibleCount} prepared this check. Existing grades/drafts and previously seen revisions are skipped. Wider queue discovery is unavailable.`;
+      delete worker.activeTabId;
+      delete worker.activeKey;
+    } else await chrome.alarms.clear(alarmName(worker));
+  } catch (error) {
+    worker.state = "blocked";
+    worker.reason = worker.inFlight ? "dispatch-needs-review" : "watch-evidence-unavailable";
+    worker.status = error.message || "Observation stopped because attempt evidence could not be verified.";
+    await chrome.alarms.clear(alarmName(worker));
+  } finally {
+    watchBusy.delete(worker.instanceId);
+    worker.updatedAt = Date.now();
+    try { await saveWorkers(); } catch { worker.state = "blocked"; worker.reason = "status-persistence"; }
+  }
+}
+async function workerAuthorization(worker) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), listReadTimeoutMs);
+  try {
+    const query = new URLSearchParams({ probe: "owner", workflowId: worker.workflowId, instanceId: worker.instanceId });
+    const response = await fetch(appOrigin + "/api/recorded-grading-workflows?" + query, { credentials: "include", cache: "no-store", redirect: "error", signal: abort.signal });
+    const owner = response.ok ? await response.json() : null;
+    return owner?.ownerId === worker.ownerId && owner.windowId === worker.windowId && owner.institutionId === worker.institutionId && owner.institutionOrigin === worker.institutionOrigin && owner.bindingToken === worker.bindingToken;
+  } catch { return false; }
+  finally { clearTimeout(timer); }
+}
+const workerSnapshot = worker => {
+  const { recipe, resumeToken, ...snapshot } = worker;
+  return snapshot;
+};
+async function saveWorkers() {
+  await chrome.storage.session.set({ workerInstances: [...workers.values()] });
+}
+async function workerScope(worker) {
+  if (!worker) return;
+  const verified = await listRead(async () => {
+    const tab = await boundTab(worker.activeTabId || worker.tabId, worker.activeKey || worker.key);
+    return tab.windowId === worker.windowId && new URL(tab.url).origin === worker.institutionOrigin && (!worker.approvedScope || approvedWatchScope(tab.url) === worker.approvedScope);
+  }, false);
+  if (!verified) throw new Error("The assigned tab moved, closed, changed institution or could not be verified. Start a new explicitly selected instance.");
+}
+async function workerAction(message) {
+  if (message.action === "workerWindows") {
+    await loadWorkers();
+    const listed = await handle({ action: "list" });
+    const windows = new Map();
+    const scopedTabs = await Promise.all(listed.tabs.map(item => listRead(async () => {
+      const tab = await boundTab(item.id, item.key);
+      return Number.isInteger(tab.windowId) ? { tab, item } : null;
+    }, null)));
+    for (const scoped of scopedTabs) {
+      if (!scoped) continue;
+      const { tab, item } = scoped;
+      if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
+      windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
+    }
+    return { version: "1.2.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+  }
+  if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
+  await loadWorkers();
+  if (message.action === "workerStatus") return { workers: [...workers.values()].filter(worker => worker.ownerId === message.ownerId && (!message.instanceId || worker.instanceId === message.instanceId)).map(workerSnapshot), capabilities: workerCapabilities };
+  if (message.action === "workerStopOwner") {
+    for (const entry of workers.values()) {
+      if (entry.ownerId !== message.ownerId) continue;
+      await chrome.alarms.clear(alarmName(entry));
+      if (liveWorkerStates.has(entry.state) && (entry.mode !== "watch" || watchBusy.has(entry.instanceId))) entry.state = "stopping";
+      else if ([...liveWorkerStates, "paused", "manual"].includes(entry.state)) entry.state = "stopped";
+      entry.reason = "account-session-ended";
+      entry.status = "Account session ended. In-flight actions must settle; no further actions will start.";
+      entry.updatedAt = Date.now();
+    }
+    await saveWorkers();
+    return { workers: [...workers.values()].filter(entry => entry.ownerId === message.ownerId).map(workerSnapshot) };
+  }
+  if (typeof message.instanceId !== "string" || !message.instanceId.trim() || message.instanceId.length > 200) throw new Error("An explicit instance is required.");
+  const previous = workers.get(message.instanceId);
+  if (previous && previous.ownerId !== message.ownerId) throw new Error("This instance belongs to another account.");
+  if (message.action === "workerPause" || message.action === "workerStop") {
+    if (!previous) throw new Error("The instance was not found.");
+    if (previous.mode === "watch") await chrome.alarms.clear(alarmName(previous));
+    if (previous.mode === "watch" && !watchBusy.has(previous.instanceId) && ["watching", "idle"].includes(previous.state)) {
+      previous.state = message.action === "workerStop" ? "stopped" : "paused";
+      previous.status = "Observation suspended. No further attempts will be inspected.";
+      await saveWorkers();
+      return { worker: workerSnapshot(previous) };
+    }
+    if (liveWorkerStates.has(previous.state)) {
+      previous.state = message.action === "workerStop" ? "stopping" : previous.state === "stopping" ? "stopping" : "pausing";
+      previous.status = "Waiting for the in-flight safe action to finish; it may already have changed the unposted draft.";
+    } else if (message.action === "workerStop") {
+      previous.state = "stopped";
+      previous.status = "Stopped. No automatic monitoring or further replay.";
+      delete previous.resumeToken;
+    }
+    previous.updatedAt = Date.now();
+    await saveWorkers();
+    return { worker: workerSnapshot(previous) };
+  }
+  if (message.action !== "workerStart") throw new Error("Unsupported worker action.");
+  if (!Number.isInteger(message.windowId) || !Number.isInteger(message.tabId) || typeof message.key !== "string" || typeof message.workflowId !== "string" || !message.workflowId.trim() || !Number.isSafeInteger(message.workflowVersion) || message.workflowVersion < 1) throw new Error("Select a workflow version, Chrome window and supported attempt tab explicitly.");
+  const recipe = parseReplayRecipe(message.recipe);
+  const mode = message.mode || "once";
+  if (!["once", "watch"].includes(mode)) throw new Error("Unsupported execution mode.");
+  if (mode === "watch" && (message.institutionOrigin !== canvasOrigin || recipe.steps.length > 2 || recipe.steps[0].kind !== "rubricFromReport" || recipe.steps.some(step => !["rubricFromReport", "generateFeedback"].includes(step.kind)))) throw new Error("Watch requires a reviewed Strayer report-backed rubric workflow, optionally followed by feedback. Other workflows require explicit single Run.");
+  if (message.bindingToken !== workerBindingToken || typeof message.institutionId !== "string" || !message.institutionId.trim() || typeof message.institutionOrigin !== "string") throw new Error("Refresh Chrome windows and select the institution explicitly.");
+  const institutionUrl = new URL(message.institutionOrigin);
+  if (institutionUrl.protocol !== "https:" || institutionUrl.origin !== message.institutionOrigin) throw new Error("The institution requires an exact HTTPS origin.");
+  if (previous && !["paused", "manual"].includes(previous.state)) throw new Error("This instance already started. Reconcile its status; use a new instance for another attempt.");
+  if (previous && ((previous.mode || "once") !== mode || previous.institutionId !== message.institutionId || previous.institutionOrigin !== message.institutionOrigin || previous.windowId !== message.windowId || previous.tabId !== message.tabId || previous.key !== message.key || previous.workflowId !== message.workflowId || previous.workflowVersion !== message.workflowVersion || JSON.stringify(previous.recipe) !== JSON.stringify(recipe))) throw new Error("A paused instance must keep its exact mode, institution, window, tab and workflow version.");
+  for (const other of workers.values()) {
+    if (other.instanceId !== message.instanceId && liveWorkerStates.has(other.state) && (other.windowId === message.windowId || other.key === message.key)) throw new Error("This Chrome window or attempt is already assigned to an active instance.");
+    if (mode === "once" && other.instanceId !== message.instanceId && other.key === message.key && (other.completedAttempt || other.state === "completed")) throw new Error("This attempt already completed in another instance. Review it manually; automatic repeat is blocked.");
+  }
+  const worker = { ownerId: message.ownerId, instanceId: message.instanceId, institutionId: message.institutionId, institutionOrigin: message.institutionOrigin, bindingToken: workerBindingToken, workflowId: message.workflowId, workflowVersion: message.workflowVersion, windowId: message.windowId, tabId: message.tabId, key: message.key, recipe, state: "running", reason: "", status: "Running the explicitly selected attempt once. Automatic monitoring is unavailable.", updatedAt: Date.now(), ...(previous?.resumeToken ? { resumeToken: previous.resumeToken } : {}) };
+  worker.mode = mode;
+  if (previous?.activeTabId) Object.assign(worker, { activeTabId: previous.activeTabId, activeKey: previous.activeKey, approvedScope: previous.approvedScope });
+  // Reserve synchronously before any Chrome await so concurrent starts collide.
+  workers.set(worker.instanceId, worker);
+  try { await workerScope(worker); await saveWorkers(); }
+  catch (error) { worker.state = "blocked"; worker.reason = "scope-unavailable"; worker.status = error.message; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
+  if (!await workerAuthorization(worker)) {
+    worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
+    worker.reason = "reauthentication-required";
+    worker.status = "Sign in to the original account and restore this instance's exact window assignment before resuming.";
+    await saveWorkers();
+    return { worker: workerSnapshot(worker) };
+  }
+  if (pendingControl(worker)) return controlledWorkerResponse(worker);
+  if (mode === "watch") {
+    const selected = await boundTab(worker.tabId, worker.key);
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
+    worker.approvedScope = approvedWatchScope(selected.url);
+    if (!worker.approvedScope) { worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
+    worker.state = "idle";
+    worker.status = "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
+    await saveWorkers();
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
+    await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
+    Promise.resolve().then(() => watchTick(worker)).catch(() => {});
+    return { worker: workerSnapshot(worker) };
+  }
+  Promise.resolve().then(async () => {
+    try {
+      const result = await handle({ action: "replay", id: worker.tabId, key: worker.key, recipe: worker.recipe, resumeToken: worker.resumeToken }, worker);
+      worker.resumeToken = result.resumeToken;
+      worker.state = result.cancelled || ["stopping", "stopped"].includes(worker.state) ? "stopped" : result.paused ? "paused" : result.resumeToken ? "manual" : "completed";
+      if (!result.paused && !result.resumeToken && !result.cancelled) worker.completedAttempt = true;
+      worker.status = result.status;
+    } catch (error) {
+      worker.state = "blocked";
+      worker.reason = error.uncertain ? "generation-uncertain" : "replay-blocked";
+      worker.status = error.message || "Replay could not be verified. Inspect the assigned attempt.";
+    }
+    worker.updatedAt = Date.now();
+    try { await saveWorkers(); } catch { worker.state = "blocked"; worker.reason = "status-persistence"; worker.status = "Execution ended but its status could not be saved. Inspect the attempt."; }
+  });
+  return { worker: workerSnapshot(worker) };
+}
 const listReadTimeoutMs = 1500;
 
 // A suspended renderer can leave Chrome reads pending indefinitely.
@@ -155,6 +425,16 @@ async function pageAction(expectedUrl, action, target, report) {
   if (!body) fail("Wait for the attempt's comment editor to load.");
   const occupied = () => text(body) || body.querySelectorAll("img,video,audio,iframe,object,embed,svg,canvas,table,hr,input,[data-mce-object],[data-mce-p-object]").length ||
     [...body.querySelectorAll("*")].some(node => !["P", "DIV", "BR", "SPAN"].includes(node.tagName) || [...node.attributes].some(attribute => attribute.name !== "data-mce-bogus"));
+  function watchUngraded() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) fail("The LMS is offline. Observation stopped.");
+    const grades = [...document.querySelectorAll("input")].filter(input => visible(input) && [...(input.labels || [])].some(label => /^Grade out of \d+(?:\.\d+)?$/.test(nativeText(label))));
+    if (grades.length !== 1) fail("No unique native final grade field could be verified. Observation stopped.");
+    if (norm(grades[0].value) || occupied()) return false;
+    const state = rubric();
+    return !norm(state.input.value) && !state.selected;
+  }
+  if (action === "watchEligibility") return { eligible: watchUngraded() };
+  if (report.watchRequireUngraded && !watchUngraded()) fail("The attempt acquired an existing grade or draft. It was preserved.");
   if (occupied()) fail("The editor already has a draft or embedded content. It was left untouched.");
   let state = rubric();
   if (action === "rubricFromReport") {
@@ -228,10 +508,28 @@ async function execute(tabId, func, args, frame) {
   return result.result.value;
 }
 async function boundTab(id, key) {
-  const tab = await chrome.tabs.get(id);
-  const binding = (await chrome.storage.session.get("binding")).binding;
+  let tab;
+  try { tab = await chrome.tabs.get(id); }
+  catch (error) { await removeTabBinding(id); throw error; }
+  const bindings = await tabBindings();
+  const binding = bindings[id];
+  if (binding && binding.url !== tab.url) {
+    delete bindings[id];
+    await chrome.storage.session.set({ bindings });
+    if ((await chrome.storage.session.get("binding")).binding?.id === id) await chrome.storage.session.remove("binding");
+  }
   if (!tab.url || !(attemptKey(tab.url) === key || (binding?.id === id && binding.key === key && binding.url === tab.url))) throw new Error("The selected page or attempt changed. Refresh the list.");
   return tab;
+}
+async function tabBindings() {
+  const [saved, legacy] = await Promise.all([chrome.storage.session.get("bindings"), chrome.storage.session.get("binding")]);
+  return { ...(legacy.binding ? { [legacy.binding.id]: legacy.binding } : {}), ...(saved.bindings || {}) };
+}
+async function removeTabBinding(id) {
+  const bindings = await tabBindings();
+  delete bindings[id];
+  await chrome.storage.session.set({ bindings });
+  if ((await chrome.storage.session.get("binding")).binding?.id === id) await chrome.storage.session.remove("binding");
 }
 async function readReport(tab) {
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
@@ -282,14 +580,15 @@ function parseReplayRecipe(value) {
   });
   return {title, steps};
 }
-async function handle(message) {
+async function handle(message, worker) {
+  if (["workerWindows", "workerStart", "workerStatus", "workerPause", "workerStop", "workerStopOwner"].includes(message?.action)) return workerAction(message);
   if (message?.action === "list") {
     const [tabs, stored] = await Promise.all([
       listRead(() => chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null),
-      listRead(() => chrome.storage.session.get("binding"), {}),
+      listRead(() => tabBindings(), {}),
     ]);
     if (!Array.isArray(tabs)) throw new Error("Open tabs could not be read. Refresh the list.");
-    const binding = stored?.binding;
+    const bindings = Object.values(stored || {});
     const listed = await Promise.all(tabs.filter(tab => tab.url && attemptKey(tab.url)).map(tab => {
       const item = { id: tab.id, key: attemptKey(tab.url), title: `${tab.title || "SpeedGrader"} (tab ${tab.id})` };
       if (tab.discarded || tab.frozen) return item;
@@ -301,10 +600,11 @@ async function handle(message) {
         return typeof label === "string" && label.trim() ? { ...item, title: label } : item;
       }, item);
     }));
-    if (binding && !listed.some(tab => tab.id === binding.id)) {
-      const tab = await listRead(() => boundTab(binding.id, binding.key), null);
-      if (tab) listed.push({ id: tab.id, key: binding.key, title: `${tab.title || "Bound page"} (tab ${tab.id})` });
-    }
+    const generic = await Promise.all(bindings.filter(binding => !listed.some(tab => tab.id === binding.id)).map(binding => listRead(async () => {
+      const tab = await boundTab(binding.id, binding.key);
+      return { id: tab.id, key: binding.key, title: `${tab.title || "Bound page"} (tab ${tab.id})` };
+    }, null)));
+    listed.push(...generic.filter(Boolean));
     return { tabs: listed };
   }
   if (message?.action === "resolveGeneration") {
@@ -324,8 +624,11 @@ async function handle(message) {
   const recipe = parseReplayRecipe(message.recipe);
   if (message.resumeToken !== undefined && (typeof message.resumeToken !== "string" || !message.resumeToken || message.resumeToken.length > 200)) throw new Error("Invalid replay continuation.");
   if (running.has(message.id)) throw new Error("This page already has a replay running.");
+  if (runningAttempts.has(message.key)) throw new Error("This attempt already has a replay running in another tab.");
   running.add(message.id);
+  runningAttempts.add(message.key);
   try {
+    await workerScope(worker);
     const initial = await boundTab(message.id, message.key);
     const pendingKey = `pending:${message.id}`;
     const recipeJson = JSON.stringify(message.recipe);
@@ -333,7 +636,7 @@ async function handle(message) {
     let reportIdentity;
     if (message.resumeToken !== undefined) {
       const pending = (await chrome.storage.session.get(pendingKey))[pendingKey];
-      if (!pending || pending.token !== message.resumeToken || pending.recipe !== recipeJson || pending.url !== initial.url || pending.key !== message.key || pending.id !== message.id || !Number.isInteger(pending.nextIndex) || pending.nextIndex < 1 || pending.nextIndex > recipe.steps.length || Date.now() - pending.createdAt > 3600000) throw new Error("The replay continuation is missing, expired or no longer matches this page and recipe.");
+      if (!pending || pending.token !== message.resumeToken || pending.recipe !== recipeJson || pending.url !== initial.url || pending.key !== message.key || pending.id !== message.id || !Number.isInteger(pending.nextIndex) || pending.nextIndex < 0 || pending.nextIndex > recipe.steps.length || Date.now() - pending.createdAt > 3600000) throw new Error("The replay continuation is missing, expired or no longer matches this page and recipe.");
       startIndex = pending.nextIndex;
       reportIdentity = pending.reportIdentity;
       if (reportIdentity && (!attemptKey(initial.url) || reportFingerprint(await readReport(initial)) !== reportIdentity)) throw new Error("The displayed report changed during manual review. Replay stopped.");
@@ -343,6 +646,13 @@ async function handle(message) {
     let status = "Replay completed. Nothing was posted.";
     for (let index = startIndex; index < recipe.steps.length; index++) {
       const step = recipe.steps[index];
+      await workerScope(worker);
+      if (worker && ["pausing", "stopping"].includes(worker.state)) {
+        if (worker.state === "stopping") return { status: "Stopped at a safe boundary. Nothing was posted.", cancelled: true };
+        const token = crypto.randomUUID();
+        await chrome.storage.session.set({ [pendingKey]: { token, id: message.id, key: message.key, url: initial.url, recipe: recipeJson, nextIndex: index, reportIdentity: reportIdentity || null, createdAt: Date.now() } });
+        return { status: "Paused at a safe boundary. Nothing was posted.", paused: true, resumeToken: token };
+      }
       const tab = await boundTab(message.id, message.key);
       if (tab.url !== initial.url) throw new Error("The page changed. Replay stopped.");
       if (step.kind === "manual") {
@@ -364,14 +674,36 @@ async function handle(message) {
         if (tops.length !== 1) throw new Error("The bound page document could not be verified.");
         top = tops[0];
       }
+      if (report && worker?.mode === "watch" && step.kind === "rubricFromReport") report.watchRequireUngraded = true;
+      if (worker && !await workerAuthorization(worker)) {
+        const token = crypto.randomUUID();
+        await chrome.storage.session.set({ [pendingKey]: { token, id: message.id, key: message.key, url: initial.url, recipe: recipeJson, nextIndex: index, reportIdentity: reportIdentity || null, createdAt: Date.now() } });
+        worker.reason = "reauthentication-required";
+        return { paused: true, resumeToken: token, status: "Account or instance assignment could not be verified. Paused before dispatch; sign in and restore the assignment before resuming." };
+      }
       const generationKey = `generation:${message.id}:${message.key}`;
       if (step.kind === "generateFeedback") {
         if ((await chrome.storage.session.get(generationKey))[generationKey]) { const error = new Error("Feedback generation was already dispatched for this attempt. Review it manually before another generation."); error.uncertain = true; throw error; }
         await chrome.storage.session.set({[generationKey]: {url: tab.url, createdAt: Date.now()}});
       }
-      try { status = await execute(tab.id, pageAction, [tab.url, step.kind, step.target, report], top); }
+      let injectionStarted = false;
+      try {
+        await workerScope(worker);
+        // The last Chrome/auth read can yield to Pause/Stop. Keep this check
+        // synchronous with dispatch; there is no await on the normal path.
+        if (pendingControl(worker)) {
+          if (step.kind === "generateFeedback") await chrome.storage.session.remove(generationKey);
+          if (["stopping", "stopped"].includes(worker.state)) return { status: "Stopped before dispatch. Nothing was posted.", cancelled: true };
+          const token = crypto.randomUUID();
+          await chrome.storage.session.set({ [pendingKey]: { token, id: message.id, key: message.key, url: initial.url, recipe: recipeJson, nextIndex: index, reportIdentity: reportIdentity || null, createdAt: Date.now() } });
+          if (["stopping", "stopped"].includes(worker.state)) return { status: "Stopped before dispatch. Nothing was posted.", cancelled: true };
+          return { status: "Paused before dispatch. Nothing was posted.", paused: true, resumeToken: token };
+        }
+        injectionStarted = true;
+        status = await execute(tab.id, pageAction, [tab.url, step.kind, step.target, report], top);
+      }
       catch (error) {
-        if (step.kind === "generateFeedback" && error.dispatched === false) await chrome.storage.session.remove(generationKey);
+        if (step.kind === "generateFeedback" && (!injectionStarted || error.dispatched === false)) await chrome.storage.session.remove(generationKey);
         else if (step.kind === "generateFeedback") error.uncertain = true;
         throw error;
       }
@@ -379,12 +711,13 @@ async function handle(message) {
       if (typeof status !== "string" || !status) throw new Error("The replay action returned no verified status.");
     }
     return { status };
-  } finally { running.delete(message.id); }
+  } finally { running.delete(message.id); runningAttempts.delete(message.key); }
 }
 chrome.action.onClicked.addListener(async tab => {
   try {
     if (!tab.id || !tab.url || new URL(tab.url).protocol !== "https:") return;
-    await chrome.storage.session.set({ binding: { id: tab.id, url: tab.url, key: `bound:${crypto.randomUUID()}` } });
+    const binding = { id: tab.id, url: tab.url, key: `bound:${crypto.randomUUID()}` };
+    await chrome.storage.session.set({ binding, bindings: { ...await tabBindings(), [tab.id]: binding } });
     await chrome.action.setBadgeText({ tabId: tab.id, text: "ON" });
   } catch { /* Restricted browser pages cannot be bound. */ }
 });
@@ -393,3 +726,11 @@ chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
   handle(message).then(respond, error => respond({ error: error.message, ...(error.uncertain ? {uncertain:true} : {}) }));
   return true;
 });
+chrome.alarms.onAlarm.addListener(alarm => {
+  if (!alarm.name.startsWith("ta-worker:")) return;
+  loadWorkers().then(() => {
+    const worker = workers.get(alarm.name.slice("ta-worker:".length));
+    return worker?.mode === "watch" ? watchTick(worker) : undefined;
+  }).catch(() => {});
+});
+chrome.tabs.onRemoved?.addListener(id => { removeTabBinding(id).catch(() => {}); });

@@ -1,17 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Teaching Assistant - Replay Companion",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Replay verified browser steps and prepare unposted Strayer feedback drafts.",
   "permissions": [
     "scripting",
     "activeTab",
     "storage",
-    "webNavigation"
+    "webNavigation",
+    "alarms"
   ],
   "host_permissions": [
     "https://canvas.strayer.edu/*",
-    "https://canvadocs.instructure.com/*"
+    "https://canvadocs.instructure.com/*",
+    "https://teaching-assistant-pi.vercel.app/*"
   ],
   "externally_connectable": {
     "matches": [

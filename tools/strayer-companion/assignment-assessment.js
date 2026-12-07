@@ -7,6 +7,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
     const visible = element => !!element?.getClientRects().length && getComputedStyle(element).visibility !== "hidden";
     const text = element => norm(element?.innerText ?? element?.textContent);
     const fail = message => { throw new Error(message); };
+    const loading = message => { const error = new Error(message); error.retryableAssignmentReadiness = true; throw error; };
     const guard = () => {
       if (location.href !== expectedUrl || navigator.onLine === false) fail("The assignment document changed or is offline.");
     };
@@ -17,12 +18,15 @@ async function generalAttemptAction(expectedUrl, action, context) {
     if (!courseId || !/^[1-9]\d*$/.test(assignmentId || "")) fail("The assignment attempt identity is unsupported.");
     const titles = [...new Set([...document.querySelectorAll("a[href]")].filter(element => visible(element) &&
       new URL(element.href).pathname === `/courses/${courseId}/assignments/${assignmentId}`).map(text).filter(Boolean))];
+    if (!titles.length) loading("Waiting for the native assignment title to mount.");
     if (titles.length !== 1 || titles[0] !== norm(context.title)) fail("The Canvas assignment does not match its FAC row.");
     const navs = [...document.querySelectorAll("nav")].filter(nav => visible(nav) && [...nav.querySelectorAll("h2")].some(heading =>
       heading.closest("nav") === nav && norm(heading.textContent) === "Student navigation"));
+    if (!navs.length) loading("Waiting for the native learner controls to mount.");
     if (navs.length !== 1) fail("The native attempt learner controls are ambiguous.");
     const buttons = [...navs[0].querySelectorAll("button")].filter(visible);
     const name = element => norm(element.getAttribute("aria-label")) || norm(element.textContent);
+    if (buttons.length < 3) loading("Waiting for the complete native learner controls.");
     if (buttons.length !== 3 || name(buttons[0]) !== "Previous student" || name(buttons[2]) !== "Next student" || !name(buttons[1]))
       fail("The native attempt learner controls could not be verified.");
     const identityHash = value => {
@@ -48,20 +52,24 @@ async function generalAttemptAction(expectedUrl, action, context) {
     if (attempts.length > 1) fail("The native attempt revision is ambiguous.");
     const revision = attempts.length ? norm(attempts[0].value) : url.searchParams.get("facAttempt") || "current";
     const previews = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
+    if (!previews.length) loading("Waiting for the native submission preview to mount.");
     if (previews.length !== 1) fail("One visible native submission preview is required.");
     const frameIndex = [...Array(window.frames.length).keys()].find(index => window.frames[index] === previews[0].contentWindow);
-    if (!Number.isInteger(frameIndex)) fail("The actual submission preview window is unavailable.");
+    if (!Number.isInteger(frameIndex)) loading("Waiting for the native submission preview window.");
     const preview = { src: previews[0].src, frameIndex };
+    if (!preview.src || preview.src === "about:blank") loading("Waiting for the native submission preview URL.");
     const editors = [...document.querySelectorAll('iframe[title^="Rich Text Area"]')].filter(visible);
     const editor = editors.length === 1 ? editors[0].contentDocument?.body : null;
-    if (!editor?.isContentEditable) fail("The assignment draft editor is unavailable.");
+    if (!editor?.isContentEditable) loading("Waiting for the native assignment draft editor to mount.");
     const occupied = () => !!text(editor) || !!editor.querySelector("img,video,audio,iframe,object,embed,svg,canvas,table,hr,input,[data-mce-object],[data-mce-p-object]") ||
       [...editor.querySelectorAll("*")].some(node => !["P", "DIV", "BR", "SPAN"].includes(node.tagName) || [...node.attributes].some(attribute => attribute.name !== "data-mce-bogus"));
     const grades = [...document.querySelectorAll("input")].filter(input => visible(input) && [...(input.labels || [])].some(label =>
       /^Grade out of \d+(?:\.\d+)?$/.test(norm(label.textContent))));
+    if (!grades.length) loading("Waiting for the native final grade field to mount.");
     if (grades.length !== 1) fail("The native final grade field is missing or ambiguous.");
     const inputs = [...document.querySelectorAll("input")].filter(input => visible(input) && [...(input.labels || [])].some(label => norm(label.textContent) === "Criterion Score"));
-    if (!inputs.length || inputs.length > 100) fail("This assignment has no supported native rubric.");
+    if (!inputs.length) loading("Waiting for a supported native assignment rubric to mount.");
+    if (inputs.length > 100) fail("This assignment has no supported native rubric.");
     const nativeRows = inputs.map(input => ({ input, row: input.closest("tr") }));
     if (nativeRows.some(({row}) => !row) || new Set(nativeRows.map(({row}) => row)).size !== nativeRows.length) fail("The rubric criterion rows are ambiguous.");
     const rows = nativeRows.map(({input,row}, index) => {
@@ -108,6 +116,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
       const expected = applied.find(choice => choice.criterionId === row.criterion.id);
       if (expected) {
         const rating = row.criterion.ratings.find(rating => rating.id === expected.ratingId);
+        if (rating && !norm(row.input.value) && (!row.selected || row.selected === rating.id)) loading("Waiting for the selected native rubric rating to reflect its points.");
         if (!rating || row.selected !== rating.id || !norm(row.input.value) || Number(row.input.value) !== rating.points)
           fail("A previously selected native rating changed. Review the preserved rubric.");
       } else if (row.selected || norm(row.input.value)) fail("The rubric acquired an existing rating. It was preserved.");
@@ -155,11 +164,13 @@ async function generalAttemptAction(expectedUrl, action, context) {
       if (fresh && Date.now() - stableSince >= 1000) return { ok: true, value: "Fresh stable feedback appeared in the correct assignment draft. Nothing was posted.", dispatched };
     }
     fail("Feedback generation was clicked once but its draft could not be verified. Inspect the preserved tab.");
-  } catch (error) { return { ok: false, error: error.message || "The assignment could not be safely verified.", dispatched }; }
+  } catch (error) { return { ok: false, error: error.message || "The assignment could not be safely verified.", dispatched,
+    ...(error.retryableAssignmentReadiness ? { retryableAssignmentReadiness: true } : {}) }; }
 }
 
 function readGeneralSubmission(expectedUrl, frameIndex) {
   try {
+    const loading = message => { const error = new Error(message); error.retryableAssignmentReadiness = true; throw error; };
     if (location.href !== expectedUrl || parent === self || parent.frames[frameIndex] !== self) throw new Error("The submission preview document changed.");
     const visible = element => !!element?.getClientRects().length && getComputedStyle(element).visibility !== "hidden";
     const norm = value => String(value || "").normalize("NFKC").replace(/[\s\u200B]+/g, " ").trim();
@@ -182,13 +193,15 @@ function readGeneralSubmission(expectedUrl, frameIndex) {
       if (inventories.length === 1) {
         const containers = [...inventories[0].querySelectorAll("div.Page-container")];
         const pages = [...inventories[0].querySelectorAll("div.Page.PageComponent[data-pagenumber]")];
-        if (!containers.length || pages.length !== containers.length || pages.some((page,index) =>
+        if (!containers.length || !pages.length) loading("Waiting for the native submitted document pages to mount.");
+        if (pages.length !== containers.length || pages.some((page,index) =>
           page.getAttribute("data-pagenumber") !== String(index) || page.closest(".Page-container") !== containers[index] ||
           containers[index].querySelectorAll(".Page.PageComponent[data-pagenumber]").length !== 1) ||
           inventories[0].querySelector('[aria-busy="true"],.Page-placeholder,.Page--loading,[data-virtualized="true"]'))
           throw new Error("The native submission page inventory is partial or ambiguous.");
         canvases = pages.map(page => {
           const found = [...page.querySelectorAll(".Page-canvas-container > canvas.pageContainer")].filter(visible);
+          if (!found.length) loading("Waiting for every submitted document page to finish rendering.");
           if (found.length !== 1) throw new Error("A submitted document page is blank or not completely rendered.");
           return found[0];
         });
@@ -197,12 +210,13 @@ function readGeneralSubmission(expectedUrl, frameIndex) {
       else canvases = [...document.querySelectorAll('canvas.pageContainer,.page[data-page-number] canvas')].filter(visible);
       const count = counts.length === 1 ? counts[0] : counts.length ? null : inventoryCount;
       if (inventoryCount && count !== inventoryCount) throw new Error("The submission page inventory disagrees with its native total.");
-      if (!Number.isInteger(count) || count < 1 || count > 12 || canvases.length !== count ||
-          new Set(canvases).size !== count || [...document.querySelectorAll(".loadingIcon")].some(visible))
+      if (!canvases.length || [...document.querySelectorAll(".loadingIcon")].some(visible)) loading("Waiting for the submitted document's page canvases to render.");
+      if (!Number.isInteger(count) || count < 1 || count > 12 || canvases.length !== count || new Set(canvases).size !== count)
         throw new Error("All submission pages and the native total could not be verified. Review the artifact manually.");
       let totalBytes = 0;
       const pages = canvases.map(canvas => {
-        if (!canvas.width || !canvas.height || canvas.width > 10000 || canvas.height > 10000) throw new Error("A submitted document page is not fully rendered.");
+        if (!canvas.width || !canvas.height) loading("Waiting for the submitted page's native canvas dimensions.");
+        if (canvas.width > 10000 || canvas.height > 10000) throw new Error("A submitted document page is not fully rendered.");
         const data = canvas.toDataURL("image/jpeg", 0.8);
         const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(data);
         if (!match || match[1].length * 3 / 4 > 800000) throw new Error("A submitted page exceeds the supported assessment size.");
@@ -218,7 +232,8 @@ function readGeneralSubmission(expectedUrl, frameIndex) {
     } else throw new Error("The submitted artifact has an unsupported origin.");
     if ((!value.text && !value.pages?.length) || value.text.length > 120000) throw new Error("The submission is empty, unreadable or too large for this assessment.");
     return { ok: true, value };
-  } catch (error) { return { ok: false, error: error.message }; }
+  } catch (error) { return { ok: false, error: error.message,
+    ...(error.retryableAssignmentReadiness ? { retryableAssignmentReadiness: true } : {}) }; }
 }
 
 async function assignmentFingerprint(value) {
@@ -232,6 +247,7 @@ async function inspectGeneralAttempt(worker, tab, item) {
   await workerScope(worker);
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
   const tops = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
+  if (!tops.length) throw Object.assign(new Error("Waiting for the native assignment document."), { retryableAssignmentReadiness: true });
   if (tops.length !== 1) throw new Error("The native assignment document is unavailable.");
   const native = await execute(tab.id, generalAttemptAction, [tab.url, "inspect", { title: item.title, learnerHash: item.learnerHash }], tops[0]);
   if (!native.eligible) return native;
@@ -240,10 +256,36 @@ async function inspectGeneralAttempt(worker, tab, item) {
   const direct = frames.filter(frame => frame.parentFrameId === 0 && [canvasOrigin, reportOrigin].includes(new URL(frame.url).origin) && frame.frameType === "sub_frame" && frame.documentLifecycle === "active" && frame.documentId);
   const reports = direct.filter(frame => new URL(frame.url).origin === reportOrigin);
   const children = reports.length ? reports : direct.filter(frame => new URL(frame.url).origin === origin);
+  if (!children.length) throw Object.assign(new Error("Waiting for the actual submitted artifact document."), { retryableAssignmentReadiness: true });
   if (children.length !== 1) throw new Error("The actual submitted artifact document is missing or ambiguous.");
   const source = await execute(tab.id, readGeneralSubmission, [children[0].url, native.preview.frameIndex], children[0]);
   const fingerprint = await assignmentFingerprint([native.proof, tops[0].documentId, children[0].documentId, assignmentSourceValues(source)]);
   return { ...native, top: tops[0], frame: children[0], submission: { ...source, fingerprint } };
+}
+
+async function readyGeneralAttempt(worker, tab, item) {
+  const until = Date.now() + 25000;
+  let documentId;
+  let reason;
+  do {
+    if (pendingControl(worker)) return null;
+    await workerScope(worker);
+    const current = await boundTab(tab.id, worker.activeKey);
+    if (current.pendingUrl || current.url !== tab.url || current.windowId !== worker.windowId)
+      throw new Error("The assignment changed while its native controls were loading.");
+    const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
+    const tops = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.documentLifecycle === "active" && frame.documentId);
+    if (tops.length > 1 || documentId && (tops.length !== 1 || tops[0].documentId !== documentId))
+      throw new Error("The assignment document changed while native controls were loading.");
+    if (tops.length === 1) documentId = tops[0].documentId;
+    try { return await inspectGeneralAttempt(worker, current, item); }
+    catch (error) {
+      if (!error.retryableAssignmentReadiness || error.dispatched) throw error;
+      reason = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  } while (Date.now() < until);
+  throw reason || new Error("The assignment's complete native controls did not finish loading.");
 }
 
 async function confirmGeneralSource(worker, tab, report) {
@@ -338,7 +380,10 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
           await execute(tab.id, generalAttemptAction, [tab.url, "verify", { title: item.title, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
           verificationError = null;
           break;
-        } catch (error) { verificationError = error; }
+        } catch (error) {
+          if (!error.retryableAssignmentReadiness) throw error;
+          verificationError = error;
+        }
         await new Promise(resolve => setTimeout(resolve, 100));
       } while (Date.now() < until && !pendingControl(worker));
       if (verificationError) throw verificationError;

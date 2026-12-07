@@ -202,7 +202,7 @@ async function workerScope(worker) {
   if (worker.mode === "queue" && (!worker.queueCandidate || attemptKey(worker.queueCandidate) !== worker.activeKey)) throw new Error("The queue attempt does not match the verified FAC link.");
   const verified = await listRead(async () => {
     const tab = await boundTab(worker.activeTabId || worker.tabId, worker.activeKey || worker.key);
-    return tab.windowId === worker.windowId && new URL(tab.url).origin === worker.institutionOrigin && (!worker.approvedScope || approvedWatchScope(tab.url) === worker.approvedScope);
+    return tab.windowId === worker.windowId && (worker.mode !== "queue" || !tab.pendingUrl) && new URL(tab.url).origin === worker.institutionOrigin && (!worker.approvedScope || approvedWatchScope(tab.url) === worker.approvedScope);
   }, false);
   if (!verified) throw new Error("The assigned tab moved, closed, changed institution or could not be verified. Start a new explicitly selected instance.");
 }
@@ -585,6 +585,7 @@ async function execute(tabId, func, args, frame) {
   if (!result.result.ok) {
     const error = new Error(typeof result.result.error === "string" && result.result.error ? result.result.error : "The injected action failed without an error message.");
     if (typeof result.result.dispatched === "boolean") error.dispatched = result.result.dispatched;
+    if (result.result.retryableAssignmentReadiness === true) error.retryableAssignmentReadiness = true;
     throw error;
   }
   if (result.result.value === undefined || result.result.value === null) throw new Error("The injected action returned no verified result.");

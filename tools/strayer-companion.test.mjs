@@ -4,9 +4,12 @@ import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import JSZip from 'jszip';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { parseRecordingRecipe } from '../src/lib/recording-workflow.ts';
 import { createFacDom, facUrl, facRows, targetSections } from './strayer-companion-filter.test.mjs';
-const source = readFileSync(new URL('./strayer-companion/worker.js', import.meta.url), 'utf8');
+const extensionDirectory=process.env.COMPANION_EXTENSION_ROOT?pathToFileURL(resolve(process.env.COMPANION_EXTENSION_ROOT)+'/'):new URL('./strayer-companion/',import.meta.url);
+const source = readFileSync(new URL('worker.js', extensionDirectory), 'utf8');
 const url = 'https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&student_id=56';
 const preview = 'https://canvadocs.instructure.com/sessions/abc';
 const reportText = 'REPORT CARD\n\nJane Doe\n\nCIS376: Example\nASSESSMENT Assessment TOPIC Week 9 - Extra Credit Quiz ASSESSMENT DATE 01 DEC 2026 TIME TAKEN 03 m Score Your Grade Correct Incorrect Unattempted 100% A 5 0 0 # LESSONS ITEMS CORRECT ACCURACY';
@@ -52,7 +55,7 @@ function fixture(initialStorage = {}) {
   const tabs = new Map([[1, { id: 1, windowId: 101, url, title: 'SpeedGrader' }], [2, { id: 2, windowId: 102, url: 'https://example.org/course', title: 'Generic course' }]]);
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
-  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:(...files)=>files.forEach(file=>vm.runInContext(readFileSync(new URL(`./strayer-companion/${file}`,import.meta.url),'utf8'),context)), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
+  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:(...files)=>files.forEach(file=>vm.runInContext(readFileSync(new URL(file,extensionDirectory),'utf8'),context)), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
     getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
     setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
@@ -1045,6 +1048,18 @@ await check('configured queue recipe parsers agree on normalization and reject b
   for(const queue of [queueConfig({weeks:[9,9]}),queueConfig({weeks:[0]}),queueConfig({weeks:[100]}),queueConfig({weeks:['9']}),queueConfig({weeks:Array(100).fill(9)}),queueConfig({sections:'any'}),queueConfig({source:'canvas'}),queueConfig({assignment:'anything'}),queueConfig({courseCode:'CIS376|ACC100'}),queueConfig({unknown:true}),queueConfig({policy:'everything'})]){
     assert.throws(()=>companion({...base,queue}));assert.throws(()=>parseRecordingRecipe({...base,queue}));
   }
+});
+await check('configured queue resumes after recreation from alphabetized Chrome storage with exact policy and one generation per attempt',async()=>{
+  const sorted=value=>Array.isArray(value)?value.map(sorted):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,sorted(value[key])])):value;
+  const original=await configuredBacklog();const {f,request,pages}=original;
+  const session=f.chrome.storage.session,get=session.get,set=session.set;
+  session.get=async key=>sorted(await get(key));session.set=async value=>set(sorted(value));
+  const inject=f.chrome.scripting.executeScript;let paused=false;
+  f.chrome.scripting.executeScript=async arg=>{const result=await inject({...arg,args:sorted(arg.args)});if(!paused&&arg.args?.[1]==='rubricFromReport'){paused=true;await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-a'});}return sorted(result);};
+  await f.api.handle(request);assert.equal((await finishQueue(f)).state,'paused');assert.equal(clickCount(pages,'trigger'),0);assert.equal(clickCount(pages,'rating'),1);
+  const restored=await configuredBacklog({saved:sorted(structuredClone(f.storage)),previousPages:pages});
+  await restored.f.api.handle(restored.request);const result=await finishQueue(restored.f);
+  assert.deepEqual(counts(result),{pending:0,drafted:2,skipped:0,needsReview:0});assert.equal(clickCount(pages,'rating'),2);assert.equal(clickCount(pages,'trigger'),2);
 });
 await check('backlog transient final observation failure reuses the one opened attempt tab on recovery',async()=>{
   const native=await backlogFixture();const {f,request,pages,opened,dom}=native;

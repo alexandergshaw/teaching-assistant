@@ -44,7 +44,7 @@ function labPage(page,title,{image=false}={}) {
 }
 
 export default async function verifyAssessment({check,backlogFixture,facRows,queueConfig,finishQueue,counts}) {
-  async function mixedFixture({policy='existing-and-new',image=false,mutate,assess,rows:requestedRows}={}){
+  async function mixedFixture({policy='existing-and-new',image=false,mutate,assess,rows:requestedRows,ipc=false}={}){
     const rows=requestedRows||facRows(3);if(!requestedRows){rows[0].title='Week 9 - uCertify Lab';rows[2].title='Week 9 - Written Assignment';}
     const native=await backlogFixture({rows,configure(page,url){
       const row=rows.find(row=>row.url===url);if(row&&!row.title.includes('Extra Credit')){page.lab=labPage(page,row.title,{image});mutate?.(page,row);}
@@ -54,8 +54,10 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
     request.appTabId=99;f.tabs.set(99,{id:99,windowId:999,url:'https://teaching-assistant-pi.vercel.app/',status:'complete'});
     f.setFetch(async()=>({ok:true,json:async()=>({...f.storage.dedicatedWorkflowWindows[0],workflowVersion:1,queueConfig:request.recipe.queue})}));
     const inject=f.chrome.scripting.executeScript;const payloads=[];
+    const reordered=value=>Array.isArray(value)?value.map(reordered):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,reordered(value[key])])):value;
+    if(ipc){const storage=f.chrome.storage.session;const get=storage.get,set=storage.set;storage.get=async key=>reordered(await get(key));storage.set=async value=>set(reordered(value));}
     f.chrome.scripting.executeScript=async arg=>{
-      if(arg.func.name!=='askAssignmentGrader')return inject(arg);
+      if(arg.func.name!=='askAssignmentGrader'){const result=await inject(ipc?{...arg,args:reordered(arg.args)}:arg);return ipc?reordered(result):result;}
       assert.equal(arg.target.tabId,99);const payload=arg.args[1];payloads.push(payload);
       let assessment={submissionFingerprint:payload.submission.fingerprint,ratings:payload.rubric.map((row,i)=>({criterionId:row.id,ratingId:`rating-${i}`,evidence:image?'Page 1: Completed lab tasks and visible troubleshooting results.':'Completed 8 of 10 required lab tasks.'}))};
       assessment=assess?.(assessment,payload)||assessment;
@@ -70,6 +72,12 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
     for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.ratings.reduce((n,button)=>n+(button.clicks||0),0),2);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);assert.equal(page.lab.grade.value,'');}
     f.fireAlarm('ta-worker:instance-a');await finishQueue(f);assert.equal(payloads.length,2);
     assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
+  });
+  await check('all assignments tolerates Chromium alphabetized IPC args results and session storage without weakening identity checks',async()=>{
+    const {f,request,pages,payloads}=await mixedFixture({image:true,ipc:true});await f.api.handle(request);const result=await finishQueue(f);
+    assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
+    assert.equal(payloads.length,2);
+    for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
   });
   await check('all assignments preserves existing grades drafts and incomplete rubric assessments without poisoning later quizzes',async()=>{
     for(const type of ['grade','draft','incomplete','unquoted']){

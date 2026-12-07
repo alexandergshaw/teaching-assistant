@@ -82,7 +82,12 @@ async function generalAttemptAction(expectedUrl, action, context) {
       return { input, choices, selected: selected[0] || null, criterion: { id: `criterion-${index}`, description, ratings } };
     });
     const rubric = rows.map(row => row.criterion);
-    const proof = JSON.stringify([expectedUrl, titles[0], learnerIdentity, revision, preview, rubric]);
+    // Chrome's isolated-world transport may reorder object keys. Freeze typed
+    // values in ordered arrays, preserving criterion/rating order and values.
+    const rubricValues = value => value.map(criterion => [criterion.id, criterion.description,
+      criterion.ratings.map(rating => [rating.id, rating.description, rating.points])]);
+    const proof = JSON.stringify([expectedUrl, titles[0], learnerIdentity, revision,
+      [preview.src, preview.frameIndex], rubricValues(rubric)]);
     const commentCandidates = [...new Set([
       ...document.querySelectorAll('#comments .comment,.comments .comment,[data-testid="submission-comment"]'),
       ...[...document.querySelectorAll("button")].filter(button => /^Delete comment:/i.test(name(button)) || /^Delete comment:/i.test(norm(button.getAttribute("title")))),
@@ -96,7 +101,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
     const eligible = !norm(grades[0].value) && !occupied() && !rubricCommentDraft && !priorComments.length && rows.every(row => !norm(row.input.value) && !row.selected);
     if (action === "inspect") return { ok: true, value: { title: titles[0], revision, preview, proof, rubric, eligible,
       ...(priorComments.some(element => !commentRevision(element)) ? { reviewReason: "Prior published feedback could not be attributed to this submission revision. It was preserved for review." } : {}) } };
-    if (proof !== context.proof || JSON.stringify(rubric) !== JSON.stringify(context.rubric) || norm(grades[0].value) || occupied() || rubricCommentDraft || priorComments.length)
+    if (proof !== context.proof || JSON.stringify(rubricValues(rubric)) !== JSON.stringify(rubricValues(context.rubric)) || norm(grades[0].value) || occupied() || rubricCommentDraft || priorComments.length)
       fail("The attempt, submission, rubric, grade or draft changed. Existing work was preserved.");
     const applied = context.applied || [];
     for (const row of rows) {
@@ -220,6 +225,9 @@ async function assignmentFingerprint(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
   return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
 }
+function assignmentSourceValues(source) {
+  return [source.source, source.text, source.pages || null];
+}
 async function inspectGeneralAttempt(worker, tab, item) {
   await workerScope(worker);
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
@@ -234,7 +242,7 @@ async function inspectGeneralAttempt(worker, tab, item) {
   const children = reports.length ? reports : direct.filter(frame => new URL(frame.url).origin === origin);
   if (children.length !== 1) throw new Error("The actual submitted artifact document is missing or ambiguous.");
   const source = await execute(tab.id, readGeneralSubmission, [children[0].url, native.preview.frameIndex], children[0]);
-  const fingerprint = await assignmentFingerprint([native.proof, tops[0].documentId, children[0].documentId, source]);
+  const fingerprint = await assignmentFingerprint([native.proof, tops[0].documentId, children[0].documentId, assignmentSourceValues(source)]);
   return { ...native, top: tops[0], frame: children[0], submission: { ...source, fingerprint } };
 }
 
@@ -245,7 +253,7 @@ async function confirmGeneralSource(worker, tab, report) {
       !frames.some(frame => frame.frameId === report.frame.frameId && frame.url === report.frame.url && frame.documentId === report.frame.documentId && frame.documentLifecycle === "active"))
     throw new Error("The assessed assignment or submitted artifact document changed.");
   const source = await execute(tab.id, readGeneralSubmission, [report.frame.url, report.preview.frameIndex], report.frame);
-  const fingerprint = await assignmentFingerprint([report.proof, report.top.documentId, report.frame.documentId, source]);
+  const fingerprint = await assignmentFingerprint([report.proof, report.top.documentId, report.frame.documentId, assignmentSourceValues(source)]);
   if (fingerprint !== report.submission.fingerprint) throw new Error("The submitted work changed after assessment. The native draft was preserved for review.");
 }
 

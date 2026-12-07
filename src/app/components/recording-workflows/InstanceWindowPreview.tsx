@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import WorkflowActionIcon from "./WorkflowActionIcon";
-import CircularProgress from "@mui/material/CircularProgress";
+import { LoadingSpinner } from "@/app/components/ui/AppLoading";
 import Typography from "@mui/material/Typography";
 import { normalizeWorkflowUrl, type ManagedInstance, type ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
@@ -21,7 +21,7 @@ export default function InstanceWindowPreview({ instance, workflow, windows, dis
   return <Box sx={{ display: "grid", gap: 0.5, mb: 1, minWidth: 0 }}>
     <Button startIcon={<WorkflowActionIcon kind="open" />} id={`instance-url-${instance.id}`} disabled={disabled || busy} sx={{ justifyContent: "start", textAlign: "left", textTransform: "none", textDecoration: "underline", overflowWrap: "anywhere" }}
       aria-label={`Open ${url} in ${instance.name}'s dedicated Chrome window`} onClick={() => void windows.action(instance.id, "workflowWindowOpen")}>{url}</Button>
-    {busy && <Box role="status" sx={{ display: "grid", gridTemplateColumns: "1rem 1fr", gap: 1, alignItems: "center" }}><CircularProgress size={14} /><Typography variant="caption">Updating {instance.name}&apos;s window...</Typography></Box>}
+    {busy && <Box role="status" sx={{ display: "grid", gridTemplateColumns: "1rem 1fr", gap: 1, alignItems: "center" }}><LoadingSpinner size={14} /><Typography variant="caption">Updating {instance.name}&apos;s window...</Typography></Box>}
     {view?.preview && windows.visible && <Button startIcon={<WorkflowActionIcon kind="focus" />} disabled={disabled || busy} sx={{ p: 0, justifySelf: "start", maxWidth: "18rem" }}
       aria-label={`Focus ${instance.name}'s Chrome window`} onClick={() => void windows.action(instance.id, "workflowWindowFocus")}>
       <Box component="img" src={view.preview} alt={`Current Chrome window preview for ${instance.name}`} sx={{ width: "100%", height: "auto", maxHeight: "11rem", objectFit: "contain", borderRadius: 1 }} />

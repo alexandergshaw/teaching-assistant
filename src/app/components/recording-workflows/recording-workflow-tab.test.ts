@@ -25,7 +25,10 @@ describe("recording workflow navigation", () => {
     const wrapper = read("../RecordingWorkflowTab.tsx");
     const presets = read("../WorkflowsTab.tsx");
     const companion = read("../RecordingWorkflowCompanion.tsx");
-    expect(wrapper).toContain('<TabShell eyebrow="Tools" title="Workflow from a Recording"');
+    expect(wrapper).toContain("<TabShell>");
+    expect(wrapper).toContain('component="h1"');
+    expect(wrapper).toContain(">Workflows</Typography>");
+    expect(wrapper).not.toContain("subtitle=");
     expect(wrapper.match(/<RecordingWorkflowCompanion /g)).toHaveLength(1);
     expect(wrapper).toContain('key={user?.id ?? "signed-out"}');
     expect(presets).not.toContain("RecordingWorkflowCompanion");

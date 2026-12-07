@@ -79,6 +79,8 @@ jobs:
             for (const file of ['workflow-windows.js', 'preview-permission.html', 'preview-permission.js']) assert.ok(fs.existsSync(path.join(extension, file)), file);
             const c = await chromium.launchPersistentContext('', { channel: 'chromium', args: ['--enable-unsafe-extension-debugging', '--disable-extensions-except=' + extension, '--load-extension=' + extension] });
             const checks = [];
+            const gradeWrites=[];
+            await c.exposeBinding('__qaGradeWrite',(_source,href)=>{gradeWrites.push(href);});
             try {
               let signedOwner = ownerId, requests = 0, holdProbe = 0, releaseProbe;
               const scopes = new Map(ids.map(instanceId => [instanceId, { ownerId, workflowId, instanceId, url, windowId: null, bindingToken: null, dedicatedWindowSession: null, institutionId: 'SCHOOL@stable', institutionOrigin: host, institutionRevision: 0 }]));
@@ -91,7 +93,7 @@ jobs:
                   return route.fulfill({status: value ? 200 : 404, contentType: 'application/json', body: JSON.stringify(value ? { ...value, ownerId: signedOwner } : {})});
                 }
                 if (u.origin === app) return route.fulfill({contentType:'text/html',body:'<title>Isolated workflow harness</title><h1>Synthetic manager</h1>'});
-                if ([host, 'https://unrelated.test'].includes(u.origin)) return route.fulfill({contentType:'text/html',body:'<title>Synthetic ' + u.pathname + '</title><body style="background:' + (u.pathname.includes('next') ? '#0055cc' : '#cc5500') + ';color:white;font:36px sans-serif"><h1>' + u.pathname + '</h1><p>No student or account data</p><button id="grade">Grade</button><button id="post">Post</button><output id="writes">0</output><script>grade.onclick=post.onclick=()=>writes.textContent=Number(writes.textContent)+1</script>'});
+                if ([host, 'https://unrelated.test'].includes(u.origin)) return route.fulfill({contentType:'text/html',body:'<title>Synthetic ' + u.pathname + '</title><body style="background:' + (u.pathname.includes('next') ? '#0055cc' : '#cc5500') + ';color:white;font:36px sans-serif"><h1>' + u.pathname + '</h1><p>No student or account data</p><button id="grade">Grade</button><button id="post">Post</button><output id="writes">0</output><script>grade.onclick=post.onclick=()=>{writes.textContent=Number(writes.textContent)+1;window.__qaGradeWrite(location.href)}</script>'});
                 return route.abort();
               });
               const teaching = await c.newPage(); await teaching.goto(app);
@@ -101,12 +103,25 @@ jobs:
               assert.ok(browserToken);
               const message = (index,action) => ({action,ownerId,workflowId,instanceId:ids[index],url,bindingToken:browserToken,institutionId:scopes.get(ids[index]).institutionId,institutionRevision:scopes.get(ids[index]).institutionRevision});
               async function opened(index) {
-                const newPage = c.waitForEvent('page');
                 const reply = await send(message(index,'workflowWindowOpen'));
                 assert.ok(reply.window?.provisional, JSON.stringify(reply));
-                const page = await newPage; await page.waitForLoadState();
-                assert.equal(page.url(),url);
                 const record=reply.window;
+                let page;
+                // Identify by Chrome's actual returned tab ID, not URL or page-event timing.
+                for(let n=0;n<80&&!page;n++) {
+                  await worker.evaluate(async id=>{
+                    const t=await chrome.tabs.get(id);
+                    if(t.status!=='complete')return;
+                    await chrome.scripting.executeScript({target:{tabId:id},world:"MAIN",func:tabId=>{window.__qaChromeTabId=tabId;},args:[id]});
+                  },record.tabId).catch(()=>{});
+                  for(const candidate of c.pages()) {
+                    if(await candidate.evaluate(id=>window.__qaChromeTabId===id,record.tabId).catch(()=>false)){page=candidate;break;}
+                  }
+                  if(!page)await wait(100);
+                }
+                assert.ok(page,'No Playwright page matched returned Chrome tab '+record.tabId+'; pages='+c.pages().map(p=>p.url()).join(', '));
+                await page.waitForLoadState();assert.equal(page.url(),url);
+                await page.locator('#writes').waitFor({timeout:5000});
                 const actual=await worker.evaluate(id=>chrome.windows.get(id,{populate:true}),record.windowId);
                 assert.equal(actual.type,'normal');assert.equal(actual.tabs.length,1);assert.equal(actual.tabs[0].id,record.tabId);
                 Object.assign(scopes.get(ids[index]),{windowId:record.windowId,dedicatedWindowSession:record.dedicatedWindowSession});
@@ -175,7 +190,8 @@ jobs:
               Object.assign(scopes.get(ids[0]),oldScope,{institutionRevision:2});const aba=await send(message(0,'workflowWindowCapture'));assert.ok(aba.error && !aba.window?.preview,JSON.stringify(aba));
               checks.push('school revision prevents old A-to-B-to-A capture');
               const stored=await worker.evaluate(async()=>({local:await chrome.storage.local.get(null),session:await chrome.storage.session.get(null)}));assert.ok(!JSON.stringify(stored).includes('data:image/'));
-              for(const page of [one.page,two.page,three.page]) assert.equal(await page.locator('#writes').textContent(),'0');
+              assert.deepEqual(gradeWrites,[],'A grade/post handler fired in a synthetic document, including navigated or closed documents');
+              for(const item of [one,two,three]) {console.log('Verifying untouched synthetic document',JSON.stringify({tabId:item.record.tabId,windowId:item.record.windowId,url:item.page.url(),closed:item.page.isClosed()}));assert.equal(await item.page.locator('#writes').textContent({timeout:5000}),'0');}
               checks.push('no preview pixels persisted and no grade/post action fired');
               const result={browser: c.browser().version(),extensionVersion:manifest.version,checks};
               console.log(JSON.stringify(result,null,2));if(process.env.EVIDENCE)fs.writeFileSync(process.env.EVIDENCE,JSON.stringify(result,null,2)+'\n');
@@ -183,3 +199,12 @@ jobs:
           })().catch(error=>{console.error(error);process.exitCode=1;});
           CHECK_WINDOWS
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node instance-window.cjs
+
+  migration-file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.111.0
+      - run: supabase migration new institution_directory_logos

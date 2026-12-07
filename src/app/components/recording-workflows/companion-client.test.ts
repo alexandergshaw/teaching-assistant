@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { activeWorker, instanceRunRequest, notifyCompanionAccountChange, readCompanionWindows, supportsOpenAttemptWatch, type WorkerSnapshot } from "./companion-client";
+import { activeWorker, instanceRunRequest, notifyCompanionAccountChange, readCompanionWindows, readCompanionRunCapabilities, supportsOpenAttemptWatch, type WorkerSnapshot } from "./companion-client";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { workflowSaveAttempt } from "./workflow-save-attempt";
 
@@ -14,6 +14,20 @@ const request = (changes: { institution?: ManagedInstitution; workflow?: Managed
 
 afterEach(() => vi.unstubAllGlobals());
 describe("explicit instance execution boundary", () => {
+  it("requires automatic FAC selection as well as every existing queue capability in each handshake", () => {
+    const capabilities = { explicitStrayerTab: true, automaticMonitoring: true, pauseAtSafeBoundary: true, watchOpenStrayerAttempts: true, queueDiscovery: true };
+    const old = { version: "1.4.2", capabilities, windows, bindingToken: "browser-session" };
+    expect(readCompanionWindows(old)).toEqual(windows);
+    expect(readCompanionRunCapabilities(old)).toEqual({ watchAvailable: true, queueAvailable: false });
+    const updated = { ...old, capabilities: { ...capabilities, facCourseSelection: true } };
+    expect(readCompanionRunCapabilities(updated)).toEqual({ watchAvailable: true, queueAvailable: true });
+    // A fresh older reply revokes availability even after a capable connection.
+    expect(readCompanionRunCapabilities(old).queueAvailable).toBe(false);
+    for (const capability of ["explicitStrayerTab", "automaticMonitoring", "pauseAtSafeBoundary", "queueDiscovery", "facCourseSelection"] as const) {
+      expect(readCompanionRunCapabilities({ ...updated, capabilities: { ...updated.capabilities, [capability]: false } }).queueAvailable, capability).toBe(false);
+    }
+    expect(readCompanionRunCapabilities({}).queueAvailable).toBe(false);
+  });
   it("binds exact owner, institution, workflow version, window, tab and browser session without monitoring by default", () => {
     expect(request()).toEqual({ action: "workerStart", ownerId: "owner", instanceId: "instance", workflowId: "workflow", workflowVersion: 3,
       institutionId: "school", institutionOrigin: "https://canvas.strayer.edu", windowId: 7, tabId: 42, key: "exact-attempt", bindingToken: "browser-session", recipe: workflow.recipe });

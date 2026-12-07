@@ -8,6 +8,7 @@ import WorkflowUrl from "./WorkflowUrl";
 import type { ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { queueEvidenceReason, queuePaginationError } from "@/lib/recorded-queue-recovery";
 import type { useWorkflowManager } from "./useWorkflowManager";
+import { queueCompanionUpdateMessage, readCompanionRunCapabilities } from "./companion-client";
 
 const workflow: ManagedWorkflow = { id: "w", title: "Review", version: 1, sourceRecordingId: null, sourceRecordingName: null,
   assignmentInstitutionIds: ["s"], url: "https://example.edu/", recipe: { title: "Review", steps: [{ kind: "manual", target: "Review", timeSec: 0 }] } };
@@ -16,6 +17,24 @@ const manager = { busy: false, bindingToken: "", workers: [], windows: [], data:
 
 // Server markup checks preserve labels and decorative icon semantics; no browser click is simulated.
 describe("workflow action icon labels", () => {
+  it("explains updating a connected older queue companion for initial and resumed runs", () => {
+    const queueWorkflow = { ...workflow, recipe: { title: "Quiz", steps: [
+      { kind: "rubricFromReport" as const, target: "Rubric", timeSec: 0 }, { kind: "generateFeedback" as const, target: "Draft", timeSec: 1 }] } };
+    const capabilities = { explicitStrayerTab: true, automaticMonitoring: true, pauseAtSafeBoundary: true, queueDiscovery: true };
+    for (const resumed of [false, true]) {
+      for (const updated of [false, true]) {
+        const html = renderToStaticMarkup(createElement(WorkflowInstanceRow, {
+          workflow: queueWorkflow, institution: { id: "s", label: "Strayer", origin: "https://canvas.strayer.edu" },
+          instance: { id: "i", name: "Quiz", workflowId: "w", institutionId: "s", windowId: 10, dedicatedWindowSession: "session" },
+          manager: { ...manager, bindingToken: "bound", ...readCompanionRunCapabilities({ capabilities: { ...capabilities, facCourseSelection: updated } }),
+            workers: resumed ? [{ instanceId: "i", state: "paused", mode: "queue" }] : [] } as unknown as typeof manager,
+          instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn(),
+        }));
+        expect(html.includes(queueCompanionUpdateMessage)).toBe(!updated);
+        if (resumed) expect(html).toContain("sets FAC Courses to all CIS376 sections and keeps checking");
+      }
+    }
+  });
   it("offers recovery only for the matching blocked queue and renders its archived row without interactive actions", () => {
     const first = { id: "i", name: "Quiz review A", workflowId: "w", institutionId: "s", windowId: 10, bindingToken: "bound", dedicatedWindowSession: "session" };
     const before = { status: queuePaginationError, reason: queueEvidenceReason, tabId: 4, updatedAt: 100 } as const;

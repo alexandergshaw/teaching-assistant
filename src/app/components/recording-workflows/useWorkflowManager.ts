@@ -5,7 +5,7 @@ import { useSupabase } from "@/context/SupabaseProvider";
 import { normalizeWorkflowUrl, type WorkflowManagerState, type ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { extForFile, getRecordingFileById, getRecordingFileUrl, saveRecordingFile } from "@/lib/recording-files";
 import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
-import { callCompanion, readCompanionWindows, type CompanionWindow, type WorkerSnapshot } from "./companion-client";
+import { callCompanion, readCompanionWindows, readCompanionRunCapabilities, type CompanionWindow, type WorkerSnapshot } from "./companion-client";
 import { workflowSaveAttempt, type WorkflowSaveAttempt } from "./workflow-save-attempt";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "This operation could not be completed.";
@@ -92,8 +92,7 @@ export function useWorkflowManager() {
     if (!ownerId || !current()) throw new Error("Sign in again before refreshing Chrome windows.");
     const reply = await callCompanion({ action: "workerWindows", ownerId });
     const windows = readCompanionWindows(reply);
-    const queueAvailable = reply.capabilities?.queueDiscovery === true;
-    const watchAvailable = reply.capabilities?.watchOpenStrayerAttempts === true;
+    const { queueAvailable, watchAvailable } = readCompanionRunCapabilities(reply);
     if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable });
     return { version: reply.version, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable };
   }

@@ -489,8 +489,15 @@ await check('revoked account pauses queue monitoring before opening an attempt o
 });
 await check('one new eligible queue attempt opens in A, fills the rubric, generates once and leaves B idle', async () => {
   const {f, request} = await queueFixture();
-  const queueRows = [{url, courseCode:'CIS376', title:'Week 9 - Submit Extra Credit Quiz Results'}];
+  const existing = {url, courseCode:'CIS376', title:'Week 9 - Submit Extra Credit Quiz Results'};
+  const queueRows = [existing, ...Array.from({length:111},(_,i)=>({...existing,url:url.replace('student_id=56','student_id='+(800+i)),courseCode:'CIS110'}))];
+  const historic = {...existing,url:url.replace('student_id=56','student_id=79')};
+  let scope = 'pager';
+  let filters = '[]';
   const opened = [];
+  const pagesSelected = [];
+  let activePage = 1;
+  let paginated = false;
   let revision = 0;
   const getFrames = f.chrome.webNavigation.getAllFrames;
   f.chrome.webNavigation.getAllFrames = async arg => {
@@ -500,10 +507,21 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
   };
   const exec = f.chrome.scripting.executeScript;
   f.chrome.scripting.executeScript = async arg => {
+    if (arg.func.name === 'selectFacQueuePage') {
+      activePage = arg.args[1];
+      assert.ok(activePage === 1 || activePage === 2);
+      pagesSelected.push(activePage);
+      return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value:true}}];
+    }
     if(arg.func.name !== 'readFacQueue') return exec(arg);
-    return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value:structuredClone(queueRows)}}];
+    const value = {scope, filters, rows:structuredClone(queueRows)};
+    if (paginated) {
+      value.pagination = {total:queueRows.length, page:activePage, ranges:[[1,200],[201,queueRows.length]]};
+      value.rows = activePage === 1 ? value.rows.slice(0, 200) : value.rows.slice(200);
+    }
+    return [{frameId:0,documentId:arg.target.documentIds[0],result:{ok:true,value}}];
   };
-  f.chrome.tabs.reload = async id => { assert.equal(id,3); revision++; };
+  f.chrome.tabs.reload = async id => { assert.equal(id,3); revision++; activePage = 1; };
   f.chrome.tabs.create = async options => {
     assert.equal(options.windowId,101);
     opened.push(options.url);
@@ -513,11 +531,33 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
   };
   await f.api.handle(request);
   await drainWorker(f);
+  assert.ok(revision>=1,'the baseline must come from a cold reload');
   assert.equal(opened.length,0,'first snapshot must leave the entire existing queue alone');
+  scope='results';
+  queueRows.push(historic, ...Array.from({length:80},(_,i)=>({...existing,url:url.replace('student_id=56','student_id='+(1100+i)),courseCode:'CIS261'})));
+  assert.equal(queueRows.length,193);
+  f.fireAlarm('ta-worker:instance-a');
+  await drainWorker(f);
+  assert.deepEqual(opened,[],'going from 112 filtered rows to 193 full results must rebaseline instead of opening the old CIS376 attempt');
   queueRows.push({url:url.replace('student_id=56','student_id=77'),courseCode:'CIS110',title:queueRows[0].title});
   f.fireAlarm('ta-worker:instance-a');
   await drainWorker(f);
   assert.equal(opened.length,0,'a new submission from another course must never open');
+  filters=JSON.stringify([['course','All courses']]);
+  queueRows.push({...existing,url:url.replace('student_id=56','student_id=81')});
+  f.fireAlarm('ta-worker:instance-a');
+  await drainWorker(f);
+  assert.deepEqual(opened,[],'changing a filter without changing presentation must rebaseline');
+  scope = 'pager';
+  paginated = true;
+  while (queueRows.length < 241) {
+    queueRows.push({...existing,courseCode:'CIS261',url:url.replace('student_id=56','student_id='+(2000+queueRows.length))});
+  }
+  queueRows.push({...existing,url:url.replace('student_id=56','student_id=78')});
+  f.fireAlarm('ta-worker:instance-a');
+  for (let n=0;n<12;n++) await drainWorker(f);
+  assert.ok(pagesSelected.includes(2),'must include the previously invisible last page when taking the baseline');
+  assert.deepEqual(opened,[],'the historical eligible attempt on page two is part of the baseline');
   const fresh=url.replace('student_id=56','student_id=57');
   queueRows.push({url:fresh,courseCode:'CIS376',title:queueRows[0].title});
   f.fireAlarm('ta-worker:instance-a');
@@ -550,7 +590,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, '1.4.0');
+  assert.equal(manifest.version, '1.4.1');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [

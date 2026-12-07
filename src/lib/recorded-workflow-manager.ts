@@ -1,7 +1,8 @@
 import { parseRecordingRecipe, type RecordingRecipe } from "./recording-workflow";
+import { queueRecoveryEvidence, type QueueArchive } from "./recorded-queue-recovery";
 
 export type ManagedInstitution = { id: string; label: string; origin: string | null; logoSrc?: string };
-export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string };
+export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string; archivedQueueRun?: QueueArchive };
 export type ManagedWorkflow = {
   id: string; title: string; recipe: RecordingRecipe; version: number;
   sourceRecordingId: string | null; sourceRecordingName: string | null; assignmentInstitutionIds: string[];
@@ -51,7 +52,7 @@ function sameIds(a: string[], b: string[]) { return a.length === b.length && a.e
 
 // One entry holds a workflow and its children. Saving assignments and checking
 // for dependent instances therefore share the same atomic revision.
-export function editWorkflowEntry(current: WorkflowEntry | null, command: Record<string, unknown>, institutions: ManagedInstitution[]): WorkflowEntry {
+export function editWorkflowEntry(current: WorkflowEntry | null, command: Record<string, unknown>, institutions: ManagedInstitution[], ownerId?: string): WorkflowEntry {
   if (command.action === "saveWorkflow") {
     const id = managerId(command.id);
     let recipe: RecordingRecipe;
@@ -85,7 +86,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     const existing = [...workflow.assignmentInstitutionIds].sort();
     if (sameIds(next, existing)) return current;
     if (!sameIds(ids(command.previousInstitutionIds), existing)) return invalid("These assignments changed in another tab. Refresh before applying your changes.", 409);
-    if (instances.some(i => !next.includes(i.institutionId))) return invalid("Remove the institution's instances before unassigning it.", 409);
+    if (instances.some(i => !i.archivedQueueRun && !next.includes(i.institutionId))) return invalid("Remove the institution's instances before unassigning it.", 409);
     return { workflow: { ...workflow, assignmentInstitutionIds: next }, instances };
   }
   if (command.action === "createInstance") {
@@ -95,6 +96,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     const windowId = windowNumber(command.windowId);
     const name = optionText(command.name, 120) ?? `${institution.label} · ${id.slice(0, 8)}`;
     const previous = instances.find(i => i.id === id);
+    if (previous?.archivedQueueRun || (!previous && instances.some(i => i.archivedQueueRun?.successorId === id))) return invalid("Instance identifier already in use.", 409);
     if (previous) {
       if (previous.institutionId !== institution.id || previous.windowId !== windowId || previous.name !== name) return invalid("Instance identifier already in use.", 409);
       return current;
@@ -102,9 +104,22 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     return { workflow, instances: [...instances, { id, workflowId: workflow.id, institutionId: institution.id, name, windowId }] };
   }
   const id = managerId(command.instanceId);
+  const instance = instances.find(i => i.id === id);
+  if (command.action === "recoverQueueInstance") {
+    const successorId = managerId(command.successorId);
+    if (!instance || !owned.has(instance.institutionId) || !workflow.assignmentInstitutionIds.includes(instance.institutionId) ||
+        !institutions.some(i => i.id === instance.institutionId && i.origin === "https://canvas.strayer.edu") ||
+        command.expectedInstitutionRevision !== (instance.institutionRevision ?? 0)) return invalid("The queue instance assignment changed.", 409);
+    const evidence = queueRecoveryEvidence(command.worker, ownerId, workflow, instance);
+    if (!evidence || command.companionVersion !== "1.4.0") return invalid("Recovery requires the original companion's blocked queue status before any attempt opened.", 409);
+    if (instance.archivedQueueRun?.successorId === successorId && instance.archivedQueueRun.updatedAt === evidence.updatedAt && instance.archivedQueueRun.tabId === evidence.tabId) return current;
+    if (instance.archivedQueueRun || instances.some(i => i.id === successorId || i.archivedQueueRun?.successorId === successorId)) return invalid("This queue recovery has changed. Refresh the table.", 409);
+    const successor = { id: successorId, workflowId: workflow.id, institutionId: instance.institutionId, name: instance.name, windowId: null };
+    return { workflow, instances: [...instances.map(i => i.id === id ? { ...i, archivedQueueRun: { ...evidence, successorId } } : i), successor] };
+  }
+  if (instance?.archivedQueueRun) return invalid("This previous queue run is read-only.", 409);
   if (command.action === "removeInstance") return { workflow, instances: instances.filter(i => i.id !== id) };
   if (!["updateInstance", "bindInstance", "claimWorkflowWindow", "setInstanceInstitution", "disconnectWorkflowWindow"].includes(String(command.action))) return invalid("Unknown workflow action.");
-  const instance = instances.find(i => i.id === id);
   if (!instance) return invalid("This instance has been removed.", 404);
   if (!owned.has(instance.institutionId) || !workflow.assignmentInstitutionIds.includes(instance.institutionId)) {
     return invalid("This institution or assignment is no longer available. Remove the old instance.", 409);

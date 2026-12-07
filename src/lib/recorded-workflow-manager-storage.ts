@@ -1,5 +1,6 @@
 import "server-only";
 import { institutionLogoSrc } from "./institution-logo";
+import { queueEvidenceReason, queuePaginationError } from "./recorded-queue-recovery";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./supabase/types";
 import { parseRecordingRecipe } from "./recording-workflow";
@@ -23,7 +24,11 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
         (w.sourceRecordingName !== null && !validText(w.sourceRecordingName, 255)) ||
         !Array.isArray(assigned) || !assigned.every(id => validText(id, 160)) || new Set(assigned).size !== assigned.length ||
         !Array.isArray(entry.instances) || new Set(entry.instances.map(i => managerId(i.id))).size !== entry.instances.length ||
-        !entry.instances.every(i => i.workflowId === w.id && assigned.includes(i.institutionId) && validText(i.name, 256) &&
+        !entry.instances.every(i => i.workflowId === w.id && (assigned.includes(i.institutionId) || !!i.archivedQueueRun) && validText(i.name, 256) &&
+          (i.archivedQueueRun === undefined || (!!i.bindingToken && !!i.dedicatedWindowSession && validText(i.institutionId, 160) &&
+            i.archivedQueueRun.reason === queueEvidenceReason && i.archivedQueueRun.status === queuePaginationError &&
+            Number.isSafeInteger(i.archivedQueueRun.tabId) && i.archivedQueueRun.tabId >= 0 && Number.isSafeInteger(i.archivedQueueRun.updatedAt) && i.archivedQueueRun.updatedAt > 0 &&
+            managerId(i.archivedQueueRun.successorId) !== i.id)) &&
           (i.institutionRevision === undefined || (Number.isSafeInteger(i.institutionRevision) && i.institutionRevision >= 0 && i.institutionRevision < Number.MAX_SAFE_INTEGER)) &&
           (i.bindingToken === undefined || (i.windowId !== null && !!managerId(i.bindingToken))) &&
           (i.dedicatedWindowSession === undefined || (i.windowId !== null && !!managerId(i.dedicatedWindowSession))) &&
@@ -80,7 +85,7 @@ export async function getInstanceScope(db: Client, ownerId: string, workflowId: 
   const entry = row && decodeEntry(row.value, key);
   const instance = entry?.instances.find(i => i.id === id);
   const institution = instance && institutions.find(i => i.id === instance.institutionId);
-  if (!instance?.bindingToken || !institution?.origin || !entry?.workflow.assignmentInstitutionIds.includes(institution.id)) {
+  if (!instance?.bindingToken || instance.archivedQueueRun || !institution?.origin || !entry?.workflow.assignmentInstitutionIds.includes(institution.id)) {
     throw new WorkflowManagerError("This instance no longer has a verified assignment and window.", 404);
   }
   return { ownerId, windowId: instance.windowId, institutionId: institution.id, institutionOrigin: institution.origin, bindingToken: instance.bindingToken };
@@ -95,7 +100,7 @@ export async function getWorkflowWindowScope(db: Client, ownerId: string, workfl
   const url = entry?.workflow.url;
   const instance = entry?.instances.find(child => child.id === childId);
   const institution = instance && institutions.find(candidate => candidate.id === instance.institutionId);
-  if (!url || !instance || !institution || !entry?.workflow.assignmentInstitutionIds.includes(institution.id)) {
+  if (!url || !instance || instance.archivedQueueRun || !institution || !entry?.workflow.assignmentInstitutionIds.includes(institution.id)) {
     throw new WorkflowManagerError("This instance no longer has an assigned institution and workflow URL.", 404);
   }
   return { ownerId, workflowId: id, instanceId: childId, url, windowId: instance.windowId,
@@ -114,7 +119,7 @@ export async function changeWorkflowManager(db: Client, ownerId: string, command
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await readRecordingAccountState(db, ownerId, namespace, key);
     const current = row ? decodeEntry(row.value, key) : null;
-    const next = editWorkflowEntry(current, command, institutions);
+    const next = editWorkflowEntry(current, command, institutions, ownerId);
     if (current === next) return;
     try {
       await saveRecordingAccountState(db, ownerId, namespace, key, next as unknown as Json, row?.revision ?? 0);

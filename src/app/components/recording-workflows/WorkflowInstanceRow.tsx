@@ -11,6 +11,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { queueRecoveryCommand, queueRecoveryEvidence } from "@/lib/recorded-queue-recovery";
 import { activeWorker, isStrayerQueueTab, callCompanion, instanceRunRequest, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
@@ -26,7 +27,9 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
 }) {
   const [selected, setSelected] = useState<{ tab: CompanionTab; bindingToken: string; windowId: number }>();
   const [runMode, setRunMode] = useState<"once" | "watch" | "queue">("once");
+  const [recoveryId, setRecoveryId] = useState("");
   const worker = manager.workers.find(item => item.instanceId === instance.id);
+  const recoverable = queueRecoveryEvidence(worker, manager.ownerId, workflow, instance);
   const active = activeWorker(worker);
   const terminal = !!worker && ["stopped", "completed", "blocked"].includes(worker.state);
   const resumable = !!worker && ["paused", "manual"].includes(worker.state);
@@ -83,6 +86,14 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     setSelected(undefined);
   });
 
+  if (instance.archivedQueueRun) return <TableRow>
+    <TableCell component="th" scope="row" sx={{ pl: 4 }}>{instance.name} (previous run)</TableCell>
+    <TableCell data-label="Institution"><InstitutionLabel institution={institution} /></TableCell>
+    <TableCell data-label="Chrome window and attempt">Window {instance.windowId} · queue tab {instance.archivedQueueRun.tabId}</TableCell>
+    <TableCell data-label="Status"><Typography variant="body2">{instance.archivedQueueRun.status}</Typography>
+      <Typography variant="caption">Blocked {new Date(instance.archivedQueueRun.updatedAt).toLocaleString()}</Typography></TableCell>
+    <TableCell data-label="Actions">Read-only history</TableCell>
+  </TableRow>;
   return <TableRow>
     <TableCell sx={{ pl: 4 }}><Typography variant="body2">{instance.name}</Typography><Typography variant="caption">{workflow.title}</Typography></TableCell>
     <TableCell data-label="Institution"><Box sx={{ display: "grid", gap: 1, minWidth: "10rem" }}>
@@ -151,10 +162,22 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
       {worker?.mode === "queue" && <Typography variant="caption" component="p">CIS376 extra-credit quizzes in the Faculty Assistant Center Needs Grading queue. Stops after one eligible draft.</Typography>}
       {worker?.mode === "watch" && <Typography variant="caption" component="p">Watching open attempts only; no queue navigation.</Typography>}
       {worker?.updatedAt && <Typography variant="caption" component="p">Status updated: {new Date(worker.updatedAt).toLocaleTimeString()}</Typography>}
-      {terminal && <Typography variant="caption" component="p">Add a new instance to run again.</Typography>}
+      {terminal && <Typography variant="caption" component="p">{recoverable ? "Recover this instance before reloading the companion to retain the blocked run." : "Add a new instance to run again."}</Typography>}
       {worker && !active && !terminal && <Typography variant="caption" component="p">{blocked}</Typography>}
     </TableCell>
     <TableCell><Box sx={actions}>
+      {recoverable && <Button startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy} onClick={() => void manager.perform(async () => {
+        const browser = await manager.refreshBrowser();
+        if (!manager.current()) return;
+        const status = await callCompanion({ action: "workerStatus", ownerId: manager.ownerId, instanceId: instance.id });
+        if (!manager.current()) return;
+        const successorId = recoveryId || crypto.randomUUID();
+        setRecoveryId(successorId);
+        const command = queueRecoveryCommand(status.workers?.length === 1 ? status.workers[0] : null,
+          manager.ownerId, workflow, instance, recoverable, browser, successorId);
+        await manager.request(command);
+        if (manager.current()) manager.setNotice(`Recovered ${instance.name}. Its previous run is saved. Reload the updated companion, then open the window in the new instance row.`);
+      })}>Recover queue instance</Button>}
       <Button startIcon={<WorkflowActionIcon kind={runMode !== "once" && !resumable ? "watch" : "play"} />} disabled={manager.busy || active || terminal || otherSession || !tab || !assigned} onClick={() => void run()}>{worker?.state === "manual" ? "Resume after manual review" : resumable ? "Resume" : runMode === "queue" ? "Start queue monitor" : runMode === "watch" ? "Start watching" : "Run"}</Button>
       <Button startIcon={<WorkflowActionIcon kind="pause" />} disabled={manager.busy || !worker || !["running", "watching", "idle"].includes(worker.state)} onClick={() => void control("workerPause")}>Pause</Button>
       <Button startIcon={<WorkflowActionIcon kind="stop" />} disabled={manager.busy || !worker || ["stopped", "completed", "blocked"].includes(worker.state)} onClick={() => void control("workerStop")}>Stop</Button>

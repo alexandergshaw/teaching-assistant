@@ -17,10 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0625d7a3fe45f78a2cbfba203345db24661b1614
+          ref: d3176bb0f1b75c0e5f77415085163f67ed9633ad
           fetch-depth: 0
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = 0625d7a3fe45f78a2cbfba203345db24661b1614
+      - run: test "$(git rev-parse HEAD)" = d3176bb0f1b75c0e5f77415085163f67ed9633ad
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0625d7a3fe45f78a2cbfba203345db24661b1614
+          ref: d3176bb0f1b75c0e5f77415085163f67ed9633ad
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -101,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0625d7a3fe45f78a2cbfba203345db24661b1614
+          ref: d3176bb0f1b75c0e5f77415085163f67ed9633ad
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

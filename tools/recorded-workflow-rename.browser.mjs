@@ -59,6 +59,7 @@ createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme} 
     }
   }]});
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  const browserErrors=[];page.on('pageerror',error=>browserErrors.push(error.message));
   try{
     await page.route('https://rename-fixture.test/**',route=>route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><main id="root"></main>'}));
     await page.goto('https://rename-fixture.test/');await page.addStyleTag({content:readFileSync('src/app/globals.css','utf8')});await page.addScriptTag({content:compiled.outputFiles[0].text});
@@ -189,5 +190,8 @@ createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme} 
     assert.equal(afterControl[0].state,'paused');assert.deepEqual(afterControl[0].queueCounts,before.workers[0].queueCounts);assert.deepEqual(afterControl[1],before.workers[1]);
     assert.deepEqual((await page.evaluate(()=>window.renameEvents)).at(-1),{action:'workerPause',ownerId:'owner',instanceId:'active'});
     console.log('PASS: production workflow and worker rename controls, Enter save, Escape and button cancel, conflict retry, focus, responsive layout, active/paused state and execution scope preserved');
+  }catch(error){
+    console.error(JSON.stringify({check:'production workflow manager failure',error:error.message,browserErrors,diagnostics:await page.evaluate(()=>({viewport:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},events:window.renameEvents,focused:document.activeElement?.outerHTML,inputs:[...document.querySelectorAll('input')].filter(node=>node.getClientRects().length).map(node=>({label:node.labels?.[0]?.textContent,value:node.value,disabled:node.disabled})),text:document.body.innerText.slice(0,16000)})).catch(()=>null)},null,2));
+    if(process.env.WORKFLOW_ARTIFACT_DIR){mkdirSync(process.env.WORKFLOW_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.WORKFLOW_ARTIFACT_DIR,'workflow-library-failure.png'),fullPage:true}).catch(()=>{});}throw error;
   }finally{await page.close();}
 }

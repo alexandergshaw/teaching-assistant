@@ -20,7 +20,8 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
 }) {
   const { instance, workflow, worker } = row;
   const saved = workflow.recipe.queue;
-  const state = worker ? workerDisplayState(worker) : instance.archivedQueueRun ? "Previous run" : row.unavailable ? "Needs setup" : "Ready";
+  const failed = outcome?.state === "failed";
+  const state = worker ? workerDisplayState(worker) : failed ? "Start failed" : instance.archivedQueueRun ? "Previous run" : row.unavailable ? "Needs setup" : "Ready";
   const reason = outcome?.state !== "started" && outcome?.reason || worker && workerDisplayReason(worker) || outcome?.reason || row.unavailable;
   const counts = worker?.queueCounts;
   const countText = counts ? `${counts.drafted} drafted · ${counts.pending} pending · ${counts.skipped} skipped · ${counts.needsReview} need review` : "";
@@ -49,9 +50,11 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
         {saved?.assignment === "all-assignments" ? "All assignments" : "Weekly extra-credit quizzes"} · {saved?.weeks.length ? `weeks ${saved.weeks.join(", ")}` : "all weeks"} · {saved?.policy === "one-new" || worker?.mode === "queue" && !worker.queuePolicy ? "one new submission" : "existing, then watch"}
       </Typography>
     </Box>
-    <Box data-worker-column="status" role="status" aria-label={`${instance.name}: ${state}. ${reason || ""} ${countText}`} sx={{ minWidth: 0, gridColumn: { xs: "2 / -1", md: "auto" } }}>
-      <Typography variant="caption" component="p" noWrap title={reason || state} sx={{ m: 0, lineHeight: 1.5 }}>
-        <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>{state}</Box>{reason && ` · ${reason}`}
+    <Box data-worker-column="status" role="status" aria-label={`${instance.name}: ${state}.${failed && worker ? " Action failed." : ""} ${reason || ""} ${countText}`} sx={{ minWidth: 0, gridColumn: { xs: "2 / -1", md: "auto" } }}>
+      <Typography variant="caption" component="p" noWrap={!failed} title={reason || state} sx={{ m: 0, lineHeight: 1.5, overflowWrap: "anywhere" }}>
+        <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>{state}</Box>
+        {failed && worker && <> · <Box component="span" sx={{ fontWeight: 600 }}>Action failed</Box></>}
+        {reason && <> · <Box component="span" data-worker-reason>{reason}</Box></>}
       </Typography>
       {countText && <Typography variant="caption" component="p" sx={{ m: 0, fontSize: "0.6875rem", lineHeight: 1.4 }}>{countText}</Typography>}
     </Box>

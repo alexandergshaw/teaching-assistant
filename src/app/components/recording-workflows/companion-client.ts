@@ -54,6 +54,7 @@ export const isStrayerQueueTab = (tab: CompanionTab) => tab.origin === "https://
 export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, instance: ManagedInstance,
   institution: ManagedInstitution | undefined, windows: CompanionWindow[], selectedTab: CompanionTab | undefined, bindingToken: string, mode: NonNullable<WorkerSnapshot["mode"]> = "once") {
   if (!ownerId.trim()) throw new Error("Sign in before running a workflow.");
+  if (instance.archivedQueueRun) throw new Error("This previous queue run is read-only.");
   if (!institution?.origin) throw new Error("Set a verified LMS URL for this institution before running.");
   if (!workflow.assignmentInstitutionIds.includes(instance.institutionId)) throw new Error("Assign this workflow to the institution before running.");
   if (workflow.id !== instance.workflowId || institution.id !== instance.institutionId) throw new Error("The workflow or institution binding changed. Refresh the library.");

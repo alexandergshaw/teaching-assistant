@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changeWorkflowManager, getInstanceScope, getWorkflowManager, getWorkflowWindowScope, managerInstitutions } from "./recorded-workflow-manager-storage";
+import { queuePaginationError, queueEvidenceReason, queueRecoveryCommand, queueRecoveryEvidence } from "./recorded-queue-recovery";
 
 type Row = Record<string, unknown>;
 type Db = Parameters<typeof changeWorkflowManager>[0];
@@ -73,6 +74,65 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("recovers exactly one verified pre-dispatch FAC failure and permanently revokes the previous row's scope", async () => {
+    const fixture = database();
+    const { db } = fixture;
+    const origin = "https://canvas.strayer.edu";
+    const queueUrl = "https://fac.strayer.edu/grading/needs-grading";
+    fixture.tables.institution_fields[0].fields = [{ id: "lmsUrl", value: origin }];
+    const steps = [{ kind: "rubricFromReport", target: "Quiz report", timeSec: 0 }, { kind: "generateFeedback", target: "Draft", timeSec: 1 }];
+    await changeWorkflowManager(db, "a", { ...save, recipe: { ...recipe, steps }, url: origin });
+    await changeWorkflowManager(db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    for (const [id, name] of [[firstId, "Quiz review A"], [secondId, "Quiz review B"]]) {
+      await changeWorkflowManager(db, "a", { action: "createInstance", workflowId, id, name, institutionId: "SCHOOL@old", windowId: null });
+    }
+    await changeWorkflowManager(db, "a", { action: "claimWorkflowWindow", workflowId, instanceId: firstId, institutionId: "SCHOOL@old",
+      expectedInstitutionRevision: 0, url: origin, windowId: 11, dedicatedWindowSession: firstId, previousWindowId: null, previousDedicatedWindowSession: null });
+    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
+    const { instances: [first, sibling], workflows: [workflow] } = await getWorkflowManager(db, "a");
+    const observed = { updatedAt: 1733946720000, tabId: 5 };
+    const worker = { ...observed, state: "blocked", reason: queueEvidenceReason, status: queuePaginationError, mode: "queue", key: queueUrl,
+      ownerId: "a", workflowId, instanceId: firstId, windowId: 11, institutionId: "SCHOOL@old", institutionOrigin: origin,
+      bindingToken: secondId, dedicatedWindowSession: firstId, workflowVersion: 1, approvedScope: null };
+    const browser = { version: "1.4.0", bindingToken: secondId };
+    const command = queueRecoveryCommand(worker, "a", workflow, first, observed, browser, sourceId);
+    expect(() => queueRecoveryCommand(worker, "a", workflow, first, { ...observed, updatedAt: 100 }, browser, sourceId)).toThrow();
+    expect(() => queueRecoveryCommand(worker, "a", workflow, first, observed, { ...browser, version: "1.4.1" }, sourceId)).toThrow();
+    expect(() => queueRecoveryCommand(worker, "a", workflow, first, observed, { ...browser, bindingToken: firstId }, sourceId)).toThrow();
+    const writes = fixture.writeCount();
+    for (const patch of [{ state: "idle" }, { mode: "once" }, { status: "Another error" }, { reason: "another" }, { ownerId: "b" },
+      { instanceId: secondId }, { workflowVersion: 2 }, { dedicatedWindowSession: secondId }, { bindingToken: firstId },
+      { institutionId: "OTHER" }, { institutionOrigin: "https://other.test" }, { key: origin }, { windowId: 22 }, { tabId: -1 },
+      { approvedScope: "selected" }, { queueCandidate: {} }, { queueWeek: 2 }, { activeTabId: 7 }, { activeKey: "selected" },
+      { inFlight: true }, { completedAttempt: true }, { resumeToken: "paused" }]) {
+      expect(queueRecoveryEvidence({ ...worker, ...patch }, "a", workflow, first)).toBeNull();
+      await expect(changeWorkflowManager(db, "a", { ...command, worker: { ...worker, ...patch } })).rejects.toMatchObject({ status: 409 });
+    }
+    await expect(changeWorkflowManager(db, "a", { ...command, expectedInstitutionRevision: 1 })).rejects.toMatchObject({ status: 409 });
+    await expect(changeWorkflowManager(db, "a", { ...command, successorId: secondId })).rejects.toMatchObject({ status: 409 });
+    await expect(changeWorkflowManager(db, "b", command)).rejects.toMatchObject({ status: 404 });
+    expect(fixture.writeCount()).toBe(writes);
+    await changeWorkflowManager(db, "a", command);
+    await changeWorkflowManager(db, "a", command);
+    expect(fixture.writeCount()).toBe(writes + 1);
+    const after = await getWorkflowManager(db, "a");
+    expect(after.instances).toEqual([
+      { ...first, archivedQueueRun: { ...observed, successorId: sourceId, status: queuePaginationError, reason: queueEvidenceReason } },
+      sibling, { id: sourceId, workflowId, institutionId: first.institutionId, name: first.name, windowId: null },
+    ]);
+    await expect(getInstanceScope(db, "a", workflowId, firstId)).rejects.toMatchObject({ status: 404 });
+    await expect(getWorkflowWindowScope(db, "a", workflowId, firstId)).rejects.toMatchObject({ status: 404 });
+    await expect(getInstanceScope(db, "a", workflowId, sourceId)).rejects.toMatchObject({ status: 404 });
+    expect(await getWorkflowWindowScope(db, "a", workflowId, sourceId)).toMatchObject({ windowId: null, bindingToken: null });
+    for (const action of ["removeInstance", "bindInstance", "setInstanceInstitution", "disconnectWorkflowWindow"]) {
+      await expect(changeWorkflowManager(db, "a", { action, workflowId, instanceId: firstId })).rejects.toMatchObject({ status: 409 });
+    }
+    await expect(changeWorkflowManager(db, "a", { ...command, successorId: workflowId })).rejects.toMatchObject({ status: 409 });
+    await changeWorkflowManager(db, "a", { action: "removeInstance", workflowId, instanceId: sourceId });
+    await changeWorkflowManager(db, "a", command);
+    await expect(changeWorkflowManager(db, "a", { action: "createInstance", workflowId, id: sourceId, institutionId: first.institutionId, windowId: null })).rejects.toMatchObject({ status: 409 });
+    expect((await getWorkflowManager(db, "a")).instances.map(i => i.id)).toEqual([firstId, secondId]);
+  });
   it("exposes validated institution icons only within the current owner's current directory", async () => {
     const fixture = database();
     const logo = "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoBAAEAAUAmJaACdLoB+AADsAD+9Bi3/q0PlofLQ/hIf+Uq8FjdmwAA";

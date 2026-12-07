@@ -12,12 +12,12 @@ const workflow: ManagedWorkflow = { id: "w", title: "Review", version: 1, url: q
 function fixture(saved = workflow, capabilities = {}, tab = queueTab) {
   const data = { ownerId: "owner", instances: [instance], workflows: [saved], institutions: [{ id: "school", label: "School", origin: "https://canvas.strayer.edu" }] };
   const browser = { version: "1.5.0", windows: [{ id: 7, tabs: [tab] }], bindingToken: "binding", queueAvailable: true, backlogAvailable: true, watchAvailable: true,
-    recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, ...capabilities };
+    recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true, ...capabilities };
   const sent: Record<string, unknown>[] = [];
   vi.stubGlobal("window", { chrome: { runtime: { sendMessage: (_id: string, command: Record<string, unknown>, callback: (reply: object) => void) => {
-    sent.push(command); callback(command.action === "workerPrepareQueue" ? { queueTab } : { worker: { ownerId: "owner", instanceId: "i" } });
+    sent.push(command); callback(command.action === "workerPrepareQueue" ? { queueTab } : { worker: { ownerId: "owner", instanceId: "i", state: "running" } });
   } } } });
-  const manager = { ownerId: "owner", current: () => true, bindingToken: "binding", request: vi.fn(async () => data), refreshBrowser: vi.fn(async () => browser), refreshWorkers: vi.fn() } as unknown as ReturnType<typeof useWorkflowManager>;
+  const manager = { ownerId: "owner", current: () => true, bindingToken: "binding", request: vi.fn(async () => data), refreshBrowser: vi.fn(async () => browser), refreshWorkers: vi.fn(async () => {}) } as unknown as ReturnType<typeof useWorkflowManager>;
   const openWindow = vi.fn(async () => {});
   const run = (mode: InstanceRunMode = "queue-backlog", worker?: WorkerSnapshot) => startInstanceWorker({ manager, workflow: saved, instance, mode, tab, worker, openWindow });
   return { manager, browser, data, sent, openWindow, run };
@@ -49,6 +49,15 @@ describe("explicit instance Start", () => {
     await expect(outdated.run("queue")).rejects.toThrow(/Download companion/); expect(outdated.sent).toEqual([]);
     const ready = fixture(configured); await ready.run("queue");
     expect(ready.sent[1]).toMatchObject({ queuePolicy: "one-new", recipe: configured.recipe });
+  });
+  it("requires selected-section support for subsets, while old all-section configurations still work", async () => {
+    const queue = { source: "strayer-needs-grading" as const, courseCode: "CIS110", sections: ["001", "002"], assignment: "all-assignments" as const, weeks: [], policy: "existing-and-new" as const };
+    const saved = { ...workflow, recipe: { ...workflow.recipe, queue } };
+    const outdated = fixture(saved, { selectedFacSectionsAvailable: false });
+    await expect(outdated.run()).rejects.toThrow(/Download companion/); expect(outdated.sent).toEqual([]);
+    const ready = fixture(saved); await ready.run(); expect(ready.sent[1]).toMatchObject({ recipe: { queue } });
+    const all = fixture({ ...saved, recipe: { ...saved.recipe, queue: { ...queue, courseCode: "CIS376", sections: "all" } } }, { selectedFacSectionsAvailable: false });
+    await all.run(); expect(all.sent[1]).toMatchObject({ recipe: { queue: { courseCode: "CIS376", sections: "all" } } });
   });
   it("revokes backlog on a later older handshake and rejects a replaced prepared tab", async () => {
     const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, backlogAvailable: vi.mocked(f.manager.refreshBrowser).mock.calls.length < 3 }));

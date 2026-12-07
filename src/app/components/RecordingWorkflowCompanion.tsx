@@ -146,7 +146,7 @@ export default function RecordingWorkflowCompanion() {
   }
 
   const included = frames.filter(frame => frame.included).length;
-  return <><Box component="section" aria-label="Teach a workflow from a recording" sx={{ ...grid, m: 2 }}>
+  const authoring = <Box component="section" aria-label="Teach a workflow from a recording" sx={{ ...grid, m: 2 }}>
     <Typography component="h2" variant="h6">Teach a workflow from a recording</Typography>
       <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
       <Box sx={buttons}>
@@ -197,11 +197,10 @@ export default function RecordingWorkflowCompanion() {
         </Box>}
       </Box>}
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
-  </Box>
-    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} draftVersion={draft.version} initialUrl={draft.url} onReview={workflow => {
+  </Box>;
+  return <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} draftVersion={draft.version} initialUrl={draft.url} onReview={workflow => {
       focusReview.current = true; setRecipe({ ...workflow.recipe }); setSourceFile(null); setSourceReference(workflow.sourceRecordingId ? { id: workflow.sourceRecordingId, name: workflow.sourceRecordingName } : null);
       setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay();
       setDraft(previous => ({ version: previous.version + 1, url: workflow.url ?? null }));
-    }} />
-  </>;
+    }}>{authoring}</RecordedWorkflowManager>;
 }

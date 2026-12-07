@@ -1,7 +1,7 @@
 export type RecordingQueueConfig = {
   source: "strayer-needs-grading";
   courseCode: string;
-  sections: "all";
+  sections: "all" | string[];
   assignment: "all-assignments" | "weekly-extra-credit-quiz";
   weeks: number[];
   policy: "existing-and-new" | "one-new";
@@ -19,16 +19,33 @@ export type RecordingRecipe = {
 
 const kinds = new Set(["verify", "expand", "tab", "manual", "rubricFromReport", "generateFeedback"]);
 
+/** Human-entered section numbers become portable, canonical section codes. */
+export function parseRecordingSectionInput(value: string): string[] {
+  if (!/^\s*\d{1,3}(?:\s*,\s*\d{1,3})*\s*$/.test(value)) throw new Error("Enter section numbers 1–999 separated by commas.");
+  const sections = value.split(",").map(section => section.trim().padStart(3, "0"));
+  if (sections.includes("000") || sections.length > 999 || new Set(sections).size !== sections.length) {
+    throw new Error("Choose distinct sections 1–999; repeated section numbers are not allowed.");
+  }
+  return sections.sort();
+}
+
+export function recordingSectionScope(sections: RecordingQueueConfig["sections"]): string {
+  return sections === "all" ? "all sections" : `sections ${sections.join(", ")}`;
+}
+
 export function parseRecordingQueueConfig(value: unknown): RecordingQueueConfig {
   const queue = object(value, ["source", "courseCode", "sections", "assignment", "weeks", "policy"]);
   const courseCode = typeof queue.courseCode === "string" ? queue.courseCode.trim().toUpperCase() : "";
-  if (queue.source !== "strayer-needs-grading" || !/^[A-Z]{2,8}[0-9]{2,4}$/.test(courseCode) || queue.sections !== "all" ||
+  const sections = queue.sections === "all" ? "all" : Array.isArray(queue.sections) && queue.sections.length >= 1 && queue.sections.length <= 999 &&
+    new Set(queue.sections).size === queue.sections.length && Array.from(queue.sections).every(section => typeof section === "string" && /^(?!000)[0-9]{3}$/.test(section))
+    ? [...queue.sections].sort() as string[] : null;
+  if (queue.source !== "strayer-needs-grading" || !/^[A-Z]{2,8}[0-9]{2,4}$/.test(courseCode) || sections === null ||
       !["all-assignments", "weekly-extra-credit-quiz"].includes(String(queue.assignment)) || !["existing-and-new", "one-new"].includes(String(queue.policy)) ||
       !Array.isArray(queue.weeks) || queue.weeks.length > 99 || new Set(queue.weeks).size !== queue.weeks.length ||
       !queue.weeks.every(week => typeof week === "number" && Number.isInteger(week) && week >= 1 && week <= 99)) {
-    throw new Error("Choose a valid Strayer course, weeks 1–99 and startup policy.");
+    throw new Error("Choose a valid Strayer course, all sections or distinct three-digit sections 001–999, weeks 1–99 and startup policy.");
   }
-  return { source: "strayer-needs-grading", courseCode, sections: "all", assignment: queue.assignment as RecordingQueueConfig["assignment"],
+  return { source: "strayer-needs-grading", courseCode, sections, assignment: queue.assignment as RecordingQueueConfig["assignment"],
     weeks: [...new Set<number>(queue.weeks)].sort((a, b) => a - b), policy: queue.policy as RecordingQueueConfig["policy"] };
 }
 

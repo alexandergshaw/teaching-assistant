@@ -602,7 +602,7 @@ async function nativeQueueFixture(saved,options={}) {
   f.chrome.scripting.executeScript=async arg=>{
     if(!['readFacQueue','reconcileFacCourseFilter'].includes(arg.func.name)) return exec(arg);
     if(arg.func.name==='readFacQueue') {
-      assert.deepEqual(Array.from(arg.args[1]),options.sections || targetSections,'production must supply the verified dynamic section scope');
+      assert.deepEqual(Array.from(arg.args[1]),options.expectedSections || options.sections || targetSections,'production must supply the verified dynamic section scope');
       await native.beforeRead?.();
     } else await native.beforeReconcile?.();
     return [{frameId:0,documentId:arg.target.documentIds[0],result:await f.runFac(arg.func,arg.args,dom.document)}];
@@ -623,10 +623,11 @@ async function nativeQueueFixture(saved,options={}) {
   };
   return native;
 }
-async function finishQueue(f) {
+async function finishQueue(f,instanceId='instance-a') {
   for(let n=0;n<5000;n++) {
     if(n%10===0)await new Promise(resolve=>setImmediate(resolve));
-    const result=await drainWorker(f);
+    const observed=await drainWorker(f);
+    const result=observed?.instanceId===instanceId?observed:(await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId})).workers[0];
     if(result && !['running','watching','stopping','pausing'].includes(result.state)) return result;
   }
   assert.fail('FAC worker did not reach a bounded observation result: '+JSON.stringify(f.storage.workerInstances?.map(worker=>({state:worker.state,reason:worker.reason,items:worker.queueItems?.map(item=>item.state)}))));
@@ -758,8 +759,8 @@ await check('a failed final predispatch FAC read clears candidate and retries wi
 });
 // Separate real page-action fixtures preserve each attempt's editor and rubric.
 // Reusing one editor would falsely report every later item as an existing draft.
-async function backlogFixture({saved, rows=facRows(3), configure=()=>{}, previousPages,sections}={}) {
-  const native=await nativeQueueFixture(saved,{sections});
+async function backlogFixture({saved, rows=facRows(3), configure=()=>{}, previousPages,sections,facOptions={}}={}) {
+  const native=await nativeQueueFixture(saved,{...facOptions,sections});
   const {f,dom,opened}=native;
   native.request.queuePolicy='existing-and-new';
   dom.state.rows=rows;dom.render();
@@ -918,10 +919,10 @@ await check('backlog concurrent separately authorized instances reserve the same
   const create=f.chrome.tabs.create;f.chrome.tabs.create=async options=>{const tab=await create({...options,windowId:101});tab.windowId=options.windowId;return tab;};
   const requestB={...request,instanceId:'instance-b',windowId:404,tabId:5,dedicatedWindowSession:'window-session-b'};
   const starts=await Promise.allSettled([f.api.handle(request),f.api.handle(requestB)]);
-  assert.equal(starts.filter(result=>result.status==='fulfilled').length,1,'the shared FAC source currently permits one active instance');
+  assert.equal(starts.filter(result=>result.status==='fulfilled').length,2,'distinct assigned windows may observe the shared FAC source independently');
   for(let i=0;i<500;i++){
     const state=await f.api.handle({action:'workerStatus',ownerId:'account-a'});
-    if(state.workers.length===1&&state.workers.every(worker=>worker.state==='idle'))break;
+    if(state.workers.length===2&&state.workers.every(worker=>worker.state==='idle'))break;
     if(i===499)assert.fail('Concurrent backlog workers did not settle');
   }
   const status=await f.api.handle({action:'workerStatus',ownerId:'account-a'});
@@ -1081,8 +1082,11 @@ await check('configured backlog refuses stale saved version or course configurat
 await check('configured queue recipe parsers agree on normalization and reject broad or malformed configuration',()=>{
   const companion=fixture().api.parseReplayRecipe;
   const base={title:'Configured queue',steps:['rubricFromReport','generateFeedback'].map(kind=>({kind,target:'Reviewed course quiz',timeSec:0})),queue:queueConfig()};
-  for(const queue of [queueConfig(),queueConfig({courseCode:' acc100 ',weeks:[12,2,9]}),queueConfig({policy:'one-new',weeks:[]})]){
+  for(const queue of [queueConfig(),queueConfig({courseCode:' acc100 ',weeks:[12,2,9]}),queueConfig({policy:'one-new',weeks:[]}),queueConfig({courseCode:'CIS110',sections:['033','030']})]){
     assert.deepEqual(JSON.parse(JSON.stringify(companion({...base,queue}))),parseRecordingRecipe({...base,queue}));
+  }
+  for(const sections of [[],['030','030'],['30'],[30],['000'],['1000'],[' 030'],['030',null],new Array(2),Object.assign(new Array(2),{0:'030'})]){
+    const queue=queueConfig({sections});assert.throws(()=>companion({...base,queue}));assert.throws(()=>parseRecordingRecipe({...base,queue}));
   }
   for(const queue of [queueConfig({weeks:[9,9]}),queueConfig({weeks:[0]}),queueConfig({weeks:[100]}),queueConfig({weeks:['9']}),queueConfig({weeks:Array(100).fill(9)}),queueConfig({sections:'any'}),queueConfig({source:'canvas'}),queueConfig({assignment:'anything'}),queueConfig({courseCode:'CIS376|ACC100'}),queueConfig({unknown:true}),queueConfig({policy:'everything'})]){
     assert.throws(()=>companion({...base,queue}));assert.throws(()=>parseRecordingRecipe({...base,queue}));
@@ -1117,6 +1121,7 @@ await check('backlog preserves matching attempt already open in another window w
   assert.equal(result.queueCounts.needsReview,1);assert.equal(opened.length,0);assert.equal(clickCount(pages,'trigger'),0);assert.deepEqual(f.tabs.get(30),existing);
 });
 await (await import('./strayer-companion-assessment.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts});
+await (await import('./strayer-companion-sections.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts,element,reportText});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
   const expected=readdirSync(new URL('./strayer-companion/',import.meta.url)).sort();
@@ -1135,7 +1140,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, '1.5.0');
+  assert.equal(manifest.version, '1.5.1');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [

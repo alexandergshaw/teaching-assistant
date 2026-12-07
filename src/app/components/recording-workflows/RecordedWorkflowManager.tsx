@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -23,6 +23,7 @@ import WorkflowAssignments from "./WorkflowAssignments";
 import WorkflowInstanceRow from "./WorkflowInstanceRow";
 import WorkflowUrl from "./WorkflowUrl";
 import WorkflowQueueSettings from "./WorkflowQueueSettings";
+import WorkflowQuickStart from "./WorkflowQuickStart";
 import WorkflowSaveControls from "./WorkflowSaveControls";
 import { updateInstanceDraft, type InstanceDraft } from "./instance-draft";
 import { useWorkflowManager } from "./useWorkflowManager";
@@ -34,11 +35,12 @@ const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(
 const noInstances: ManagedInstance[] = [];
 const noWorkflows: ManagedWorkflow[] = [];
 
-export default function RecordedWorkflowManager({ recipe, sourceFile, sourceReference, draftBusy, draftVersion = 0, initialUrl = null, onReview }: {
+export default function RecordedWorkflowManager({ recipe, sourceFile, sourceReference, draftBusy, draftVersion = 0, initialUrl = null, onReview, children }: {
   recipe: RecordingRecipe | null; sourceFile: File | null; sourceReference: { id: string; name: string | null } | null;
   draftBusy: boolean;
   draftVersion?: number; initialUrl?: string | null;
   onReview: (workflow: ManagedWorkflow) => void;
+  children?: ReactNode;
 }) {
   const manager = useWorkflowManager();
   const [query, setQuery] = useState("");
@@ -79,7 +81,10 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
     }
   };
 
-  return <Box component="section" aria-label="Saved recorded workflows" sx={{ display: "grid", gap: 2, m: 2, p: 2, border: 1, borderColor: "divider", borderRadius: 1, minWidth: 0 }}>
+  return <>
+    {manager.ownerId && <WorkflowQuickStart key={manager.ownerId} manager={manager} instanceWindows={instanceWindows} />}
+    {children}
+    <Box component="section" aria-label="Saved recorded workflows" sx={{ display: "grid", gap: 2, m: 2, p: 2, border: 1, borderColor: "divider", borderRadius: 1, minWidth: 0 }}>
     <Typography component="h2" variant="h6">Saved workflows and instances</Typography>
     <Typography variant="body2">Save reviewed workflows to your account, explicitly assign institutions, and create as many instances as you need. Each instance uses its selected Chrome window and attempt. Saved settings return after sign-in; runs never start automatically.</Typography>
     {!manager.ownerId ? <Alert severity="info">Sign in to save and manage reusable workflows.</Alert> : <>
@@ -99,7 +104,7 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
         if (query.trim()) setExpanded(new Set(workflowTableGroups(data, value, query).flatMap(group => [group.id, ...group.items.map(item => workflowRowScope(group, item.workflow.id))])));
       }}><ToggleButton value="workflow" sx={{ gap: 1 }}><WorkflowActionIcon kind="workflow" />By workflow</ToggleButton><ToggleButton value="institution" sx={{ gap: 1 }}><WorkflowActionIcon kind="institution" />By institution</ToggleButton></ToggleButtonGroup>
       <Typography variant="body2">Install the unpacked companion in Chrome Extensions with Developer mode enabled. Open the target page in your chosen window. For pages outside Strayer, click the companion toolbar icon to bind the tab, then refresh Chrome windows here.</Typography>
-      <Alert severity="info">Run processes the selected attempt once. Optional watching checks open Strayer attempts in that window, course and assignment only when the final grade, criterion score and draft are empty and the report is verified. To monitor new CIS376 extra-credit quizzes, open fac.strayer.edu/grading/needs-grading in a tab in the dedicated window for this instance. You can leave its Canvas dashboard open in another tab. Refresh Chrome windows here and choose Wait for one new submission. The monitor opens one eligible attempt and stops at an unposted draft. Other explicitly bound pages support approved page checks and navigation only. Pause and Stop take effect at safe step boundaries.</Alert>
+      <Alert severity="info">Quick start opens each selected instance’s dedicated window, prepares FAC, and uses its saved course, section, assignment and week settings. Existing-and-new mode grades existing eligible submissions, then watches for new arrivals. One-new mode waits for one new submission and stops at an unposted draft. Opening a URL or thumbnail only opens or focuses its window. Other workflows support running the selected attempt once or watching open Strayer attempts. Pause and Stop take effect at safe step boundaries.</Alert>
       <Box aria-live="polite" aria-atomic="true">{manager.error && <Alert severity="error">{manager.error}</Alert>}{manager.notice && <Alert severity="info">{manager.notice}</Alert>}</Box>
       {!data ? <Typography role="status">{manager.error ? "The saved library is unavailable. Refresh to retry." : "Loading saved workflows..."}</Typography> : <TableContainer tabIndex={0} role="region" aria-label="Workflow management table">
         <Table size="small" aria-label="Saved workflows with institution instances" sx={{
@@ -178,5 +183,5 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
         </Table>
       </TableContainer>}
     </>}
-  </Box>;
+  </Box></>;
 }

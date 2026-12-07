@@ -36,6 +36,7 @@ window.__fixture={ratings:0,generations:0,posts:0};document.addEventListener('cl
 function reportHtml(id){return `<!doctype html><style>canvas{display:block;width:640px;height:900px}.textLayer{white-space:pre-wrap}</style><span id="numPages">of 1</span><div class="Pages"><div class="Page-container"><div class="Page PageComponent" data-pagenumber="0"><div class="Page-canvas-container"><canvas class="pageContainer" width="640" height="900"></canvas></div>${id===1001?`<div class="textLayer">${quizReport}</div>`:''}</div></div></div><img hidden src="data:image/jpeg;base64,${screenshot}" onload="document.querySelector('canvas').getContext('2d').drawImage(this,0,0)">`;}
 
 let context,worker,record;const denied=[],assessments=[],requests=[];
+const navigationDelayMs=350;
 const configuration={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
 const certificateDirectory=mkdtempSync(path.join(tmpdir(),'companion-assessment-fixture-'));
 const key=path.join(certificateDirectory,'key.pem'),cert=path.join(certificateDirectory,'cert.pem');
@@ -47,7 +48,7 @@ const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(
   try{
     if(url.href===fac)return reply(200,facHtml());
     if(url.origin===canvasOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic Canvas dashboard</h1>');
-    if(url.origin===canvasOrigin&&url.pathname.includes('/speed_grader'))return reply(200,attemptHtml(Number(url.searchParams.get('student_id'))));
+    if(url.origin===canvasOrigin&&url.pathname.includes('/speed_grader')){await new Promise(resolve=>setTimeout(resolve,navigationDelayMs));return reply(200,attemptHtml(Number(url.searchParams.get('student_id'))));}
     if(url.origin===canvasOrigin&&url.pathname.startsWith('/preview/redirect/'))return reply(302,'','text/html',{location:'https://canvadocs.instructure.com/sessions/'+url.pathname.split('/').at(-1)});
     if(url.origin==='https://canvadocs.instructure.com'&&url.pathname.startsWith('/sessions/'))return reply(200,reportHtml(Number(url.pathname.split('/').at(-1))));
     if(url.origin===appOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic signed-in workflow app</h1>');
@@ -68,7 +69,7 @@ async function diagnostics(){
   const items=worker?await worker.evaluate(async()=>((await chrome.storage.session.get('workerInstances')).workerInstances||[]).flatMap(worker=>(worker.queueItems||[]).map(item=>({state:item.state,reason:item.reason})))).catch(error=>({error:error.message})):[];
   const tabs=worker?await worker.evaluate(async()=>Promise.all((await chrome.tabs.query({})).map(async tab=>({id:tab.id,windowId:tab.windowId,url:tab.url,pendingUrl:tab.pendingUrl,status:tab.status,frames:(await chrome.webNavigation.getAllFrames({tabId:tab.id}).catch(()=>[])).map(frame=>({frameId:frame.frameId,documentId:frame.documentId,url:frame.url,lifecycle:frame.documentLifecycle}))})))).catch(error=>({error:error.message})):[];
   const states=[];for(const page of context?.pages()||[]){states.push({url:sanitizeUrl(page.url()),state:await page.evaluate(()=>({readyState:document.readyState,title:document.title,filterChanges:window.__fixture?.changes,selectedCourseCount:window.__fixture?.selected?.size,ratings:window.__fixture?.ratings,generations:window.__fixture?.generations,posts:window.__fixture?.posts,rubricScoreCount:document.querySelectorAll('input[id^="score-"]').length,previewCount:document.querySelectorAll('#submission-preview-iframe').length,canvasCount:document.querySelectorAll('canvas').length})).catch(error=>({error:error.message}))});}
-  return {facServed:requests.filter(request=>request.origin+request.path===fac).length,assessments:assessments.length,items,requests,denied,tabs:Array.isArray(tabs)?tabs.map(tab=>({...tab,url:sanitizeUrl(tab.url),pendingUrl:sanitizeUrl(tab.pendingUrl),frames:tab.frames.map(frame=>({...frame,url:sanitizeUrl(frame.url)}))})):tabs,states};
+  return {navigationDelayMs,facServed:requests.filter(request=>request.origin+request.path===fac).length,assessments:assessments.length,items,requests,denied,tabs:Array.isArray(tabs)?tabs.map(tab=>({...tab,url:sanitizeUrl(tab.url),pendingUrl:sanitizeUrl(tab.pendingUrl),frames:tab.frames.map(frame=>({...frame,url:sanitizeUrl(frame.url)}))})):tabs,states};
 }
 try{
   // TLS host mapping covers extension-created first navigations as well as
@@ -97,6 +98,6 @@ try{
   for(const page of grading){const state=await page.evaluate(()=>({...window.__fixture,grade:document.querySelector('#final').value,draft:document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body.innerText,scores:[...document.querySelectorAll('input[id^="score-"]')].map(input=>input.value)}));assert.equal(state.generations,1);assert.equal(state.posts,0);assert.equal(state.grade,'');assert.ok(state.draft);assert.deepEqual(state.scores,page.url().includes('student_id=1001')?['7']:['10','10']);}
   const bTabs=await worker.evaluate(async windowId=>chrome.tabs.query({windowId}),created.b);assert.equal(bTabs.length,1);assert.equal(bTabs[0].url,canvasOrigin+'/');
   assert.equal(denied.filter(url=>typeof url==='string'&&url.includes('forbidden-post')).length,0);assert.equal((await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
-  console.log(JSON.stringify({fixture:'packaged all-assignment Chromium flow',version,counts:result.queueCounts,assessments:assessments.length,facServed:requests.filter(request=>request.origin+request.path===fac).length,postingActions:0,windowBUntouched:true,realAccountsUsed:0},null,2));
+  console.log(JSON.stringify({fixture:'packaged all-assignment Chromium flow',version,navigationDelayMs,counts:result.queueCounts,assessments:assessments.length,facServed:requests.filter(request=>request.origin+request.path===fac).length,postingActions:0,windowBUntouched:true,realAccountsUsed:0},null,2));
 }catch(error){console.error(JSON.stringify({failure:error.message,diagnostics:await diagnostics()},null,2));throw error;}
 finally{await context?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));if(path.resolve(certificateDirectory).startsWith(path.resolve(tmpdir())+path.sep))rmSync(certificateDirectory,{recursive:true,force:true});}

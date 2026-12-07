@@ -928,6 +928,45 @@ await check('backlog concurrent separately authorized instances reserve the same
   assert.equal(status.workers.reduce((sum,worker)=>sum+worker.queueCounts.drafted,0),1);
   assert.equal(clickCount(pages,'rating'),1);assert.equal(clickCount(pages,'trigger'),1);
 });
+await check('backlog new attempts wait for provisional pending URLs before strict scope and grading',async()=>{
+  for(const blank of [undefined,'about:blank']) {
+    const {f,request,pages,opened}=await backlogFixture();
+    const create=f.chrome.tabs.create,get=f.chrome.tabs.get,inject=f.chrome.scripting.executeScript;
+    const pending=new Map();
+    f.chrome.tabs.create=async options=>{
+      const tab=await create(options);pending.set(tab.id,{url:options.url,reads:0});
+      tab.url=blank;tab.pendingUrl=options.url;tab.status='loading';return {...tab};
+    };
+    f.chrome.tabs.get=async id=>{
+      const tab=await get(id),target=pending.get(id);
+      if(target&&++target.reads===3){tab.url=target.url;delete tab.pendingUrl;tab.status='complete';}
+      return tab;
+    };
+    f.chrome.scripting.executeScript=async arg=>{
+      const tab=f.tabs.get(arg.target.tabId);
+      if(pending.has(tab?.id))assert.equal(tab.pendingUrl,undefined,'attempt DOM must never be injected before committed URL');
+      return inject(arg);
+    };
+    await f.api.handle(request);const result=await finishQueue(f);
+    assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
+    assert.equal(opened.length,3);assert.equal(clickCount(pages,'rating'),3);assert.equal(clickCount(pages,'trigger'),3);
+  }
+});
+await check('backlog preserves wrong-window redirected or unrelated pending new attempts before all mutations',async()=>{
+  for(const failure of ['window','committed-other','pending-other']) {
+    const {f,request,pages}=await backlogFixture();const create=f.chrome.tabs.create;
+    f.chrome.tabs.create=async options=>{
+      const tab=await create(options);tab.status='loading';tab.pendingUrl=options.url;
+      if(failure==='window')tab.windowId=404;
+      if(failure==='committed-other')tab.url='https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&student_id=999999';
+      if(failure==='pending-other'){tab.url='about:blank';tab.pendingUrl='https://example.org/unrelated';}
+      return {...tab};
+    };
+    await f.api.handle(request);const result=await finishQueue(f);
+    assert.deepEqual(counts(result),{pending:0,drafted:0,skipped:0,needsReview:3},JSON.stringify(f.storage.workerInstances[0].queueItems));
+    assert.equal(clickCount(pages,'rating'),0);assert.equal(clickCount(pages,'trigger'),0);
+  }
+});
 await check('queue preparation requires authenticated assignment and only opens exact FAC on explicit request',async()=>{
   const {f,request}=await queueFixture();let opens=0;
   f.chrome.windows={get:async id=>({id,type:'normal'})};

@@ -21,9 +21,11 @@ describe("explicit instance execution boundary", () => {
     expect(readCompanionRunCapabilities(old)).toMatchObject({ watchAvailable: true, queueAvailable: false, backlogAvailable: false, recordedQueueConfigurationAvailable: false, generalAssignmentAssessmentAvailable: false });
     const updated = { ...old, capabilities: { ...capabilities, facCourseSelection: true } };
     expect(readCompanionRunCapabilities(updated)).toMatchObject({ watchAvailable: true, queueAvailable: true, backlogAvailable: false });
-    const configured = { ...updated, capabilities: { ...updated.capabilities, queueBacklog: true, recordedQueueConfiguration: true, generalAssignmentAssessment: true } };
-    expect(readCompanionRunCapabilities(configured)).toMatchObject({ backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true });
-    expect(readCompanionRunCapabilities({ ...configured, capabilities: { ...configured.capabilities, facCourseSelection: false } })).toMatchObject({ backlogAvailable: false, recordedQueueConfigurationAvailable: false, generalAssignmentAssessmentAvailable: false });
+    const configured = { ...updated, capabilities: { ...updated.capabilities, queueBacklog: true, recordedQueueConfiguration: true, generalAssignmentAssessment: true, selectedFacSections: true } };
+    expect(readCompanionRunCapabilities(configured)).toMatchObject({ backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true });
+    expect(readCompanionRunCapabilities({ ...configured, capabilities: { ...configured.capabilities, facCourseSelection: false } })).toMatchObject({ backlogAvailable: false, recordedQueueConfigurationAvailable: false, generalAssignmentAssessmentAvailable: false, selectedFacSectionsAvailable: false });
+    expect(readCompanionRunCapabilities(updated).selectedFacSectionsAvailable).toBe(false);
+    expect(readCompanionRunCapabilities({ ...configured, capabilities: { ...configured.capabilities, recordedQueueConfiguration: false } }).selectedFacSectionsAvailable).toBe(false);
     // A fresh older reply revokes availability even after a capable connection.
     expect(readCompanionRunCapabilities(old).queueAvailable).toBe(false);
     for (const capability of ["explicitStrayerTab", "automaticMonitoring", "pauseAtSafeBoundary", "queueDiscovery", "facCourseSelection"] as const) {

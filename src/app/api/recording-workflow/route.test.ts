@@ -13,6 +13,20 @@ const request = (body: unknown = { frames: [frame], goal: "Inspect report" }) =>
 beforeEach(() => { vi.clearAllMocks(); auth.mockResolvedValue({ id: "owner" }); model.mockResolvedValue({ ok: true, text: JSON.stringify(recipe) }); });
 
 describe("recording workflow compilation", () => {
+  it("compiles explicit selected-section evidence without broadening it", async () => {
+    const compiled = { title: "Review current assignment", steps: [{ kind: "rubricFromReport", target: "Assignment rubric and current submitted work", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 3 }],
+      queue: { source: "strayer-needs-grading", courseCode: "CIS110", sections: ["033", "030"], assignment: "all-assignments", weeks: [], policy: "existing-and-new" } };
+    model.mockResolvedValue({ ok: true, text: JSON.stringify(compiled) });
+    const response = await POST(request({ frames: [frame], goal: "CIS110 sections 30 and 33 only; all assignments and weeks, existing and new submissions" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ recipe: { ...compiled, queue: { ...compiled.queue, sections: ["030", "033"] } } });
+    const input = model.mock.calls[0][0];
+    expect(input.systemInstruction).toContain("Selected sections must be explicitly shown or requested");
+    expect(input.systemInstruction).toContain("omit queue rather than guessing");
+    expect(input.generationConfig.responseJsonSchema.properties.queue.properties.sections.anyOf[1]).toMatchObject({ type: "array", minItems: 1, maxItems: 999, uniqueItems: true });
+    model.mockResolvedValue({ ok: true, text: JSON.stringify({ ...compiled, queue: { ...compiled.queue, sections: ["30", "33"] } }) });
+    expect((await POST(request())).status).toBe(502);
+  });
   it.each(["all-assignments", "weekly-extra-credit-quiz"])("instructs Gemini to infer only explicit queue scope and validates native %s queue response", async assignment => {
     const queue = { source: "strayer-needs-grading", courseCode: " cis376 ", sections: "all", assignment, weeks: [3, 1], policy: "existing-and-new" };
     const compiled = { title: "Review current report", steps: [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 3 }], queue };

@@ -13,6 +13,23 @@ const request = (body: unknown = { frames: [frame], goal: "Inspect report" }) =>
 beforeEach(() => { vi.clearAllMocks(); auth.mockResolvedValue({ id: "owner" }); model.mockResolvedValue({ ok: true, text: JSON.stringify(recipe) }); });
 
 describe("recording workflow compilation", () => {
+  it.each(["all-assignments", "weekly-extra-credit-quiz"])("instructs Gemini to infer only explicit queue scope and validates native %s queue response", async assignment => {
+    const queue = { source: "strayer-needs-grading", courseCode: " cis376 ", sections: "all", assignment, weeks: [3, 1], policy: "existing-and-new" };
+    const compiled = { title: "Review current report", steps: [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 3 }], queue };
+    model.mockResolvedValue({ ok: true, text: JSON.stringify(compiled) });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ recipe: { ...compiled, queue: { ...queue, courseCode: "CIS376", weeks: [1, 3] } } });
+    const input = model.mock.calls[0][0];
+    expect(input.systemInstruction).toContain("Never guess a course or broaden a single observed section");
+    expect(input.systemInstruction).toContain("explicit user goal supplies ALL scope");
+    expect(input.systemInstruction).toContain("Never broaden a demonstrated quiz-only workflow to all assignments");
+    expect(input.systemInstruction).toContain("identifiable Week n label");
+    expect(input.generationConfig.responseJsonSchema.properties.queue.properties.assignment.enum).toEqual(["all-assignments", "weekly-extra-credit-quiz"]);
+    expect(input.generationConfig.responseJsonSchema.properties.queue.required).toEqual(["source", "courseCode", "sections", "assignment", "weeks", "policy"]);
+    model.mockResolvedValue({ ok: true, text: JSON.stringify({ ...recipe, queue }) });
+    expect((await POST(request())).status).toBe(502);
+  });
   it.each([
     { origin: "https://other.test" },
     { "sec-fetch-site": "cross-site" },

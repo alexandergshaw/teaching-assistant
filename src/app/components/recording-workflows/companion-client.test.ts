@@ -18,9 +18,12 @@ describe("explicit instance execution boundary", () => {
     const capabilities = { explicitStrayerTab: true, automaticMonitoring: true, pauseAtSafeBoundary: true, watchOpenStrayerAttempts: true, queueDiscovery: true };
     const old = { version: "1.4.2", capabilities, windows, bindingToken: "browser-session" };
     expect(readCompanionWindows(old)).toEqual(windows);
-    expect(readCompanionRunCapabilities(old)).toEqual({ watchAvailable: true, queueAvailable: false });
+    expect(readCompanionRunCapabilities(old)).toMatchObject({ watchAvailable: true, queueAvailable: false, backlogAvailable: false, recordedQueueConfigurationAvailable: false, generalAssignmentAssessmentAvailable: false });
     const updated = { ...old, capabilities: { ...capabilities, facCourseSelection: true } };
-    expect(readCompanionRunCapabilities(updated)).toEqual({ watchAvailable: true, queueAvailable: true });
+    expect(readCompanionRunCapabilities(updated)).toMatchObject({ watchAvailable: true, queueAvailable: true, backlogAvailable: false });
+    const configured = { ...updated, capabilities: { ...updated.capabilities, queueBacklog: true, recordedQueueConfiguration: true, generalAssignmentAssessment: true } };
+    expect(readCompanionRunCapabilities(configured)).toMatchObject({ backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true });
+    expect(readCompanionRunCapabilities({ ...configured, capabilities: { ...configured.capabilities, facCourseSelection: false } })).toMatchObject({ backlogAvailable: false, recordedQueueConfigurationAvailable: false, generalAssignmentAssessmentAvailable: false });
     // A fresh older reply revokes availability even after a capable connection.
     expect(readCompanionRunCapabilities(old).queueAvailable).toBe(false);
     for (const capability of ["explicitStrayerTab", "automaticMonitoring", "pauseAtSafeBoundary", "queueDiscovery", "facCourseSelection"] as const) {
@@ -36,7 +39,8 @@ describe("explicit instance execution boundary", () => {
     const queue = { ...tab, origin: "https://fac.strayer.edu", key: "https://fac.strayer.edu/grading/needs-grading" };
     const dedicated = { ...instance, dedicatedWindowSession: "window-session" };
     const run = (target = queue, bound: ManagedInstance = dedicated, recipe = workflow) => instanceRunRequest("owner", recipe, bound, institution, [{ id: 7, tabs: [target] }], target, "browser-session", "queue");
-    expect(run()).toMatchObject({ key: queue.key, dedicatedWindowSession: "window-session", tabId: queue.id });
+    expect(run()).toMatchObject({ key: queue.key, dedicatedWindowSession: "window-session", tabId: queue.id, institutionRevision: 0 });
+    expect(run(queue, { ...dedicated, institutionRevision: 3 }).institutionRevision).toBe(3);
     expect(() => run(queue, instance)).toThrow(/dedicated window/);
     expect(() => run(tab)).toThrow(/Needs Grading/);
     expect(() => run({ ...queue, key: queue.key + "?course=OTHER" })).toThrow(/Needs Grading/);

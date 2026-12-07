@@ -21,7 +21,7 @@ export default function WorkflowSaveControls({ recipe, sourceFile, sourceReferen
   return <Box sx={{ display: "grid", gap: 1 }}>
     <Typography variant="subtitle2">Ready to save: {recipe.title}</Typography>
     <TextField size="small" type="url" label="Workflow URL (optional)" value={url} disabled={manager.busy || draftBusy}
-      helperText="Save a direct link to the workflow's page. You can change or clear it later."
+      helperText={recipe.queue ? "Leave empty to use https://fac.strayer.edu/grading/needs-grading for this queue's dedicated window." : "Save a direct link to the workflow's page. You can change or clear it later."}
       slotProps={{ htmlInput: { maxLength: 4096, inputMode: "url" } }} onChange={event => setUrl(event.target.value)} />
     <FormControlLabel label={sourceFile ? "I reviewed these steps and want to save this workflow and its original recording privately to my account." : "I reviewed these steps and want to save this workflow to my account."}
       control={<Checkbox checked={accepted} disabled={manager.busy || draftBusy} onChange={(_, checked) => setReviewed(checked ? { recipe, sourceFile } : undefined)} />} />

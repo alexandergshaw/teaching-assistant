@@ -6,6 +6,7 @@ import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { RecordingRecipe } from "@/lib/recording-workflow";
+import RecordingQueueSettings from "./RecordingQueueSettings";
 
 const kinds = {
   verify: "Verify page or text",
@@ -31,13 +32,14 @@ export default function RecordingWorkflowEditor({ recipe, onChange, disabled }: 
   }
   return <Box sx={{ display: "grid", gap: 2 }}>
     <TextField label="Workflow title" value={recipe.title} disabled={disabled} onChange={e => onChange({ ...recipe, title: e.target.value })} />
+    <RecordingQueueSettings key={JSON.stringify(recipe)} recipe={recipe} onChange={onChange} disabled={disabled} />
     <Typography variant="body2">Review every step before replay. Moving steps keeps the recording time slots in order; update the times if needed. Manual steps pause for you. Verify targets and feedback against the current page.</Typography>
     <Box component="ol" sx={{ display: "grid", gap: 2, pl: 3, m: 0 }}>
       {recipe.steps.map((step, index) => <Box component="li" key={index}>
         <Box sx={{ display: "grid", gap: 1, p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 9rem" }, gap: 1 }}>
             <TextField select label={`Step ${index + 1} action`} value={step.kind} disabled={disabled} onChange={e => update(index, { kind: e.target.value as typeof step.kind })}>
-              {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              {Object.entries(kinds).map(([value, label]) => <MenuItem key={value} value={value}>{value === "rubricFromReport" && recipe.queue?.assignment === "all-assignments" ? "Assess assignment rubric and submitted work" : label}</MenuItem>)}
             </TextField>
             <TextField label="Recording time (s)" type="number" value={step.timeSec} disabled={disabled} slotProps={{ htmlInput: { min: 0, step: 0.1 } }} onChange={e => update(index, { timeSec: Number(e.target.value) || 0 })} />
           </Box>

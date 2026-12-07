@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b62d20708dead728f44dfc21b9f7e5772dac601c
+          ref: 2483841fe271db30f3a8ceefc0977503dc626ad8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +77,7 @@ jobs:
           (async () => {
             const extension = path.resolve(process.env.EXTENSION);
             const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json')));
-            assert.equal(manifest.version, '1.4.2');
+            assert.equal(manifest.version, '1.5.0');
             assert.deepEqual(manifest.optional_host_permissions, ['<all_urls>']);
             assert.ok(!manifest.host_permissions.includes('<all_urls>'));
             for (const file of ['workflow-windows.js', 'preview-permission.html', 'preview-permission.js']) assert.ok(fs.existsSync(path.join(extension, file)), file);
@@ -288,7 +288,7 @@ jobs:
           (async () => {
             assert.ok(process.env.EXTENSION, 'EXTENSION must name the unpacked packaged extension');
             const extension=path.resolve(process.env.EXTENSION);
-            assert.equal(JSON.parse(fs.readFileSync(path.join(extension,'manifest.json'),'utf8')).version,'1.4.2');
+            assert.equal(JSON.parse(fs.readFileSync(path.join(extension,'manifest.json'),'utf8')).version,'1.5.0');
             let context;
             const blocked=[];
             const checks=[];
@@ -306,7 +306,7 @@ jobs:
               const worker=context.serviceWorkers().find(candidate=>candidate.url().endsWith('/worker.js')) || await context.waitForEvent('serviceworker');
               assert.ok(worker.url().endsWith('/worker.js'));
               const shipped=await worker.evaluate(()=>({version:chrome.runtime.getManifest().version,reconcile:typeof reconcileFacCourseFilter,read:typeof readFacQueue}));
-              assert.deepEqual(shipped,{version:'1.4.2',reconcile:'function',read:'function'});
+              assert.deepEqual(shipped,{version:'1.5.0',reconcile:'function',read:'function'});
               const page=await context.newPage();
               await page.goto(fac,{waitUntil:'domcontentloaded'});
               const tabId=await worker.evaluate(async expected=>{
@@ -374,3 +374,6 @@ jobs:
           })().catch(error=>{console.error(error);process.exitCode=1;});
           FAC_FILTER_QA
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node fac-filter.cjs
+      - name: Verify mixed CIS376 assignments against the packaged Chrome companion
+        run: |
+          EXTENSION=/tmp/companion-harness/extension PLAYWRIGHT_MODULE=/tmp/companion-harness/node_modules/playwright xvfb-run -a node tools/strayer-companion-browser.test.mjs

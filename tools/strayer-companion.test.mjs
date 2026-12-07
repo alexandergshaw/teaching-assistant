@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
 import JSZip from 'jszip';
 import { execFileSync } from 'node:child_process';
 import { parseRecordingRecipe } from '../src/lib/recording-workflow.ts';
@@ -63,22 +64,28 @@ function fixture(initialStorage = {}) {
         if (injectionMode === 'null') return [{frameId:0,documentId:target.documentIds[0],result:null}];
         if (injectionMode === 'wrong-document') return [{frameId:0,documentId:'replacement-document',result:{ok:true,value:'unexpected'}}];
         const isReport = target.documentIds[0] === 'report-doc';
-        context.location = {href: isReport ? preview : tabs.get(target.tabId).url};
+        const locationUrl=isReport ? preview : tabs.get(target.tabId).url;
+        context.location = {href:locationUrl,origin:new URL(locationUrl).origin};
         context.document = isReport ? reportDoc : top;
         context.window = isReport ? reportSelf : topWindow;
         context.self = isReport ? reportSelf : topWindow;
         context.parent = topWindow;
-        return [{frameId: isReport ? 10 : 0, documentId: target.documentIds[0], result: await func(...args)}];
+        const injected=vm.runInContext(`(${func.toString()})`,context);
+        return [{frameId: isReport ? 10 : 0, documentId: target.documentIds[0], result: await injected(...args)}];
       }}, runtime: {onMessageExternal: {addListener(fn) {external = fn;}}} },
   });
   vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe };', context);
+  context.TextEncoder=TextEncoder;context.crypto.subtle=webcrypto.subtle;
   const replay = steps => context.api.handle({action: 'replay', id: 1, key: context.api.attemptKey(url), recipe: {title: 'Quiz draft', steps: steps.map(kind => ({kind, target: 'Course details', timeSec: 0}))}});
   return {api: context.api, chrome: context.chrome, replay, bind, external, tabs, body, rating, selected, nav, navs, input, finalGrade, trigger, middle, assignment, disclosure, exact, reportDoc, frame,alarms,fireAlarm(name){alarmListener({name});},setFetch(fn){context.fetch=fn;},setOnline(value){context.navigator.onLine=value;},
-    runFac(func, args, document) {context.location={href:facUrl};context.document=document;return func(...args);},
+    top,runFac(func, args, document) {context.location={href:facUrl,origin:new URL(facUrl).origin};context.document=document;return func(...args);},
     setFrames(value) {frames = value;}, setInjection(value) {injectionMode = value;}, defer(fn) {deferred.push(fn);}, topWindow, reportSelf, storage };
 }
 let passed = 0;
-async function check(name, run) { await run(); passed++; console.log('PASS ' + name); }
+async function check(name, run) {
+  if(process.env.COMPANION_CHECK && !name.includes(process.env.COMPANION_CHECK)) return;
+  await run(); passed++; console.log('PASS ' + name);
+}
 await check('parse actual multiline report and correct count', () => {const f = fixture(); assert.equal(f.api.parseReport(reportText).correct, 5); assert.equal(f.api.parseReport(reportText).name, 'Jane Doe');});
 await check('reject duplicate report identity', () => assert.throws(() => fixture().api.parseReport(reportText + '\n' + reportText), /uniquely/));
 await check('happy path selects numeric points distinct from count and creates stable draft', async () => {const f = fixture(); const result = await f.replay(['rubricFromReport', 'generateFeedback']); assert.match(result.status, /Fresh stable/); assert.equal(f.input.value, '7'); assert.equal(f.rating.clicks, 1); assert.equal(f.trigger.clicks, 1);});
@@ -460,9 +467,9 @@ await check('queue refuses a generic LMS or a stale Chrome binding before starti
   assert.equal(f.trigger.clicks, undefined);
   assert.equal(f.alarms.size, 0);
 });
-async function queueFixture() {
+async function queueFixture(saved) {
   const record = {ownerId:'account-a',workflowId:'workflow-a',instanceId:'instance-a',institutionId:'institution-a',institutionOrigin:'https://canvas.strayer.edu',dedicatedWindowSession:'window-session-a',windowId:101,tabId:1,url:'https://canvas.strayer.edu/',bindingToken:'chrome-session-a'};
-  const f = fixture({ workerBindingToken: record.bindingToken, dedicatedWorkflowWindows:[record] });
+  const f = fixture(saved || { workerBindingToken: record.bindingToken, dedicatedWorkflowWindows:[record] });
   const queueUrl = 'https://fac.strayer.edu/grading/needs-grading';
   f.tabs.set(3, { id:3, windowId:101, url:queueUrl, title:'Needs Grading' });
   f.tabs.set(5, { id:5, windowId:404, url:queueUrl, title:'Unrelated window' });
@@ -575,9 +582,9 @@ await check('one new eligible queue attempt opens in A, fills the rubric, genera
   assert.equal(f.alarms.size,0);
   assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
 });
-async function nativeQueueFixture() {
-  const {f, request}=await queueFixture();
-  const dom=createFacDom();
+async function nativeQueueFixture(saved,options={}) {
+  const {f, request}=await queueFixture(saved);
+  const dom=createFacDom(options);
   const opened=[];
   const history=[];
   let revision=0;
@@ -592,7 +599,7 @@ async function nativeQueueFixture() {
   f.chrome.scripting.executeScript=async arg=>{
     if(!['readFacQueue','reconcileFacCourseFilter'].includes(arg.func.name)) return exec(arg);
     if(arg.func.name==='readFacQueue') {
-      assert.deepEqual(Array.from(arg.args[1]),targetSections,'production must supply the verified dynamic section scope');
+      assert.deepEqual(Array.from(arg.args[1]),options.sections || targetSections,'production must supply the verified dynamic section scope');
       await native.beforeRead?.();
     } else await native.beforeReconcile?.();
     return [{frameId:0,documentId:arg.target.documentIds[0],result:await f.runFac(arg.func,arg.args,dom.document)}];
@@ -614,11 +621,12 @@ async function nativeQueueFixture() {
   return native;
 }
 async function finishQueue(f) {
-  for(let n=0;n<150;n++) {
+  for(let n=0;n<5000;n++) {
+    if(n%10===0)await new Promise(resolve=>setImmediate(resolve));
     const result=await drainWorker(f);
     if(result && !['running','watching','stopping','pausing'].includes(result.state)) return result;
   }
-  assert.fail('FAC worker did not reach a bounded observation result');
+  assert.fail('FAC worker did not reach a bounded observation result: '+JSON.stringify(f.storage.workerInstances?.map(worker=>({state:worker.state,reason:worker.reason,items:worker.queueItems?.map(item=>item.state)}))));
 }
 const baselineOf=f=>structuredClone(f.storage.workerInstances.find(worker=>worker.instanceId==='instance-a').queueBaseline);
 await check('real FAC native clicks reapply all six sections on every cold refresh, preserve 49 historical rows and open exactly one new attempt',async()=>{
@@ -745,6 +753,258 @@ await check('a failed final predispatch FAC read clears candidate and retries wi
   assert.deepEqual(opened,[url.replace('student_id=56','student_id=57')]);
   assert.equal(f.rating.clicks,1);assert.equal(f.trigger.clicks,1);
 });
+// Separate real page-action fixtures preserve each attempt's editor and rubric.
+// Reusing one editor would falsely report every later item as an existing draft.
+async function backlogFixture({saved, rows=facRows(3), configure=()=>{}, previousPages,sections}={}) {
+  const native=await nativeQueueFixture(saved,{sections});
+  const {f,dom,opened}=native;
+  native.request.queuePolicy='existing-and-new';
+  dom.state.rows=rows;dom.render();
+  const pages=previousPages || new Map();
+  const query=f.chrome.tabs.query;
+  f.chrome.tabs.query=async options=>Number.isInteger(options?.windowId) ? [...f.tabs.values()].filter(tab=>tab.windowId===options.windowId) : query(options);
+  const inject=f.chrome.scripting.executeScript;
+  f.chrome.scripting.executeScript=async arg=>{
+    const page=pages.get(arg.target.tabId);
+    return page ? page.chrome.scripting.executeScript(arg) : inject(arg);
+  };
+  for(const [id,page] of pages) f.tabs.set(id,page.tabs.get(id));
+  f.chrome.tabs.create=async options=>{
+    assert.equal(options.windowId,101,'A must only open attempts in its assigned window');
+    const id=10+pages.size;
+    const tab={id,windowId:101,url:options.url,status:'complete',title:'SpeedGrader'};
+    const page=fixture();page.tabs.set(id,tab);configure(page,options.url);
+    pages.set(id,page);f.tabs.set(id,tab);opened.push(options.url);
+    return tab;
+  };
+  f.chrome.tabs.remove=async()=>assert.fail('draft tabs must remain open');
+  return Object.assign(native,{pages});
+}
+const counts=result=>JSON.parse(JSON.stringify(result.queueCounts));
+const clickCount=(pages,control)=>[...pages.values()].reduce((sum,page)=>sum+(page[control].clicks||0),0);
+await check('backlog opt-in drains existing eligible attempts across all sections then watches new arrivals without touching B',async()=>{
+  const rows=facRows(6);
+  rows.push({...facRows(1)[0],url:url.replace('student_id=56','student_id=9999'),title:'Week 9 - Discussion'});
+  const {f,request,dom,pages,opened}=await backlogFixture({rows});
+  const capabilities=(await f.api.handle({action:'workerWindows',ownerId:'account-a'})).capabilities;
+  assert.equal(capabilities.queueBacklog,true);
+  await f.api.handle(request);
+  const first=await finishQueue(f);
+  assert.equal(first.state,'idle',first.status);
+  assert.deepEqual(counts(first),{pending:0,drafted:6,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
+  assert.deepEqual(opened,rows.slice(0,6).map(row=>row.url));
+  assert.deepEqual([...dom.state.selected].sort(),targetSections);
+  assert.equal(clickCount(pages,'rating'),6);assert.equal(clickCount(pages,'trigger'),6);
+  assert.equal(f.tabs.get(2).windowId,102);
+  assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
+  assert.equal(first.queueItems,undefined,'attempt identities are private worker state');
+  assert.ok(f.alarms.has('ta-worker:instance-a'),'drained backlog must keep watching');
+  dom.state.rows.push({...facRows(1)[0],url:url.replace('student_id=56','student_id=7777')});
+  for(let i=0;i<4;i++) f.fireAlarm('ta-worker:instance-a');
+  const later=await finishQueue(f);
+  assert.deepEqual(counts(later),{pending:0,drafted:7,skipped:0,needsReview:0});
+  assert.equal(opened.length,7);assert.equal(clickCount(pages,'trigger'),7);
+  for(const page of pages.values()) {assert.ok(page.body.innerText);assert.equal(page.finalGrade.value,'');}
+  f.fireAlarm('ta-worker:instance-a');await finishQueue(f);
+  assert.equal(opened.length,7,'stable rows must not repeat after drain');
+});
+await check('backlog skips existing grade and draft, isolates unreadable reports and uncertain generation, and continues remaining work',async()=>{
+  const rows=facRows(5);
+  const {f,request,pages,opened}=await backlogFixture({rows,configure(page,attempt){
+    const index=rows.findIndex(row=>row.url===attempt);
+    if(index===0) page.finalGrade.value='7';
+    if(index===1) page.body.innerText='Instructor draft to preserve';
+    if(index===2) page.reportDoc.querySelectorAll=()=>[element('Unverifiable report')];
+    if(index===3) page.trigger.onclick=()=>{};
+  }});
+  await f.api.handle(request);const result=await finishQueue(f);
+  assert.equal(result.state,'idle',result.status);
+  assert.deepEqual(counts(result),{pending:0,drafted:1,skipped:2,needsReview:2});
+  assert.equal(opened.length,5);assert.equal(clickCount(pages,'rating'),2);assert.equal(clickCount(pages,'trigger'),2);
+  assert.equal([...pages.values()][1].body.innerText,'Instructor draft to preserve');
+  f.fireAlarm('ta-worker:instance-a');await finishQueue(f);
+  assert.equal(clickCount(pages,'rating'),2);assert.equal(clickCount(pages,'trigger'),2,'uncertain generation is never retried');
+});
+await check('backlog discovers a trusted new arrival while earlier drafts remain pending',async()=>{
+  const rows=facRows(3),fresh={...facRows(1)[0],url:url.replace('student_id=56','student_id=8888')};
+  const native=await backlogFixture({rows});const {f,request,dom,opened,pages}=native;
+  const create=f.chrome.tabs.create;
+  f.chrome.tabs.create=async options=>{const result=await create(options);if(opened.length===1){dom.state.rows.push(fresh);dom.render();}return result;};
+  await f.api.handle(request);let result=await finishQueue(f);
+  f.fireAlarm('ta-worker:instance-a');result=await finishQueue(f);
+  assert.deepEqual(counts(result),{pending:0,drafted:4,skipped:0,needsReview:0});
+  assert.equal(new Set(opened).size,4);assert.equal(clickCount(pages,'trigger'),4);
+});
+await check('backlog pauses on authorization failure and resumes remaining work without redrafting prior attempts',async()=>{
+  const native=await backlogFixture();const {f,request,pages,opened}=native;
+  const create=f.chrome.tabs.create;
+  f.chrome.tabs.create=async options=>{if(opened.length===1) f.setFetch(async()=>({ok:false}));return create(options);};
+  await f.api.handle(request);const paused=await finishQueue(f);
+  assert.equal(paused.state,'paused');assert.equal(clickCount(pages,'trigger'),1);
+  f.setFetch(async()=>({ok:true,json:async()=>({...f.storage.dedicatedWorkflowWindows[0]})}));
+  f.chrome.tabs.create=create;
+  await f.api.handle(request);const resumed=await finishQueue(f);
+  assert.equal(resumed.state,'idle',resumed.status);
+  assert.equal(clickCount(pages,'trigger'),3);assert.equal(new Set(opened).size,3);
+});
+await check('backlog worker recreation preserves completed drafts and accepts only genuinely unseen arrivals',async()=>{
+  const original=await backlogFixture();await original.f.api.handle(original.request);await finishQueue(original.f);
+  const saved=structuredClone(original.f.storage);
+  const restored=await backlogFixture({saved,previousPages:original.pages});
+  restored.f.fireAlarm('ta-worker:instance-a');let result=await finishQueue(restored.f);
+  assert.equal(result.state,'idle',result.status);assert.equal(restored.opened.length,0);
+  restored.dom.state.rows.push({...facRows(1)[0],url:url.replace('student_id=56','student_id=9998')});
+  restored.f.fireAlarm('ta-worker:instance-a');result=await finishQueue(restored.f);
+  assert.equal(result.state,'idle');assert.equal(clickCount(restored.pages,'trigger'),4);assert.equal(restored.opened.length,1);
+});
+await check('backlog pause after rubric resumes its one unfinished draft before remaining items',async()=>{
+  const {f,request,pages,opened}=await backlogFixture();
+  const inject=f.chrome.scripting.executeScript;let paused=false;
+  f.chrome.scripting.executeScript=async arg=>{
+    const result=await inject(arg);
+    if(!paused && arg.args?.[1]==='rubricFromReport') {paused=true;await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-a'});}
+    return result;
+  };
+  await f.api.handle(request);assert.equal((await finishQueue(f)).state,'paused');
+  assert.equal(clickCount(pages,'rating'),1);assert.equal(clickCount(pages,'trigger'),0);
+  await f.api.handle(request);const result=await finishQueue(f);
+  assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0});
+  assert.equal(opened.length,3);assert.equal(clickCount(pages,'rating'),3);assert.equal(clickCount(pages,'trigger'),3);
+});
+await check('backlog temporary disappearance and duplicate rows never lose or duplicate eligible work',async()=>{
+  const rows=facRows(3),missing=rows[1];
+  const {f,request,pages,opened,dom}=await backlogFixture({rows});
+  const create=f.chrome.tabs.create;
+  f.chrome.tabs.create=async options=>{const tab=await create(options);if(opened.length===1){dom.state.rows=rows.filter(row=>row!==missing);dom.render();}return tab;};
+  await f.api.handle(request);await finishQueue(f);assert.equal(clickCount(pages,'trigger'),2);
+  dom.state.rows.push(missing,missing);dom.render();f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(f);
+  assert.equal(result.state,'idle');assert.equal(clickCount(pages,'trigger'),3);assert.equal(new Set(opened).size,3);
+});
+await check('backlog repeated explicit start and simultaneous alarm callbacks cannot dispatch twice',async()=>{
+  const {f,request,pages,opened}=await backlogFixture();
+  const results=await Promise.allSettled([f.api.handle(request),f.api.handle(request)]);
+  assert.equal(results.filter(result=>result.status==='fulfilled').length,1);
+  for(let i=0;i<8;i++) f.fireAlarm('ta-worker:instance-a');
+  await finishQueue(f);assert.equal(opened.length,3);assert.equal(clickCount(pages,'trigger'),3);
+  await assert.rejects(f.api.handle(request));
+});
+await check('backlog recreation after reserved dispatch preserves uncertain attempt and continues other rows',async()=>{
+  const original=await backlogFixture();const {f,request,pages}=original;
+  const inject=f.chrome.scripting.executeScript;let paused=false;
+  f.chrome.scripting.executeScript=async arg=>{const value=await inject(arg);if(!paused&&arg.args?.[1]==='rubricFromReport'){paused=true;await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-a'});}return value;};
+  await f.api.handle(request);await finishQueue(f);assert.equal(clickCount(pages,'rating'),1);assert.equal(clickCount(pages,'trigger'),0);
+  const saved=structuredClone(f.storage);saved.workerInstances[0].state='watching';saved.workerInstances[0].inFlight=true;
+  // Model termination after the persisted reservation, before a settled replay result.
+  delete saved.workerInstances[0].resumeToken;
+  const restored=await backlogFixture({saved,previousPages:pages});restored.f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(restored.f);
+  assert.deepEqual(counts(result),{pending:0,drafted:2,skipped:0,needsReview:1});
+  assert.equal(clickCount(pages,'rating'),3);assert.equal(clickCount(pages,'trigger'),2);
+  assert.equal(pages.get(10).trigger.clicks,undefined,'uncertain reservation must not generate after recreation');
+});
+await check('backlog concurrent separately authorized instances reserve the same attempt at most once',async()=>{
+  const record={ownerId:'account-a',workflowId:'workflow-a',instanceId:'instance-a',institutionId:'institution-a',institutionOrigin:'https://canvas.strayer.edu',dedicatedWindowSession:'window-session-a',windowId:101,tabId:1,url:'https://canvas.strayer.edu/',bindingToken:'chrome-session-a'};
+  const other={...record,instanceId:'instance-b',windowId:404,tabId:5,dedicatedWindowSession:'window-session-b'};
+  const native=await backlogFixture({rows:facRows(1),saved:{workerBindingToken:record.bindingToken,dedicatedWorkflowWindows:[record,other]}});
+  const {f,request,pages}=native;let revision=0;
+  f.setFetch(async raw=>({ok:true,json:async()=>new URL(raw).searchParams.get('instanceId')==='instance-b'?other:record}));
+  const frames=f.chrome.webNavigation.getAllFrames;
+  f.chrome.webNavigation.getAllFrames=async arg=>{const result=await frames(arg);if(arg.tabId===5)result[0].documentId+='-dual-'+revision;return result;};
+  const reload=f.chrome.tabs.reload;f.chrome.tabs.reload=async id=>{if(id===5)revision++;await reload(3);};
+  const create=f.chrome.tabs.create;f.chrome.tabs.create=async options=>{const tab=await create({...options,windowId:101});tab.windowId=options.windowId;return tab;};
+  const requestB={...request,instanceId:'instance-b',windowId:404,tabId:5,dedicatedWindowSession:'window-session-b'};
+  const starts=await Promise.allSettled([f.api.handle(request),f.api.handle(requestB)]);
+  assert.equal(starts.filter(result=>result.status==='fulfilled').length,1,'the shared FAC source currently permits one active instance');
+  for(let i=0;i<500;i++){
+    const state=await f.api.handle({action:'workerStatus',ownerId:'account-a'});
+    if(state.workers.length===1&&state.workers.every(worker=>worker.state==='idle'))break;
+    if(i===499)assert.fail('Concurrent backlog workers did not settle');
+  }
+  const status=await f.api.handle({action:'workerStatus',ownerId:'account-a'});
+  assert.equal(status.workers.reduce((sum,worker)=>sum+worker.queueCounts.drafted,0),1);
+  assert.equal(clickCount(pages,'rating'),1);assert.equal(clickCount(pages,'trigger'),1);
+});
+await check('queue preparation requires authenticated assignment and only opens exact FAC on explicit request',async()=>{
+  const {f,request}=await queueFixture();let opens=0;
+  f.chrome.windows={get:async id=>({id,type:'normal'})};
+  f.chrome.tabs.query=async options=>[...f.tabs.values()].filter(tab=>options?.windowId===undefined || tab.windowId===options.windowId);
+  f.chrome.tabs.create=async options=>{opens++;const tab={id:20,windowId:options.windowId,url:options.url,status:'complete'};f.tabs.set(20,tab);return tab;};
+  const prepare={...request,action:'workerPrepareQueue'};
+  assert.equal((await f.api.handle(prepare)).queueTab.id,3);assert.equal(opens,0);
+  await assert.rejects(f.api.handle({...prepare,ownerId:'account-b'}));
+  await assert.rejects(f.api.handle({...prepare,bindingToken:'stale'}));
+  f.tabs.delete(3);
+  await f.api.handle({action:'workerWindows',ownerId:'account-a'});
+  await f.api.handle({action:'workerStatus',ownerId:'account-a'});
+  assert.equal(opens,0,'passive lists and status cannot create queue tabs');
+  const results=await Promise.allSettled([f.api.handle(prepare),f.api.handle(prepare)]);
+  assert.equal(results.filter(value=>value.status==='fulfilled').length,1);assert.equal(opens,1);
+  assert.equal((await f.api.handle(prepare)).queueTab.id,20);assert.equal(opens,1);
+  assert.equal(f.tabs.get(20).url,facUrl);assert.equal(f.storage.workerInstances,undefined);
+  assert.equal(f.rating.clicks,undefined);assert.equal(f.trigger.clicks,undefined);
+});
+const queueConfig=(changes={})=>({source:'strayer-needs-grading',courseCode:'ACC100',sections:'all',assignment:'weekly-extra-credit-quiz',weeks:[9],policy:'existing-and-new',...changes});
+async function configuredBacklog(options={}) {
+  const sections=['ACC100-002-1268','ACC100-004-1268'];
+  const rows=facRows(3,sections);rows[1].title='Week 10 - Submit Extra Credit Quiz Results';
+  const native=await backlogFixture({sections,rows,...options,configure(page,attempt){
+    page.reportDoc.querySelectorAll=()=>[element(reportText.replace('CIS376:','ACC100:'))];
+    options.configure?.(page,attempt);
+  }});
+  native.request.recipe.queue=queueConfig();
+  native.authorize=(changes={})=>native.f.setFetch(async()=>({ok:true,json:async()=>({...native.f.storage.dedicatedWorkflowWindows[0],workflowVersion:1,queueConfig:queueConfig(),...changes})}));
+  native.authorize();return native;
+}
+await check('configured backlog uses nondefault course and selected weeks in real native picker and report actions',async()=>{
+  const {f,request,dom,pages,opened}=await configuredBacklog();
+  await f.api.handle(request);const result=await finishQueue(f);
+  assert.deepEqual(counts(result),{pending:0,drafted:2,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
+  assert.deepEqual([...dom.state.selected].sort(),['ACC100-002-1268','ACC100-004-1268']);
+  assert.deepEqual(opened,dom.state.rows.filter(row=>row.title.includes('Week 9')).map(row=>row.url));
+  assert.equal(clickCount(pages,'rating'),2);assert.equal(clickCount(pages,'trigger'),2);
+  assert.match(result.status,/ACC100/);
+});
+await check('configured backlog rejects a report from a different course while continuing verified reports',async()=>{
+  const {f,request,pages}=await configuredBacklog({configure(page,attempt){if(attempt.endsWith('1000'))page.reportDoc.querySelectorAll=()=>[element(reportText)];}});
+  await f.api.handle(request);const result=await finishQueue(f);
+  assert.deepEqual(counts(result),{pending:0,drafted:1,skipped:0,needsReview:1});assert.equal(clickCount(pages,'trigger'),1);
+});
+await check('configured backlog refuses stale saved version or course configuration before dispatch and prevents resume widening',async()=>{
+  for(const changes of [{workflowVersion:2},{queueConfig:queueConfig({courseCode:'CIS376'})},{queueConfig:queueConfig({weeks:[]})},{queueConfig:null}]){
+    const native=await configuredBacklog();const {f,request,pages,opened}=native;native.authorize(changes);
+    await f.api.handle(request);const result=await finishQueue(f);assert.equal(result.state,'paused');assert.equal(opened.length,0);assert.equal(clickCount(pages,'trigger'),0);
+    await assert.rejects(f.api.handle({...request,recipe:{...request.recipe,queue:queueConfig({weeks:[]})}}));
+    native.authorize();await f.api.handle(request);assert.equal((await finishQueue(f)).queueCounts.drafted,2);
+  }
+});
+await check('configured queue recipe parsers agree on normalization and reject broad or malformed configuration',()=>{
+  const companion=fixture().api.parseReplayRecipe;
+  const base={title:'Configured queue',steps:['rubricFromReport','generateFeedback'].map(kind=>({kind,target:'Reviewed course quiz',timeSec:0})),queue:queueConfig()};
+  for(const queue of [queueConfig(),queueConfig({courseCode:' acc100 ',weeks:[12,2,9]}),queueConfig({policy:'one-new',weeks:[]})]){
+    assert.deepEqual(JSON.parse(JSON.stringify(companion({...base,queue}))),parseRecordingRecipe({...base,queue}));
+  }
+  for(const queue of [queueConfig({weeks:[9,9]}),queueConfig({weeks:[0]}),queueConfig({weeks:[100]}),queueConfig({weeks:['9']}),queueConfig({weeks:Array(100).fill(9)}),queueConfig({sections:'any'}),queueConfig({source:'canvas'}),queueConfig({assignment:'anything'}),queueConfig({courseCode:'CIS376|ACC100'}),queueConfig({unknown:true}),queueConfig({policy:'everything'})]){
+    assert.throws(()=>companion({...base,queue}));assert.throws(()=>parseRecordingRecipe({...base,queue}));
+  }
+});
+await check('backlog transient final observation failure reuses the one opened attempt tab on recovery',async()=>{
+  const native=await backlogFixture();const {f,request,pages,opened,dom}=native;
+  native.beforeRead=()=>{if(opened.length===1){dom.state.loading=true;dom.render();}};
+  await f.api.handle(request);const first=await finishQueue(f);
+  assert.equal(first.state,'idle');assert.equal(first.reason,'retrying-fac-observation');assert.equal(opened.length,1);assert.equal(clickCount(pages,'trigger'),0);
+  native.beforeRead=null;dom.state.loading=false;dom.render();f.fireAlarm('ta-worker:instance-a');
+  const result=await finishQueue(f);assert.equal(result.queueCounts.drafted,3);assert.equal(opened.length,3);assert.equal(clickCount(pages,'rating'),3);
+});
+await check('backlog preserves matching attempt already open in another window without opening or editing it',async()=>{
+  const native=await backlogFixture({rows:facRows(1)});const {f,request,pages,opened}=native;
+  const existing={id:30,windowId:102,url:facRows(1)[0].url,status:'complete'};f.tabs.set(30,existing);
+  const query=f.chrome.tabs.query;
+  f.chrome.tabs.query=async options=>options?.url?.includes('speed_grader') ? [existing] : query(options);
+  await f.api.handle(request);const result=await finishQueue(f);
+  assert.equal(result.queueCounts.needsReview,1);assert.equal(opened.length,0);assert.equal(clickCount(pages,'trigger'),0);assert.deepEqual(f.tabs.get(30),existing);
+});
+await (await import('./strayer-companion-assessment.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
   const expected=readdirSync(new URL('./strayer-companion/',import.meta.url)).sort();
@@ -763,7 +1023,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, '1.4.2');
+  assert.equal(manifest.version, '1.5.0');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [

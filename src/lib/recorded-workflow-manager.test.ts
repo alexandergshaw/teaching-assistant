@@ -19,6 +19,28 @@ function fails(operation: () => unknown, status: number) {
 }
 
 describe("recorded workflow manager commands", () => {
+  it("edits saved queue settings with optimistic version checks while preserving source, siblings and archives", () => {
+    const entry = create(create(assigned()), secondId, 22);
+    entry.workflow.recipe.steps = [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }];
+    entry.workflow.sourceRecordingId = firstId;
+    entry.workflow.sourceRecordingName = "original.webm";
+    const queue = { source: "strayer-needs-grading", courseCode: " cis376 ", sections: "all", assignment: "weekly-extra-credit-quiz", weeks: [3, 1], policy: "one-new" };
+    const command = { action: "setWorkflowQueue", expectedVersion: 1, queue };
+    const edited = editWorkflowEntry(entry, command, institutions);
+    expect(edited.workflow).toEqual({ ...entry.workflow, version: 2, url: "https://fac.strayer.edu/grading/needs-grading", recipe: { ...entry.workflow.recipe, queue: { ...queue, courseCode: "CIS376", weeks: [1, 3] } } });
+    expect(edited.instances).toBe(entry.instances);
+    fails(() => editWorkflowEntry(edited, command, institutions), 409);
+    fails(() => editWorkflowEntry(entry, { ...command, expectedVersion: undefined }, institutions), 400);
+    fails(() => editWorkflowEntry(entry, { ...command, queue: { ...queue, weeks: [0] } }, institutions), 400);
+    const cleared = editWorkflowEntry(edited, { action: "setWorkflowQueue", expectedVersion: 2, queue: null }, institutions);
+    expect(cleared.workflow.version).toBe(3);
+    expect(cleared.workflow.recipe).toEqual(entry.workflow.recipe);
+    expect(cleared.instances).toBe(entry.instances);
+    const custom = { ...entry, workflow: { ...entry.workflow, url: "https://canvas.strayer.edu/" } };
+    expect(editWorkflowEntry(custom, command, institutions).workflow.url).toBe(custom.workflow.url);
+    expect(editWorkflowEntry(null, { action: "saveWorkflow", id: workflowId, recipe: edited.workflow.recipe }, institutions).workflow.url).toBe("https://fac.strayer.edu/grading/needs-grading");
+    fails(() => editWorkflowEntry(saved(), command, institutions), 400);
+  });
   it("explicitly disconnects only idle dedicated previews and invalidates delayed opens without changing school or siblings", () => {
     const entry = create(create(assigned()), secondId, 22);
     entry.workflow.url = "https://example.test/";

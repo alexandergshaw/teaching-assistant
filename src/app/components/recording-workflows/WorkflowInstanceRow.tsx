@@ -12,7 +12,8 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { queueRecoveryCommand, queueRecoveryEvidence } from "@/lib/recorded-queue-recovery";
-import { activeWorker, isStrayerQueueTab, callCompanion, instanceRunRequest, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
+import { activeWorker, isStrayerQueueTab, callCompanion, backlogCompanionUpdateMessage, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
+import { startInstanceWorker, type InstanceRunMode } from "./start-instance-worker";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
 import InstanceWindowPreview from "./InstanceWindowPreview";
@@ -26,7 +27,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   onAssign: () => void; onInstitutionChanged: (institutionId: string) => void;
 }) {
   const [selected, setSelected] = useState<{ tab: CompanionTab; bindingToken: string; windowId: number }>();
-  const [runMode, setRunMode] = useState<"once" | "watch" | "queue">("once");
+  const [choice, setRunMode] = useState<InstanceRunMode>();
   const [recoveryId, setRecoveryId] = useState("");
   const worker = manager.workers.find(item => item.instanceId === instance.id);
   const recoverable = queueRecoveryEvidence(worker, manager.ownerId, workflow, instance);
@@ -35,7 +36,16 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   const resumable = !!worker && ["paused", "manual"].includes(worker.state);
   const otherSession = !!instance.bindingToken && !!manager.bindingToken && instance.bindingToken !== manager.bindingToken;
   const window = manager.windows.find(item => item.id === instance.windowId);
-  const mode = worker?.mode || runMode;
+  const saved = workflow.recipe.queue;
+  const savedMode = saved ? saved.policy === "existing-and-new" ? "queue-backlog" : "queue" : undefined;
+  const runMode: InstanceRunMode = worker?.mode === "queue" && worker.queuePolicy === "existing-and-new" ? "queue-backlog"
+    : worker?.mode ?? savedMode ?? choice ?? "once";
+  const queueRun = runMode === "queue" || runMode === "queue-backlog";
+  const mode = queueRun ? "queue" : runMode;
+  const autoPrepare = queueRun && !worker && !!manager.backlogAvailable && !!workflow.url;
+  const readyCompanion = !queueRun || (manager.queueAvailable && (runMode !== "queue-backlog" || manager.backlogAvailable) &&
+    (!saved || manager.recordedQueueConfigurationAvailable) && (saved?.assignment !== "all-assignments" || manager.generalAssignmentAssessmentAvailable));
+  const queueDescription = `The worker sets FAC Courses to all ${saved?.courseCode ?? "CIS376"} sections and keeps checking ${saved?.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} (${saved?.weeks.length ? "weeks " + saved.weeks.join(", ") : "all weeks"})`;
   const options = window?.tabs.filter(item => mode === "queue" ? isStrayerQueueTab(item) : item.origin === institution?.origin) ?? [];
   const chosenTab = selected?.bindingToken === manager.bindingToken && selected.windowId === instance.windowId
     ? options.find(tab => tab.id === selected.tab.id && tab.key === selected.tab.key) : undefined;
@@ -44,32 +54,10 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   const scope = selectedAttemptScope(tab, worker);
   const blocked = otherSession ? "This instance belongs to another Chrome session. Add a new instance." : !institution ? "Institution unavailable." : !assigned ? "Institution assignment was removed." : !institution.origin
     ? "Set this institution's LMS URL before running." : !manager.bindingToken ? "Refresh Chrome windows to connect."
-      : !window ? "Choose an available Chrome window." : mode === "queue" && !tab ? "Open https://fac.strayer.edu/grading/needs-grading in a tab in the dedicated window for this instance, then refresh Chrome windows. The Canvas dashboard can stay open in another tab." : !options.length ? "No connected tab matches this institution's LMS origin. Open the page, bind it with the companion toolbar if needed, then refresh windows." : !tab ? "Choose the exact attempt tab in this window." : "Ready for an explicit run.";
+      : autoPrepare ? "Start opens the assigned window and selects the course sections in FAC." : !window ? "Choose an available Chrome window." : mode === "queue" && !tab ? "Open https://fac.strayer.edu/grading/needs-grading in a tab in the dedicated window for this instance, then refresh Chrome windows. The Canvas dashboard can stay open in another tab." : !options.length ? "No connected tab matches this institution's LMS origin. Open the page, bind it with the companion toolbar if needed, then refresh windows." : !tab ? "Choose the exact attempt tab in this window." : "Ready for an explicit run.";
 
-  const run = () => manager.perform(async () => {
-    const latest = await manager.request();
-    const freshInstance = latest.instances.find(item => item.id === instance.id);
-    const freshWorkflow = latest.workflows.find(item => item.id === workflow.id);
-    const freshInstitution = latest.institutions.find(item => item.id === instance.institutionId);
-    if (!freshInstance || !freshWorkflow || freshInstance.windowId !== instance.windowId || freshWorkflow.version !== workflow.version ||
-      freshInstance.institutionId !== instance.institutionId || (freshInstance.institutionRevision ?? 0) !== (instance.institutionRevision ?? 0)) {
-      throw new Error("The saved instance or workflow changed. Review the refreshed row before running.");
-    }
-    const fresh = await manager.refreshBrowser();
-    if (!manager.current()) return;
-    if (fresh.bindingToken !== manager.bindingToken) throw new Error("The Chrome session changed. Select the window and attempt again.");
-    const command = instanceRunRequest(manager.ownerId, freshWorkflow, freshInstance, freshInstitution, fresh.windows, tab, fresh.bindingToken, mode);
-    if (mode !== "once" && freshInstitution?.origin !== "https://canvas.strayer.edu") throw new Error("Watching open attempts currently requires a verified Strayer institution.");
-    if (mode === "watch" && (!fresh.watchAvailable || !supportsOpenAttemptWatch(freshWorkflow))) throw new Error("Watching requires an updated companion and a Strayer rubric workflow with optional feedback only.");
-    if (mode === "queue" && !fresh.queueAvailable) throw new Error(queueCompanionUpdateMessage);
-    await manager.request({ action: "bindInstance", workflowId: workflow.id, instanceId: instance.id, institutionId: freshInstance.institutionId,
-      expectedInstitutionRevision: freshInstance.institutionRevision ?? 0, windowId: freshInstance.windowId, bindingToken: fresh.bindingToken });
-    if (!manager.current()) return;
-    const reply = await callCompanion({ ...command, mode });
-    if (!manager.current()) return;
-    if (!reply.worker || reply.worker.ownerId !== manager.ownerId || reply.worker.instanceId !== instance.id) throw new Error("The companion returned no verified instance outcome. Refresh status before retrying.");
-    await manager.refreshWorkers();
-  });
+  const run = () => manager.perform(() => startInstanceWorker({ manager, workflow, instance, mode: runMode, tab, worker,
+    openWindow: () => instanceWindows.action(instance.id, "workflowWindowOpen") }));
   const control = (action: "workerPause" | "workerStop") => manager.perform(async () => {
     await callCompanion({ action, ownerId: manager.ownerId, instanceId: instance.id });
     if (manager.current()) await manager.refreshWorkers();
@@ -138,21 +126,23 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
           })}>Disconnect saved window</Button>
         <Typography variant="caption">Use after a browser restart or to replace an idle window. The old Chrome window stays open and detached.</Typography>
       </Box>}
-      {mode === "queue" && <Typography variant="caption">The worker sets FAC Courses to all CIS376 sections and keeps checking for new extra-credit quiz submissions. It stops after one eligible draft.</Typography>}
+      {queueRun && <Typography variant="body2">{queueDescription}. {runMode === "queue-backlog" ? "Grades existing submissions, then watches for new arrivals." : "Waits for one new submission."} Feedback stays in draft.</Typography>}
+      {queueRun && saved?.assignment === "all-assignments" && <Typography variant="caption">Starting sends submitted text or document pages and the assignment’s rubric to Gemini for suggested ratings. The worker selects the ratings and clicks Generate Feedback in Canvas.</Typography>}
       {scope && <Typography variant="caption">Scope: {scope}</Typography>}
-      <TextField select size="small" label={`${mode === "queue" ? "Queue" : "Attempt"} tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
+      {!autoPrepare && <TextField select size="small" label={`${mode === "queue" ? "Queue" : "Attempt"} tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
         disabled={manager.busy || active || terminal || otherSession || !window || !options.length} onChange={event => {
           const chosen = options.find(item => String(item.id) === event.target.value);
           setSelected(chosen && window ? { tab: chosen, bindingToken: manager.bindingToken, windowId: window.id } : undefined);
         }}>
         <MenuItem value="">{mode === "queue" ? "Choose a connected queue" : "Choose a connected attempt"}</MenuItem>
         {options.map(item => <MenuItem key={item.id} value={String(item.id)}>{item.title} (tab {item.id})</MenuItem>)}
-      </TextField>
-      {!worker && institution?.origin === "https://canvas.strayer.edu" && <TextField select size="small" label={`Run mode for ${instance.name}`} disabled={manager.busy} value={runMode}
-        onChange={event => { const value = event.target.value; if (value === "once" || value === "watch" || value === "queue") setRunMode(value); }}>
+      </TextField>}
+      {!worker && !saved && institution?.origin === "https://canvas.strayer.edu" && <TextField select size="small" label={`Run mode for ${instance.name}`} disabled={manager.busy} value={runMode}
+        onChange={event => { const value = event.target.value; if (value === "once" || value === "watch" || value === "queue" || value === "queue-backlog") setRunMode(value); }}>
         <MenuItem value="once">Run selected attempt once</MenuItem>
         <MenuItem value="watch" disabled={!manager.watchAvailable || !supportsOpenAttemptWatch(workflow)}>Watch open attempts</MenuItem>
-        <MenuItem value="queue" disabled={!manager.queueAvailable || !instance.dedicatedWindowSession || !supportsQueueMonitor(workflow)}>Wait for one new submission</MenuItem>
+        <MenuItem value="queue-backlog" disabled={!manager.backlogAvailable || !workflow.url || !supportsQueueMonitor(workflow)}>Grade existing submissions, then watch</MenuItem>
+        <MenuItem value="queue" disabled={!manager.queueAvailable || (!manager.backlogAvailable && !instance.dedicatedWindowSession) || !supportsQueueMonitor(workflow)}>Wait for one new submission</MenuItem>
       </TextField>}
       {!worker && institution?.origin === "https://canvas.strayer.edu" && !supportsOpenAttemptWatch(workflow) && <Typography variant="caption">Watching requires only a report-backed rubric step, optionally followed by feedback.</Typography>}
       {manager.bindingToken && !manager.queueAvailable && institution?.origin === "https://canvas.strayer.edu" && supportsQueueMonitor(workflow) && (!worker || (resumable && mode === "queue")) && <Typography variant="caption">{queueCompanionUpdateMessage}</Typography>}
@@ -160,7 +150,8 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     <TableCell data-label="Status" sx={{ minWidth: 190 }}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{worker?.state || "Not connected"}</Typography>
       <Typography variant="body2">{worker?.status || worker?.reason || blocked}</Typography>
-      {worker?.mode === "queue" && <Typography variant="caption" component="p">The worker sets FAC Courses to all CIS376 sections and keeps checking for new extra-credit quizzes. Stops after one eligible draft.</Typography>}
+      {worker?.queueCounts && <Typography variant="body2" component="p">{worker.queueCounts.pending} pending · {worker.queueCounts.drafted} drafted · {worker.queueCounts.skipped} skipped · {worker.queueCounts.needsReview} need review</Typography>}
+      {queueRun && manager.bindingToken && manager.queueAvailable && !readyCompanion && <Typography variant="caption">{backlogCompanionUpdateMessage}</Typography>}
       {worker?.mode === "watch" && <Typography variant="caption" component="p">Watching open attempts only; no queue navigation.</Typography>}
       {worker?.updatedAt && <Typography variant="caption" component="p">Status updated: {new Date(worker.updatedAt).toLocaleTimeString()}</Typography>}
       {terminal && <Typography variant="caption" component="p">{recoverable ? "Recover this instance before reloading the companion to retain the blocked run." : "Add a new instance to run again."}</Typography>}
@@ -179,7 +170,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
         await manager.request(command);
         if (manager.current()) manager.setNotice(`Recovered ${instance.name}. Its previous run is saved. Reload the updated companion, then open the window in the new instance row.`);
       })}>Recover queue instance</Button>}
-      <Button startIcon={<WorkflowActionIcon kind={runMode !== "once" && !resumable ? "watch" : "play"} />} disabled={manager.busy || active || terminal || otherSession || !tab || !assigned} onClick={() => void run()}>{worker?.state === "manual" ? "Resume after manual review" : resumable ? "Resume" : runMode === "queue" ? "Start queue monitor" : runMode === "watch" ? "Start watching" : "Run"}</Button>
+      <Button startIcon={<WorkflowActionIcon kind={runMode !== "once" && !resumable ? "watch" : "play"} />} disabled={manager.busy || active || terminal || otherSession || (!tab && !autoPrepare) || !assigned || !readyCompanion} onClick={() => void run()}>{worker?.state === "manual" ? "Resume after manual review" : resumable ? "Resume" : runMode === "queue-backlog" ? "Start grading and watching" : runMode === "queue" ? "Start queue monitor" : runMode === "watch" ? "Start watching" : "Run"}</Button>
       <Button startIcon={<WorkflowActionIcon kind="pause" />} disabled={manager.busy || !worker || !["running", "watching", "idle"].includes(worker.state)} onClick={() => void control("workerPause")}>Pause</Button>
       <Button startIcon={<WorkflowActionIcon kind="stop" />} disabled={manager.busy || !worker || ["stopped", "completed", "blocked"].includes(worker.state)} onClick={() => void control("workerStop")}>Stop</Button>
       <Button startIcon={<WorkflowActionIcon kind="remove" />} disabled={manager.busy || active} onClick={() => void manager.perform(async () => {

@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import WorkflowActionIcon from "./WorkflowActionIcon";
 import WorkflowWorkerRow from "./WorkflowWorkerRow";
@@ -74,15 +75,15 @@ export default function WorkflowQuickStart({ manager, instanceWindows, onManageI
       {rows.some(row => row.workflow.recipe.queue?.assignment === "all-assignments") ? "Gemini suggests ratings from submission text/pages and the rubric; Generate Feedback saves an unposted draft." : "Each selected worker runs in its own window. Feedback stays in an unposted draft."}
     </Typography>
     {attention.length > 0 && <>
-      <Button data-worker-disclosure="attention" aria-expanded={attentionOpen} aria-controls={attentionOpen ? `${regionId}-attention` : undefined} startIcon={<WorkflowActionIcon kind={attentionOpen ? "collapse" : "expand"} />}
-        onClick={() => setAttentionOpen(value => !value)} sx={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", columnGap: 1, justifyContent: "start", textAlign: "left", minHeight: 28, width: "100%", px: workerRowGutter, py: 0.25, textTransform: "none", fontSize: "0.75rem", fontWeight: 600, color: "text.primary", "& .MuiButton-startIcon": { width: 28, ml: 0, mr: 0 } }}>
-        <Box component="span" data-worker-disclosure-label>Needs attention ({attention.length}){reviewCount > 0 ? ` · ${reviewCount} need review` : " · inspect or recover"}</Box>
-      </Button>
+      <ButtonBase data-worker-disclosure="attention" aria-expanded={attentionOpen} aria-controls={attentionOpen ? `${regionId}-attention` : undefined}
+        onClick={() => setAttentionOpen(value => !value)} sx={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gridTemplateRows: "auto", gridAutoRows: 0, columnGap: 1, justifyContent: "start", textAlign: "left", minHeight: 28, width: "100%", px: workerRowGutter, py: 0.25, textTransform: "none", fontSize: "0.75rem", fontWeight: 600, color: "text.primary", alignItems: "center", "& > svg": { gridArea: "1 / 1" }, "& [data-worker-disclosure-label]": { gridArea: "1 / 2" } }}>
+        <WorkflowActionIcon kind={attentionOpen ? "collapse" : "expand"} /><Box component="span" data-worker-disclosure-label>Needs attention ({attention.length}){reviewCount > 0 ? ` · ${reviewCount} need review` : " · inspect or recover"}</Box>
+      </ButtonBase>
       {attentionOpen && <Box id={`${regionId}-attention`}>{renderRows(attention, "Workers needing attention")}</Box>}
     </>}
     {previous.length > 0 && <>
-      <Button data-worker-disclosure="previous" aria-expanded={previousOpen} aria-controls={previousOpen ? `${regionId}-previous` : undefined} startIcon={<WorkflowActionIcon kind={previousOpen ? "collapse" : "expand"} />}
-        onClick={() => setPreviousOpen(value => !value)} sx={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", columnGap: 1, justifyContent: "start", textAlign: "left", minHeight: 28, width: "100%", px: workerRowGutter, py: 0.25, textTransform: "none", fontSize: "0.75rem", color: "text.secondary", "& .MuiButton-startIcon": { width: 28, ml: 0, mr: 0 } }}><Box component="span" data-worker-disclosure-label>Previous runs ({previous.length}){previousReviewCount > 0 ? ` · ${previousReviewCount} need review` : ""}</Box></Button>
+      <ButtonBase data-worker-disclosure="previous" aria-expanded={previousOpen} aria-controls={previousOpen ? `${regionId}-previous` : undefined}
+        onClick={() => setPreviousOpen(value => !value)} sx={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr)", gridTemplateRows: "auto", gridAutoRows: 0, columnGap: 1, justifyContent: "start", textAlign: "left", minHeight: 28, width: "100%", px: workerRowGutter, py: 0.25, textTransform: "none", fontSize: "0.75rem", color: "text.secondary", alignItems: "center", "& > svg": { gridArea: "1 / 1" }, "& [data-worker-disclosure-label]": { gridArea: "1 / 2" } }}><WorkflowActionIcon kind={previousOpen ? "collapse" : "expand"} /><Box component="span" data-worker-disclosure-label>Previous runs ({previous.length}){previousReviewCount > 0 ? ` · ${previousReviewCount} need review` : ""}</Box></ButtonBase>
       {previousOpen && <Box id={`${regionId}-previous`}>{renderRows(previous, "Previous workers")}</Box>}
     </>}
   </Box>;

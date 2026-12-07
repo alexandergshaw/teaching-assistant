@@ -47,7 +47,7 @@ window.chrome={runtime:{sendMessage:(_extension,command,reply)=>{
     events.push(structuredClone(command));manager.workers=manager.workers.map(row=>row.instanceId==='active'?{...row,state:'paused',status:'Paused at a safe boundary'}:row);changed();reply({worker:manager.workers.find(row=>row.instanceId==='active')});return;
   }
   events.push({action:'unexpected-extension-command'});throw Error('Rename must not dispatch extension commands');
-}};
+}}};
 window.renameInvariant=()=>({workflows:manager.data.workflows.map(({title,executionTitle,recipe,...rest})=>({...rest,recipe:{...recipe,title:undefined}})),instances:manager.data.instances.map(({name,...rest})=>rest),workers:manager.workers});
 document.documentElement.dataset.theme='light';
 createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme} colorSchemeNode={null}><RecordingWorkflowCompanion/></ThemeProvider>);

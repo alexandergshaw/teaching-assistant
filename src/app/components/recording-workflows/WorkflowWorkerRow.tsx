@@ -39,10 +39,10 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
     </Box>
     <Box data-worker-column="actions" sx={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: 0.5, gridColumn: { xs: "2 / -1", md: "auto" }, justifySelf: "start", minWidth: 0,
       "& .MuiButton-root": { minWidth: 0, minHeight: 28, px: 0.75, py: 0.25, textTransform: "none", fontSize: "0.75rem" }, "& .MuiButton-startIcon": { mr: 0.5, ml: 0 } }}>
-      {(action !== "manage" || !worker && !instance.archivedQueueRun) && <Button aria-label={`${label} ${instance.name}`} variant={action === "start" ? "contained" : "outlined"} size="small" disableElevation
+      {(action !== "manage" || !worker && !instance.archivedQueueRun) && <Button aria-label={`${label} ${instance.name}`} variant={action === "start" ? "contained" : "outlined"} size="small" disableElevation sx={action === "start" ? undefined : { color: "text.primary" }}
         startIcon={<WorkflowActionIcon kind={action === "pause" ? "pause" : "play"} />} disabled={busy || action === "start" && !canStart || action === "manage"}
         onClick={() => action === "start" ? onStart(instance.id) : action !== "manage" && onControl(action, row)}>{label}</Button>}
-      {onManageInstance && <Button aria-label={`Manage ${instance.name}`} size="small" disabled={busy} onClick={() => onManageInstance(instance.id)}>Manage</Button>}
+      {onManageInstance && <Button aria-label={`Manage ${instance.name}`} size="small" sx={{ color: "text.primary" }} disabled={busy} onClick={() => onManageInstance(instance.id)}>Manage</Button>}
     </Box>
     <Box data-worker-column="scope" sx={{ minWidth: 0, gridColumn: { xs: "2 / -1", md: "auto" } }} title={workflow.title}>
       <Typography variant="caption" component="p" sx={{ m: 0, fontWeight: 600, lineHeight: 1.45 }}>{saved?.courseCode ?? "CIS376"} · {recordingSectionScope(saved?.sections ?? "all")}</Typography>

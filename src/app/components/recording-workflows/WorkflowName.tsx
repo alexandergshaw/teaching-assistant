@@ -28,7 +28,7 @@ export function WorkflowNameControl({ name, worker, controller, busy }: { name: 
     }
   }, [busy, state.focus, controller]);
   const kind = worker ? "worker" : "workflow";
-  return <Box sx={{ display: "grid", gap: 0.5, minWidth: 0 }}>
+  return <Box sx={{ display: "grid", gap: 0.5, minWidth: 0, "& .MuiButton-root": { minWidth: 0, minHeight: 28, px: 0.75, py: 0.25, fontSize: "0.75rem", textTransform: "none" }, "& .MuiButton-startIcon": { mr: 0.5, ml: 0 } }}>
     {state.editing ? <Box component="form" noValidate aria-label={`Rename ${kind}`} onSubmit={event => { event.preventDefault(); void controller.save(); }}
       onKeyDown={event => {
         if (event.key === "Escape" && !busy && !state.saving) { event.preventDefault(); controller.cancel(); }
@@ -42,13 +42,13 @@ export function WorkflowNameControl({ name, worker, controller, busy }: { name: 
             event.preventDefault(); void controller.key(event.key);
           }
         }} />
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2,max-content)", gap: 0.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,6rem),1fr))", gap: 0.5 }}>
         <Button startIcon={<WorkflowActionIcon kind="save" />} size="small" type="submit" disabled={busy || state.saving}>Save name</Button>
         <Button startIcon={<WorkflowActionIcon kind="clear" />} size="small" type="button" disabled={busy || state.saving} onClick={() => controller.cancel()}>Cancel rename</Button>
       </Box>
       {state.error && <Typography variant="caption" role="alert" color="error">Your edit is kept. If the saved name changed elsewhere, refresh the library, then cancel and reopen Rename.</Typography>}
     </Box> : <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 0.5 }}>
-      <Typography variant="body2" sx={{ fontWeight: worker ? 400 : 600, overflowWrap: "anywhere" }}>{name}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere", lineHeight: 1.4 }}>{name}</Typography>
       <Button ref={trigger} startIcon={<WorkflowActionIcon kind="edit" />} size="small" disabled={busy} aria-label={`Rename ${kind} ${name}`}
         onClick={() => controller.begin(name)}>Rename</Button>
     </Box>}

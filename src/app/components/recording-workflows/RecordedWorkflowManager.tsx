@@ -5,10 +5,6 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
@@ -90,11 +86,22 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
               <TableCell data-label="Status">Saved version {workflow.version}</TableCell>
               <TableCell><Box sx={actions}>
                 <Button disabled={manager.busy || draftBusy} onClick={() => onReview(workflow)}>Review steps</Button>
-                <Button disabled={manager.busy || !workflow.sourceRecordingId} onClick={() => void manager.perform(() => manager.openOriginal(workflow))}>Original recording</Button>
+                <Button disabled={manager.busy || !workflow.sourceRecordingId}
+                  aria-expanded={manager.preview?.workflowId === workflow.id} aria-controls={manager.preview?.workflowId === workflow.id ? `workflow-original-${workflow.id}` : undefined}
+                  onClick={() => manager.preview?.workflowId === workflow.id ? manager.closePreview() : void manager.perform(() => manager.openOriginal(workflow))}>
+                  {manager.preview?.workflowId === workflow.id ? "Hide original recording" : "Original recording"}
+                </Button>
                 <Button id={`workflow-assign-${workflow.id}`} disabled={manager.busy} aria-expanded={assignmentId === workflow.id} onClick={() => { reveal(workflow.id); setAssignmentId(assignmentId === workflow.id ? "" : workflow.id); }}>Assign institutions</Button>
                 <Button id={`workflow-add-${workflow.id}`} disabled={manager.busy || !workflow.assignmentInstitutionIds.length} onClick={() => { reveal(workflow.id); pendingFocus.current = `instance-institution-${workflow.id}`; setCreating({ workflowId: workflow.id, institutionId: "", name: "", id: crypto.randomUUID() }); }}>Add instance</Button>
               </Box></TableCell>
             </TableRow>
+            {manager.preview?.workflowId === workflow.id && <TableRow><TableCell colSpan={5}>
+              <Box id={`workflow-original-${workflow.id}`} component="section" aria-label="Original recording" sx={{ display: "grid", gap: 1, maxWidth: "54rem" }}>
+                <Typography variant="subtitle2">{manager.preview.title}</Typography>
+                <Box component="video" src={manager.preview.url} controls preload="metadata" aria-label={manager.preview.title} sx={{ width: "100%", maxHeight: "55vh" }} />
+                <Button sx={{ justifySelf: "start" }} disabled={manager.busy} onClick={() => void manager.perform(manager.downloadOriginal)}>Download original</Button>
+              </Box>
+            </TableCell></TableRow>}
             </TableBody><TableBody id={`workflow-instances-${workflow.id}`} hidden={!expanded.has(workflow.id)} sx={{ "&[hidden]": { display: "none" }, "& > tr > :first-child": { borderLeft: 3, borderLeftColor: "divider" } }}>
             {assignmentId === workflow.id && <TableRow><TableCell colSpan={5}><WorkflowAssignments key={`${workflow.id}:${workflow.assignmentInstitutionIds.join(",")}`} workflow={workflow} manager={manager} onClose={() => { pendingFocus.current = `workflow-assign-${workflow.id}`; setAssignmentId(""); }} /></TableCell></TableRow>}
             {creating?.workflowId === workflow.id && <TableRow><TableCell colSpan={5}><Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr auto auto" } }}>
@@ -116,10 +123,5 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
         </Table>
       </TableContainer>}
     </>}
-    <Dialog open={!!manager.preview} onClose={manager.closePreview} fullWidth maxWidth="md">
-      <DialogTitle>{manager.preview?.title || "Original recording"}</DialogTitle>
-      <DialogContent>{manager.preview && <Box component="video" src={manager.preview.url} controls sx={{ width: "100%", maxHeight: "65vh" }} />}</DialogContent>
-      <DialogActions>{manager.preview && <Button disabled={manager.busy} onClick={() => void manager.perform(manager.downloadOriginal)}>Download original</Button>}<Button onClick={manager.closePreview}>Close</Button></DialogActions>
-    </Dialog>
   </Box>;
 }

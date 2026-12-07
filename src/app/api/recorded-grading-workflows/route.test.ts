@@ -22,6 +22,15 @@ beforeEach(() => {
 });
 
 describe("authenticated recorded workflow route", () => {
+  it.each(["renameWorkflow", "renameInstance"])("forwards account-scoped %s commands through the existing write boundary", async action => {
+    const command = { action, workflowId: "workflow", previousName: "Old browser", name: "New browser", ...(action === "renameInstance" ? { instanceId: "instance" } : {}) };
+    const result = await POST(request(command));
+    expect(result.status).toBe(200);
+    expect(mocks.change).toHaveBeenCalledExactlyOnceWith(db, "owner-a", command);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect((await POST(request(command, "owner-b"))).status).toBe(403);
+    expect(mocks.change).toHaveBeenCalledTimes(1);
+  });
   it.each([null, { source: "strayer-needs-grading", courseCode: "CIS376", sections: "all", assignment: "weekly-extra-credit-quiz", weeks: [], policy: "one-new" }])("returns saved workflow version and nullable validated queue authorization %#", async queueConfig => {
     const scope = { ownerId: "owner-a", windowId: 11, institutionId: "school@old", institutionOrigin: "https://canvas.strayer.edu", bindingToken: "binding", workflowVersion: 2, queueConfig };
     mocks.scope.mockResolvedValue(scope);

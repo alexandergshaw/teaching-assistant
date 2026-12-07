@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./supabase/types";
 import { parseRecordingRecipe } from "./recording-workflow";
 import { readRecordingAccountState, RecordingAccountConflict, saveRecordingAccountState } from "./recording-account-state";
-import { editWorkflowEntry, managerId, normalizeWorkflowUrl, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
+import { editWorkflowEntry, managerId, normalizeWorkflowUrl, workflowExecutionRecipe, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
 
 type Client = SupabaseClient<Database>;
 const namespace = "recording-tools";
@@ -17,6 +17,7 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
   try {
     const w = entry.workflow;
     const recipe = parseRecordingRecipe(w.recipe);
+    if (w.executionTitle !== undefined) workflowExecutionRecipe({ recipe, executionTitle: w.executionTitle });
     const validText = (v: unknown, max: number) => typeof v === "string" && !!v.trim() && v.length <= max;
     const assigned = w.assignmentInstitutionIds;
     if (prefix + managerId(w.id) !== key || !Number.isSafeInteger(w.version) || w.version < 1 || w.title !== recipe.title ||

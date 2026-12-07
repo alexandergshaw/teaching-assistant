@@ -37,6 +37,14 @@ describe("explicit instance execution boundary", () => {
     expect(request()).toEqual({ action: "workerStart", ownerId: "owner", instanceId: "instance", workflowId: "workflow", workflowVersion: 3,
       institutionId: "school", institutionOrigin: "https://canvas.strayer.edu", windowId: 7, tabId: 42, key: "exact-attempt", bindingToken: "browser-session", recipe: workflow.recipe });
   });
+  it("keeps the original execution recipe signature across cosmetic workflow and browser renames for live companions", () => {
+    const original = request();
+    const renamed = { ...workflow, title: "CIS110 browser review", recipe: { ...workflow.recipe, title: "CIS110 browser review" }, executionTitle: workflow.recipe.title };
+    const run = request({ workflow: renamed, instance: { ...instance, name: "Renamed browser" } });
+    expect(run).toEqual(original);
+    expect(renamed.recipe.title).toBe("CIS110 browser review");
+    expect(() => request({ workflow: { ...renamed, executionTitle: "" } })).toThrow();
+  });
   it("requires the exact FAC queue, a dedicated window and both reviewed steps for queue monitoring", () => {
     const queue = { ...tab, origin: "https://fac.strayer.edu", key: "https://fac.strayer.edu/grading/needs-grading" };
     const dedicated = { ...instance, dedicatedWindowSession: "window-session" };

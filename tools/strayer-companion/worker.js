@@ -2,6 +2,21 @@ const appOrigin = "https://teaching-assistant-pi.vercel.app";
 const canvasOrigin = "https://canvas.strayer.edu";
 const reportOrigin = "https://canvadocs.instructure.com";
 const running = new Set();
+const listReadTimeoutMs = 1500;
+
+// A suspended renderer can leave Chrome reads pending indefinitely.
+function listRead(read, fallback) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(fallback), listReadTimeoutMs);
+    Promise.resolve().then(read).then(value => {
+      clearTimeout(timer);
+      resolve(value);
+    }, () => {
+      clearTimeout(timer);
+      resolve(fallback);
+    });
+  });
+}
 
 function attemptKey(raw) {
   const url = new URL(raw);
@@ -14,16 +29,44 @@ function attemptKey(raw) {
 async function pageAction(expectedUrl, action, target, report) {
   let dispatched = false;
   async function run() {
-  const norm = value => String(value || "").replace(/[\s\u200B]+/g, " ").trim();
+  const norm = value => String(value || "").normalize("NFKC").replace(/[\s\u200B]+/g, " ").trim();
   const visible = el => !!el?.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
   const text = el => norm(el?.innerText ?? el?.textContent);
+  const nativeText = el => norm(el?.textContent);
+  const identity = value => norm(value).toLowerCase();
   const fail = message => { throw new Error(message); };
   const guard = () => { if (location.href !== expectedUrl) fail("The selected page or attempt changed. Refresh the list."); };
+  function learnerLabel(expectedName) {
+    // Canvas nests the learner controls inside a second, page-wide navigation.
+    // A landmark owns a heading only when it is the heading's nearest nav.
+    const navs = [...document.querySelectorAll("nav")].filter(nav => visible(nav) &&
+      [...nav.querySelectorAll("h2")].some(h => h.closest("nav") === nav && nativeText(h) === "Student navigation"));
+    if (navs.length !== 1) fail("The student navigation region is missing or ambiguous.");
+    const buttons = [...navs[0].querySelectorAll("button")].filter(visible);
+    const controlName = button => norm(button.getAttribute("aria-label")) || nativeText(button);
+    if (buttons.length !== 3 || controlName(buttons[0]) !== "Previous student" || controlName(buttons[2]) !== "Next student") fail("The student navigation direction controls are missing or ambiguous.");
+    const middle = buttons[1];
+    const leaves = [...middle.querySelectorAll("span")].filter(span => !span.children.length).map(nativeText).filter(Boolean);
+    const labels = [...new Set(leaves.length ? leaves : [nativeText(middle)].filter(Boolean))];
+    // Accept only an exact whole learner label and its own initials. Never use
+    // substrings or rendered line breaks to decide which student is selected.
+    const candidates = labels.filter(label => {
+      if (expectedName && identity(label) !== identity(expectedName)) return false;
+      const words = norm(label).split(" ");
+      const initials = new Set([words.map(word => [...word][0]).join(""), words.length > 1 ? [...words[0]][0] + [...words.at(-1)][0] : ""].map(identity));
+      const onlyInitials = value => {
+        const compact = identity(value).replace(/\s/g, "");
+        return !compact || [...initials].filter(Boolean).some(initial => compact.length % initial.length === 0 && initial.repeat(compact.length / initial.length) === compact);
+      };
+      const whole = identity(nativeText(middle)).split(identity(label));
+      return whole.length === 2 && whole.every(onlyInitials) && labels.every(other => identity(other) === identity(label) || initials.has(identity(other)));
+    });
+    if (candidates.length !== 1) fail("The report and selected student do not uniquely match: missing or conflicting learner labels.");
+    return candidates[0];
+  }
   guard();
   if (action === "label") {
-    const navs = [...document.querySelectorAll("nav")].filter(nav => visible(nav) && [...nav.querySelectorAll("h2")].some(h => text(h) === "Student navigation"));
-    const buttons = navs.length === 1 ? [...navs[0].querySelectorAll("button")].filter(visible) : [];
-    const name = buttons.length === 3 ? String(buttons[1].innerText).split(/\r?\n/).map(norm).filter(Boolean).at(-1) : "";
+    const name = learnerLabel();
     const assignment = new URL(expectedUrl).searchParams.get("assignment_id");
     const course = new URL(expectedUrl).pathname.match(/^\/courses\/(\d+)/)?.[1];
     const titles = new Set([...document.querySelectorAll("a[href]")].filter(el => visible(el) && new URL(el.href).pathname === `/courses/${course}/assignments/${assignment}`).map(text));
@@ -31,7 +74,13 @@ async function pageAction(expectedUrl, action, target, report) {
   }
   if (action === "report") {
     if (!Number.isInteger(report?.frameIndex) || parent === self || parent.frames[report.frameIndex] !== self) fail("The report document does not belong to the visible preview.");
-    return [...document.querySelectorAll(".textLayer")].filter(visible).map(el => el.innerText).join("\n");
+    const layers = [...document.querySelectorAll(".textLayer")].filter(visible);
+    return { text: layers.map(el => el.innerText).join("\n"),
+      // PDF text spans preserve field order even when innerText loses line breaks.
+      domText: layers.map(el => {
+        const spans = [...el.querySelectorAll("span")].filter(span => !span.children.length).map(nativeText).filter(Boolean);
+        return spans.length ? spans.join("\n") : el.textContent;
+      }).join("\n") };
   }
   if (action === "preview") {
     const frames = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
@@ -48,7 +97,7 @@ async function pageAction(expectedUrl, action, target, report) {
   }
   function rubric() {
     const inputs = [...document.querySelectorAll("input")].filter(input => visible(input) &&
-      [...(input.labels || [])].some(label => text(label) === "Criterion Score"));
+      [...(input.labels || [])].some(label => nativeText(label) === "Criterion Score"));
     const rows = inputs.map(input => ({ input, row: input.closest("tr") }));
     const matches = rows.filter(({row}) => row && text(row).includes("Number of correct quiz answers"));
     if (matches.length !== 1 || rows.length !== 1) fail("This rubric requires instructor judgment. Complete it manually.");
@@ -59,7 +108,7 @@ async function pageAction(expectedUrl, action, target, report) {
     const rating = matching[0];
     const points = text(rating).match(/(?:^|\s)(\d+(?:\.\d+)?)\s*(?:to\s*>?\s*\d+(?:\.\d+)?\s*)?pts\b/i);
     if (!points) fail("Cannot verify the rating's numeric point value.");
-    const selected = buttons.filter(button => [...button.querySelectorAll("span")].some(span => text(span) === "Selected"));
+    const selected = buttons.filter(button => button.getAttribute("aria-pressed") === "true" || button.getAttribute("aria-selected") === "true" || [...button.querySelectorAll("span")].some(span => nativeText(span) === "Selected" || norm(span.getAttribute("aria-label")) === "Selected"));
     const raw = norm(input.value);
     if (selected.length > 1 || (selected.length && selected[0] !== rating) || (raw && Number(raw) !== Number(points[1])))
       fail("The existing rubric disagrees with the report. It was preserved for instructor review.");
@@ -67,11 +116,7 @@ async function pageAction(expectedUrl, action, target, report) {
   }
   function reportGuard() {
     guard();
-    const regions = [...document.querySelectorAll("nav")].filter(nav => visible(nav) && [...nav.querySelectorAll("h2")].some(h => text(h) === "Student navigation"));
-    const buttons = regions.length === 1 ? [...regions[0].querySelectorAll("button")].filter(visible) : [];
-    const middle = buttons.length === 3 && /Previous student/.test(text(buttons[0])) && /Next student/.test(text(buttons[2])) ? [buttons[1]] : [];
-    const nameLines = middle.length === 1 ? String(middle[0].innerText).split(/\r?\n/).map(norm).filter(Boolean) : [];
-    if (nameLines.length !== 2 || nameLines[1].toLowerCase() !== report.name.toLowerCase()) fail("The report and selected student do not uniquely match.");
+    learnerLabel(report.name);
     const assignment = new URL(expectedUrl).searchParams.get("assignment_id");
     const course = new URL(expectedUrl).pathname.match(/^\/courses\/(\d+)/)?.[1];
     const headings = [...document.querySelectorAll("a[href]")].filter(el => visible(el) && new URL(el.href).pathname === `/courses/${course}/assignments/${assignment}`);
@@ -152,14 +197,22 @@ async function pageAction(expectedUrl, action, target, report) {
 }
 
 function parseReport(raw) {
-  const text = String(raw).replace(/\s+/g, " ").trim();
-  const lines = String(raw).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const cards = lines.flatMap((line, index) => line === "REPORT CARD" ? [index] : []);
-  const names = cards.length === 1 && lines[cards[0] + 1] ? [[null, lines[cards[0] + 1]]] : [];
-  const weeks = [...text.matchAll(/TOPIC\s+Week\s+(\d+)\s*-\s*Extra Credit Quiz\s+ASSESSMENT DATE/gi)];
-  const counts = [...text.matchAll(/Score\s+Your Grade\s+Correct\s+Incorrect\s+Unattempted\s+\d+(?:\.\d+)?%\s+[A-F][+-]?\s+(\d+)\s+(\d+)\s+(\d+)\s+#?\s*LESSONS/gi)];
-  if (names.length !== 1 || weeks.length !== 1 || counts.length !== 1) throw new Error("The report name, week and correct count are not uniquely readable. Continue manually.");
-  return { name: names[0][1].trim(), week: Number(weeks[0][1]), correct: Number(counts[0][1]) };
+  const sources = typeof raw === "string" ? [raw] : [raw?.text, raw?.domText].filter(value => typeof value === "string");
+  const parsed = [];
+  for (const source of sources) {
+    const text = source.normalize("NFKC").replace(/[\s\u200B]+/g, " ").trim();
+    const cards = [...text.matchAll(/\bREPORT CARD\b/g)];
+    // The name occupies the complete field between the report header and printed
+    // course code. Do not guess from one PDF span or one rendered line.
+    const names = [...text.matchAll(/\bREPORT CARD\s+(.+?)\s+(?:[A-Z]{2,}\s*\d{2,}[A-Z]?\s*:)/g)];
+    const weeks = [...text.matchAll(/TOPIC\s+Week\s+(\d+)\s*-\s*Extra Credit Quiz\s+ASSESSMENT DATE/gi)];
+    const counts = [...text.matchAll(/Score\s+Your Grade\s+Correct\s+Incorrect\s+Unattempted\s+\d+(?:\.\d+)?%\s+[A-F][+-]?\s+(\d+)\s+(\d+)\s+(\d+)\s+#?\s*LESSONS/gi)];
+    if ([cards, names, weeks, counts].some(matches => matches.length > 1)) throw new Error("The report name, week and correct count are not uniquely readable. Continue manually.");
+    if (cards.length === 1 && names.length === 1 && weeks.length === 1 && counts.length === 1)
+      parsed.push({ name: names[0][1].trim(), week: Number(weeks[0][1]), correct: Number(counts[0][1]) });
+  }
+  if (!parsed.length || parsed.some(value => value.name.toLowerCase() !== parsed[0].name.toLowerCase() || value.week !== parsed[0].week || value.correct !== parsed[0].correct)) throw new Error("The report name, week and correct count are not uniquely readable. Continue manually.");
+  return parsed[0];
 }
 async function execute(tabId, func, args, frame) {
   if (!frame?.documentId) throw new Error("The selected document could not be verified.");
@@ -231,19 +284,26 @@ function parseReplayRecipe(value) {
 }
 async function handle(message) {
   if (message?.action === "list") {
-    const tabs = await chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" });
-    const binding = (await chrome.storage.session.get("binding")).binding;
-    const listed = tabs.filter(tab => tab.url && attemptKey(tab.url)).map(tab => ({ id: tab.id, key: attemptKey(tab.url), title: tab.title }));
-    for (const item of listed) {
-      item.title = `${item.title || "SpeedGrader"} (tab ${item.id})`;
-      try {
-        const tab = tabs.find(tab => tab.id === item.id);
-        const tops = (await chrome.webNavigation.getAllFrames({tabId:item.id})).filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
-        if (tops.length === 1) item.title = (await execute(item.id, pageAction, [tab.url, "label"], tops[0])) || item.title;
-      } catch { /* Listing still works while a page is loading. */ }
-    }
+    const [tabs, stored] = await Promise.all([
+      listRead(() => chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null),
+      listRead(() => chrome.storage.session.get("binding"), {}),
+    ]);
+    if (!Array.isArray(tabs)) throw new Error("Open tabs could not be read. Refresh the list.");
+    const binding = stored?.binding;
+    const listed = await Promise.all(tabs.filter(tab => tab.url && attemptKey(tab.url)).map(tab => {
+      const item = { id: tab.id, key: attemptKey(tab.url), title: `${tab.title || "SpeedGrader"} (tab ${tab.id})` };
+      if (tab.discarded || tab.frozen) return item;
+      // Bound the entire frame + label chain; all tabs start together. Never mutate
+      // the fallback after returning it when an abandoned read eventually settles.
+      return listRead(async () => {
+        const tops = (await chrome.webNavigation.getAllFrames({tabId:tab.id})).filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
+        const label = tops.length === 1 ? await execute(tab.id, pageAction, [tab.url, "label"], tops[0]) : "";
+        return typeof label === "string" && label.trim() ? { ...item, title: label } : item;
+      }, item);
+    }));
     if (binding && !listed.some(tab => tab.id === binding.id)) {
-      try { const tab = await boundTab(binding.id, binding.key); listed.push({ id: tab.id, key: binding.key, title: tab.title }); } catch { /* A stale binding grants no access. */ }
+      const tab = await listRead(() => boundTab(binding.id, binding.key), null);
+      if (tab) listed.push({ id: tab.id, key: binding.key, title: `${tab.title || "Bound page"} (tab ${tab.id})` });
     }
     return { tabs: listed };
   }

@@ -20,6 +20,8 @@ export function createFacDom(options = {}) {
   const courseCodes = [...new Set(inventory.map(section => section.split('-')[0]))];
   const targetCode = sections[0].split('-')[0];
   const state = {
+    inventory,filterRows:options.filterRows||false,resetSelected:options.resetSelected||[],
+    sectionChips:options.sectionChips||false,partialGroupIndeterminate:options.partialGroupIndeterminate!==false,
     selected:new Set(options.selected || []), open:options.open || false,
     rows:options.rows || facRows(49, sections), loading:false, chipTag:options.chipTag || 'ul',
     omitPicker:false, duplicatePicker:false, chipOverride:null, mutateMarkup:null,
@@ -35,12 +37,13 @@ export function createFacDom(options = {}) {
         own.map(value => `<label class="course-section"><div><input type="checkbox" value="${value}">${value}</div><div>8</div></label>`).join('');
     }).join('');
     const picker = `<div class="course-filter"><button class="action-menu--toggle${state.open ? ' active' : ''}">  Courses  </button><div class="course-options"${state.open ? '' : ' hidden'}>${state.unmountClosed && !state.open ? '' : groups}</div></div>`;
-    const chips = state.chipOverride ?? courseCodes.filter(code => inventory.some(value => value.startsWith(code + '-') && state.selected.has(value)));
-    const rows = state.rows.map(row => `<tr><td></td><td class="td-user td-learner"><button class="toggle-user">Example Learner <span class="fwn">${escape(row.courseCode)}</span></button></td><td></td><td><a href="${escape(row.url)}">${escape(row.title)}</a></td><td></td><td>Dec 6 at 2:01 PM</td><td></td><td></td><td></td></tr>`).join('');
+    const chips = state.chipOverride ?? courseCodes.flatMap(code => {const own=inventory.filter(value=>value.startsWith(code+'-')),selected=own.filter(value=>state.selected.has(value));return !selected.length?[]:state.sectionChips&&selected.length<own.length?selected:[code];});
+    const shownRows=state.filterRows&&state.selected.size?state.rows.filter(row=>state.selected.has(row.courseCode)):state.rows;
+    const rows = shownRows.map(row => `<tr><td></td><td class="td-user td-learner"><button class="toggle-user">Example Learner <span class="fwn">${escape(row.courseCode)}</span></button></td><td></td><td><a href="${escape(row.url)}">${escape(row.title)}</a></td><td></td><td>Dec 6 at 2:01 PM</td><td></td><td></td><td></td></tr>`).join('');
     let markup = `${state.omitPicker ? '' : picker}${state.duplicatePicker ? picker : ''}<${state.chipTag} class="list--tags active-filter-list">${chips.map(code => `<li><button>${escape(code)}</button></li>`).join('')}</${state.chipTag}>
       <input type="checkbox" name="unrelated" value="do-not-touch"><input type="text" name="search" value="${escape(state.search)}"><button class="action-menu--toggle">Other menu</button>
       <table${state.loading ? ' aria-busy="true"' : ''}><thead><tr>${['', 'Name', 'Grade', 'Item', 'Prev', 'Submitted', 'Group', 'Tags', ''].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows || '<tr><td colspan="9">No submissions</td></tr>'}</tbody></table>
-      <div class="tableSortable--pagination-wrapper"><span>${state.rows.length} results</span></div>`;
+      <div class="tableSortable--pagination-wrapper"><span>${shownRows.length} results</span></div>`;
     if (state.mutateMarkup) markup = state.mutateMarkup(markup);
     root = parse(markup);
     state.renders++;
@@ -52,7 +55,7 @@ export function createFacDom(options = {}) {
       if (node.hasAttribute('href')) node.href = node.getAttribute('href');
       const own = inventory.filter(value => value.startsWith(node.value + '-'));
       Object.defineProperty(node, 'checked', {get:() => own.length ? own.every(value => state.selected.has(value)) : state.selected.has(node.value), set:() => {throw Error('Checkbox state must change through a native click');}});
-      Object.defineProperty(node, 'indeterminate', {get:() => state.indeterminate.has(node.value) || own.length > 0 && own.some(value => state.selected.has(value)) && !own.every(value => state.selected.has(value))});
+      Object.defineProperty(node, 'indeterminate', {get:() => state.indeterminate.has(node.value) || state.partialGroupIndeterminate && own.length > 0 && own.some(value => state.selected.has(value)) && !own.every(value => state.selected.has(value))});
       node.disabled = state.disabled.has(node.value);
       const listeners = new Map();
       node.addEventListener = (name, callback) => listeners.set(name, [...(listeners.get(name) || []), callback]);
@@ -74,7 +77,7 @@ export function createFacDom(options = {}) {
     return root;
   }
   render();
-  return {state, render, get document() {return root;}, reset() {state.selected.clear(); state.open=false; render();}};
+  return {state, render, get document() {return root;}, reset() {state.selected.clear();for(const section of state.resetSelected)state.selected.add(section);state.open=false; render();}};
 }
 
 const source = readFileSync(new URL('./strayer-companion/submission-queue.js', import.meta.url), 'utf8');

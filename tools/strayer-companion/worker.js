@@ -12,7 +12,7 @@ let watchAttempts = {};
 let workersLoaded;
 let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
-const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, queueBacklog: true, recordedQueueConfiguration: true, generalAssignmentAssessment: true, facCourseSelection: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, queueBacklog: true, recordedQueueConfiguration: true, selectedFacSections: true, generalAssignmentAssessment: true, facCourseSelection: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
 const monitoring = mode => mode === "watch" || mode === "queue";
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
@@ -227,7 +227,7 @@ async function workerAction(message) {
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
       windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
     }
-    return { version: "1.5.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.5.1", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -286,7 +286,9 @@ async function workerAction(message) {
   if (previous && !["paused", "manual"].includes(previous.state)) throw new Error("This instance already started. Reconcile its status; use a new instance for another attempt.");
   if (previous && ((previous.mode || "once") !== mode || previous.institutionId !== message.institutionId || previous.institutionOrigin !== message.institutionOrigin || previous.windowId !== message.windowId || previous.tabId !== message.tabId || previous.key !== message.key || previous.workflowId !== message.workflowId || previous.workflowVersion !== message.workflowVersion || recipeFingerprint(previous.recipe) !== recipeFingerprint(recipe))) throw new Error("A paused instance must keep its exact mode, institution, window, tab and workflow version.");
   for (const other of workers.values()) {
-    if (other.instanceId !== message.instanceId && liveWorkerStates.has(other.state) && (other.windowId === message.windowId || other.key === message.key)) throw new Error("This Chrome window or attempt is already assigned to an active instance.");
+    if (other.instanceId !== message.instanceId && liveWorkerStates.has(other.state) && (other.windowId === message.windowId ||
+        other.key === message.key && !(mode === "queue" && other.mode === "queue" && message.key === facQueueUrl)))
+      throw new Error("This Chrome window or attempt is already assigned to an active instance.");
     if (mode === "once" && other.instanceId !== message.instanceId && other.key === message.key && (other.completedAttempt || other.state === "completed")) throw new Error("This attempt already completed in another instance. Review it manually; automatic repeat is blocked.");
   }
   const worker = { ownerId: message.ownerId, instanceId: message.instanceId, institutionId: message.institutionId, institutionOrigin: message.institutionOrigin, bindingToken: workerBindingToken, workflowId: message.workflowId, workflowVersion: message.workflowVersion, windowId: message.windowId, tabId: message.tabId, key: message.key, recipe, state: "running", reason: "", status: "Running the explicitly selected attempt once. Automatic monitoring is unavailable.", updatedAt: Date.now(), ...(previous?.resumeToken ? { resumeToken: previous.resumeToken } : {}) };
@@ -472,7 +474,18 @@ async function pageAction(expectedUrl, action, target, report) {
     const course = new URL(expectedUrl).pathname.match(/^\/courses\/(\d+)/)?.[1];
     const headings = [...document.querySelectorAll("a[href]")].filter(el => visible(el) && new URL(el.href).pathname === `/courses/${course}/assignments/${assignment}`);
     const titles = new Set(headings.map(text).filter(value => /Week\s+\d+/i.test(value) && /Extra Credit Quiz/i.test(value)));
-    if (report.queueWeek && ![...titles].every(title => new RegExp("^Week\\s+" + report.queueWeek + "\\s*[-\\u2013\\u2014:]\\s*Submit Extra Credit Quiz Results$", "i").test(title))) fail("The Canvas assignment title does not match the approved FAC quiz.");
+    if (report.queueWeek) {
+      const approved = new RegExp("^Week\\s+" + report.queueWeek + "\\s*[-\\u2013\\u2014:]\\s*Submit Extra Credit Quiz Results$", "i");
+      const suffix = typeof report.queueTitle === "string" ? /^(.*) - Attempt ([1-9][0-9]*)$/.exec(report.queueTitle) : null;
+      const verifiedSuffix = suffix && new URL(expectedUrl).searchParams.get("facAttempt") === suffix[2] && approved.test(suffix[1]);
+      if (![...titles].every(title => approved.test(title) || verifiedSuffix && title === report.queueTitle)) fail("The Canvas assignment title does not match the approved FAC quiz.");
+      const expectedAttempt = new URL(expectedUrl).searchParams.get("facAttempt");
+      const attempts = [...document.querySelectorAll("select#submission_to_view,select[name='submission_to_view']")].filter(visible);
+      if (attempts.length > 1) fail("The selected native quiz attempt revision is ambiguous.");
+      const selectedAttempt = attempts.length ? /^Attempt\s+([1-9][0-9]*)$/i.exec(norm(attempts[0].selectedOptions?.[0]?.textContent))?.[1] : null;
+      if (expectedAttempt && (selectedAttempt && selectedAttempt !== expectedAttempt || attempts.length && norm(attempts[0].value) !== expectedAttempt))
+        fail("The selected native quiz attempt revision conflicts with the FAC link.");
+    }
     if (titles.size !== 1 || !new RegExp(`Week\\s+${report.week}(?!\\d)`, "i").test([...titles][0])) fail("The report week and assignment do not uniquely match.");
     const previews = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
     if (previews.length !== 1 || previews[0].src !== report.preview.src || window.frames[report.preview.frameIndex] !== previews[0].contentWindow) fail("The submission preview changed.");
@@ -615,7 +628,7 @@ async function removeTabBinding(id) {
   await chrome.storage.session.set({ bindings });
   if ((await chrome.storage.session.get("binding")).binding?.id === id) await chrome.storage.session.remove("binding");
 }
-async function readReport(tab, expectedCourse, queueWeek) {
+async function readReport(tab, expectedCourse, queueWeek, queueTitle) {
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
   const top = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
   if (top.length !== 1) throw new Error("The attempt document could not be verified.");
@@ -627,13 +640,13 @@ async function readReport(tab, expectedCourse, queueWeek) {
   const raw = await execute(tab.id, pageAction, [frame.url, "report", "", {frameIndex: preview.frameIndex}], frame);
   const report = parseReport(raw, expectedCourse);
   if (expectedCourse && (!Number.isInteger(queueWeek) || report.week !== queueWeek)) throw new Error("The report week does not match the FAC queue item.");
-  return { ...report, ...(expectedCourse ? { queueWeek } : {}), preview, frame, top: top[0] };
+  return { ...report, ...(expectedCourse ? { queueWeek, ...(queueTitle ? { queueTitle } : {}) } : {}), preview, frame, top: top[0] };
 }
 function reportFingerprint(report) {
   return JSON.stringify([report.name.toLowerCase(), report.week, report.correct, [report.preview.src, report.preview.frameIndex], report.frame.documentId, report.top.documentId]);
 }
 async function confirmReport(tab, report, expectedCourse) {
-  const current = await readReport(tab, expectedCourse, report.queueWeek);
+  const current = await readReport(tab, expectedCourse, report.queueWeek, report.queueTitle);
   if (reportFingerprint(current) !== reportFingerprint(report)) throw new Error("The displayed report document changed. Replay stopped.");
 }
 // Keep this boundary identical to src/lib/recording-workflow.ts. The companion is standalone.
@@ -668,13 +681,16 @@ function parseReplayRecipe(value) {
   if (Object.hasOwn(recipe, "queue")) {
     const config = object(recipe.queue, ["source", "courseCode", "sections", "assignment", "weeks", "policy"]);
     const courseCode = typeof config.courseCode === "string" ? config.courseCode.trim().toUpperCase() : "";
+    const sections = config.sections;
+    const validSections = sections === "all" || Array.isArray(sections) && sections.length > 0 && sections.length <= 999 &&
+      [...sections].every(section => typeof section === "string" && /^(?!000)[0-9]{3}$/.test(section)) && new Set(sections).size === sections.length;
     if (config.source !== "strayer-needs-grading" || !/^[A-Z]{2,8}[0-9]{2,4}$/.test(courseCode) ||
-        config.sections !== "all" || !["weekly-extra-credit-quiz", "all-assignments"].includes(config.assignment) ||
+        !validSections || !["weekly-extra-credit-quiz", "all-assignments"].includes(config.assignment) ||
         !["existing-and-new", "one-new"].includes(config.policy) || !Array.isArray(config.weeks) || config.weeks.length > 99 ||
         config.weeks.some(week => !Number.isInteger(week) || week < 1 || week > 99) || new Set(config.weeks).size !== config.weeks.length ||
         steps.length !== 2 || steps[0].kind !== "rubricFromReport" || steps[1].kind !== "generateFeedback")
       throw new Error("Invalid recorded queue configuration.");
-    queue = { source: config.source, courseCode, sections: "all", assignment: config.assignment, weeks: [...config.weeks].sort((a,b) => a-b), policy: config.policy };
+    queue = { source: config.source, courseCode, sections: sections === "all" ? "all" : [...sections].sort(), assignment: config.assignment, weeks: [...config.weeks].sort((a,b) => a-b), policy: config.policy };
   }
   return {title, steps, ...(queue ? {queue} : {})};
 }
@@ -761,7 +777,7 @@ async function handle(message, worker) {
       }
       let report;
       if (attemptKey(tab.url)) {
-        report = await readReport(tab, worker?.mode === "queue" ? queueConfiguration(worker).courseCode : undefined, worker?.queueWeek);
+        report = await readReport(tab, worker?.mode === "queue" ? queueConfiguration(worker).courseCode : undefined, worker?.queueWeek, worker?.queueTitle);
         if (reportIdentity && reportFingerprint(report) !== reportIdentity) throw new Error("The displayed report changed. Replay stopped.");
         reportIdentity = reportFingerprint(report);
         await boundTab(message.id, message.key);

@@ -24,7 +24,8 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
   const freshInstitution = latest.institutions.find(item => item.id === instance.institutionId);
   const sameScope = (candidate: ManagedInstance | undefined) => candidate && candidate.institutionId === instance.institutionId &&
     (candidate.institutionRevision ?? 0) === (instance.institutionRevision ?? 0);
-  if (!sameScope(freshInstance) || freshInstance!.windowId !== instance.windowId || freshWorkflow?.version !== workflow.version ||
+  if (!sameScope(freshInstance) || freshInstance!.windowId !== instance.windowId ||
+    freshInstance?.dedicatedWindowSession !== instance.dedicatedWindowSession || freshInstance?.bindingToken !== instance.bindingToken || freshWorkflow?.version !== workflow.version ||
     JSON.stringify(freshWorkflow?.recipe.queue) !== JSON.stringify(workflow.recipe.queue)) {
     throw new Error("The saved instance or workflow changed. Review the refreshed row before running.");
   }
@@ -37,7 +38,8 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
   if (backlog && !fresh.backlogAvailable) throw new Error(backlogCompanionUpdateMessage);
   const checkConfiguration = () => {
     if (queue && freshWorkflow?.recipe.queue && (!fresh.recordedQueueConfigurationAvailable ||
-      (freshWorkflow.recipe.queue.assignment === "all-assignments" && !fresh.generalAssignmentAssessmentAvailable))) {
+      (freshWorkflow.recipe.queue.assignment === "all-assignments" && !fresh.generalAssignmentAssessmentAvailable) ||
+      (freshWorkflow.recipe.queue.sections !== "all" && !fresh.selectedFacSectionsAvailable))) {
       throw new Error(backlogCompanionUpdateMessage);
     }
   };
@@ -87,5 +89,10 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
   const reply = await callCompanion({ ...command, mode: queue ? "queue" : mode, ...(queue && policy ? { queuePolicy: policy } : {}) });
   if (!manager.current()) return;
   if (!reply.worker || reply.worker.ownerId !== manager.ownerId || reply.worker.instanceId !== instance.id) throw new Error("The companion returned no verified instance outcome. Refresh status before retrying.");
+  if (queue && !worker && !["running", "watching", "idle"].includes(reply.worker.state)) {
+    await manager.refreshWorkers().catch(() => {});
+    throw new Error(reply.worker.status || reply.worker.reason || `This instance did not start (${reply.worker.state}).`);
+  }
   await manager.refreshWorkers();
+  return reply.worker;
 }

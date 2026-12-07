@@ -17,10 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0cb6864d8a8f43a1b800b29c336870ea8a4f572d
+          ref: b7acd92fef9c77af8e312a8cb972e9e0cdc2007e
           fetch-depth: 0
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = 0cb6864d8a8f43a1b800b29c336870ea8a4f572d
+      - run: test "$(git rev-parse HEAD)" = b7acd92fef9c77af8e312a8cb972e9e0cdc2007e
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0cb6864d8a8f43a1b800b29c336870ea8a4f572d
+          ref: b7acd92fef9c77af8e312a8cb972e9e0cdc2007e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -101,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0cb6864d8a8f43a1b800b29c336870ea8a4f572d
+          ref: b7acd92fef9c77af8e312a8cb972e9e0cdc2007e
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -109,6 +109,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install --prefix /tmp/history-browser --no-save playwright-core@1.57.0 esbuild@0.25.12
+      - name: Verify one-click and bulk worker startup in the shipped MUI panel
+        env:
+          NODE_PATH: /tmp/history-browser/node_modules
+        run: |
+          export CHROME_PATH=$(command -v google-chrome)
+          node tools/recorded-workflow-quick-start.browser.mjs
       - run: |
           cat > fixture.tsx <<'FIXTURE'
           import AppThemeProvider from './src/app/components/AppThemeProvider';

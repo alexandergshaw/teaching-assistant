@@ -19,7 +19,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
     const titles = [...new Set([...document.querySelectorAll("a[href]")].filter(element => visible(element) &&
       new URL(element.href).pathname === `/courses/${courseId}/assignments/${assignmentId}`).map(text).filter(Boolean))];
     if (!titles.length) loading("Waiting for the native assignment title to mount.");
-    if (titles.length !== 1 || titles[0] !== norm(context.title)) fail("The Canvas assignment does not match its FAC row.");
+    if (titles.length !== 1 || titles[0] !== norm(context.title) && titles[0] !== norm(context.facTitle)) fail("The Canvas assignment does not match its FAC row.");
     const navs = [...document.querySelectorAll("nav")].filter(nav => visible(nav) && [...nav.querySelectorAll("h2")].some(heading =>
       heading.closest("nav") === nav && norm(heading.textContent) === "Student navigation"));
     if (!navs.length) loading("Waiting for the native learner controls to mount.");
@@ -50,6 +50,9 @@ async function generalAttemptAction(expectedUrl, action, context) {
       fail("The selected learner controls contain conflicting identities.");
     const attempts = [...document.querySelectorAll("select#submission_to_view,select[name='submission_to_view']")].filter(visible);
     if (attempts.length > 1) fail("The native attempt revision is ambiguous.");
+    const displayedAttempt = attempts.length ? /^Attempt\s+([1-9][0-9]*)$/i.exec(norm(attempts[0].selectedOptions?.[0]?.textContent))?.[1] : null;
+    if (context.facRevision && (displayedAttempt && displayedAttempt !== context.facRevision || attempts.length && norm(attempts[0].value) !== context.facRevision))
+      fail("The selected native attempt revision conflicts with the approved FAC link.");
     const revision = attempts.length ? norm(attempts[0].value) : url.searchParams.get("facAttempt") || "current";
     const previews = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
     if (!previews.length) loading("Waiting for the native submission preview to mount.");
@@ -244,12 +247,14 @@ function assignmentSourceValues(source) {
   return [source.source, source.text, source.pages || null];
 }
 async function inspectGeneralAttempt(worker, tab, item) {
+  const assignment = facAssignmentIdentity(item.title, item.url);
+  if (!assignment) throw new Error("The FAC assignment title and explicit attempt revision conflict.");
   await workerScope(worker);
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
   const tops = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
   if (!tops.length) throw Object.assign(new Error("Waiting for the native assignment document."), { retryableAssignmentReadiness: true });
   if (tops.length !== 1) throw new Error("The native assignment document is unavailable.");
-  const native = await execute(tab.id, generalAttemptAction, [tab.url, "inspect", { title: item.title, learnerHash: item.learnerHash }], tops[0]);
+  const native = await execute(tab.id, generalAttemptAction, [tab.url, "inspect", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash }], tops[0]);
   if (!native.eligible) return native;
   const origin = new URL(native.preview.src).origin;
   if (![canvasOrigin, reportOrigin].includes(origin)) throw new Error("The submitted artifact has an unsupported preview origin.");
@@ -315,7 +320,7 @@ async function askAssignmentGrader(expectedOrigin, payload) {
   finally { clearTimeout(timeout); }
 }
 
-async function assessGeneralAttempt(worker, tab, report) {
+async function assessGeneralAttempt(worker, tab, report, item) {
   if (!Number.isInteger(worker.appTabId)) throw new Error("Start this queue from its signed-in Teaching Assistant tab before requesting a rubric assessment.");
   const appTab = await chrome.tabs.get(worker.appTabId);
   if (!appTab.url || new URL(appTab.url).origin !== appOrigin || appTab.pendingUrl) throw new Error("The bound Teaching Assistant tab is unavailable or changed.");
@@ -328,7 +333,8 @@ async function assessGeneralAttempt(worker, tab, report) {
     dedicatedWindowSession: worker.dedicatedWindowSession, institutionId: worker.institutionId,
     ...(worker.institutionRevision !== undefined ? { institutionRevision: worker.institutionRevision } : {}),
     queueConfig: worker.recipe.queue,
-    attempt: { key: attemptKey(tab.url), courseId: url.pathname.match(/^\/courses\/(\d+)/)[1], assignmentId: url.searchParams.get("assignment_id"), revision: report.revision, title: report.title },
+    attempt: { key: attemptKey(tab.url), courseId: url.pathname.match(/^\/courses\/(\d+)/)[1], assignmentId: url.searchParams.get("assignment_id"), revision: report.revision, title: report.title,
+      ...(item?.section ? {section:item.section} : {}) },
     submission: report.submission, rubric: report.rubric };
   const value = await execute(appTab.id, askAssignmentGrader, [appOrigin, payload], tops[0]);
   const assessment = value?.assessment;
@@ -349,16 +355,18 @@ async function assessGeneralAttempt(worker, tab, report) {
 }
 
 async function gradeGeneralAttempt(worker, tab, item, report) {
+  const assignment = facAssignmentIdentity(item.title, item.url);
+  if (!assignment) throw new Error("The FAC assignment title and explicit attempt revision conflict.");
   const key = attemptKey(tab.url);
   if (runningAttempts.has(key) || running.has(tab.id)) throw new Error("This assignment is already being processed.");
   runningAttempts.add(key);
   running.add(tab.id);
   try {
-    const ratings = await assessGeneralAttempt(worker, tab, report);
+    const ratings = await assessGeneralAttempt(worker, tab, report, item);
     const queue = await currentQueueRows(worker);
     if (!queue || pendingControl(worker)) throw new Error("The queue was paused before the assessed rubric was applied.");
     const current = queue.rows.filter(row => canonicalQueueAttempt(row.url) === item.url);
-    if (!current.length || current.some(row => row.title !== item.title || row.learnerHash !== item.learnerHash) ||
+    if (!current.length || current.some(row => row.title !== item.title || row.learnerHash !== item.learnerHash || item.section && row.courseCode !== item.section) ||
         JSON.stringify(queue.courseSections) !== JSON.stringify(worker.queueCourseSections))
       throw new Error("The current FAC assignment, learner or approved sections changed while assessment was pending.");
     const fresh = await inspectGeneralAttempt(worker, await boundTab(tab.id, key), item);
@@ -369,7 +377,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
       await confirmGeneralSource(worker, tab, report);
       if (!await workerAuthorization(worker)) throw new Error("The account or assignment changed before the assessed rating could be applied.");
       if (pendingControl(worker)) throw new Error("Assessment stopped before the next native rubric action. Review its preserved tab.");
-      await execute(tab.id, generalAttemptAction, [tab.url, "rating", { title: item.title, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied, choice }], report.top);
+      await execute(tab.id, generalAttemptAction, [tab.url, "rating", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied, choice }], report.top);
       applied.push(choice);
       // Native React controls can reflect a click asynchronously. Verify their
       // actual selected state and numeric points; never fill a score input.
@@ -377,7 +385,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
       let verificationError;
       do {
         try {
-          await execute(tab.id, generalAttemptAction, [tab.url, "verify", { title: item.title, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
+          await execute(tab.id, generalAttemptAction, [tab.url, "verify", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
           verificationError = null;
           break;
         } catch (error) {
@@ -395,7 +403,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
     if ((await chrome.storage.session.get(generationKey))[generationKey]) throw new Error("Feedback generation already has a recorded dispatch. Review this assignment manually.");
     await chrome.storage.session.set({ [generationKey]: { url: tab.url, createdAt: Date.now() } });
     if (pendingControl(worker)) throw new Error("Assessment stopped before feedback dispatch. Its draft tab was preserved.");
-    const status = await execute(tab.id, generalAttemptAction, [tab.url, "generate", { title: item.title, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
+    const status = await execute(tab.id, generalAttemptAction, [tab.url, "generate", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
     await chrome.storage.session.set({ [generationKey]: { url: tab.url, createdAt: Date.now(), verified: true } });
     return { status };
   } finally { runningAttempts.delete(key); running.delete(tab.id); }

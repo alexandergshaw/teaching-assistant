@@ -6,7 +6,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import RecordingQueueSettings from "../RecordingQueueSettings";
 import WorkflowActionIcon from "./WorkflowActionIcon";
-import type { RecordingRecipe } from "@/lib/recording-workflow";
+import { recordingSectionScope, type RecordingRecipe } from "@/lib/recording-workflow";
 import type { ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import type { useWorkflowManager } from "./useWorkflowManager";
 
@@ -25,7 +25,7 @@ export default function WorkflowQueueSettings({ workflow, manager }: { workflow:
     } catch (error) { if (manager.current()) setError(error instanceof Error ? error.message : "Queue settings could not be saved."); }
   });
   return <Box sx={{ display: "grid", gap: 1, mt: 1 }}>
-    <Typography variant="caption">{workflow.recipe.queue ? `${workflow.recipe.queue.courseCode} · all sections · ${workflow.recipe.queue.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} · ${workflow.recipe.queue.weeks.length ? `weeks ${workflow.recipe.queue.weeks.join(", ")}` : "all weeks"} · ${workflow.recipe.queue.policy === "existing-and-new" ? "existing and new submissions" : "one new submission"} · unposted drafts` : "No saved queue configuration"}</Typography>
+    <Typography variant="caption">{workflow.recipe.queue ? `${workflow.recipe.queue.courseCode} · ${recordingSectionScope(workflow.recipe.queue.sections)} · ${workflow.recipe.queue.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} · ${workflow.recipe.queue.weeks.length ? `weeks ${workflow.recipe.queue.weeks.join(", ")}` : "all weeks"} · ${workflow.recipe.queue.policy === "existing-and-new" ? "existing and new submissions" : "one new submission"} · unposted drafts` : "No saved queue configuration"}</Typography>
     {editing ? <Box sx={{ display: "grid", gap: 1 }}>
       <RecordingQueueSettings recipe={editing.recipe} onChange={save} disabled={manager.busy} applyLabel="Save queue settings to account" />
       <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "auto auto" }}>

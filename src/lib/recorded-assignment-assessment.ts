@@ -30,6 +30,12 @@ export function parseAssessmentRequest(value: unknown) {
       typeof key[4] !== "string" || !/^(?:[1-9]\d*)?$/.test(key[4])) throw Error("Unverified attempt identity.");
   const queue = parseRecordingQueueConfig(b.queueConfig);
   if (queue.assignment !== "all-assignments") throw Error("This saved scope does not assess general assignments.");
+  if (Array.isArray(queue.sections) || attempt.section !== undefined) {
+    const section = /^([A-Z]{2,8}[0-9]{2,4})-([0-9]{3})-([0-9]+)$/.exec(string(attempt.section, 64));
+    if (!section || section[1] !== queue.courseCode || (Array.isArray(queue.sections) && !queue.sections.includes(section[2]))) {
+      throw Error("Assignment outside the saved course sections.");
+    }
+  }
   const title = string(attempt.title, 1000);
   const week = /^\s*week\s+([1-9]\d?)\b/i.exec(title);
   if (queue.weeks.length && (!week || !queue.weeks.includes(Number(week[1])))) throw Error("Assignment outside configured weeks.");

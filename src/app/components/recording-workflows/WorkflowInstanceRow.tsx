@@ -11,6 +11,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { recordingSectionScope } from "@/lib/recording-workflow";
 import { queueRecoveryCommand, queueRecoveryEvidence } from "@/lib/recorded-queue-recovery";
 import { activeWorker, isStrayerQueueTab, callCompanion, backlogCompanionUpdateMessage, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
 import { startInstanceWorker, type InstanceRunMode } from "./start-instance-worker";
@@ -44,8 +45,10 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   const mode = queueRun ? "queue" : runMode;
   const autoPrepare = queueRun && !worker && !!manager.backlogAvailable && !!workflow.url;
   const readyCompanion = !queueRun || (manager.queueAvailable && (runMode !== "queue-backlog" || manager.backlogAvailable) &&
-    (!saved || manager.recordedQueueConfigurationAvailable) && (saved?.assignment !== "all-assignments" || manager.generalAssignmentAssessmentAvailable));
-  const queueDescription = `The worker sets FAC Courses to all ${saved?.courseCode ?? "CIS376"} sections and keeps checking ${saved?.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} (${saved?.weeks.length ? "weeks " + saved.weeks.join(", ") : "all weeks"})`;
+    (!saved || manager.recordedQueueConfigurationAvailable) && (saved?.assignment !== "all-assignments" || manager.generalAssignmentAssessmentAvailable) &&
+    (!saved || saved.sections === "all" || manager.selectedFacSectionsAvailable));
+  const queueDescription = saved ? `The worker sets FAC Courses to ${saved.courseCode}, ${recordingSectionScope(saved.sections)}, and keeps checking ${saved.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} (${saved.weeks.length ? "weeks " + saved.weeks.join(", ") : "all weeks"})`
+    : "The worker sets FAC Courses to all CIS376 sections and keeps checking weekly extra-credit quizzes (all weeks)";
   const options = window?.tabs.filter(item => mode === "queue" ? isStrayerQueueTab(item) : item.origin === institution?.origin) ?? [];
   const chosenTab = selected?.bindingToken === manager.bindingToken && selected.windowId === instance.windowId
     ? options.find(tab => tab.id === selected.tab.id && tab.key === selected.tab.key) : undefined;
@@ -56,8 +59,8 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     ? "Set this institution's LMS URL before running." : !manager.bindingToken ? "Refresh Chrome windows to connect."
       : autoPrepare ? "Start opens the assigned window and selects the course sections in FAC." : !window ? "Choose an available Chrome window." : mode === "queue" && !tab ? "Open https://fac.strayer.edu/grading/needs-grading in a tab in the dedicated window for this instance, then refresh Chrome windows. The Canvas dashboard can stay open in another tab." : !options.length ? "No connected tab matches this institution's LMS origin. Open the page, bind it with the companion toolbar if needed, then refresh windows." : !tab ? "Choose the exact attempt tab in this window." : "Ready for an explicit run.";
 
-  const run = () => manager.perform(() => startInstanceWorker({ manager, workflow, instance, mode: runMode, tab, worker,
-    openWindow: () => instanceWindows.action(instance.id, "workflowWindowOpen") }));
+  const run = () => manager.perform(async () => { await startInstanceWorker({ manager, workflow, instance, mode: runMode, tab, worker,
+    openWindow: () => instanceWindows.action(instance.id, "workflowWindowOpen") }); });
   const control = (action: "workerPause" | "workerStop") => manager.perform(async () => {
     await callCompanion({ action, ownerId: manager.ownerId, instanceId: instance.id });
     if (manager.current()) await manager.refreshWorkers();

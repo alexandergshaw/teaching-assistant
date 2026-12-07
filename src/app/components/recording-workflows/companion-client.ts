@@ -15,7 +15,7 @@ export type WorkerSnapshot = {
 };
 export type CompanionReply = {
   version?: string; error?: string; windows?: CompanionWindow[]; bindingToken?: string;
-  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean; facCourseSelection?: boolean; queueBacklog?: boolean; recordedQueueConfiguration?: boolean; generalAssignmentAssessment?: boolean };
+  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean; facCourseSelection?: boolean; queueBacklog?: boolean; recordedQueueConfiguration?: boolean; generalAssignmentAssessment?: boolean; selectedFacSections?: boolean };
   queueTab?: CompanionTab;
   worker?: WorkerSnapshot; workers?: WorkerSnapshot[];
 };
@@ -67,6 +67,7 @@ export function readCompanionRunCapabilities(reply: CompanionReply) {
     backlogAvailable: queueAvailable && capabilities?.queueBacklog === true,
     recordedQueueConfigurationAvailable: queueAvailable && capabilities?.recordedQueueConfiguration === true,
     generalAssignmentAssessmentAvailable: queueAvailable && capabilities?.recordedQueueConfiguration === true && capabilities?.generalAssignmentAssessment === true,
+    selectedFacSectionsAvailable: queueAvailable && capabilities?.recordedQueueConfiguration === true && capabilities?.selectedFacSections === true,
   };
 }
 

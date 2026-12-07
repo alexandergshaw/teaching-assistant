@@ -6,7 +6,7 @@ const labScreenshot=readFileSync(new URL('./fixtures/strayer-lab-page.jpg',impor
 // Synthetic native rubric: two scored criteria interspersed with comment rows.
 // Rating buttons deliberately use the observed type=submit markup; no form or
 // posting control is invoked by these fixtures.
-function labPage(page,title,{image=false}={}) {
+export function labPage(page,title,{image=false}={}) {
   const markup=`<nav><h2>Student navigation</h2><button>Previous student</button><button>Example Learner</button><button>Next student</button></nav>
     <a href="https://canvas.strayer.edu/courses/12/assignments/34">${title}</a>
     <select id="submission_to_view"><option value="2" selected>Attempt 2</option></select>

@@ -17,6 +17,22 @@ const manager = { busy: false, bindingToken: "", workers: [], windows: [], data:
 
 // Server markup checks preserve labels and decorative icon semantics; no browser click is simulated.
 describe("workflow action icon labels", () => {
+  it("labels selected sections and refuses their Start on a companion that only supports all sections", () => {
+    const saved: ManagedWorkflow = { ...workflow, recipe: { title: "Selected CIS110", steps: [
+      { kind: "rubricFromReport", target: "Rubric", timeSec: 0 }, { kind: "generateFeedback", target: "Draft", timeSec: 1 }],
+      queue: { source: "strayer-needs-grading", courseCode: "CIS110", sections: ["001", "002"], assignment: "all-assignments", weeks: [], policy: "existing-and-new" } } };
+    for (const supported of [true, false]) {
+      const html = renderToStaticMarkup(createElement(WorkflowInstanceRow, { workflow: saved,
+        instance: { id: "110", name: "CIS110", workflowId: "w", institutionId: "s", windowId: null },
+        institution: { id: "s", label: "Strayer", origin: "https://canvas.strayer.edu" },
+        manager: { ...manager, bindingToken: "session", queueAvailable: true, backlogAvailable: true, recordedQueueConfigurationAvailable: true,
+          generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: supported },
+        instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() }));
+      const root = parse(html); root.querySelectorAll("style").forEach(style => style.remove());
+      expect(root.textContent).toContain("sections 001, 002");
+      expect(root.querySelectorAll("button").find(button => button.textContent === "Start grading and watching")?.hasAttribute("disabled")).toBe(!supported);
+    }
+  });
   it("starts the saved all-assignment backlog from its child row before a dedicated window exists", () => {
     const workflowWithQueue: ManagedWorkflow = { ...workflow, recipe: { title: "Review submitted work", steps: [
       { kind: "rubricFromReport", target: "Rubric", timeSec: 0 }, { kind: "generateFeedback", target: "Draft", timeSec: 1 }],

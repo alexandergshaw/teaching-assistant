@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { parseRecordingRecipe, parseRecordingQueueConfig } from "./recording-workflow";
+import { parseRecordingRecipe, parseRecordingQueueConfig, parseRecordingSectionInput, recordingSectionScope } from "./recording-workflow";
 
 const step = (kind = "verify", timeSec = 0, target = "Inspect the current course report") => ({ kind, timeSec, target });
 const recipe = (steps: unknown[] = [step()]) => ({ title: "Review course evidence", steps });
 const queue = { source: "strayer-needs-grading", courseCode: " cis376 ", sections: "all", assignment: "weekly-extra-credit-quiz", weeks: [9, 2], policy: "existing-and-new" };
 
 describe("recording recipe validation", () => {
+  it("normalizes explicit selected section entry and preserves canonical portable scope", () => {
+    expect(parseRecordingSectionInput(" 33, 030 ")).toEqual(["030", "033"]);
+    const selected = { ...queue, courseCode: " cis110 ", sections: ["033", "030"], weeks: [] };
+    const value = parseRecordingRecipe({ ...recipe([step("rubricFromReport"), step("generateFeedback", 4)]), queue: selected });
+    expect(value.queue).toEqual({ ...selected, courseCode: "CIS110", sections: ["030", "033"] });
+    expect(parseRecordingRecipe(JSON.parse(JSON.stringify(value)))).toEqual(value);
+    expect(recordingSectionScope(value.queue!.sections)).toBe("sections 030, 033");
+    expect(recordingSectionScope("all")).toBe("all sections");
+    expect(parseRecordingQueueConfig(queue).sections).toBe("all");
+  });
+  it.each(["", " ", "0", "000", "1000", "30,030", "33,33", "-1", "30,", "30 33", "1.5", "30,person@example.test"])("rejects invalid section entry %s", entry => {
+    expect(() => parseRecordingSectionInput(entry)).toThrow();
+  });
+  it.each([[], ["000"], ["30"], [30], ["030", "030"], ["1000"], ["-01"], [" 030"], null])("rejects noncanonical saved selected scope %#", sections => {
+    expect(() => parseRecordingQueueConfig({ ...queue, sections })).toThrow();
+  });
   it("normalizes explicit queue scope and preserves portable round trips", () => {
     const value = parseRecordingRecipe({ ...recipe([step("rubricFromReport"), step("generateFeedback", 4)]), queue });
     expect(value.queue).toEqual({ ...queue, courseCode: "CIS376", weeks: [2, 9] });

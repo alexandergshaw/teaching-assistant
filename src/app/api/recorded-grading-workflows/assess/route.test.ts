@@ -24,6 +24,20 @@ function answer(ratings: unknown, status = "assessed") { mocks.model.mockResolve
 beforeEach(() => { vi.resetAllMocks(); mocks.owner.mockResolvedValue({ id: id(1) }); mocks.scope.mockResolvedValue(scope); answer([choice]); });
 
 describe("private per-assignment rubric assessment", () => {
+  it("assesses only the saved course and selected sections for the separate CIS110 worker", async () => {
+    const selected = { ...queue, courseCode: "CIS110", sections: ["030", "033"] };
+    mocks.scope.mockResolvedValue({ ...scope, queueConfig: selected });
+    for (const section of [undefined, "CIS110-032-1268", "CIS376-030-1268", "030", "CIS110-033-"]) {
+      expect((await run({ ...body, queueConfig: selected, attempt: { ...body.attempt, section } })).status).toBe(400);
+    }
+    expect(mocks.model).not.toHaveBeenCalled();
+    for (const section of ["CIS110-030-1268", "CIS110-033-1268"]) {
+      expect((await run({ ...body, queueConfig: selected, attempt: { ...body.attempt, section } })).status).toBe(200);
+    }
+    mocks.scope.mockResolvedValue({ ...scope, queueConfig: { ...selected, sections: ["030"] } });
+    expect((await run({ ...body, queueConfig: selected, attempt: { ...body.attempt, section: "CIS110-033-1268" } })).status).toBe(409);
+    expect(mocks.model).toHaveBeenCalledTimes(2);
+  });
   it("returns all native ratings with literal evidence and keeps account/learner/window identifiers out of the model request", async () => {
     const response = await run(); expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");

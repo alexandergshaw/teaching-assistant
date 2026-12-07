@@ -74,6 +74,26 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("saves a separate CIS110 selected-section workflow without changing the CIS376 workflow or its instance", async () => {
+    const fixture = database();
+    const queueRecipe = { title: "CIS376 assignment review", steps: [{ kind: "rubricFromReport", target: "Assignment rubric and current submitted work", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }],
+      queue: { source: "strayer-needs-grading", courseCode: "CIS376", sections: "all", assignment: "all-assignments", weeks: [], policy: "existing-and-new" } };
+    await changeWorkflowManager(fixture.db, "a", { ...save, recipe: queueRecipe });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: 11 });
+    const original = await getWorkflowManager(fixture.db, "a");
+    const separate = { ...queueRecipe, title: "CIS110 sections 30 and 33 assignment review", queue: { ...queueRecipe.queue, courseCode: "CIS110", sections: ["033", "030"] } };
+    await changeWorkflowManager(fixture.db, "a", { ...save, id: sourceId, recipe: JSON.parse(JSON.stringify(separate)) });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId: sourceId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId: sourceId, id: secondId, institutionId: "SCHOOL@old", windowId: 22 });
+    await changeWorkflowManager(fixture.db, "a", { action: "bindInstance", workflowId: sourceId, instanceId: secondId, windowId: 22, bindingToken: sourceId });
+    const restored = await getWorkflowManager(fixture.db, "a");
+    expect(restored.workflows.find(workflow => workflow.id === workflowId)).toEqual(original.workflows[0]);
+    expect(restored.instances.find(instance => instance.id === firstId)).toEqual(original.instances[0]);
+    expect(restored.workflows.find(workflow => workflow.id === sourceId)).toMatchObject({ version: 1, recipe: { queue: { courseCode: "CIS110", sections: ["030", "033"], assignment: "all-assignments", weeks: [] } } });
+    expect(await getInstanceScope(fixture.db, "a", sourceId, secondId)).toMatchObject({ windowId: 22, queueConfig: { courseCode: "CIS110", sections: ["030", "033"] } });
+    expect((await getWorkflowManager(fixture.db, "b")).workflows).toEqual([]);
+  });
   it("persists normalized queue edits in account storage, protects revisions, and returns validated runner authorization", async () => {
     const fixture = database();
     const queueRecipe = { title: "Review course evidence", steps: [{ kind: "rubricFromReport", target: "Course report", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }] };
@@ -113,7 +133,7 @@ describe("recorded workflow manager persistence with real domain and CAS code", 
     }
     await changeWorkflowManager(db, "a", { action: "claimWorkflowWindow", workflowId, instanceId: firstId, institutionId: "SCHOOL@old",
       expectedInstitutionRevision: 0, url: origin, windowId: 11, dedicatedWindowSession: firstId, previousWindowId: null, previousDedicatedWindowSession: null });
-    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId, workflowVersion: 1, queueConfig: null });
+    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
     const { instances: [first, sibling], workflows: [workflow] } = await getWorkflowManager(db, "a");
     const observed = { updatedAt: 1733946720000, tabId: 5 };
     const worker = { ...observed, state: "blocked", reason: queueEvidenceReason, status: queuePaginationError, mode: "queue", key: queueUrl,

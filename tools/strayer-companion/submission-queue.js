@@ -152,16 +152,28 @@ function reconcileQueueBacklog(worker, observation) {
     }
   }
   for (const url of urls) {
-    const titles = new Set(rows.filter(row => canonicalQueueAttempt(row.url) === url).map(row => row.title));
+    const matches = rows.filter(row => canonicalQueueAttempt(row.url) === url);
+    const titles = new Set(matches.map(row => row.title));
     const title = titles.size === 1 ? [...titles][0] : null;
+    const sections = new Set(matches.map(row => row.courseCode));
+    const section = sections.size === 1 ? [...sections][0] : null;
     const existing = worker.queueItems.find(item => item.url === url);
-    if (existing) { if (!existing.title && title) existing.title = title; continue; }
+    if (existing) {
+      if (!existing.title && title) existing.title = title;
+      if (!existing.section && section) existing.section = section;
+      if (existing.state === "pending" && (!section || section !== existing.section)) {
+        existing.state = "needsReview";
+        existing.reason = "The FAC attempt's course section changed or is ambiguous.";
+      }
+      continue;
+    }
     if (worker.queuePolicy !== "existing-and-new" && worker.queueBaseline?.includes(url)) continue;
-    const week = title ? queueAssignmentWeek(title) : null;
+    const assignment = facAssignmentIdentity(title, url);
+    const week = assignment ? queueAssignmentWeek(assignment.title) : null;
     const identities = new Set(rows.filter(row => canonicalQueueAttempt(row.url) === url).map(row => row.learnerHash).filter(Boolean));
     const learnerHash = identities.size === 1 ? [...identities][0] : null;
-    const valid = !!title && (configuration.assignment === "all-assignments" ? !!quizQueueWeek(title) || !!learnerHash : !!quizQueueWeek(title));
-    worker.queueItems.push({ url, week, title, learnerHash, state: valid ? "pending" : "needsReview", reason: valid ? "" : "The FAC assignment or learner identity is ambiguous." });
+    const valid = !!assignment && !!section && (configuration.assignment === "all-assignments" ? !!quizQueueWeek(assignment.title) || !!learnerHash : !!quizQueueWeek(assignment.title));
+    worker.queueItems.push({ url, week, title, section, learnerHash, state: valid ? "pending" : "needsReview", reason: valid ? "" : "The FAC assignment, course section or learner identity is ambiguous." });
   }
   for (const item of worker.queueItems) {
     if (item.state === "pending" && !urls.includes(item.url)) {
@@ -276,7 +288,7 @@ async function watchQueueBacklog(worker) {
       try {
         const tab = await openBacklogAttempt(worker, item);
         if (!tab || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
-        const general = !quizQueueWeek(item.title) && queueConfiguration(worker).assignment === "all-assignments";
+        const general = !quizQueueWeek(facAssignmentIdentity(item.title, item.url)?.title) && queueConfiguration(worker).assignment === "all-assignments";
         const report = general ? await readyGeneralAttempt(worker, tab, item) : await readyQueueReport(worker, tab);
         if (!report || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
         const eligibility = general ? { eligible: report.eligible } : worker.resumeToken ? { eligible: true } : await execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top);
@@ -314,6 +326,8 @@ async function watchQueueBacklog(worker) {
           }
           const currentTitles = new Set(fresh.rows.filter(row => canonicalQueueAttempt(row.url) === item.url).map(row => row.title));
           if (currentTitles.size !== 1 || !currentTitles.has(item.title)) throw new Error("The FAC assignment identity changed before dispatch.");
+          if (item.section && fresh.rows.some(row => canonicalQueueAttempt(row.url) === item.url && row.courseCode !== item.section))
+            throw new Error("The FAC assignment's approved course section changed before dispatch.");
           const key = attemptKey(item.url);
           if (runningAttempts.has(key)) throw new Error("Another replay already owns this attempt. Review it before retrying.");
           // Another instance may have reserved this attempt while the report
@@ -420,11 +434,23 @@ function queueAssignmentWeek(title) {
   return match ? Number(match[1]) : null;
 }
 
+function facAssignmentIdentity(rawTitle, rawUrl) {
+  if (typeof rawTitle !== "string" || !rawTitle.trim()) return null;
+  const url = canonicalQueueAttempt(rawUrl);
+  const revision = url ? new URL(url).searchParams.get("facAttempt") : null;
+  const suffix = /^(.*) - Attempt ([0-9]+)$/.exec(rawTitle);
+  if (!suffix) return { title: rawTitle, revision };
+  if (!url || !suffix[1].trim() || !/^[1-9][0-9]*$/.test(suffix[2]) || revision !== suffix[2]) return null;
+  return { title: suffix[1], revision };
+}
+
 function eligibleQueueRow(row, configuration) {
+  const assignment = facAssignmentIdentity(row.title, row.url);
   return typeof row.courseCode === "string" &&
     new RegExp("^" + configuration.courseCode.replace(/([A-Z]+)([0-9]+)/, "$1\\s*$2") + "(?:$|[\\s:-]|\\d{3}[A-Z]{2})", "i").test(row.courseCode.trim()) &&
-    (configuration.assignment === "all-assignments" ? typeof row.title === "string" && !!row.title.trim() : !!quizQueueWeek(row.title)) &&
-    (!configuration.weeks.length || configuration.weeks.includes(queueAssignmentWeek(row.title)));
+    (!Array.isArray(configuration.sections) || configuration.sections.includes(new RegExp("^" + configuration.courseCode + "-([0-9]{3})-[0-9]+$").exec(row.courseCode.trim())?.[1])) &&
+    (configuration.assignment === "all-assignments" ? typeof row.title === "string" && !!row.title.trim() : !!quizQueueWeek(assignment?.title)) &&
+    (!configuration.weeks.length || configuration.weeks.includes(queueAssignmentWeek(assignment?.title || row.title)));
 }
 function eligibleQueueUrls(rows, configuration = { courseCode: "CIS376", weeks: [] }) {
   if (!Array.isArray(rows) || rows.length > 10000) throw new Error("The queue could not be verified.");
@@ -438,18 +464,21 @@ function eligibleQueueUrls(rows, configuration = { courseCode: "CIS376", weeks: 
   return [...new Set(urls)];
 }
 
-function nextQueueAttempt(previous, rows) {
-  const urls = eligibleQueueUrls(rows);
+function nextQueueAttempt(previous, rows, configuration) {
+  const urls = eligibleQueueUrls(rows, configuration);
   if (!Array.isArray(previous)) return null;
   const seen = new Set(previous);
   return urls.find(url => !seen.has(url)) || null;
 }
 
 // Executed in the exact FAC document. Extract only data from an identifiable queue table.
-function reconcileFacCourseFilter(expected, course = "CIS376") {
+function reconcileFacCourseFilter(expected, course = "CIS376", requestedSections = "all") {
   const fail = error => ({ok:false,error});
   if (location.href !== expected) return fail("The FAC queue changed or requires sign-in.");
   const text = el => (el?.innerText || el?.textContent || "").replace(/\s+/g," ").trim();
+  if (!/^[A-Z]{2,8}[0-9]{2,4}$/.test(course) || requestedSections !== "all" && (!Array.isArray(requestedSections) || !requestedSections.length || requestedSections.length > 999 ||
+      [...requestedSections].some(value => typeof value !== "string" || !/^(?!000)[0-9]{3}$/.test(value)) || new Set(requestedSections).size !== requestedSections.length))
+    return fail("The approved FAC course or named section selection is invalid.");
   const pickers = [...document.querySelectorAll(".course-filter")].filter(el => el.getClientRects().length);
   if (pickers.length !== 1) return fail("Waiting for one identifiable FAC Courses picker.");
   const picker = pickers[0];
@@ -468,29 +497,47 @@ function reconcileFacCourseFilter(expected, course = "CIS376") {
       new Set(sections.map(el => el.value)).size !== sections.length || sections.some(el => !/^([A-Z]+\d+)-\d{3}-\d+$/.test(el.value) || !groups.some(group => el.value.startsWith(group.value + "-"))))
     return fail("The FAC course and section inventory is ambiguous.");
   const target = groups.filter(el => el.value === course && text(el.closest("label.course-group").querySelector("div")) === course);
-  const wanted = sections.filter(el => el.value.startsWith(course + "-"));
-  if (target.length !== 1 || !wanted.length) return fail("The current approved course sections could not be identified.");
+  const courseSections = sections.filter(el => el.value.startsWith(course + "-"));
+  if (target.length !== 1 || !courseSections.length) return fail("The current approved course sections could not be identified.");
   const count = [...target[0].closest("label.course-group").children].map(el => /^(\d+)\s+sections?$/.exec(text(el))).find(Boolean);
-  if (!count || Number(count[1]) !== wanted.length) return fail("The approved course section inventory is incomplete.");
+  if (!count || Number(count[1]) !== courseSections.length) return fail("The approved course section inventory is incomplete.");
+  const subset = Array.isArray(requestedSections);
+  const wanted = subset ? requestedSections.map(number => courseSections.filter(el => el.value.split("-")[1] === number)) : [courseSections];
+  if (subset && wanted.some(matches => matches.length !== 1)) return fail("A requested FAC section is missing or ambiguous across terms. No selection was widened.");
+  const selectedSections = wanted.flat();
+  const selectedValues = new Set(selectedSections.map(el => el.value));
+  const completeCourse = selectedSections.length === courseSections.length;
   // Native clicks let FAC update its own state. Never change unrelated controls.
-  const mismatch = sections.find(el => el.checked !== el.value.startsWith(course + "-") || el.indeterminate);
-  const groupMismatch = groups.find(el => el.checked !== (el === target[0]) || el.indeterminate);
+  const mismatch = sections.find(el => el.checked !== selectedValues.has(el.value) || el.indeterminate);
+  const groupMismatch = groups.find(el => el === target[0] && !completeCourse ? el.checked : el.checked !== (el === target[0]) || el.indeterminate);
   if (mismatch || groupMismatch) {
     if (!open) { toggle.click(); return {ok:true,value:{ready:false}}; }
-    const control = groupMismatch || mismatch;
+    // Named scopes never toggle a group, which could momentarily select every
+    // section. Each fresh observation clicks one exact section checkbox only.
+    const control = subset ? mismatch : groupMismatch || mismatch;
+    if (!control) return fail("The FAC course group does not reflect the exact named section selection.");
     if (control.disabled || !control.getClientRects().length) return fail("A FAC course checkbox is unavailable.");
     control.click();
     return {ok:true,value:{ready:false}};
   }
   const chips = [...document.querySelectorAll(".list--tags.active-filter-list button")].filter(el => el.getClientRects().length && /^(?:[A-Z]+\d+)(?:-\d{3}-\d+)?$/.test(text(el)));
-  if (chips.length !== 1 || text(chips[0]) !== course) return fail("Waiting for the sole approved course filter chip.");
-  const verifiedSections = wanted.map(el => el.value).sort();
-  if (open) toggle.click();
+  const verifiedSections = [...selectedValues].sort();
+  const chipValues = chips.map(text).sort();
+  const courseChip = chipValues.length === 1 && chipValues[0] === course;
+  const sectionChips = JSON.stringify(chipValues) === JSON.stringify(verifiedSections);
+  if (subset && !completeCourse ? !sectionChips : !courseChip) return fail("Waiting for the exact approved FAC course or section filter tags.");
+  // Keep a named-scope inventory mounted for every page read. A course-only
+  // chip cannot independently prove a partial scope if native options unmount.
+  if (open && !subset) toggle.click();
   return {ok:true,value:{ready:true,sections:verifiedSections}};
 }
 
-function readFacQueue(expected, expectedSections, selectedCourse = "CIS376", includeLearnerIdentity = false) {
+function readFacQueue(expected, expectedSections, selectedCourse = "CIS376", includeLearnerIdentity = false, requestedSections = "all") {
   if (location.href !== expected) return {ok:false, error:"The FAC queue changed or requires sign-in."};
+  const subset = Array.isArray(requestedSections);
+  if (!/^[A-Z]{2,8}[0-9]{2,4}$/.test(selectedCourse) || requestedSections !== "all" && (!subset || !requestedSections.length || requestedSections.length > 999 ||
+      [...requestedSections].some(value => typeof value !== "string" || !/^(?!000)[0-9]{3}$/.test(value)) || new Set(requestedSections).size !== requestedSections.length))
+    return {ok:false,error:"The approved FAC course or named section selection is invalid."};
   const text = el => (el?.innerText || el?.textContent || "").replace(/\s+/g, " ").trim();
   const visible = el => !!el?.getClientRects().length;
   const learnerHash = value => {
@@ -515,13 +562,20 @@ function readFacQueue(expected, expectedSections, selectedCourse = "CIS376", inc
     const target = groups.filter(el => el.value === selectedCourse && text(el.closest("label.course-group").querySelector("div")) === selectedCourse);
     const count = target.length === 1 && [...target[0].closest("label.course-group").children].map(el => /^(\d+)\s+sections?$/.exec(text(el))).find(Boolean);
     const unmounted = !groups.length && !sections.length && ![...pickers[0].querySelectorAll(".action-menu--toggle")].some(el => el.classList.contains("active") || el.getAttribute("aria-expanded") === "true");
+    if (subset && unmounted) return {ok:false,error:"The exact named FAC section inventory must remain mounted for observation."};
+    const requested = subset ? requestedSections.map(number => actual.filter(value => value.split("-")[1] === number)) : [actual];
+    if (subset && requested.some(matches => matches.length !== 1)) return {ok:false,error:"A requested FAC section is missing or ambiguous across terms."};
+    const wanted = requested.flat().sort();
+    const completeCourse = wanted.length === actual.length;
+    const chipValues = chips.map(text).sort();
+    const validChips = subset && !completeCourse ? JSON.stringify(chipValues) === JSON.stringify(wanted) : chipValues.length === 1 && chipValues[0] === selectedCourse;
     if ((!unmounted && (groups.filter(el => el.value === selectedCourse).length !== 1 ||
         !count || Number(count[1]) !== actual.length ||
         new Set(groups.map(el => el.value)).size !== groups.length || groups.some(el => !/^[A-Z]+\d+$/.test(el.value)) ||
         new Set(sections.map(el => el.value)).size !== sections.length || sections.some(el => !/^([A-Z]+\d+)-\d{3}-\d+$/.test(el.value) || !groups.some(group => el.value.startsWith(group.value + "-"))) ||
-        groups.some(el => el.indeterminate || el.checked !== (el.value === selectedCourse)) ||
-        sections.some(el => el.indeterminate || el.checked !== el.value.startsWith(selectedCourse + "-")) ||
-        JSON.stringify(actual) !== JSON.stringify(expectedSections))) || chips.length !== 1 || text(chips[0]) !== selectedCourse)
+        groups.some(el => el.value === selectedCourse && !completeCourse ? el.checked : el.indeterminate || el.checked !== (el.value === selectedCourse)) ||
+        sections.some(el => el.indeterminate || el.checked !== wanted.includes(el.value)) ||
+        JSON.stringify(wanted) !== JSON.stringify(expectedSections))) || !validChips)
       return {ok:false,error:"The FAC approved course or section selection changed."};
   }
   const index = (labels, pattern) => labels.findIndex(label => pattern.test(label));
@@ -727,13 +781,13 @@ async function currentQueueRows(worker) {
       let first;
       let courseSections;
       try {
-        const selection = await execute(worker.tabId, reconcileFacCourseFilter, [facQueueUrl,queueConfiguration(worker).courseCode], frame);
+        const selection = await execute(worker.tabId, reconcileFacCourseFilter, [facQueueUrl,queueConfiguration(worker).courseCode,queueConfiguration(worker).sections || "all"], frame);
         if (selection.ready) {
           courseSections = selection.sections;
-          first = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments"], frame);
+          first = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments",queueConfiguration(worker).sections || "all"], frame);
           // A filter click can precede its network response. Require settled evidence.
           await new Promise(resolve => setTimeout(resolve,400));
-          const settled = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments"], frame);
+          const settled = await execute(worker.tabId, readFacQueue, [facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments",queueConfiguration(worker).sections || "all"], frame);
           if (JSON.stringify(first) !== JSON.stringify(settled)) first = null;
         }
       }
@@ -749,7 +803,7 @@ async function currentQueueRows(worker) {
             if (pendingControl(worker)) throw new Error("FAC observation was cancelled.");
             await verifyFacQueueWindow(worker);
             try {
-              const view = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments"],frame);
+              const view = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments",queueConfiguration(worker).sections || "all"],frame);
               if (view.pagination?.page === page) return view;
             } catch (error) { message = error.message; }
             await new Promise(resolve => setTimeout(resolve,150));
@@ -795,8 +849,11 @@ async function discoverQueueAttempt(worker) {
   await workerScope(worker);
   if (pendingControl(worker)) return [];
   worker.queueCandidate = candidate;
-  const weeks = new Set(rows.filter(row => canonicalQueueAttempt(row.url) === candidate).map(row => quizQueueWeek(row.title)));
+  const weeks = new Set(rows.filter(row => canonicalQueueAttempt(row.url) === candidate).map(row => quizQueueWeek(facAssignmentIdentity(row.title, row.url)?.title)));
   if (weeks.size !== 1 || ![...weeks][0]) throw new Error("The FAC assignment week is ambiguous.");
+  const titles = new Set(rows.filter(row => canonicalQueueAttempt(row.url) === candidate).map(row => row.title));
+  if (titles.size !== 1) throw new Error("The FAC assignment title is ambiguous.");
+  worker.queueTitle = [...titles][0];
   worker.queueWeek = [...weeks][0];
   worker.approvedScope = approvedWatchScope(candidate);
   await saveWorkers();
@@ -811,7 +868,7 @@ async function discoverQueueAttempt(worker) {
     const verificationUntil = Date.now() + 5000;
     do {
       if (pendingControl(worker)) { delete worker.queueCandidate; return []; }
-      selection = await execute(worker.tabId,reconcileFacCourseFilter,[facQueueUrl,queueConfiguration(worker).courseCode],frame);
+      selection = await execute(worker.tabId,reconcileFacCourseFilter,[facQueueUrl,queueConfiguration(worker).courseCode,queueConfiguration(worker).sections || "all"],frame);
       if (selection.ready) break;
       await new Promise(resolve => setTimeout(resolve,150));
     } while (Date.now() < verificationUntil);
@@ -821,7 +878,7 @@ async function discoverQueueAttempt(worker) {
       return [];
     }
     if (pendingControl(worker)) return [];
-    const finalView = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments"],frame);
+    const finalView = await execute(worker.tabId,readFacQueue,[facQueueUrl,courseSections,queueConfiguration(worker).courseCode,queueConfiguration(worker).assignment === "all-assignments",queueConfiguration(worker).sections || "all"],frame);
     if (finalView.scope !== scope || finalView.filters !== filters || (finalView.pagination && (finalView.pagination.page !== 1 || finalView.pagination.total !== rows.length)) ||
         JSON.stringify(finalView.rows) !== JSON.stringify(rows.slice(0,finalView.rows.length)))
       throw new Error("The FAC results changed before opening; observation will retry.");
@@ -842,7 +899,7 @@ async function readyQueueReport(worker, tab) {
   do {
     if (pendingControl(worker)) return null;
     await workerScope(worker);
-    try { return await readReport(tab, queueConfiguration(worker).courseCode, worker.queueWeek); }
+    try { return await readReport(tab, queueConfiguration(worker).courseCode, worker.queueWeek, worker.queueTitle); }
     catch (error) { reason = error; }
     await new Promise(resolve => setTimeout(resolve,400));
   } while (Date.now() < until);

@@ -159,6 +159,7 @@ export function useWorkflowManager() {
     backlogAvailable: browser?.epoch === auth.epoch && browser.backlogAvailable,
     recordedQueueConfigurationAvailable: browser?.epoch === auth.epoch && browser.recordedQueueConfigurationAvailable,
     generalAssignmentAssessmentAvailable: browser?.epoch === auth.epoch && browser.generalAssignmentAssessmentAvailable,
+    selectedFacSectionsAvailable: browser?.epoch === auth.epoch && browser.selectedFacSectionsAvailable,
     watchAvailable: browser?.epoch === auth.epoch && browser.watchAvailable,
     workers, setNotice, setError,
   };

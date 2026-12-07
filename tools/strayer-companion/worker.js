@@ -1,4 +1,5 @@
 importScripts("workflow-windows.js");
+importScripts("submission-queue.js");
 const appOrigin = "https://teaching-assistant-pi.vercel.app";
 const canvasOrigin = "https://canvas.strayer.edu";
 const reportOrigin = "https://canvadocs.instructure.com";
@@ -10,14 +11,15 @@ let watchAttempts = {};
 let workersLoaded;
 let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
-const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: false, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
+const monitoring = mode => mode === "watch" || mode === "queue";
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
 async function controlledWorkerResponse(worker) {
   if (worker.state === "pausing") worker.state = "paused";
   if (worker.state === "stopping") worker.state = "stopped";
   worker.status = "Control request acknowledged before observation or execution started.";
-  if (worker.mode === "watch") await chrome.alarms.clear(alarmName(worker));
+  if (monitoring(worker.mode)) await chrome.alarms.clear(alarmName(worker));
   worker.updatedAt = Date.now();
   await saveWorkers();
   return { worker: workerSnapshot(worker) };
@@ -35,7 +37,7 @@ async function loadWorkers() {
     watchAttempts = (await chrome.storage.session.get("watchAttempts")).watchAttempts || {};
     const saved = (await chrome.storage.session.get("workerInstances")).workerInstances || [];
     for (const worker of saved) {
-      if (worker.mode === "watch" && ["idle", "watching"].includes(worker.state) && !worker.inFlight) {
+      if (monitoring(worker.mode) && ["idle", "watching"].includes(worker.state) && !worker.inFlight) {
         worker.state = "idle";
         await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
       } else if (liveWorkerStates.has(worker.state)) {
@@ -60,7 +62,7 @@ async function watchTick(worker) {
       return;
     }
     await workerScope(worker);
-    const tabs = await listRead(() => chrome.tabs.query({ windowId: worker.windowId, url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null);
+    const tabs = worker.mode === "queue" ? await discoverQueueAttempt(worker) : await listRead(() => chrome.tabs.query({ windowId: worker.windowId, url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null);
     if (!Array.isArray(tabs)) throw new Error("The assigned window inventory could not be verified.");
     let eligibleCount = 0;
     const resumeTarget = worker.resumeToken ? { tabId: worker.activeTabId, key: worker.activeKey } : null;
@@ -72,16 +74,29 @@ async function watchTick(worker) {
       worker.activeTabId = tab.id;
       worker.activeKey = key;
       await workerScope(worker);
-      const report = await listRead(() => readReport(tab), null);
+      const report = worker.mode === "queue" ? await readyQueueReport(worker, tab) : await listRead(() => readReport(tab), null);
+      if (pendingControl(worker)) break;
       if (!report) throw new Error("An approved open attempt's report is unavailable or ambiguous. Observation stopped without grading it.");
       const revision = JSON.stringify([key, report.name.normalize("NFKC").toLowerCase(), report.week, report.correct]);
-      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) {
+        if (worker.mode === "queue") throw new Error("This newly listed attempt already has a recorded dispatch. Review its draft manually.");
+        continue;
+      }
       const eligibility = worker.resumeToken ? { eligible: true } : await listRead(() => execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top), null);
       if (!eligibility || typeof eligibility.eligible !== "boolean") throw new Error("The attempt's ungraded state could not be verified. Observation stopped without grading it.");
-      if (!eligibility.eligible) continue;
+      if (!eligibility.eligible) {
+        if (worker.mode === "queue") throw new Error("The new attempt already has a grade, rubric selection or feedback. Review it manually.");
+        continue;
+      }
       if (!["watching", "idle"].includes(worker.state)) break;
-      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
-      if (runningAttempts.has(key)) continue;
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) {
+        if (worker.mode === "queue") throw new Error("This newly listed attempt already has a recorded dispatch. Review its draft manually.");
+        continue;
+      }
+      if (runningAttempts.has(key)) {
+        if (worker.mode === "queue") throw new Error("This attempt is already being processed in another instance.");
+        continue;
+      }
       if (!await workerAuthorization(worker)) {
         worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
         worker.reason = "reauthentication-required";
@@ -89,7 +104,10 @@ async function watchTick(worker) {
         break;
       }
       if (!["watching", "idle"].includes(worker.state)) break;
-      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) continue;
+      if (watchAttempts[revision] && !(worker.resumeToken && watchAttempts[revision].instanceId === worker.instanceId)) {
+        if (worker.mode === "queue") throw new Error("This newly listed attempt already has a recorded dispatch. Review its draft manually.");
+        continue;
+      }
       eligibleCount++;
       watchAttempts[revision] = { instanceId: worker.instanceId, ownerId: worker.ownerId, state: "dispatched" };
       await chrome.storage.session.set({ watchAttempts });
@@ -102,6 +120,7 @@ async function watchTick(worker) {
       if (result.cancelled || worker.state === "stopping") worker.state = "stopped";
       else if (result.paused) worker.state = "paused";
       else if (result.resumeToken) worker.state = "manual";
+      else if (worker.mode === "queue") { worker.state = "completed"; worker.completedAttempt = true; }
       watchAttempts[revision].state = result.resumeToken ? "paused" : result.cancelled ? "stopped" : "completed";
       await chrome.storage.session.set({ watchAttempts });
       worker.status = result.status;
@@ -113,8 +132,8 @@ async function watchTick(worker) {
     if (worker.state === "stopping") worker.state = "stopped";
     if (["watching", "idle"].includes(worker.state)) {
       worker.state = "idle";
-      worker.reason = "waiting-open-attempts";
-      worker.status = `Watching approved open attempts only; ${eligibleCount} prepared this check. Existing grades/drafts and previously seen revisions are skipped. Wider queue discovery is unavailable.`;
+      worker.reason = worker.mode === "queue" ? "waiting-new-submission" : "waiting-open-attempts";
+      worker.status = worker.mode === "queue" ? "Waiting for one newly listed CIS376 extra-credit quiz in the FAC Needs Grading queue." : `Watching approved open attempts only; ${eligibleCount} prepared this check. Existing grades/drafts and previously seen revisions are skipped. Wider queue discovery is unavailable.`;
       delete worker.activeTabId;
       delete worker.activeKey;
     } else await chrome.alarms.clear(alarmName(worker));
@@ -136,12 +155,16 @@ async function workerAuthorization(worker) {
     const query = new URLSearchParams({ probe: "owner", workflowId: worker.workflowId, instanceId: worker.instanceId });
     const response = await fetch(appOrigin + "/api/recorded-grading-workflows?" + query, { credentials: "include", cache: "no-store", redirect: "error", signal: abort.signal });
     const owner = response.ok ? await response.json() : null;
+    if (worker.mode === "queue") {
+      const record = dedicatedWindows.get(dedicatedKey(worker));
+      if (!record || !dedicatedCommitted(record, await dedicatedProbe(record))) return false;
+    }
     return owner?.ownerId === worker.ownerId && owner.windowId === worker.windowId && owner.institutionId === worker.institutionId && owner.institutionOrigin === worker.institutionOrigin && owner.bindingToken === worker.bindingToken;
   } catch { return false; }
   finally { clearTimeout(timer); }
 }
 const workerSnapshot = worker => {
-  const { recipe, resumeToken, ...snapshot } = worker;
+  const { recipe, resumeToken, queueBaseline, queueCandidate, ...snapshot } = worker;
   return snapshot;
 };
 async function saveWorkers() {
@@ -149,6 +172,9 @@ async function saveWorkers() {
 }
 async function workerScope(worker) {
   if (!worker) return;
+  if (worker.mode === "queue") await verifyFacQueueWindow(worker);
+  if (worker.mode === "queue" && !worker.activeTabId) return;
+  if (worker.mode === "queue" && (!worker.queueCandidate || attemptKey(worker.queueCandidate) !== worker.activeKey)) throw new Error("The queue attempt does not match the verified FAC link.");
   const verified = await listRead(async () => {
     const tab = await boundTab(worker.activeTabId || worker.tabId, worker.activeKey || worker.key);
     return tab.windowId === worker.windowId && new URL(tab.url).origin === worker.institutionOrigin && (!worker.approvedScope || approvedWatchScope(tab.url) === worker.approvedScope);
@@ -164,13 +190,19 @@ async function workerAction(message) {
       const tab = await boundTab(item.id, item.key);
       return Number.isInteger(tab.windowId) ? { tab, item } : null;
     }, null)));
+    const queues = await dedicatedFacTabs(message.ownerId);
+    for (const queue of queues) {
+      const index = scopedTabs.findIndex(scoped => scoped?.tab.id === queue.tab.id);
+      if (index >= 0) scopedTabs[index] = queue;
+      else scopedTabs.push(queue);
+    }
     for (const scoped of scopedTabs) {
       if (!scoped) continue;
       const { tab, item } = scoped;
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
       windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
     }
-    return { version: "1.3.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.4.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -179,7 +211,7 @@ async function workerAction(message) {
     for (const entry of workers.values()) {
       if (entry.ownerId !== message.ownerId) continue;
       await chrome.alarms.clear(alarmName(entry));
-      if (liveWorkerStates.has(entry.state) && (entry.mode !== "watch" || watchBusy.has(entry.instanceId))) entry.state = "stopping";
+      if (liveWorkerStates.has(entry.state) && (!monitoring(entry.mode) || watchBusy.has(entry.instanceId))) entry.state = "stopping";
       else if ([...liveWorkerStates, "paused", "manual"].includes(entry.state)) entry.state = "stopped";
       entry.reason = "account-session-ended";
       entry.status = "Account session ended. In-flight actions must settle; no further actions will start.";
@@ -193,8 +225,8 @@ async function workerAction(message) {
   if (previous && previous.ownerId !== message.ownerId) throw new Error("This instance belongs to another account.");
   if (message.action === "workerPause" || message.action === "workerStop") {
     if (!previous) throw new Error("The instance was not found.");
-    if (previous.mode === "watch") await chrome.alarms.clear(alarmName(previous));
-    if (previous.mode === "watch" && !watchBusy.has(previous.instanceId) && ["watching", "idle"].includes(previous.state)) {
+    if (monitoring(previous.mode)) await chrome.alarms.clear(alarmName(previous));
+    if (monitoring(previous.mode) && !watchBusy.has(previous.instanceId) && ["watching", "idle"].includes(previous.state)) {
       previous.state = message.action === "workerStop" ? "stopped" : "paused";
       previous.status = "Observation suspended. No further attempts will be inspected.";
       await saveWorkers();
@@ -216,8 +248,8 @@ async function workerAction(message) {
   if (!Number.isInteger(message.windowId) || !Number.isInteger(message.tabId) || typeof message.key !== "string" || typeof message.workflowId !== "string" || !message.workflowId.trim() || !Number.isSafeInteger(message.workflowVersion) || message.workflowVersion < 1) throw new Error("Select a workflow version, Chrome window and supported attempt tab explicitly.");
   const recipe = parseReplayRecipe(message.recipe);
   const mode = message.mode || "once";
-  if (!["once", "watch"].includes(mode)) throw new Error("Unsupported execution mode.");
-  if (mode === "watch" && (message.institutionOrigin !== canvasOrigin || recipe.steps.length > 2 || recipe.steps[0].kind !== "rubricFromReport" || recipe.steps.some(step => !["rubricFromReport", "generateFeedback"].includes(step.kind)))) throw new Error("Watch requires a reviewed Strayer report-backed rubric workflow, optionally followed by feedback. Other workflows require explicit single Run.");
+  if (!["once", "watch", "queue"].includes(mode)) throw new Error("Unsupported execution mode.");
+  if (monitoring(mode) && (message.institutionOrigin !== canvasOrigin || recipe.steps.length > 2 || recipe.steps[0].kind !== "rubricFromReport" || recipe.steps.some(step => !["rubricFromReport", "generateFeedback"].includes(step.kind)))) throw new Error("Watch requires a reviewed Strayer report-backed rubric workflow, optionally followed by feedback. Other workflows require explicit single Run.");
   if (message.bindingToken !== workerBindingToken || typeof message.institutionId !== "string" || !message.institutionId.trim() || typeof message.institutionOrigin !== "string") throw new Error("Refresh Chrome windows and select the institution explicitly.");
   const institutionUrl = new URL(message.institutionOrigin);
   if (institutionUrl.protocol !== "https:" || institutionUrl.origin !== message.institutionOrigin) throw new Error("The institution requires an exact HTTPS origin.");
@@ -229,6 +261,12 @@ async function workerAction(message) {
   }
   const worker = { ownerId: message.ownerId, instanceId: message.instanceId, institutionId: message.institutionId, institutionOrigin: message.institutionOrigin, bindingToken: workerBindingToken, workflowId: message.workflowId, workflowVersion: message.workflowVersion, windowId: message.windowId, tabId: message.tabId, key: message.key, recipe, state: "running", reason: "", status: "Running the explicitly selected attempt once. Automatic monitoring is unavailable.", updatedAt: Date.now(), ...(previous?.resumeToken ? { resumeToken: previous.resumeToken } : {}) };
   worker.mode = mode;
+  if (mode === "queue") {
+    if (worker.key !== facQueueUrl || recipe.steps.length !== 2 || recipe.steps[1].kind !== "generateFeedback" || !message.dedicatedWindowSession || (previous && previous.dedicatedWindowSession !== message.dedicatedWindowSession)) throw new Error("Select the bound FAC Needs Grading tab in this dedicated Strayer window and a rubric plus feedback workflow.");
+    worker.dedicatedWindowSession = message.dedicatedWindowSession;
+    if (previous?.queueBaseline) worker.queueBaseline = previous.queueBaseline;
+    if (previous?.queueCandidate) { worker.queueCandidate = previous.queueCandidate; worker.queueWeek = previous.queueWeek; }
+  }
   if (previous?.activeTabId) Object.assign(worker, { activeTabId: previous.activeTabId, activeKey: previous.activeKey, approvedScope: previous.approvedScope });
   // Reserve synchronously before any Chrome await so concurrent starts collide.
   workers.set(worker.instanceId, worker);
@@ -242,13 +280,13 @@ async function workerAction(message) {
     return { worker: workerSnapshot(worker) };
   }
   if (pendingControl(worker)) return controlledWorkerResponse(worker);
-  if (mode === "watch") {
-    const selected = await boundTab(worker.tabId, worker.key);
+  if (monitoring(mode)) {
+    const selected = mode === "queue" ? await exactFacQueueTab(worker.tabId, worker.windowId) : await boundTab(worker.tabId, worker.key);
     if (pendingControl(worker)) return controlledWorkerResponse(worker);
-    worker.approvedScope = approvedWatchScope(selected.url);
-    if (!worker.approvedScope) { worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
+    worker.approvedScope = mode === "queue" ? previous?.approvedScope || null : approvedWatchScope(selected.url);
+    if (mode !== "queue" && !worker.approvedScope) { worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
     worker.state = "idle";
-    worker.status = "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
+    worker.status = mode === "queue" ? "Reading the FAC queue before watching for a new CIS376 extra-credit quiz." : "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
     await saveWorkers();
     if (pendingControl(worker)) return controlledWorkerResponse(worker);
     await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
@@ -392,6 +430,7 @@ async function pageAction(expectedUrl, action, target, report) {
     const course = new URL(expectedUrl).pathname.match(/^\/courses\/(\d+)/)?.[1];
     const headings = [...document.querySelectorAll("a[href]")].filter(el => visible(el) && new URL(el.href).pathname === `/courses/${course}/assignments/${assignment}`);
     const titles = new Set(headings.map(text).filter(value => /Week\s+\d+/i.test(value) && /Extra Credit Quiz/i.test(value)));
+    if (report.queueWeek && ![...titles].every(title => new RegExp("^Week\\s+" + report.queueWeek + "\\s*[-\\u2013\\u2014:]\\s*Submit Extra Credit Quiz Results$", "i").test(title))) fail("The Canvas assignment title does not match the approved FAC quiz.");
     if (titles.size !== 1 || !new RegExp(`Week\\s+${report.week}(?!\\d)`, "i").test([...titles][0])) fail("The report week and assignment do not uniquely match.");
     const previews = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
     if (previews.length !== 1 || previews[0].src !== report.preview.src || window.frames[report.preview.frameIndex] !== previews[0].contentWindow) fail("The submission preview changed.");
@@ -477,7 +516,7 @@ async function pageAction(expectedUrl, action, target, report) {
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : "The injected action failed.", dispatched }; }
 }
 
-function parseReport(raw) {
+function parseReport(raw, expectedCourse) {
   const sources = typeof raw === "string" ? [raw] : [raw?.text, raw?.domText].filter(value => typeof value === "string");
   const parsed = [];
   for (const source of sources) {
@@ -485,10 +524,11 @@ function parseReport(raw) {
     const cards = [...text.matchAll(/\bREPORT CARD\b/g)];
     // The name occupies the complete field between the report header and printed
     // course code. Do not guess from one PDF span or one rendered line.
-    const names = [...text.matchAll(/\bREPORT CARD\s+(.+?)\s+(?:[A-Z]{2,}\s*\d{2,}[A-Z]?\s*:)/g)];
+    const names = [...text.matchAll(/\bREPORT CARD\s+(.+?)\s+([A-Z]{2,}\s*\d{2,}[A-Z]?)\s*:/g)];
     const weeks = [...text.matchAll(/TOPIC\s+Week\s+(\d+)\s*-\s*Extra Credit Quiz\s+ASSESSMENT DATE/gi)];
     const counts = [...text.matchAll(/Score\s+Your Grade\s+Correct\s+Incorrect\s+Unattempted\s+\d+(?:\.\d+)?%\s+[A-F][+-]?\s+(\d+)\s+(\d+)\s+(\d+)\s+#?\s*LESSONS/gi)];
     if ([cards, names, weeks, counts].some(matches => matches.length > 1)) throw new Error("The report name, week and correct count are not uniquely readable. Continue manually.");
+    if (expectedCourse && names.length === 1 && names[0][2].replace(/\s/g, "") !== expectedCourse) throw new Error("The report course does not match the approved CIS376 queue.");
     if (cards.length === 1 && names.length === 1 && weeks.length === 1 && counts.length === 1)
       parsed.push({ name: names[0][1].trim(), week: Number(weeks[0][1]), correct: Number(counts[0][1]) });
   }
@@ -532,7 +572,7 @@ async function removeTabBinding(id) {
   await chrome.storage.session.set({ bindings });
   if ((await chrome.storage.session.get("binding")).binding?.id === id) await chrome.storage.session.remove("binding");
 }
-async function readReport(tab) {
+async function readReport(tab, expectedCourse, queueWeek) {
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
   const top = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
   if (top.length !== 1) throw new Error("The attempt document could not be verified.");
@@ -542,13 +582,15 @@ async function readReport(tab) {
   if (candidates.length !== 1) throw new Error("No unique direct report frame matches the preview.");
   const frame = candidates[0];
   const raw = await execute(tab.id, pageAction, [frame.url, "report", "", {frameIndex: preview.frameIndex}], frame);
-  return { ...parseReport(raw), preview, frame, top: top[0] };
+  const report = parseReport(raw, expectedCourse);
+  if (expectedCourse && (!Number.isInteger(queueWeek) || report.week !== queueWeek)) throw new Error("The report week does not match the FAC queue item.");
+  return { ...report, ...(expectedCourse ? { queueWeek } : {}), preview, frame, top: top[0] };
 }
 function reportFingerprint(report) {
   return JSON.stringify([report.name.toLowerCase(), report.week, report.correct, report.preview, report.frame.documentId, report.top.documentId]);
 }
-async function confirmReport(tab, report) {
-  const current = await readReport(tab);
+async function confirmReport(tab, report, expectedCourse) {
+  const current = await readReport(tab, expectedCourse, report.queueWeek);
   if (reportFingerprint(current) !== reportFingerprint(report)) throw new Error("The displayed report document changed. Replay stopped.");
 }
 // Keep this boundary identical to src/lib/recording-workflow.ts. The companion is standalone.
@@ -664,19 +706,19 @@ async function handle(message, worker) {
       }
       let report;
       if (attemptKey(tab.url)) {
-        report = await readReport(tab);
+        report = await readReport(tab, worker?.mode === "queue" ? "CIS376" : undefined, worker?.queueWeek);
         if (reportIdentity && reportFingerprint(report) !== reportIdentity) throw new Error("The displayed report changed. Replay stopped.");
         reportIdentity = reportFingerprint(report);
         await boundTab(message.id, message.key);
       } else if (["rubricFromReport", "generateFeedback"].includes(step.kind)) throw new Error("This action requires a Strayer SpeedGrader attempt.");
       let top;
-      if (report) { await confirmReport(tab, report); top = report.top; }
+      if (report) { await confirmReport(tab, report, worker?.mode === "queue" ? "CIS376" : undefined); top = report.top; }
       else {
         const tops = (await chrome.webNavigation.getAllFrames({tabId: tab.id})).filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
         if (tops.length !== 1) throw new Error("The bound page document could not be verified.");
         top = tops[0];
       }
-      if (report && worker?.mode === "watch" && step.kind === "rubricFromReport") report.watchRequireUngraded = true;
+      if (report && monitoring(worker?.mode) && step.kind === "rubricFromReport") report.watchRequireUngraded = true;
       if (worker && !await workerAuthorization(worker)) {
         const token = crypto.randomUUID();
         await chrome.storage.session.set({ [pendingKey]: { token, id: message.id, key: message.key, url: initial.url, recipe: recipeJson, nextIndex: index, reportIdentity: reportIdentity || null, createdAt: Date.now() } });
@@ -732,7 +774,7 @@ chrome.alarms.onAlarm.addListener(alarm => {
   if (!alarm.name.startsWith("ta-worker:")) return;
   loadWorkers().then(() => {
     const worker = workers.get(alarm.name.slice("ta-worker:".length));
-    return worker?.mode === "watch" ? watchTick(worker) : undefined;
+    return worker && monitoring(worker.mode) ? watchTick(worker) : undefined;
   }).catch(() => {});
 });
 chrome.tabs.onRemoved?.addListener(id => { removeTabBinding(id).catch(() => {}); });

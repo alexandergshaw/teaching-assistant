@@ -7,7 +7,7 @@ export type WorkerSnapshot = {
   ownerId: string; instanceId: string; workflowId: string; workflowVersion: number;
   windowId: number; tabId: number; key: string;
   state: "running" | "watching" | "idle" | "pausing" | "paused" | "stopping" | "stopped" | "completed" | "blocked" | "manual";
-  mode?: "once" | "watch";
+  mode?: "once" | "watch" | "queue";
   approvedScope?: string;
   reason: string; status: string; updatedAt: number | string;
 };
@@ -49,8 +49,10 @@ export function readCompanionWindows(reply: CompanionReply): CompanionWindow[] {
   return reply.windows;
 }
 
+export const isStrayerQueueTab = (tab: CompanionTab) => tab.origin === "https://fac.strayer.edu" && tab.key === "https://fac.strayer.edu/grading/needs-grading";
+
 export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, instance: ManagedInstance,
-  institution: ManagedInstitution | undefined, windows: CompanionWindow[], selectedTab: CompanionTab | undefined, bindingToken: string) {
+  institution: ManagedInstitution | undefined, windows: CompanionWindow[], selectedTab: CompanionTab | undefined, bindingToken: string, mode: NonNullable<WorkerSnapshot["mode"]> = "once") {
   if (!ownerId.trim()) throw new Error("Sign in before running a workflow.");
   if (!institution?.origin) throw new Error("Set a verified LMS URL for this institution before running.");
   if (!workflow.assignmentInstitutionIds.includes(instance.institutionId)) throw new Error("Assign this workflow to the institution before running.");
@@ -59,19 +61,24 @@ export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, i
   if (origin !== institution.origin || !origin.startsWith("https://")) throw new Error("The institution needs an exact HTTPS LMS origin before running.");
   const target = windows.find(item => item.id === instance.windowId)?.tabs.find(tab => tab.id === selectedTab?.id && tab.key === selectedTab.key);
   if (!target) throw new Error("Refresh Chrome windows and select the current attempt within this instance's window.");
-  if (target.origin !== origin) throw new Error("The selected tab does not match this institution's LMS origin.");
+  if (mode === "queue") {
+    if (origin !== "https://canvas.strayer.edu" || !instance.dedicatedWindowSession || !isStrayerQueueTab(target) || !supportsQueueMonitor(workflow)) throw new Error("Queue monitoring requires the Strayer Faculty Assistant Center Needs Grading page in the assigned dedicated window and a report-backed quiz workflow.");
+  } else if (target.origin !== origin) throw new Error("The selected tab does not match this institution's LMS origin.");
   if (!bindingToken) throw new Error("Refresh Chrome windows before running.");
   const recipe = parseRecordingRecipe(workflow.recipe);
   if (origin !== "https://canvas.strayer.edu" && recipe.steps.some(step => step.kind === "rubricFromReport" || step.kind === "generateFeedback")) throw new Error("Report-backed grading is currently available only for verified Strayer attempts.");
   return { action: "workerStart", ownerId, instanceId: instance.id, workflowId: workflow.id, workflowVersion: workflow.version,
     institutionId: institution.id, institutionOrigin: origin, windowId: instance.windowId, tabId: target.id, key: target.key,
-    bindingToken, recipe };
+    bindingToken, recipe, ...(mode === "queue" ? { dedicatedWindowSession: instance.dedicatedWindowSession } : {}) };
 }
 
 export const activeWorker = (worker?: WorkerSnapshot) => !!worker && ["running", "watching", "idle", "pausing", "stopping"].includes(worker.state);
 
 export const supportsOpenAttemptWatch = (workflow: ManagedWorkflow) => workflow.recipe.steps.length > 0 && workflow.recipe.steps.length <= 2 &&
   workflow.recipe.steps[0].kind === "rubricFromReport" && workflow.recipe.steps.every(step => ["rubricFromReport", "generateFeedback"].includes(step.kind));
+
+export const supportsQueueMonitor = (workflow: ManagedWorkflow) => workflow.recipe.steps.length === 2 &&
+  workflow.recipe.steps[0].kind === "rubricFromReport" && workflow.recipe.steps[1].kind === "generateFeedback";
 
 export function selectedAttemptScope(tab?: CompanionTab, worker?: WorkerSnapshot): string | null {
   try {

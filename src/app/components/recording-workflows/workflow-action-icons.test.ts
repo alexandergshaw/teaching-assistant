@@ -17,6 +17,24 @@ const manager = { busy: false, bindingToken: "", workers: [], windows: [], data:
 
 // Server markup checks preserve labels and decorative icon semantics; no browser click is simulated.
 describe("workflow action icon labels", () => {
+  it("starts the saved all-assignment backlog from its child row before a dedicated window exists", () => {
+    const workflowWithQueue: ManagedWorkflow = { ...workflow, recipe: { title: "Review submitted work", steps: [
+      { kind: "rubricFromReport", target: "Rubric", timeSec: 0 }, { kind: "generateFeedback", target: "Draft", timeSec: 1 }],
+      queue: { source: "strayer-needs-grading", courseCode: "CIS376", sections: "all", assignment: "all-assignments", weeks: [], policy: "existing-and-new" } } };
+    for (const ready of [true, false]) {
+      const markup = renderToStaticMarkup(createElement(WorkflowInstanceRow, { workflow: workflowWithQueue,
+        instance: { id: "i", name: "A", workflowId: "w", institutionId: "s", windowId: null },
+        institution: { id: "s", label: "Strayer", origin: "https://canvas.strayer.edu" },
+        manager: { ...manager, bindingToken: "session", queueAvailable: true, backlogAvailable: true,
+          recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: ready },
+        instanceWindows: { visible: true, views: {}, action: vi.fn() }, onAssign: vi.fn(), onInstitutionChanged: vi.fn() }));
+      const root = parse(markup);
+      const start = root.querySelectorAll("button").find(button => button.textContent.includes("Start grading and watching"));
+      expect(start).toBeDefined(); expect(start!.hasAttribute("disabled")).toBe(!ready);
+      expect(markup).toContain("all assignments"); expect(markup).toContain("Gemini"); expect(markup).toContain("Feedback stays in draft");
+    }
+    expect(manager.request).not.toHaveBeenCalled();
+  });
   it("explains updating a connected older queue companion for initial and resumed runs", () => {
     const queueWorkflow = { ...workflow, recipe: { title: "Quiz", steps: [
       { kind: "rubricFromReport" as const, target: "Rubric", timeSec: 0 }, { kind: "generateFeedback" as const, target: "Draft", timeSec: 1 }] } };

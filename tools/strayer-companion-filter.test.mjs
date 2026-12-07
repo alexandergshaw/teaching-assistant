@@ -17,6 +17,8 @@ const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '
 export function createFacDom(options = {}) {
   const sections = options.sections || targetSections;
   const inventory = ['CIS110-001-1268', 'CIS261-001-1268', ...sections];
+  const courseCodes = [...new Set(inventory.map(section => section.split('-')[0]))];
+  const targetCode = sections[0].split('-')[0];
   const state = {
     selected:new Set(options.selected || []), open:options.open || false,
     rows:options.rows || facRows(49, sections), loading:false, chipTag:options.chipTag || 'ul',
@@ -26,14 +28,14 @@ export function createFacDom(options = {}) {
   };
   let root;
   function render() {
-    const groups = ['CIS110', 'CIS261', 'CIS376'].map(code => {
+    const groups = courseCodes.map(code => {
       const own = inventory.filter(value => value.startsWith(code + '-'));
-      const count = code === 'CIS376' ? state.countOverride ?? own.length : own.length;
+      const count = code === targetCode ? state.countOverride ?? own.length : own.length;
       return `<label class="course-group"><div><input type="checkbox" name="course" value="${code}">${code}</div><div>${count} sections</div></label>` +
         own.map(value => `<label class="course-section"><div><input type="checkbox" value="${value}">${value}</div><div>8</div></label>`).join('');
     }).join('');
     const picker = `<div class="course-filter"><button class="action-menu--toggle${state.open ? ' active' : ''}">  Courses  </button><div class="course-options"${state.open ? '' : ' hidden'}>${state.unmountClosed && !state.open ? '' : groups}</div></div>`;
-    const chips = state.chipOverride ?? ['CIS110', 'CIS261', 'CIS376'].filter(code => inventory.some(value => value.startsWith(code + '-') && state.selected.has(value)));
+    const chips = state.chipOverride ?? courseCodes.filter(code => inventory.some(value => value.startsWith(code + '-') && state.selected.has(value)));
     const rows = state.rows.map(row => `<tr><td></td><td class="td-user td-learner"><button class="toggle-user">Example Learner <span class="fwn">${escape(row.courseCode)}</span></button></td><td></td><td><a href="${escape(row.url)}">${escape(row.title)}</a></td><td></td><td>Dec 6 at 2:01 PM</td><td></td><td></td><td></td></tr>`).join('');
     let markup = `${state.omitPicker ? '' : picker}${state.duplicatePicker ? picker : ''}<${state.chipTag} class="list--tags active-filter-list">${chips.map(code => `<li><button>${escape(code)}</button></li>`).join('')}</${state.chipTag}>
       <input type="checkbox" name="unrelated" value="do-not-touch"><input type="text" name="search" value="${escape(state.search)}"><button class="action-menu--toggle">Other menu</button>

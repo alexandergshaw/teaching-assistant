@@ -18,7 +18,7 @@ export function useWorkflowManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [browser, setBrowser] = useState<{ epoch: symbol; windows: CompanionWindow[]; bindingToken: string; watchAvailable: boolean; queueAvailable: boolean }>();
+  const [browser, setBrowser] = useState<ReturnType<typeof readCompanionRunCapabilities> & { epoch: symbol; windows: CompanionWindow[]; bindingToken: string }>();
   const [live, setLive] = useState<{ epoch: symbol; workers: WorkerSnapshot[] }>();
   const [preview, setPreview] = useState<{ epoch: symbol; workflowId: string; url: string; title: string; fileName: string }>();
   const mounted = useRef(true);
@@ -88,14 +88,22 @@ export function useWorkflowManager() {
     return () => clearInterval(timer);
   }, [hasActive, current, refreshWorkers]);
 
-  async function refreshBrowser() {
+  const refreshBrowser = useCallback(async () => {
     if (!ownerId || !current()) throw new Error("Sign in again before refreshing Chrome windows.");
     const reply = await callCompanion({ action: "workerWindows", ownerId });
     const windows = readCompanionWindows(reply);
-    const { queueAvailable, watchAvailable } = readCompanionRunCapabilities(reply);
-    if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable });
-    return { version: reply.version, windows, bindingToken: reply.bindingToken!, watchAvailable, queueAvailable };
-  }
+    const capabilities = readCompanionRunCapabilities(reply);
+    if (current()) setBrowser({ epoch: auth.epoch, windows, bindingToken: reply.bindingToken!, ...capabilities });
+    return { version: reply.version, windows, bindingToken: reply.bindingToken!, ...capabilities };
+  }, [ownerId, current, auth.epoch]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active && ownerId && current()) return refreshBrowser();
+    }).catch(() => { /* A missing companion does not prevent reading the saved library. */ });
+    return () => { active = false; };
+  }, [ownerId, current, refreshBrowser]);
 
   async function saveRecipe(recipe: RecordingRecipe, sourceFile: File | null, sourceReference: { id: string; name: string | null } | null, rawUrl = "") {
     const validated = parseRecordingRecipe(recipe);
@@ -148,6 +156,9 @@ export function useWorkflowManager() {
     preview: preview?.epoch === auth.epoch ? preview : undefined, closePreview: () => setPreview(undefined),
     windows: browser?.epoch === auth.epoch ? browser.windows : [], bindingToken: browser?.epoch === auth.epoch ? browser.bindingToken : "",
     queueAvailable: browser?.epoch === auth.epoch && browser.queueAvailable,
+    backlogAvailable: browser?.epoch === auth.epoch && browser.backlogAvailable,
+    recordedQueueConfigurationAvailable: browser?.epoch === auth.epoch && browser.recordedQueueConfigurationAvailable,
+    generalAssignmentAssessmentAvailable: browser?.epoch === auth.epoch && browser.generalAssignmentAssessmentAvailable,
     watchAvailable: browser?.epoch === auth.epoch && browser.watchAvailable,
     workers, setNotice, setError,
   };

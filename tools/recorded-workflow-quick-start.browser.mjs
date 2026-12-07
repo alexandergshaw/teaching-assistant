@@ -1,6 +1,7 @@
 // Exercise the shipped MUI controls in Chromium. Only the saved account and extension transport are fixtures.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import verifyRename from "./recorded-workflow-rename.browser.mjs";
 
 const require = createRequire(import.meta.url);
 const { build } = require("esbuild");
@@ -71,4 +72,5 @@ try {
     if (query) await page.getByText("Fixture window unavailable", { exact: true }).waitFor();
   }
   console.log("PASS: mobile Quick start, one-click launch, keyboard bulk launch, partial failure, and untouched worker B");
+  await verifyRename({browser,build});
 } finally { await browser.close(); }

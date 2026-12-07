@@ -5,6 +5,7 @@ export type ManagedInstitution = { id: string; label: string; origin: string | n
 export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string; archivedQueueRun?: QueueArchive };
 export type ManagedWorkflow = {
   id: string; title: string; recipe: RecordingRecipe; version: number;
+  executionTitle?: string;
   sourceRecordingId: string | null; sourceRecordingName: string | null; assignmentInstitutionIds: string[];
   url?: string | null;
 };
@@ -50,6 +51,11 @@ function ids(list: unknown): string[] {
 }
 function sameIds(a: string[], b: string[]) { return a.length === b.length && a.every((v, i) => v === b[i]); }
 
+/** Cosmetic names must not change the recipe signature held by old companions. */
+export function workflowExecutionRecipe(workflow: Pick<ManagedWorkflow, "recipe" | "executionTitle">): RecordingRecipe {
+  return parseRecordingRecipe(workflow.executionTitle === undefined ? workflow.recipe : { ...workflow.recipe, title: workflow.executionTitle });
+}
+
 // One entry holds a workflow and its children. Saving assignments and checking
 // for dependent instances therefore share the same atomic revision.
 export function editWorkflowEntry(current: WorkflowEntry | null, command: Record<string, unknown>, institutions: ManagedInstitution[], ownerId?: string): WorkflowEntry {
@@ -70,6 +76,28 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   if (!current) return invalid("This workflow is no longer available.", 404);
   const { workflow, instances } = current;
+  if (command.action === "renameWorkflow" || command.action === "renameInstance") {
+    if (managerId(command.workflowId) !== workflow.id) return invalid("This workflow is no longer available.", 404);
+    if (!Object.hasOwn(command, "previousName") || !Object.hasOwn(command, "name")) return invalid("Include the previous and next display name.");
+    const name = optionText(command.name, 120);
+    const previous = optionText(command.previousName, command.action === "renameInstance" ? 256 : 120);
+    if (name === null || previous === null) return invalid("Use a short, nonempty name.");
+    if (command.action === "renameWorkflow") {
+      let recipe: RecordingRecipe;
+      try { recipe = parseRecordingRecipe({ ...workflow.recipe, title: name }); }
+      catch { return invalid("Use a short workflow name without private data or unsupported action text."); }
+      if (name === workflow.title) return current;
+      if (previous !== workflow.title) return invalid("This workflow name changed in another tab. Refresh before renaming it.", 409);
+      return { workflow: { ...workflow, title: name, recipe, executionTitle: workflow.executionTitle ?? workflow.recipe.title }, instances };
+    }
+    const id = managerId(command.instanceId);
+    const instance = instances.find(candidate => candidate.id === id);
+    if (!instance) return invalid("This instance has been removed.", 404);
+    if (instance.archivedQueueRun) return invalid("This previous queue run is read-only.", 409);
+    if (name === instance.name) return current;
+    if (previous !== instance.name) return invalid("This browser name changed in another tab. Refresh before renaming it.", 409);
+    return { workflow, instances: instances.map(candidate => candidate.id === id ? { ...candidate, name } : candidate) };
+  }
   if (command.action === "setWorkflowQueue") {
     if (!Object.hasOwn(command, "queue") || !Number.isSafeInteger(command.expectedVersion)) return invalid("Include the saved workflow version and queue settings.");
     if (command.expectedVersion !== workflow.version) return invalid("This workflow changed in another tab. Refresh before saving queue settings.", 409);

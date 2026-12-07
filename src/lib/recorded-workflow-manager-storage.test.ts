@@ -74,6 +74,52 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("persists cosmetic workflow and browser renames through account CAS without changing authorization or execution identity", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    await changeWorkflowManager(fixture.db, "b", save);
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "setWorkflowUrl", workflowId, previousUrl: null, url: "https://shared.test/workflow" });
+    for (const [id, windowId] of [[firstId, 11], [secondId, 22]] as const) {
+      await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id, institutionId: "SCHOOL@old", name: "Review", windowId });
+    }
+    await changeWorkflowManager(fixture.db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
+    const before = await getWorkflowManager(fixture.db, "a");
+    const accountB = await getWorkflowManager(fixture.db, "b");
+    const authorization = await getInstanceScope(fixture.db, "a", workflowId, firstId, true);
+    const window = await getWorkflowWindowScope(fixture.db, "a", workflowId, firstId);
+    const workflowCommand = { action: "renameWorkflow", workflowId, previousName: recipe.title, name: "CIS376 browser review" };
+    const instanceCommand = { action: "renameInstance", workflowId, instanceId: firstId, previousName: "Review", name: "CIS110 browser" };
+    fixture.failClaims(1);
+    await Promise.all([changeWorkflowManager(fixture.db, "a", workflowCommand), changeWorkflowManager(fixture.db, "a", instanceCommand)]);
+    const renamed = await getWorkflowManager(fixture.db, "a");
+    expect(renamed.workflows[0]).toEqual({ ...before.workflows[0], title: workflowCommand.name, recipe: { ...before.workflows[0].recipe, title: workflowCommand.name }, executionTitle: recipe.title });
+    expect(renamed.instances).toEqual(before.instances.map(instance => instance.id === firstId ? { ...instance, name: instanceCommand.name } : instance));
+    expect(await getInstanceScope(fixture.db, "a", workflowId, firstId, true)).toEqual(authorization);
+    expect(await getWorkflowWindowScope(fixture.db, "a", workflowId, firstId)).toEqual(window);
+    expect(await getWorkflowManager(fixture.db, "b")).toEqual(accountB);
+    const writes = fixture.writeCount();
+    await changeWorkflowManager(fixture.db, "a", workflowCommand);
+    await changeWorkflowManager(fixture.db, "a", instanceCommand);
+    expect(fixture.writeCount()).toBe(writes);
+    await expect(changeWorkflowManager(fixture.db, "a", { ...workflowCommand, name: "Lost update" })).rejects.toMatchObject({ status: 409 });
+    await expect(changeWorkflowManager(fixture.db, "a", { ...instanceCommand, name: "Lost browser" })).rejects.toMatchObject({ status: 409 });
+    expect(fixture.writeCount()).toBe(writes);
+    await expect(changeWorkflowManager(fixture.db, "b", instanceCommand)).rejects.toMatchObject({ status: 404 });
+    expect(await getWorkflowManager(fixture.db, "b")).toEqual(accountB);
+  });
+  it("validates persisted execution titles without requiring the optional field on legacy saved workflows", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].executionTitle).toBeUndefined();
+    const entry = fixture.tables.recording_account_state[0].value as { workflow: Row };
+    for (const executionTitle of [null, "", "A".repeat(121), "https://private.test", 3]) {
+      entry.workflow.executionTitle = executionTitle;
+      await expect(getWorkflowManager(fixture.db, "a")).rejects.toThrow("Unreadable saved workflow");
+    }
+    entry.workflow.executionTitle = recipe.title;
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].executionTitle).toBe(recipe.title);
+  });
   it("saves a separate CIS110 selected-section workflow without changing the CIS376 workflow or its instance", async () => {
     const fixture = database();
     const queueRecipe = { title: "CIS376 assignment review", steps: [{ kind: "rubricFromReport", target: "Assignment rubric and current submitted work", timeSec: 0 }, { kind: "generateFeedback", target: "Generate Feedback", timeSec: 1 }],

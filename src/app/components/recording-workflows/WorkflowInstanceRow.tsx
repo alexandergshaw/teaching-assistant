@@ -18,6 +18,7 @@ import { startInstanceWorker, type InstanceRunMode } from "./start-instance-work
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
 import InstanceWindowPreview from "./InstanceWindowPreview";
+import WorkflowName from "./WorkflowName";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
 const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(4.5rem,1fr))", gap: 0.5 };
@@ -86,7 +87,7 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
     <TableCell data-label="Actions">Read-only history</TableCell>
   </TableRow>;
   return <TableRow>
-    <TableCell sx={{ pl: 4 }}><Typography variant="body2">{instance.name}</Typography><Typography variant="caption">{workflow.title}</Typography></TableCell>
+    <TableCell sx={{ pl: 4 }}><WorkflowName name={instance.name} workflowId={workflow.id} instanceId={instance.id} manager={manager} /><Typography variant="caption">{workflow.title}</Typography></TableCell>
     <TableCell data-label="Institution"><Box sx={{ display: "grid", gap: 1, minWidth: "10rem" }}>
       <TextField id={`instance-institution-edit-${instance.id}`} select size="small" label={`Institution for ${instance.name}`} value={instance.institutionId}
         disabled={manager.busy || active || !!instance.bindingToken} onChange={event => {

@@ -1,9 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -31,7 +28,7 @@ export default function RecordingWorkflowCompanion() {
   const [fileName, setFileName] = useState("");
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [sourceReference, setSourceReference] = useState<{ id: string; name: string | null } | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [draft, setDraft] = useState<{ version: number; url: string | null }>({ version: 0, url: null });
   const [goal, setGoal] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [preview, setPreview] = useState<Frame | null>(null);
@@ -48,8 +45,8 @@ export default function RecordingWorkflowCompanion() {
   const focusReview = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
-    if (expanded && recipe && focusReview.current) { editorContainer.current?.querySelector("input")?.focus(); focusReview.current = false; }
-  }, [expanded, recipe]);
+    if (recipe && focusReview.current) { editorContainer.current?.querySelector("input")?.focus(); focusReview.current = false; }
+  }, [recipe]);
   function resetReplay() { setResumeToken(""); setUncertain(false); }
   function editRecipe(value: RecordingRecipe) { resetReplay(); setRecipe(value); }
 
@@ -57,6 +54,7 @@ export default function RecordingWorkflowCompanion() {
     setBusy(true); setError(""); setStatus("Sampling frames locally. No recording has been uploaded.");
     setFrames([]); setRecipe(null); resetReplay(); setReviewed(false); setFileName(file.name);
     setSourceFile(file); setSourceReference(null);
+    setDraft(previous => ({ version: previous.version + 1, url: null }));
     const url = URL.createObjectURL(file);
     const abort = new AbortController(); controller.current = abort;
     try {
@@ -80,6 +78,7 @@ export default function RecordingWorkflowCompanion() {
       const result = await response.json();
       if (!response.ok || result.error) throw new Error(result.error || "The recording could not be analyzed.");
       setRecipe(parseRecordingRecipe(result.recipe));
+      setDraft(previous => ({ version: previous.version + 1, url: null }));
       setStatus("Workflow created. Review and edit its steps, then save or replay it.");
     } catch (error) { if (!abort.signal.aborted) setError(describeError(error)); }
     finally { setBusy(false); }
@@ -91,6 +90,7 @@ export default function RecordingWorkflowCompanion() {
       if (file.size > 1024 * 1024) throw new Error("Choose a workflow JSON file smaller than 1 MB.");
       setRecipe(parseRecordingRecipe(JSON.parse(await file.text())));
       setSourceFile(null); setSourceReference(null); setFileName(""); setFrames([]);
+      setDraft(previous => ({ version: previous.version + 1, url: null }));
       setStatus(`Loaded ${file.name}. Review its steps before replay.`);
     } catch (error) { setError(describeError(error)); }
     finally { setBusy(false); }
@@ -146,9 +146,8 @@ export default function RecordingWorkflowCompanion() {
   }
 
   const included = frames.filter(frame => frame.included).length;
-  return <><Accordion disableGutters expanded={expanded} onChange={(_, value) => setExpanded(value)} sx={{ m: 2 }}>
-    <AccordionSummary><Typography component="h2">Teach a workflow from a recording</Typography></AccordionSummary>
-    <AccordionDetails sx={grid}>
+  return <><Box component="section" aria-label="Teach a workflow from a recording" sx={{ ...grid, m: 2 }}>
+    <Typography component="h2" variant="h6">Teach a workflow from a recording</Typography>
       <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
       <Box sx={buttons}>
         <Button component="label" variant="outlined" disabled={busy}>Choose recording<input hidden type="file" accept={LECTURE_VIDEO_ACCEPT} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void prepare(file); }} /></Button>
@@ -198,11 +197,11 @@ export default function RecordingWorkflowCompanion() {
         </Box>}
       </Box>}
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
-    </AccordionDetails>
-  </Accordion>
-    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} onReview={workflow => {
+  </Box>
+    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} draftVersion={draft.version} initialUrl={draft.url} onReview={workflow => {
       focusReview.current = true; setRecipe({ ...workflow.recipe }); setSourceFile(null); setSourceReference(workflow.sourceRecordingId ? { id: workflow.sourceRecordingId, name: workflow.sourceRecordingName } : null);
-      setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay(); setExpanded(true);
+      setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay();
+      setDraft(previous => ({ version: previous.version + 1, url: workflow.url ?? null }));
     }} />
   </>;
 }

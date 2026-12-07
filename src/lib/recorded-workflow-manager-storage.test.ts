@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeWorkflowManager, getInstanceScope, getWorkflowManager, managerInstitutions } from "./recorded-workflow-manager-storage";
+import { changeWorkflowManager, getInstanceScope, getWorkflowManager, getWorkflowWindowScope, managerInstitutions } from "./recorded-workflow-manager-storage";
 
 type Row = Record<string, unknown>;
 type Db = Parameters<typeof changeWorkflowManager>[0];
@@ -73,6 +73,129 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("exposes validated institution icons only within the current owner's current directory", async () => {
+    const fixture = database();
+    const logo = "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoBAAEAAUAmJaACdLoB+AADsAD+9Bi3/q0PlofLQ/hIf+Uq8FjdmwAA";
+    const foreignLogo = "data:image/webp;base64,UklGRjgAAABXRUJQVlA4ICwAAACQAQCdASoBAAEAAUAmJaACdLoAA5gA/vUnX5vse1Ff/ucD/ucD/ucD+JAAAA==";
+    fixture.tables.institution_directory_profiles[0].logo_src = logo;
+    fixture.tables.institution_directory_profiles[1].logo_src = foreignLogo;
+    fixture.tables.institution_directory_profiles.push({ user_id: "a", acronym: "SECOND", full_name: "Second", created_at: "old", logo_src: "data:image/svg+xml,<svg onload='alert(1)'/>" });
+    const owned = await managerInstitutions(fixture.db, "a");
+    expect(owned.find(i => i.id === "SCHOOL@old")?.logoSrc).toBe(logo);
+    expect(owned.find(i => i.id === "SECOND@old")?.logoSrc).toBeUndefined();
+    expect((await managerInstitutions(fixture.db, "b"))[0].logoSrc).toBe(foreignLogo);
+    for (const invalid of [null, "https://foreign.test/private-logo.png", "data:image/webp;base64,YQ==", logo + "a".repeat(44000)]) {
+      fixture.tables.institution_directory_profiles[0].logo_src = invalid;
+      expect((await managerInstitutions(fixture.db, "a")).find(i => i.id === "SCHOOL@old")?.logoSrc).toBeUndefined();
+    }
+    fixture.tables.institution_directory_profiles[0] = { user_id: "a", acronym: "SCHOOL", full_name: "Recreated", created_at: "new" };
+    const recreated = await managerInstitutions(fixture.db, "a");
+    expect(recreated.some(i => i.id === "SCHOOL@old")).toBe(false);
+    expect(recreated.find(i => i.id === "SCHOOL@new")?.logoSrc).toBeUndefined();
+    expect(fixture.writeCount()).toBe(0);
+  });
+  it("persists explicit preview disconnect as one owner-scoped revision and rejects stale reconnect", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", { ...save, url: "https://example.test/" });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: null });
+    const claim = { action: "claimWorkflowWindow", workflowId, instanceId: firstId, institutionId: "SCHOOL@old", expectedInstitutionRevision: 0, url: "https://example.test/", windowId: 11, dedicatedWindowSession: firstId, previousWindowId: null, previousDedicatedWindowSession: null };
+    await changeWorkflowManager(fixture.db, "a", claim);
+    const disconnect = { action: "disconnectWorkflowWindow", workflowId, instanceId: firstId, institutionId: "SCHOOL@old", expectedInstitutionRevision: 0, previousWindowId: 11, previousDedicatedWindowSession: firstId };
+    await expect(changeWorkflowManager(fixture.db, "b", disconnect)).rejects.toMatchObject({ status: 404 });
+    const writes = fixture.writeCount();
+    await changeWorkflowManager(fixture.db, "a", disconnect);
+    await changeWorkflowManager(fixture.db, "a", disconnect);
+    expect(fixture.writeCount()).toBe(writes + 1);
+    expect(await getWorkflowWindowScope(fixture.db, "a", workflowId, firstId)).toMatchObject({ institutionRevision: 1, windowId: null, dedicatedWindowSession: null, bindingToken: null });
+    await expect(changeWorkflowManager(fixture.db, "a", claim)).rejects.toMatchObject({ status: 409 });
+    await changeWorkflowManager(fixture.db, "a", { ...claim, expectedInstitutionRevision: 1, windowId: 33 });
+    expect((await getWorkflowWindowScope(fixture.db, "a", workflowId, firstId)).windowId).toBe(33);
+  });
+  it("persists independent child claims through contention and releases only the reassigned child's scope", async () => {
+    const fixture = database();
+    fixture.tables.institution_directory_profiles.push({ user_id: "a", acronym: "SECOND", full_name: "Second School", created_at: "old" });
+    await changeWorkflowManager(fixture.db, "a", { ...save, url: "https://example.test/course" });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old", "SECOND@old"], previousInstitutionIds: [] });
+    for (const id of [firstId, secondId]) await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id, institutionId: "SCHOOL@old", windowId: null });
+    const claim = { action: "claimWorkflowWindow", workflowId, institutionId: "SCHOOL@old", expectedInstitutionRevision: 0, url: "https://example.test/course", previousWindowId: null, previousDedicatedWindowSession: null };
+    await Promise.all([
+      changeWorkflowManager(fixture.db, "a", { ...claim, instanceId: firstId, windowId: 11, dedicatedWindowSession: firstId }),
+      changeWorkflowManager(fixture.db, "a", { ...claim, instanceId: secondId, windowId: 22, dedicatedWindowSession: secondId }),
+    ]);
+    const before = await getWorkflowManager(fixture.db, "a");
+    expect(before.instances.map(i => i.windowId)).toEqual([11, 22]);
+    const move = { action: "setInstanceInstitution", workflowId, instanceId: firstId, previousInstitutionId: "SCHOOL@old", institutionId: "SECOND@old", expectedInstitutionRevision: 0, previousWindowId: 11, previousDedicatedWindowSession: firstId };
+    await changeWorkflowManager(fixture.db, "a", move);
+    const after = await getWorkflowManager(fixture.db, "a");
+    expect(after.instances[0]).toMatchObject({ institutionId: "SECOND@old", institutionRevision: 1, windowId: null });
+    expect(after.instances[0].dedicatedWindowSession).toBeUndefined();
+    expect(after.instances[1]).toEqual(before.instances[1]);
+    const writes = fixture.writeCount();
+    await changeWorkflowManager(fixture.db, "a", move);
+    expect(fixture.writeCount()).toBe(writes);
+    await expect(changeWorkflowManager(fixture.db, "b", move)).rejects.toMatchObject({ status: 404 });
+    await expect(changeWorkflowManager(fixture.db, "a", { ...claim, instanceId: firstId, windowId: 33, dedicatedWindowSession: firstId })).rejects.toMatchObject({ status: 409 });
+    expect(await getWorkflowWindowScope(fixture.db, "a", workflowId, firstId)).toMatchObject({ institutionId: "SECOND@old", institutionRevision: 1, windowId: null, dedicatedWindowSession: null });
+  });
+  it("window probe reads only the owner's current canonical bookmark and performs no writes", async () => {
+    const fixture = database();
+    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    await changeWorkflowManager(fixture.db, "a", { ...save, id, url: "HTTPS://EXAMPLE.TEST/course" });
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId: id, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId: id, id: firstId, institutionId: "SCHOOL@old", windowId: null });
+    const writes = fixture.writeCount();
+    expect(await getWorkflowWindowScope(fixture.db, "a", id.toUpperCase(), firstId)).toEqual({ ownerId: "a", workflowId: id, instanceId: firstId, url: "https://example.test/course", windowId: null, bindingToken: null, dedicatedWindowSession: null, institutionId: "SCHOOL@old", institutionOrigin: "https://shared.test", institutionRevision: 0 });
+    await expect(getWorkflowWindowScope(fixture.db, "b", id, firstId)).rejects.toMatchObject({ status: 404 });
+    await expect(getWorkflowWindowScope(fixture.db, "a", id, secondId)).rejects.toMatchObject({ status: 404 });
+    await expect(getWorkflowWindowScope(fixture.db, "a", "bad", firstId)).rejects.toMatchObject({ status: 400 });
+    expect(fixture.writeCount()).toBe(writes);
+    await changeWorkflowManager(fixture.db, "a", { action: "setWorkflowUrl", workflowId: id, previousUrl: "https://example.test/course", url: null });
+    await expect(getWorkflowWindowScope(fixture.db, "a", id, firstId)).rejects.toMatchObject({ status: 404 });
+    const row = fixture.tables.recording_account_state[0].value as { workflow: Row };
+    delete row.workflow.url;
+    await expect(getWorkflowWindowScope(fixture.db, "a", id, firstId)).rejects.toMatchObject({ status: 404 });
+  });
+  it("persists and clears owner-scoped bookmarks while reading legacy absent URLs as null", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    await changeWorkflowManager(fixture.db, "b", { ...save, url: "https://foreign.test/link" });
+    const old = fixture.tables.recording_account_state.find(row => row.user_id === "a")!.value as { workflow: Row };
+    delete old.workflow.url;
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBeNull();
+    const update = { action: "setWorkflowUrl", workflowId, previousUrl: null, url: "HTTP://example.com:80/course?x=1#unit" };
+    await changeWorkflowManager(fixture.db, "a", update);
+    const writes = fixture.writeCount();
+    await changeWorkflowManager(fixture.db, "a", update);
+    expect(fixture.writeCount()).toBe(writes);
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBe("http://example.com/course?x=1#unit");
+    expect((await getWorkflowManager(fixture.db, "b")).workflows[0].url).toBe("https://foreign.test/link");
+    await expect(changeWorkflowManager(fixture.db, "a", { ...update, url: "https://stale.test" })).rejects.toMatchObject({ status: 409 });
+    await changeWorkflowManager(fixture.db, "a", { ...update, previousUrl: "http://example.com/course?x=1#unit", url: null });
+    expect((await getWorkflowManager(fixture.db, "a")).workflows[0].url).toBeNull();
+  });
+  it("preserves both a bookmark edit and a concurrent independent instance creation through CAS", async () => {
+    const fixture = database();
+    await changeWorkflowManager(fixture.db, "a", save);
+    await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await Promise.all([
+      changeWorkflowManager(fixture.db, "a", { action: "setWorkflowUrl", workflowId, previousUrl: null, url: "https://example.com" }),
+      changeWorkflowManager(fixture.db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: 11 }),
+    ]);
+    const state = await getWorkflowManager(fixture.db, "a");
+    expect(state.workflows[0].url).toBe("https://example.com/");
+    expect(state.instances.map(instance => instance.id)).toEqual([firstId]);
+    expect(state.workflows[0].version).toBe(1);
+  });
+  it("refuses unsafe bookmarks in commands and persisted state without exposing a clickable URL", async () => {
+    const fixture = database();
+    await expect(changeWorkflowManager(fixture.db, "a", { ...save, url: "javascript:alert(1)" })).rejects.toMatchObject({ status: 400 });
+    expect(fixture.writeCount()).toBe(0);
+    await changeWorkflowManager(fixture.db, "a", save);
+    const entry = fixture.tables.recording_account_state[0].value as { workflow: Row };
+    entry.workflow.url = "javascript:alert(1)";
+    await expect(getWorkflowManager(fixture.db, "a")).rejects.toThrow("Unreadable saved workflow");
+  });
   it("exposes only current bound owner scope and refuses unbound, foreign, removed or malformed scope", async () => {
     const fixture = database();
     await changeWorkflowManager(fixture.db, "a", save);
@@ -175,7 +298,7 @@ describe("recorded workflow manager persistence with real domain and CAS code", 
     entry.instances.push({ id: firstId, workflowId, institutionId: "SCHOOL@old", name: { private: "invalid name object" }, windowId: "not-a-window" });
     await expect(getWorkflowManager(fixture.db, "a")).rejects.toThrow();
   });
-  it.each(["duplicate-instance", "unassigned-instance", "duplicate-assignment", "wrong-version", "invalid-source", "title-mismatch", "bound-without-window"])("refuses invalid stored record %s", async corruption => {
+  it.each(["duplicate-instance", "unassigned-instance", "duplicate-assignment", "wrong-version", "invalid-source", "title-mismatch", "bound-without-window", "dedicated-without-window", "invalid-scope-revision"])("refuses invalid stored record %s", async corruption => {
     const fixture = database();
     await changeWorkflowManager(fixture.db, "a", save);
     await changeWorkflowManager(fixture.db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
@@ -187,6 +310,8 @@ describe("recorded workflow manager persistence with real domain and CAS code", 
     if (corruption === "wrong-version") entry.workflow.version = "one";
     if (corruption === "invalid-source") entry.workflow.sourceRecordingId = "not-an-id";
     if (corruption === "title-mismatch") entry.workflow.title = "Wrong title";
+    if (corruption === "dedicated-without-window") { entry.instances[0].dedicatedWindowSession = secondId; entry.instances[0].windowId = null; }
+    if (corruption === "invalid-scope-revision") entry.instances[0].institutionRevision = -1;
     if (corruption === "bound-without-window") { entry.instances[0].bindingToken = secondId; entry.instances[0].windowId = null; }
     await expect(getWorkflowManager(fixture.db, "a")).rejects.toThrow("Unreadable saved workflow");
   });

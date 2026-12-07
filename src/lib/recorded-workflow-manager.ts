@@ -1,10 +1,11 @@
 import { parseRecordingRecipe, type RecordingRecipe } from "./recording-workflow";
 
-export type ManagedInstitution = { id: string; label: string; origin: string | null };
-export type ManagedInstance = { id: string; workflowId: string; institutionId: string; name: string; windowId: number | null; bindingToken?: string };
+export type ManagedInstitution = { id: string; label: string; origin: string | null; logoSrc?: string };
+export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string };
 export type ManagedWorkflow = {
   id: string; title: string; recipe: RecordingRecipe; version: number;
   sourceRecordingId: string | null; sourceRecordingName: string | null; assignmentInstitutionIds: string[];
+  url?: string | null;
 };
 export type WorkflowManagerState = { ownerId: string; workflows: ManagedWorkflow[]; instances: ManagedInstance[]; institutions: ManagedInstitution[] };
 export type WorkflowEntry = { workflow: ManagedWorkflow; instances: ManagedInstance[] };
@@ -15,6 +16,22 @@ const invalid = (message: string, status = 400): never => { throw new WorkflowMa
 export function managerId(value: unknown): string {
   if (typeof value !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)) return invalid("Invalid workflow or instance identifier.");
   return value.toLowerCase();
+}
+/** A user-opened bookmark only; never a runner destination or server fetch. */
+export function normalizeWorkflowUrl(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string" || value.length > 4096 || /[\u0000-\u001f\u007f\\]/.test(value)) {
+    return invalid("Use an HTTP or HTTPS URL without credentials or control characters.");
+  }
+  const text = value.trim();
+  if (!text) return null;
+  if (!/^https?:\/\//i.test(text)) return invalid("Use a complete HTTP or HTTPS URL.");
+  let url: URL;
+  try { url = new URL(text); } catch { return invalid("Use a valid HTTP or HTTPS URL."); }
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password || url.href.length > 4096) {
+    return invalid("Use an HTTP or HTTPS URL without credentials.");
+  }
+  return url.href;
 }
 function optionText(value: unknown, max: number): string | null {
   if (value == null) return null;
@@ -41,15 +58,26 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     try { recipe = parseRecordingRecipe(command.recipe); } catch { return invalid("Review the recipe before saving it."); }
     const sourceRecordingId = command.sourceRecordingId == null ? null : managerId(command.sourceRecordingId);
     const sourceRecordingName = optionText(command.sourceRecordingName, 255);
+    const url = normalizeWorkflowUrl(command.url);
     if (current) {
       if (JSON.stringify(current.workflow.recipe) === JSON.stringify(recipe) &&
-          current.workflow.sourceRecordingId === sourceRecordingId && current.workflow.sourceRecordingName === sourceRecordingName) return current;
+          current.workflow.sourceRecordingId === sourceRecordingId && current.workflow.sourceRecordingName === sourceRecordingName &&
+          normalizeWorkflowUrl(current.workflow.url) === url) return current;
       return invalid("Another workflow already uses this identifier. Refresh the table.", 409);
     }
-    return { workflow: { id, title: recipe.title, recipe, version: 1, sourceRecordingId, sourceRecordingName, assignmentInstitutionIds: [] }, instances: [] };
+    return { workflow: { id, title: recipe.title, recipe, version: 1, sourceRecordingId, sourceRecordingName, assignmentInstitutionIds: [], url }, instances: [] };
   }
   if (!current) return invalid("This workflow is no longer available.", 404);
   const { workflow, instances } = current;
+  if (command.action === "setWorkflowUrl") {
+    if (!Object.hasOwn(command, "previousUrl") || !Object.hasOwn(command, "url")) return invalid("Include the previous and next workflow URL.");
+    const url = normalizeWorkflowUrl(command.url);
+    const previous = normalizeWorkflowUrl(command.previousUrl);
+    const existing = normalizeWorkflowUrl(workflow.url);
+    if (url === existing) return current;
+    if (previous !== existing) return invalid("This workflow URL changed in another tab. Refresh before applying your changes.", 409);
+    return { workflow: { ...workflow, url }, instances };
+  }
   const owned = new Set(institutions.map(i => i.id));
   if (command.action === "assign") {
     const next = ids(command.institutionIds);
@@ -75,13 +103,81 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   const id = managerId(command.instanceId);
   if (command.action === "removeInstance") return { workflow, instances: instances.filter(i => i.id !== id) };
-  if (command.action !== "updateInstance" && command.action !== "bindInstance") return invalid("Unknown workflow action.");
+  if (!["updateInstance", "bindInstance", "claimWorkflowWindow", "setInstanceInstitution", "disconnectWorkflowWindow"].includes(String(command.action))) return invalid("Unknown workflow action.");
   const instance = instances.find(i => i.id === id);
   if (!instance) return invalid("This instance has been removed.", 404);
   if (!owned.has(instance.institutionId) || !workflow.assignmentInstitutionIds.includes(instance.institutionId)) {
     return invalid("This institution or assignment is no longer available. Remove the old instance.", 409);
   }
+  if (command.action === "disconnectWorkflowWindow") {
+    const previousWindow = windowNumber(command.previousWindowId);
+    const previousSession = managerId(command.previousDedicatedWindowSession);
+    const revision = instance.institutionRevision ?? 0;
+    if (previousWindow === null || command.institutionId !== instance.institutionId || instance.bindingToken) {
+      return invalid("Only this instance's idle dedicated preview can be disconnected. Execution bindings retain their window.", 409);
+    }
+    if (instance.windowId === null && !instance.dedicatedWindowSession && typeof command.expectedInstitutionRevision === "number" && revision === command.expectedInstitutionRevision + 1) return current;
+    if (!instance.dedicatedWindowSession || instance.windowId !== previousWindow || instance.dedicatedWindowSession !== previousSession || command.expectedInstitutionRevision !== revision) {
+      return invalid("This instance's window or scope changed. Refresh before disconnecting its preview.", 409);
+    }
+    return { workflow, instances: instances.map(i => {
+      if (i.id !== id) return i;
+      const changed = { ...i, windowId: null, institutionRevision: revision + 1 };
+      delete changed.dedicatedWindowSession;
+      return changed;
+    }) };
+  }
+  if (command.action === "setInstanceInstitution") {
+    const institutionId = command.institutionId;
+    if (typeof institutionId !== "string" || !owned.has(institutionId) || !workflow.assignmentInstitutionIds.includes(institutionId)) {
+      return invalid("Assign the workflow to an existing institution in this account first.", 409);
+    }
+    if (!Object.hasOwn(command, "previousWindowId") || !Object.hasOwn(command, "previousDedicatedWindowSession") || typeof command.previousInstitutionId !== "string") {
+      return invalid("Include the previous institution, window and dedicated session.");
+    }
+    const previousWindow = windowNumber(command.previousWindowId);
+    const previousSession = command.previousDedicatedWindowSession === null ? null : managerId(command.previousDedicatedWindowSession);
+    if (instance.institutionId === institutionId) return current;
+    if (instance.bindingToken) return invalid("An execution-bound instance keeps its original institution. Add a new instance for another school.", 409);
+    if (instance.institutionId !== command.previousInstitutionId || (instance.institutionRevision ?? 0) !== command.expectedInstitutionRevision || instance.windowId !== previousWindow || (instance.dedicatedWindowSession ?? null) !== previousSession) {
+      return invalid("This instance's institution or window changed in another tab. Refresh before changing schools.", 409);
+    }
+    return { workflow, instances: instances.map(i => {
+      if (i.id !== id) return i;
+      const changed = { ...i, institutionId, institutionRevision: (i.institutionRevision ?? 0) + 1, windowId: null };
+      delete changed.dedicatedWindowSession;
+      return changed;
+    }) };
+  }
+  if (["updateInstance", "bindInstance"].includes(String(command.action))) {
+    const scoped = Object.hasOwn(command, "institutionId") || Object.hasOwn(command, "expectedInstitutionRevision");
+    if ((scoped && (command.institutionId !== instance.institutionId || command.expectedInstitutionRevision !== (instance.institutionRevision ?? 0))) ||
+        (!scoped && (instance.institutionRevision ?? 0) !== 0)) {
+      return invalid("This instance's institution changed. Refresh before selecting or binding its Chrome window.", 409);
+    }
+  }
   const windowId = windowNumber(command.windowId);
+  if (command.action === "claimWorkflowWindow") {
+    const session = managerId(command.dedicatedWindowSession);
+    if (command.institutionId !== instance.institutionId || command.expectedInstitutionRevision !== (instance.institutionRevision ?? 0)) return invalid("This instance's institution changed. Refresh before opening its window.", 409);
+    if (!Object.hasOwn(command, "url") || normalizeWorkflowUrl(command.url) === null || normalizeWorkflowUrl(command.url) !== normalizeWorkflowUrl(workflow.url)) {
+      return invalid("The workflow URL changed. Refresh before opening its window.", 409);
+    }
+    if (!Object.hasOwn(command, "previousWindowId") || !Object.hasOwn(command, "previousDedicatedWindowSession")) {
+      return invalid("Include the previous dedicated window and session.");
+    }
+    const previousWindow = windowNumber(command.previousWindowId);
+    const previousSession = command.previousDedicatedWindowSession === null ? null : managerId(command.previousDedicatedWindowSession);
+    if (windowId === null || instance.bindingToken || (instance.windowId !== null && !instance.dedicatedWindowSession)) {
+      return invalid("This instance already has a manual or execution-bound window. Add a new instance.", 409);
+    }
+    if (instance.windowId === windowId && instance.dedicatedWindowSession === session) return current;
+    if (instance.windowId !== previousWindow || (instance.dedicatedWindowSession ?? null) !== previousSession ||
+        (previousWindow !== null && command.previousWindowClosed !== true)) {
+      return invalid("The dedicated window changed or has not been confirmed closed. Refresh before reopening.", 409);
+    }
+    return { workflow, instances: instances.map(i => i.id === id ? { ...i, windowId, dedicatedWindowSession: session } : i) };
+  }
   if (command.action === "bindInstance") {
     const token = managerId(command.bindingToken);
     if (windowId === null || instance.windowId !== windowId || (instance.bindingToken && instance.bindingToken !== token)) {
@@ -91,7 +187,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     return { workflow, instances: instances.map(i => i.id === id ? { ...i, bindingToken: token } : i) };
   }
   if (instance.windowId === windowId) return current;
-  if (instance.bindingToken) return invalid("A bound instance keeps its original Chrome window. Add a new instance to change it.", 409);
+  if (instance.bindingToken || instance.dedicatedWindowSession) return invalid("A bound instance keeps its original Chrome window. Add a new instance to change it.", 409);
   if (instance.windowId !== windowNumber(command.previousWindowId)) return invalid("The instance's window changed in another tab.", 409);
   return { workflow, instances: instances.map(i => i.id === id ? { ...i, windowId } : i) };
 }

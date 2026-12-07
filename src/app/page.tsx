@@ -37,6 +37,7 @@ import LessonPlanningForm from "./components/LessonPlanningForm";
 import TabShell from "./components/TabShell";
 import TopBar from "./components/TopBar";
 import WorkflowsTab from "./components/WorkflowsTab";
+import RecordingWorkflowTab from "./components/RecordingWorkflowTab";
 import AutomationsTabView from "./components/AutomationsTabView";
 import MessageDraftsTab from "./components/MessageDraftsTab";
 import DraftedGradesTab from "./components/DraftedGradesTab";
@@ -733,6 +734,7 @@ export default function Home() {
                   </TabShell>
                 )}
                 {manualView === "artifact-design" && automateView === "workflows" && <WorkflowsTab />}
+                {manualView === "artifact-design" && automateView === "recording" && <RecordingWorkflowTab />}
                 {manualView === "artifact-design" && automateView === "automations" && (
                   <AutomationsTabView onOpenWorkflow={openWorkflow} />
                 )}

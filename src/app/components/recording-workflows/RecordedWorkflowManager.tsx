@@ -4,8 +4,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import FormControlLabel from "@mui/material/FormControlLabel";
+import WorkflowActionIcon from "./WorkflowActionIcon";
+import InstitutionLabel from "./InstitutionLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -15,54 +15,88 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import type { RecordingRecipe } from "@/lib/recording-workflow";
 import type { ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import WorkflowAssignments from "./WorkflowAssignments";
 import WorkflowInstanceRow from "./WorkflowInstanceRow";
+import WorkflowUrl from "./WorkflowUrl";
+import WorkflowSaveControls from "./WorkflowSaveControls";
+import { updateInstanceDraft, type InstanceDraft } from "./instance-draft";
 import { useWorkflowManager } from "./useWorkflowManager";
+import { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
+import type { ManagedInstance } from "@/lib/recorded-workflow-manager";
+import { workflowRowScope, workflowTableGroups, type WorkflowGrouping } from "./workflow-table-groups";
 
 const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(8rem,max-content))", gap: 1 };
+const noInstances: ManagedInstance[] = [];
+const noWorkflows: ManagedWorkflow[] = [];
 
-export default function RecordedWorkflowManager({ recipe, sourceFile, sourceReference, draftBusy, onReview }: {
+export default function RecordedWorkflowManager({ recipe, sourceFile, sourceReference, draftBusy, draftVersion = 0, initialUrl = null, onReview }: {
   recipe: RecordingRecipe | null; sourceFile: File | null; sourceReference: { id: string; name: string | null } | null;
   draftBusy: boolean;
+  draftVersion?: number; initialUrl?: string | null;
   onReview: (workflow: ManagedWorkflow) => void;
 }) {
   const manager = useWorkflowManager();
   const [query, setQuery] = useState("");
+  const [grouping, setGrouping] = useState<WorkflowGrouping>("workflow");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [assignmentId, setAssignmentId] = useState("");
-  const [creating, setCreating] = useState<{ workflowId: string; institutionId: string; name: string; id: string }>();
-  const [reviewed, setReviewed] = useState<{ recipe: RecordingRecipe; sourceFile: File | null }>();
+  const [creating, setCreating] = useState<InstanceDraft>();
+  const [creatingScope, setCreatingScope] = useState("");
+  const [previewScope, setPreviewScope] = useState("");
   const pendingFocus = useRef("");
-  const accepted = reviewed?.recipe === recipe && reviewed?.sourceFile === sourceFile;
   const data = manager.data;
+  const groups = workflowTableGroups(data, grouping, query);
+  const instanceWindows = useWorkflowWindowPreviews({ ownerId: manager.ownerId, current: manager.current, request: manager.request,
+    instances: data?.instances ?? noInstances, workflows: data?.workflows ?? noWorkflows,
+    visibleInstanceIds: groups.flatMap(group => group.kind === "institution" && !expanded.has(group.id) ? [] : group.items.flatMap(item => expanded.has(workflowRowScope(group, item.workflow.id)) ? item.instances.map(instance => instance.id) : [])) });
   useEffect(() => {
     const target = pendingFocus.current && document.getElementById(pendingFocus.current);
     if (target && !target.matches(":disabled") && target.getAttribute("aria-disabled") !== "true") { target.focus(); pendingFocus.current = ""; }
-  }, [creating, assignmentId, data, manager.busy]);
-  const workflows = data?.workflows.filter(workflow => `${workflow.title} ${workflow.sourceRecordingName || ""} ${workflow.assignmentInstitutionIds.map(id => data.institutions.find(item => item.id === id)?.label || "").join(" ")} ${data.instances.filter(instance => instance.workflowId === workflow.id).map(instance => instance.name).join(" ")}`.toLowerCase().includes(query.toLowerCase())) ?? [];
+  }, [creating, assignmentId, data, manager.busy, expanded]);
   const reveal = (workflowId: string) => setExpanded(previous => new Set(previous).add(workflowId));
+  const openWorkflowWindow = (workflow: ManagedWorkflow, scopeId: string) => {
+    reveal(scopeId);
+    const instances = data?.instances.filter(instance => instance.workflowId === workflow.id) ?? [];
+    if (instances.length === 1) { void instanceWindows.action(instances[0].id, "workflowWindowOpen"); return; }
+    if (instances.length > 1) {
+      const shown = groups.flatMap(group => group.items.filter(item => item.workflow.id === workflow.id).flatMap(item => item.instances));
+      setExpanded(previous => new Set([...previous, ...groups.filter(group => group.items.some(item => item.workflow.id === workflow.id)).flatMap(group => [group.id, workflowRowScope(group, workflow.id)])]));
+      pendingFocus.current = `instance-url-${(shown[0] || instances[0]).id}`;
+      manager.setNotice(`Choose the URL in the instance row whose Chrome window you want to open for ${workflow.title}.`);
+    } else if (!workflow.assignmentInstitutionIds.length) {
+      setAssignmentId(scopeId);
+      manager.setNotice("Assign this workflow to an institution, then add an instance to open its dedicated window.");
+    } else {
+      pendingFocus.current = `instance-institution-${scopeId}`;
+      setCreatingScope(scopeId);
+      setCreating({ workflowId: workflow.id, institutionId: "", name: "", id: crypto.randomUUID() });
+      manager.setNotice("Choose an assigned institution and create an instance before opening its window.");
+    }
+  };
 
   return <Box component="section" aria-label="Saved recorded workflows" sx={{ display: "grid", gap: 2, m: 2, p: 2, border: 1, borderColor: "divider", borderRadius: 1, minWidth: 0 }}>
     <Typography component="h2" variant="h6">Saved workflows and instances</Typography>
     <Typography variant="body2">Save reviewed workflows to your account, explicitly assign institutions, and create as many instances as you need. Each instance uses its selected Chrome window and attempt. Saved settings return after sign-in; runs never start automatically.</Typography>
     {!manager.ownerId ? <Alert severity="info">Sign in to save and manage reusable workflows.</Alert> : <>
-      {recipe && <Box sx={{ display: "grid", gap: 1 }}>
-        <Typography variant="subtitle2">Ready to save: {recipe.title}</Typography>
-        <FormControlLabel label={sourceFile ? "I reviewed these steps and want to save this workflow and its original recording privately to my account." : "I reviewed these steps and want to save this workflow to my account."}
-          control={<Checkbox checked={accepted} disabled={manager.busy || draftBusy} onChange={(_, checked) => setReviewed(checked ? { recipe, sourceFile } : undefined)} />} />
-        <Button variant="contained" sx={{ justifySelf: "start" }} disabled={manager.busy || draftBusy || !accepted} onClick={() => void manager.perform(() => manager.saveRecipe(recipe, sourceFile, sourceReference))}>Save as reusable workflow</Button>
-      </Box>}
+      {recipe && <WorkflowSaveControls key={draftVersion} recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference}
+        initialUrl={initialUrl} draftBusy={draftBusy} manager={manager} />}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(12rem,1fr) auto auto auto" }, gap: 1 }}>
         <TextField size="small" label="Search workflows, institutions or instances" value={query} onChange={event => {
           const value = event.target.value; setQuery(value);
-          if (value.trim()) setExpanded(previous => new Set([...previous, ...(data?.instances.filter(instance => instance.name.toLowerCase().includes(value.toLowerCase())).map(instance => instance.workflowId) ?? [])]));
+          if (value.trim()) setExpanded(previous => new Set([...previous, ...workflowTableGroups(data, grouping, value).flatMap(group => [group.id, ...group.items.map(item => workflowRowScope(group, item.workflow.id))])]));
         }} />
-        <Button disabled={manager.busy} onClick={() => void manager.perform(async () => { await manager.request(); })}>Refresh library</Button>
-        <Button disabled={manager.busy} onClick={() => void manager.perform(async () => { await manager.refreshBrowser(); await manager.refreshWorkers(); })}>Refresh Chrome windows</Button>
-        <Button component="a" href="/strayer-companion.zip" download>Download companion</Button>
+        <Button startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy} onClick={() => void manager.perform(async () => { await manager.request(); })}>Refresh library</Button>
+        <Button startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy} onClick={() => void manager.perform(async () => { await manager.refreshBrowser(); await manager.refreshWorkers(); })}>Refresh Chrome windows</Button>
+        <Button startIcon={<WorkflowActionIcon kind="download" />} component="a" href="/strayer-companion.zip" download>Download companion</Button>
       </Box>
+      <ToggleButtonGroup exclusive value={grouping} aria-label="Group saved workflows" size="small" sx={{ justifySelf: "start" }} onChange={(_, value: WorkflowGrouping | null) => {
+        if (!value) return; setGrouping(value); setAssignmentId(""); setCreating(undefined); manager.closePreview();
+        if (query.trim()) setExpanded(new Set(workflowTableGroups(data, value, query).flatMap(group => [group.id, ...group.items.map(item => workflowRowScope(group, item.workflow.id))])));
+      }}><ToggleButton value="workflow" sx={{ gap: 1 }}><WorkflowActionIcon kind="workflow" />By workflow</ToggleButton><ToggleButton value="institution" sx={{ gap: 1 }}><WorkflowActionIcon kind="institution" />By institution</ToggleButton></ToggleButtonGroup>
       <Typography variant="body2">Install the unpacked companion in Chrome Extensions with Developer mode enabled. Open the target page in your chosen window. For pages outside Strayer, click the companion toolbar icon to bind the tab, then refresh Chrome windows here.</Typography>
       <Alert severity="info">Run processes the selected attempt once. Optional watching checks open Strayer attempts in that window, course and assignment only when the final grade, criterion score and draft are empty and the report is verified. It does not navigate grading queues or open tabs. Report-backed grading stops at an unposted draft. Other explicitly bound pages support approved page checks and navigation only. Pause and Stop take effect at safe step boundaries.</Alert>
       <Box aria-live="polite" aria-atomic="true">{manager.error && <Alert severity="error">{manager.error}</Alert>}{manager.notice && <Alert severity="info">{manager.notice}</Alert>}</Box>
@@ -78,48 +112,68 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
           },
         }}>
           <TableHead><TableRow><TableCell>Workflow / instance</TableCell><TableCell>Institutions</TableCell><TableCell>Chrome window and attempt</TableCell><TableCell>Status</TableCell><TableCell>Actions</TableCell></TableRow></TableHead>
-          {workflows.map(workflow => <Fragment key={workflow.id}><TableBody>
+          {groups.map(group => <Fragment key={group.id}>
+            {group.kind === "institution" && <TableBody><TableRow sx={{ bgcolor: "action.selected" }}><TableCell colSpan={5}>
+              <Button startIcon={<WorkflowActionIcon kind={expanded.has(group.id) ? "collapse" : "expand"} />} aria-expanded={expanded.has(group.id)} aria-controls={expanded.has(group.id) ? `institution-group-${group.id}` : undefined} onClick={() => setExpanded(previous => { const next = new Set(previous); if (next.has(group.id)) next.delete(group.id); else next.add(group.id); return next; })}><Box component="span" sx={{ mr: 1 }}>{expanded.has(group.id) ? "Hide" : "Show"}</Box><InstitutionLabel institution={data.institutions.find(item => `institution:${item.id}` === group.id)} fallback={group.label} /></Button>
+              <Typography component="span" variant="caption">{group.items.reduce((count, item) => count + item.instances.length, 0)} instances</Typography>
+            </TableCell></TableRow></TableBody>}
+            {(group.kind === "workflow" || expanded.has(group.id)) && group.items.map(({ workflow, instances }) => {
+              const scopeId = workflowRowScope(group, workflow.id);
+              return <Fragment key={scopeId}><TableBody id={group.kind === "institution" && group.items[0].workflow.id === workflow.id ? `institution-group-${group.id}` : undefined}>
             <TableRow sx={{ bgcolor: "action.hover" }}>
-              <TableCell component="th" scope="row"><Button id={`workflow-disclosure-${workflow.id}`} aria-label={`${expanded.has(workflow.id) ? "Hide" : "Show"} instances for ${workflow.title}`} aria-expanded={expanded.has(workflow.id)} aria-controls={`workflow-instances-${workflow.id}`} onClick={() => setExpanded(previous => { const next = new Set(previous); if (next.has(workflow.id)) next.delete(workflow.id); else next.add(workflow.id); return next; })}>{expanded.has(workflow.id) ? "Hide instances" : "Show instances"}</Button><Typography sx={{ fontWeight: 600 }}>{workflow.title}</Typography><Typography variant="caption">{workflow.sourceRecordingName || "Imported workflow; no original recording"}</Typography></TableCell>
+              <TableCell component="th" scope="row"><Button startIcon={<WorkflowActionIcon kind={expanded.has(scopeId) ? "collapse" : "expand"} />} id={`workflow-disclosure-${scopeId}`} aria-label={`${expanded.has(scopeId) ? "Hide" : "Show"} instances for ${workflow.title}`} aria-expanded={expanded.has(scopeId)} aria-controls={`workflow-instances-${scopeId}`} onClick={() => setExpanded(previous => { const next = new Set(previous); if (next.has(scopeId)) next.delete(scopeId); else next.add(scopeId); return next; })}>{expanded.has(scopeId) ? "Hide instances" : "Show instances"}</Button><Typography sx={{ fontWeight: 600 }}>{workflow.title}</Typography><Typography variant="caption">{workflow.sourceRecordingName || "Imported workflow; no original recording"}</Typography><WorkflowUrl workflow={workflow} manager={manager} onOpen={() => openWorkflowWindow(workflow, scopeId)} /></TableCell>
               <TableCell data-label="Institutions">{workflow.assignmentInstitutionIds.map(id => data.institutions.find(item => item.id === id)?.label || "Unavailable institution").join(", ") || "Not assigned"}</TableCell>
-              <TableCell data-label="Instances">{data.instances.filter(instance => instance.workflowId === workflow.id).length} instances</TableCell>
+              <TableCell data-label="Instances">{instances.length} instances in this group</TableCell>
               <TableCell data-label="Status">Saved version {workflow.version}</TableCell>
               <TableCell><Box sx={actions}>
-                <Button disabled={manager.busy || draftBusy} onClick={() => onReview(workflow)}>Review steps</Button>
-                <Button disabled={manager.busy || !workflow.sourceRecordingId}
-                  aria-expanded={manager.preview?.workflowId === workflow.id} aria-controls={manager.preview?.workflowId === workflow.id ? `workflow-original-${workflow.id}` : undefined}
-                  onClick={() => manager.preview?.workflowId === workflow.id ? manager.closePreview() : void manager.perform(() => manager.openOriginal(workflow))}>
-                  {manager.preview?.workflowId === workflow.id ? "Hide original recording" : "Original recording"}
+                <Button startIcon={<WorkflowActionIcon kind="review" />} disabled={manager.busy || draftBusy} onClick={() => onReview(workflow)}>Review steps</Button>
+                <Button startIcon={<WorkflowActionIcon kind="play" />} disabled={manager.busy || !workflow.sourceRecordingId}
+                  aria-expanded={manager.preview?.workflowId === workflow.id && previewScope === scopeId} aria-controls={manager.preview?.workflowId === workflow.id && previewScope === scopeId ? `workflow-original-${scopeId}` : undefined}
+                  onClick={() => manager.preview?.workflowId === workflow.id && previewScope === scopeId ? manager.closePreview() : void manager.perform(async () => { await manager.openOriginal(workflow); setPreviewScope(scopeId); })}>
+                  {manager.preview?.workflowId === workflow.id && previewScope === scopeId ? "Hide original recording" : "Original recording"}
                 </Button>
-                <Button id={`workflow-assign-${workflow.id}`} disabled={manager.busy} aria-expanded={assignmentId === workflow.id} onClick={() => { reveal(workflow.id); setAssignmentId(assignmentId === workflow.id ? "" : workflow.id); }}>Assign institutions</Button>
-                <Button id={`workflow-add-${workflow.id}`} disabled={manager.busy || !workflow.assignmentInstitutionIds.length} onClick={() => { reveal(workflow.id); pendingFocus.current = `instance-institution-${workflow.id}`; setCreating({ workflowId: workflow.id, institutionId: "", name: "", id: crypto.randomUUID() }); }}>Add instance</Button>
+                <Button startIcon={<WorkflowActionIcon kind="institution" />} id={`workflow-assign-${scopeId}`} disabled={manager.busy} aria-expanded={assignmentId === scopeId} onClick={() => { reveal(scopeId); setAssignmentId(assignmentId === scopeId ? "" : scopeId); }}>Assign institutions</Button>
+                <Button startIcon={<WorkflowActionIcon kind="add" />} id={`workflow-add-${scopeId}`} disabled={manager.busy || !workflow.assignmentInstitutionIds.length} onClick={() => { reveal(scopeId); setCreatingScope(scopeId); pendingFocus.current = `instance-institution-${scopeId}`; setCreating({ workflowId: workflow.id, institutionId: "", name: "", id: crypto.randomUUID() }); }}>Add instance</Button>
               </Box></TableCell>
             </TableRow>
-            {manager.preview?.workflowId === workflow.id && <TableRow><TableCell colSpan={5}>
-              <Box id={`workflow-original-${workflow.id}`} component="section" aria-label="Original recording" sx={{ display: "grid", gap: 1, maxWidth: "54rem" }}>
+            {manager.preview?.workflowId === workflow.id && previewScope === scopeId && <TableRow><TableCell colSpan={5}>
+              <Box id={`workflow-original-${scopeId}`} component="section" aria-label="Original recording" sx={{ display: "grid", gap: 1, maxWidth: "54rem" }}>
                 <Typography variant="subtitle2">{manager.preview.title}</Typography>
                 <Box component="video" src={manager.preview.url} controls preload="metadata" aria-label={manager.preview.title} sx={{ width: "100%", maxHeight: "55vh" }} />
-                <Button sx={{ justifySelf: "start" }} disabled={manager.busy} onClick={() => void manager.perform(manager.downloadOriginal)}>Download original</Button>
+                <Button startIcon={<WorkflowActionIcon kind="download" />} sx={{ justifySelf: "start" }} disabled={manager.busy} onClick={() => void manager.perform(manager.downloadOriginal)}>Download original</Button>
               </Box>
             </TableCell></TableRow>}
-            </TableBody><TableBody id={`workflow-instances-${workflow.id}`} hidden={!expanded.has(workflow.id)} sx={{ "&[hidden]": { display: "none" }, "& > tr > :first-child": { borderLeft: 3, borderLeftColor: "divider" } }}>
-            {assignmentId === workflow.id && <TableRow><TableCell colSpan={5}><WorkflowAssignments key={`${workflow.id}:${workflow.assignmentInstitutionIds.join(",")}`} workflow={workflow} manager={manager} onClose={() => { pendingFocus.current = `workflow-assign-${workflow.id}`; setAssignmentId(""); }} /></TableCell></TableRow>}
-            {creating?.workflowId === workflow.id && <TableRow><TableCell colSpan={5}><Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr auto auto" } }}>
-              <TextField id={`instance-institution-${workflow.id}`} select size="small" label="Institution for new instance" value={creating.institutionId} disabled={manager.busy} onChange={event => setCreating({ ...creating, institutionId: event.target.value })}>
+            </TableBody><TableBody id={`workflow-instances-${scopeId}`} hidden={!expanded.has(scopeId)} sx={{ "&[hidden]": { display: "none" }, "& > tr > :first-child": { borderLeft: 3, borderLeftColor: "divider" } }}>
+            {assignmentId === scopeId && <TableRow><TableCell colSpan={5}><WorkflowAssignments key={`${scopeId}:${workflow.assignmentInstitutionIds.join(",")}`} workflow={workflow} manager={manager} onClose={() => { pendingFocus.current = `workflow-assign-${scopeId}`; setAssignmentId(""); }} /></TableCell></TableRow>}
+            {creating?.workflowId === workflow.id && creatingScope === scopeId && <TableRow><TableCell colSpan={5}><Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr auto auto" } }}>
+              <TextField id={`instance-institution-${scopeId}`} select size="small" label="Institution for new instance" value={creating.institutionId} disabled={manager.busy} onChange={event => {
+                const institutionId = event.target.value;
+                setCreating(previous => updateInstanceDraft(previous, creating.id, { institutionId }));
+              }}>
                 <MenuItem value="">Choose an assigned institution</MenuItem>
                 {data.institutions.filter(item => workflow.assignmentInstitutionIds.includes(item.id)).map(item => <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>)}
               </TextField>
-              <TextField size="small" label="Instance name (optional)" value={creating.name} disabled={manager.busy} onChange={event => setCreating({ ...creating, name: event.target.value })} />
-              <Button disabled={manager.busy || !creating.institutionId} onClick={() => void manager.perform(async () => {
+              <TextField size="small" label="Instance name (optional)" value={creating.name} disabled={manager.busy} onChange={event => {
+                const name = event.target.value;
+                setCreating(previous => updateInstanceDraft(previous, creating.id, { name }));
+              }} />
+              <Button startIcon={<WorkflowActionIcon kind="add" />} disabled={manager.busy || !creating.institutionId} onClick={() => void manager.perform(async () => {
                 await manager.request({ action: "createInstance", id: creating.id, workflowId: workflow.id, institutionId: creating.institutionId, name: creating.name.trim() || null, windowId: null });
-                if (manager.current()) { pendingFocus.current = `workflow-disclosure-${workflow.id}`; setCreating(undefined); }
+                if (manager.current()) {
+                  if (grouping === "institution") setExpanded(previous => new Set(previous).add(`institution:${creating.institutionId}`).add(`institution:${creating.institutionId}:${workflow.id}`));
+                  pendingFocus.current = `instance-institution-edit-${creating.id}`; setCreating(undefined);
+                }
               })}>Create instance</Button>
-              <Button disabled={manager.busy} onClick={() => { pendingFocus.current = `workflow-add-${workflow.id}`; setCreating(undefined); }}>Cancel</Button>
+              <Button startIcon={<WorkflowActionIcon kind="clear" />} disabled={manager.busy} onClick={() => { pendingFocus.current = `workflow-add-${scopeId}`; setCreating(undefined); }}>Cancel</Button>
             </Box></TableCell></TableRow>}
-            {data.instances.filter(instance => instance.workflowId === workflow.id).map(instance => <WorkflowInstanceRow key={instance.id} workflow={workflow} instance={instance} institution={data.institutions.find(item => item.id === instance.institutionId)} manager={manager} />)}
-            {!data.instances.some(instance => instance.workflowId === workflow.id) && <TableRow><TableCell colSpan={5}>No instances yet. Assign institutions, then add an instance.</TableCell></TableRow>}
-          </TableBody></Fragment>)}
-            {!workflows.length && <TableBody><TableRow><TableCell colSpan={5}>{query ? "No workflows match this search." : "No saved workflows yet. Create or import one above, review it, then save it here."}</TableCell></TableRow></TableBody>}
+            {instances.map(instance => <WorkflowInstanceRow key={instance.id} workflow={workflow} instance={instance} institution={data.institutions.find(item => item.id === instance.institutionId)} manager={manager} instanceWindows={instanceWindows}
+              onAssign={() => { reveal(scopeId); setAssignmentId(scopeId); }} onInstitutionChanged={institutionId => {
+                if (grouping === "institution") setExpanded(previous => new Set(previous).add(`institution:${institutionId}`).add(`institution:${institutionId}:${workflow.id}`));
+                pendingFocus.current = `instance-institution-edit-${instance.id}`;
+              }} />)}
+            {!instances.length && <TableRow><TableCell colSpan={5}>No instances in this group. Assign institutions, then add an instance.</TableCell></TableRow>}
+          </TableBody></Fragment>; })}</Fragment>)}
+            {!groups.length && <TableBody><TableRow><TableCell colSpan={5}>{query ? "No workflows match this search." : "No saved workflows yet. Create or import one above, review it, then save it here."}</TableCell></TableRow></TableBody>}
         </Table>
       </TableContainer>}
     </>}

@@ -13,7 +13,7 @@ current behavior.
 
 ## Outcome and first-follow-up order
 
-Leverage claim: an instructor teaches a grading loop once in Workflows and
+Leverage claim: an instructor teaches a grading loop once in Workflow from a Recording and
 explicitly assigns that reference to compatible institutions individually or
 in bulk. They create arbitrary named worker instances for each assigned
 workflow/institution, each bound to a Chrome window they select. Concurrent
@@ -24,15 +24,18 @@ Removing the saved reference, institution binding or durable attempt ledger
 would restore that repeated work; a chat alone does not supply those controls.
 
 Keep recording, original playback/download, workflow editing, institution
-availability, worker controls and run history in the existing Workflows view.
+availability, worker controls and run history in the Workflow from a Recording
+tab under Automate. The December 6 navigation refinement gives this workflow
+its own `automateView=recording` destination; existing Workflows bookmarks
+continue to open the workflow builder.
 Saving a workflow adds it to the owner's library. Individual assignment and
 bulk assignment apply only to the institutions explicitly selected. Matching
 LMS metadata establishes compatibility, never an assignment. New institutions
 remain unassigned until selected by the user. Assignment does not create or
 start an instance. There is no one-worker-per-institution or per-workflow cap.
 
-Manage these objects in a table similar to recording history in the same
-Workflows view. Parent workflow rows show title/version, original recording,
+Manage these objects in a table similar to recording history in the recording
+workflow tab. Parent workflow rows show title/version, original recording,
 explicit institution assignments and assignment actions. Expand a parent to
 its child named-instance rows, with institution, course/queue scope, selected
 Chrome window, current status/reason, last/next check and scoped action columns.
@@ -43,6 +46,44 @@ creation/deletion and readable narrow layouts. An empty parent exposes Assign
 or Add instance rather than inventing a running child. Match the established
 recording-history table's visual and interaction patterns using MUI and Grid
 for surrounding layout, retaining native table semantics.
+
+The December 6 refinement adds a By workflow / By institution table toggle
+and an institution selector on each child. Both views address the same child
+ID, controls and thumbnail; grouping must not duplicate an instance or mix its
+window with another child. The selector offers only explicitly assigned,
+currently owned institutions. Uploaded institution logos are bounded raster
+icons stored on the owner's directory profile and shown beside institution
+labels; absent or invalid icons fall back to text. Logo replacement uses its
+own profile revision and must not modify other owners or other institutions.
+An idle child may change schools, including
+after opening a dedicated preview. The atomic change checks the previous
+institution, window, dedicated session and institution revision, then clears
+the window association and increments the revision. The real Chrome window
+stays open. A child with an execution binding retains its original school;
+the instructor creates another instance for a different school.
+
+An explicit Disconnect preview action recovers an idle dedicated association
+after a closed window or browser restart. It checks the same institution,
+window, dedicated session and revision, clears only the saved association and
+advances the scope revision. Existing Chrome browsing stays open; Open then
+creates a new dedicated window. Manual windows and execution bindings cannot
+be disconnected through this preview action. Nothing is silently adopted or
+disconnected when numeric Chrome window IDs are reused.
+
+A saved workflow URL opens an actual dedicated normal Chrome window for the
+selected child. Two children using the same URL and school still get distinct
+windows. Current thumbnails belong only to child rows and remain ephemeral;
+clicking one focuses that child's window without running grading. School
+changes invalidate old previews and delayed window claims, including A to B
+to A changes. Same-origin navigation may update the thumbnail to the current
+page; another active tab, a moved tab, cross-origin navigation, account changes
+or an asynchronous scope change must discard pixels and show a blocked or
+permission-required state. Optional Chrome capture consent is explicit.
+Acceptance checks the school selector and both grouping modes preserve the
+correct child, plus two actual windows, current-frame refresh, focus, denied
+consent, stale-account races and zero grade/post actions in isolated Chromium.
+The temporary external smoke fixture is validation support, not evidence that
+this candidate has passed production or signed-in browser gates.
 
 This is the **first follow-up after the live Strayer verification**, before
 unrelated backlog work. The coordinator reported that prerequisite
@@ -131,7 +172,7 @@ describes the 1.2.0 candidate. Current candidate behavior is summarized above.
 
 | Existing seam | Reuse and required change |
 |---|---|
-| `src/app/components/WorkflowsTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | The pre-change companion sampled local frames and downloaded recipe JSON without original-recording persistence or explicit assignments. The candidate retains the Workflows placement and editor and adds the manager's save/restore, assignment and named-instance controls described above. |
+| `src/app/components/RecordingWorkflowTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | The pre-change companion sampled local frames and downloaded recipe JSON without original-recording persistence or explicit assignments. The candidate uses a dedicated owner-keyed tab under Automate, retains the editor and adds the manager's save/restore, assignment and named-instance controls described above. |
 | `src/lib/recording-workflow.ts`, `src/app/api/recording-workflow/route.ts` | Reuse validated recipe steps and the report-backed rubric/final Generate Feedback boundary. Add a versioned envelope outside the existing strict recipe parser. |
 | `src/lib/recording-files.ts` | Existing private recording metadata/object persistence and workflow references are the starting point. Prove owner access, upload compensation and deletion semantics before reuse; current best-effort object removal is insufficient for durable cleanup. |
 | `src/lib/workflow-defs.ts`, `src/lib/workflows/types.ts` | Existing owner-scoped custom definitions provide library integration. Recorded browser recipes need an explicit supported type/version rather than being coerced into unrelated step types. |
@@ -206,7 +247,7 @@ path. A storage outage cannot fall back to unscoped local persistence.
 
 ## Browser binding and authority
 
-Workflows exposes explicit Assign and Bulk assign controls, followed by Add
+The recording workflow tab exposes explicit Assign and Bulk assign controls, followed by Add
 instance on an assigned workflow/institution. Each instance has a user-visible
 name, selected Chrome window, verified LMS account/origin, course/queue scope,
 recipe version and draft-only outcome. Select the exact window from the current
@@ -309,7 +350,7 @@ authentication or repeated structural errors. Revalidate overdue alarms and
 leases after service-worker suspension, browser restart, offline recovery and
 clock changes. Do not replay a missed interval once per elapsed tick.
 
-Closing the Workflows page may leave extension monitoring active only when the
+Closing the recording workflow tab may leave extension monitoring active only when the
 verified runner can still reach the required app generation surface. If that
 surface is required, report App required and wait. Closing the browser or
 sleeping the machine stops browser work; persist Waiting for browser and catch
@@ -365,7 +406,7 @@ Canvas acceptance does not establish Blackboard or Brightspace support.
    the executable feature closure command and exact write sets before build.
 2. **Saved library and explicit assignments, workers off.** Add immutable
    source/version storage, individual/bulk assignment and named-instance controls
-   in Workflows. Prove original byte/digest round-trip, reload/account isolation,
+   in the recording workflow tab. Prove original byte/digest round-trip, reload/account isolation,
    no assignment of future institutions, compatibility refusals, partial bulk
    outcomes, duplicate assignment, name changes, removal, concurrent edits,
    failed upload compensation and cleanup. Revise prototype tests that encoded

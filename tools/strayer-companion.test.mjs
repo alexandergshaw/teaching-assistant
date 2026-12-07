@@ -50,7 +50,7 @@ function fixture(initialStorage = {}) {
   const tabs = new Map([[1, { id: 1, windowId: 101, url, title: 'SpeedGrader' }], [2, { id: 2, windowId: 102, url: 'https://example.org/course', title: 'Generic course' }]]);
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
-  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
+  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:file=>vm.runInContext(readFileSync(new URL(`./strayer-companion/${file}`,import.meta.url),'utf8'),context), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
     getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
     setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
@@ -448,7 +448,7 @@ await check('pause and stop during the last pre-dispatch scope read prevent the 
 });
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
-  for(const name of ['manifest.json','worker.js']) {
+  for(const name of ['manifest.json','worker.js','workflow-windows.js','preview-permission.html','preview-permission.js']) {
     const path=`tools/strayer-companion/${name}`;
     const working=readFileSync(new URL(`./strayer-companion/${name}`,import.meta.url));
     const packaged=await zip.file(name).async('nodebuffer');
@@ -460,6 +460,7 @@ await check('downloaded companion package exactly matches the reviewed extension
     const shipped=execFileSync('git',['hash-object','--no-filters','--stdin'],{input:packaged}).toString().trim();
     assert.equal(shipped,indexed,`${name} ZIP must equal Git-normalized source`);
   }
-  assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).version,'1.2.0');
+  assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).version,'1.3.0');
 });
+await import('./strayer-companion-windows.test.mjs');
 console.log(`${passed} executable companion regression checks passed.`);

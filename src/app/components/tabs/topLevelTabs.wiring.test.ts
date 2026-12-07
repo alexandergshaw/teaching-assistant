@@ -376,7 +376,7 @@ describe("the merged tabs are one navigation level deep", () => {
 
   it("gives every Automate sub-view its own render branch in page.tsx (AC-W2-2, no orphan view)", () => {
     const slice = readWithoutComments(PAGE);
-    const components = { templates: "<ArtifactDesignTab", workflows: "<WorkflowsTab", automations: "<AutomationsTabView" };
+    const components = { templates: "<ArtifactDesignTab", workflows: "<WorkflowsTab", recording: "<RecordingWorkflowTab", automations: "<AutomationsTabView" };
     for (const view of AUTOMATE_VIEWS) {
       const guard = `manualView === "artifact-design" && automateView === "${view}"`;
       const at = slice.indexOf(guard);

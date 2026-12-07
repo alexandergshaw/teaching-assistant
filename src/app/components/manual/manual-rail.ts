@@ -79,11 +79,12 @@ export function isPresentationsView(value: unknown): value is PresentationsView 
 // had). "workflows"/"automations" are the Workflows-section views that left the
 // Tools tab's retired Workflows section; a stored/URL workflowsView of either
 // value is a MIGRATION input (src/lib/workflows-automate-migration.ts).
-export type AutomateView = "templates" | "workflows" | "automations";
+export type AutomateView = "templates" | "workflows" | "recording" | "automations";
 
 const AUTOMATE_VIEW_PRESENCE: Record<AutomateView, true> = {
   templates: true,
   workflows: true,
+  recording: true,
   automations: true,
 };
 export const AUTOMATE_VIEWS: readonly AutomateView[] = Object.keys(AUTOMATE_VIEW_PRESENCE) as AutomateView[];
@@ -179,6 +180,7 @@ export const destinations: DestinationGroup[] = [
     destinations: [
       { id: "artifact-design", label: "Artifact Templates", description: "Build reusable assignment and test templates" },
       { id: "artifact-design-workflows", label: "Workflows", description: "Build and run multi-step workflows" },
+      { id: "artifact-design-recording", label: "Workflow from a Recording", description: "Teach, review and manage reusable workflows from a screen recording" },
       { id: "artifact-design-automations", label: "Automations", description: "Schedule and trigger workflows to run unattended" },
     ],
   },
@@ -480,6 +482,7 @@ export function resolveStateFromDestinationId(
   const automateView: AutomateView = (() => {
     if (id === "artifact-design") return "templates";
     if (id === "artifact-design-workflows") return "workflows";
+    if (id === "artifact-design-recording") return "recording";
     if (id === "artifact-design-automations") return "automations";
     return currentAutomateView;
   })();

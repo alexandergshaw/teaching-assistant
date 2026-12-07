@@ -197,14 +197,32 @@ async function openBacklogAttempt(worker, item) {
   worker.activeTabId = created.id;
   worker.activeKey = attemptKey(item.url);
   await saveWorkers();
+  return waitQueueAttemptCommitted(worker, created.id, item.url);
+}
+
+async function waitQueueAttemptCommitted(worker, tabId, candidate) {
   const until = Date.now() + 25000;
   do {
     if (pendingControl(worker)) return null;
-    await workerScope(worker);
-    const tab = await chrome.tabs.get(created.id);
-    if (tab.windowId !== worker.windowId || tab.pendingUrl && canonicalQueueAttempt(tab.pendingUrl) !== item.url)
+    // A new Chrome tab may still expose about:blank or only pendingUrl. The
+    // original FAC binding remains authoritative until the attempt commits;
+    // strict boundTab/workerScope must never run against this provisional URL.
+    await verifyFacQueueWindow(worker);
+    if (worker.activeTabId !== tabId || worker.queueCandidate !== candidate || worker.activeKey !== attemptKey(candidate))
+      throw new Error("The pending queue attempt identity changed before its document committed.");
+    const tab = await chrome.tabs.get(tabId);
+    const committed = canonicalQueueAttempt(tab.url) === candidate;
+    const pending = canonicalQueueAttempt(tab.pendingUrl) === candidate;
+    const blank = !tab.url || tab.url === "about:blank";
+    if (tab.windowId !== worker.windowId || tab.pendingUrl && !pending || !committed && !(blank && pending))
       throw new Error("The attempt moved or redirected. Its tab was preserved.");
-    if (tab.status === "complete" && canonicalQueueAttempt(tab.url) === item.url) return tab;
+    if (tab.status === "complete" && committed && !tab.pendingUrl) {
+      await workerScope(worker);
+      const final = await boundTab(tabId, worker.activeKey);
+      if (final.windowId !== worker.windowId || final.status !== "complete" || final.pendingUrl || canonicalQueueAttempt(final.url) !== candidate)
+        throw new Error("The attempt changed before its committed document could be used. Its tab was preserved.");
+      return final;
+    }
     await new Promise(resolve => setTimeout(resolve, 400));
   } while (Date.now() < until);
   throw new Error("The attempt did not finish loading. Inspect its preserved tab.");
@@ -257,10 +275,10 @@ async function watchQueueBacklog(worker) {
       }
       try {
         const tab = await openBacklogAttempt(worker, item);
-        if (!tab || pendingControl(worker)) { if (!worker.resumeToken) item.state = "pending"; break; }
+        if (!tab || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
         const general = !quizQueueWeek(item.title) && queueConfiguration(worker).assignment === "all-assignments";
-        const report = general ? await inspectGeneralAttempt(worker, tab, item) : await readyQueueReport(worker, tab);
-        if (!report || pendingControl(worker)) { if (!worker.resumeToken) item.state = "pending"; break; }
+        const report = general ? await readyGeneralAttempt(worker, tab, item) : await readyQueueReport(worker, tab);
+        if (!report || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
         const eligibility = general ? { eligible: report.eligible } : worker.resumeToken ? { eligible: true } : await execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top);
         if (typeof eligibility?.eligible !== "boolean") throw new Error("The native grade and draft state could not be verified.");
         if (!eligibility.eligible) {
@@ -813,23 +831,9 @@ async function discoverQueueAttempt(worker) {
     throw error;
   }
   if (pendingControl(worker)) { delete worker.queueCandidate; return []; }
-  const created = await chrome.tabs.create({windowId:worker.windowId,url:candidate,active:true});
-  if (created.windowId !== worker.windowId || !Number.isInteger(created.id)) throw new Error("The new attempt failed to open in the assigned window.");
-  worker.activeTabId = created.id;
-  worker.activeKey = attemptKey(candidate);
-  await saveWorkers();
-  const until = Date.now() + 25000;
-  do {
-    if (pendingControl(worker)) return [];
-    const tab = await chrome.tabs.get(created.id);
-    if (tab.windowId !== worker.windowId || tab.pendingUrl && canonicalQueueAttempt(tab.pendingUrl) !== candidate) throw new Error("The opened attempt moved or redirected.");
-    if (tab.status === "complete") {
-      if (canonicalQueueAttempt(tab.url) !== candidate) throw new Error("The opened attempt does not match its approved queue link.");
-      return [tab];
-    }
-    await new Promise(resolve => setTimeout(resolve,400));
-  } while (Date.now() < until);
-  throw new Error("The new attempt did not finish opening.");
+  const tab = await openBacklogAttempt(worker, { url: candidate });
+  if (!tab && pendingControl(worker)) { clearQueueTarget(worker); await saveWorkers(); }
+  return tab ? [tab] : [];
 }
 
 async function readyQueueReport(worker, tab) {

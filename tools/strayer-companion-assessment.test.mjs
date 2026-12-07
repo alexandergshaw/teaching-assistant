@@ -79,6 +79,29 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
     assert.equal(payloads.length,2);
     for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
   });
+  await check('all assignments waits for slow provisional grading tabs under backlog and one-new policies before any page action',async()=>{
+    for(const policy of ['existing-and-new','one-new']){
+      const {f,request,dom,pages,opened}=await mixedFixture({image:true,policy});
+      const create=f.chrome.tabs.create,get=f.chrome.tabs.get,inject=f.chrome.scripting.executeScript,pending=new Map();
+      f.chrome.tabs.create=async options=>{const tab=await create(options);pending.set(tab.id,{target:options.url,reads:0});tab.url='';tab.pendingUrl=options.url;tab.status='loading';return {...tab};};
+      f.chrome.tabs.get=async id=>{const tab=await get(id),waiting=pending.get(id);if(waiting&&++waiting.reads>=3){tab.url=waiting.target;delete tab.pendingUrl;tab.status='complete';pending.delete(id);}return {...tab};};
+      f.chrome.scripting.executeScript=async arg=>{assert.equal(pending.has(arg.target.tabId),false,'no inspection or mutation before the grading URL commits');return inject(arg);};
+      await f.api.handle(request);
+      if(policy==='one-new'){assert.equal((await finishQueue(f)).state,'idle');assert.equal(opened.length,0);dom.state.rows.push({...dom.state.rows[0],url:dom.state.rows[0].url.replace('1000','9999')});dom.render();f.fireAlarm('ta-worker:instance-a');}
+      const result=await finishQueue(f);assert.equal(result.state,policy==='one-new'?'completed':'idle',JSON.stringify(f.storage.workerInstances[0]));
+      assert.equal(result.queueCounts.drafted,policy==='one-new'?1:3);assert.equal(opened.length,policy==='one-new'?1:3);
+      for(const page of pages.values())if(page.lab){assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
+    }
+  });
+  await check('all assignments waits for transient native controls to mount without repeating assessment or generation',async()=>{
+    const {f,request,pages,payloads}=await mixedFixture({image:true,mutate(page){
+      const query=page.top.querySelectorAll;page.lab.mountReads=0;
+      page.top.querySelectorAll=selector=>selector==='a[href]'&&++page.lab.mountReads<=2?[]:query(selector);
+    }});
+    await f.api.handle(request);const result=await finishQueue(f);
+    assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));assert.equal(payloads.length,2);
+    for(const page of pages.values())if(page.lab){assert.ok(page.lab.mountReads>2);assert.equal(page.lab.ratings.reduce((sum,button)=>sum+(button.clicks||0),0),2);assert.equal(page.lab.trigger.clicks,1);}
+  });
   await check('all assignments preserves existing grades drafts and incomplete rubric assessments without poisoning later quizzes',async()=>{
     for(const type of ['grade','draft','incomplete','unquoted']){
       const native=await mixedFixture({mutate(page){if(type==='grade')page.lab.grade.value='20';if(type==='draft')page.body.innerText='Existing instructor work';},assess(assessment){if(type==='incomplete')assessment.ratings.pop();if(type==='unquoted')assessment.ratings[0].evidence='This does not appear in the submission';return assessment;}});

@@ -49,7 +49,7 @@ export function WorkflowNameControl({ name, worker, controller, busy }: { name: 
       {state.error && <Typography variant="caption" role="alert" color="error">Your edit is kept. If the saved name changed elsewhere, refresh the library, then cancel and reopen Rename.</Typography>}
     </Box> : <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 0.5 }}>
       <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere", lineHeight: 1.4 }}>{name}</Typography>
-      <Button ref={trigger} startIcon={<WorkflowActionIcon kind="edit" />} size="small" disabled={busy} aria-label={`Rename ${kind} ${name}`}
+      <Button ref={trigger} startIcon={<WorkflowActionIcon kind="edit" />} size="small" sx={{ color: "text.primary" }} disabled={busy} aria-label={`Rename ${kind} ${name}`}
         onClick={() => controller.begin(name)}>Rename</Button>
     </Box>}
   </Box>;

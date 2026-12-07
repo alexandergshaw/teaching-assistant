@@ -1,3 +1,27 @@
+- id: 'STRAYER-RECORDED-GRADING-LIVE-VERIFICATION'
+  state: 'verification'
+  kind: 'feature'
+  area: 'grading-setup-interaction-cost'
+  title: 'Verify the recorded Strayer loop on a different live attempt through a fresh unposted draft.'
+  owns: ['tools/strayer-companion/', 'tools/strayer-companion.test.mjs', 'src/app/components/RecordingWorkflowCompanion.tsx', 'src/lib/recording-workflow.ts']
+  verify: null
+  blocked_by: []
+  instrument: 'Use the authorized live browser and a real different attempt. Verify account, course, assignment and attempt identity; derive rubric values from current report evidence; invoke the existing Generate Feedback control; observe a fresh draft for that attempt; stop before posting. Record actual evidence separately from fixtures. No Strayer API or hidden endpoint use.'
+  from: 'Owner live Strayer replay request, retained as the prerequisite to the 2026-12-06 LMS-family worker follow-up.'
+  note: 'Owner: main coordinator with the authorized live browser. Verification remains open: the live replay halted safely at an identity check before the rubric and remediation is underway. Do not close from unit tests or an existing draft. On verified completion, close this row and immediately admit LMS-FAMILY-RECORDED-GRADING-WORKERS as the first follow-up before unrelated backlog selection; see docs/lms-family-recorded-grading-workers-plan.md.'
+  question: null
+- id: 'LMS-FAMILY-RECORDED-GRADING-WORKERS'
+  state: 'unscoped'
+  kind: 'feature'
+  area: 'grading-setup-interaction-cost'
+  title: 'Save LMS-family grading recordings in Workflows and monitor each connected institution with one worker.'
+  owns: ['docs/lms-family-recorded-grading-workers-plan.md', 'src/app/components/WorkflowsTab.tsx', 'src/app/components/RecordingWorkflowCompanion.tsx', 'src/app/components/RecordingWorkflowEditor.tsx', 'src/lib/recording-workflow.ts', 'src/lib/recording-files.ts', 'src/lib/workflow-defs.ts', 'src/lib/workflows/', 'src/lib/institution-directory-storage.ts', 'src/lib/institution-removal.ts', 'src/lib/workflow-runs.ts', 'src/app/api/recording-workflow/', 'tools/strayer-companion/', 'tools/strayer-companion.test.mjs', 'supabase/migrations/']
+  verify: null
+  blocked_by: ['STRAYER-RECORDED-GRADING-LIVE-VERIFICATION']
+  instrument: 'Implement and independently verify docs/lms-family-recorded-grading-workers-plan.md: original recording byte round-trip, immutable reviewed recipes, current and future owner institution matching, account/origin/course binding, user Start/Pause/Stop, one fenced lease per institution across tabs and installations, durable cursors, revision-aware attempt deduplication, alarm/backoff/restart recovery, uncertain generation reconciliation, safe cleanup and owner-only diagnostics exports. Exercise Canvas, Blackboard and Brightspace adapters separately with fixtures and authorized live browser evidence; prepare drafts only, preserve instructor edits, never post or call a Strayer API.'
+  from: 'Owner request 2026-12-06: plan recording a grading loop in the same Workflows view, retain the original, reuse by LMS across current and future institutions, and run one monitor per logged-in institution; first follow-up after current Strayer verification.'
+  note: 'Owner: main coordinator. FIRST FOLLOW-UP after the named prerequisite, before unrelated backlog work. Explicitly admit this item: generic backlog selection is lexical and YAML placement is not priority. Plan independently reviewed without findings by recheck_recorded_workers on 2026-12-06; implementation has not started. Immediately start acceptance/test-contract authoring and the first implementation-slice activity after verified Strayer success, without another user approval dependency. Refine exact write sets, replace null verify with a real failure-sensitive feature closure command and mark actionable. The unscoped state honestly records that no feature closure test exists yet; docs:gate is not a feature acceptance test. No native supervisor store, browser worker, paid dispatch or durable wakeup is claimed by this queue entry. Runtime starts only through explicit user controls after verified binding; future matching institutions inherit availability without automatic authority.'
+  question: null
 - id: 'REPO-GRADE-GENERAL-EXECUTION'
   state: 'actionable'
   kind: 'feature'

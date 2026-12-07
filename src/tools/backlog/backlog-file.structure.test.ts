@@ -162,7 +162,9 @@ const MARKDOWN_PATH = resolve(REPO_ROOT, "docs/BACKLOG.md");
 // The prior 194 canary was already stale; this does not reconcile its history.
 // 2026-11-24: the committed YAML declares 273 rows. Measured independently
 // from the parser by counting lines beginning with `- id:`.
-const EXPECTED_ROW_COUNT = 273;
+// 2026-12-06: `rg -c '^- id:' docs/backlog.yml` measured 275 rows after
+// adding the live Strayer verification and its LMS-family worker follow-up.
+const EXPECTED_ROW_COUNT = 275;
 
 describe("docs/backlog.yml <-> docs/BACKLOG.md, read from the REAL committed files (not a fixture)", () => {
   const yamlText = readFileSync(YAML_PATH, "utf-8");

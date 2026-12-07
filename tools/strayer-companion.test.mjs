@@ -24,8 +24,12 @@ function fixture() {
   const input = element('', { labels: [element('Criterion Score')], closestMap: { tr: row } });
   rating.onclick = () => { rating.queries = { span: [selected] }; input.value = '7'; };
   const trigger = element('Generate Feedback', { onclick() { body.innerText = 'A fresh feedback draft for Jane.'; } });
-  const middle = element('JD\nJane Doe');
+  const middle = element('JD\nJane Doe', {queries:{span:[element('JD'),element('Jane Doe')]}});
   const nav = element('', { queries: { h2: [element('Student navigation')], button: [element('Previous student'), middle, element('Next student')] } });
+  const heading = nav.queries.h2[0];
+  heading.closestMap = { nav };
+  const outerNav = element('', {queries:{h2:[heading], button:[element('Settings'), ...nav.queries.button]}});
+  const navs = [outerNav, nav];
   const assignment = element('Week 9 - Submit Extra Credit Quiz Results', { href: 'https://canvas.strayer.edu/courses/12/assignments/34' });
   const reportSelf = {};
   const topWindow = {frames: [reportSelf]};
@@ -34,7 +38,7 @@ function fixture() {
   const disclosure = element('Course details', { 'aria-expanded': 'false', 'aria-controls': 'details' });
   disclosure.onclick = () => { disclosure['aria-expanded'] = 'true'; };
   const top = {
-    querySelectorAll(selector) { return ({ 'iframe#submission-preview-iframe': [frame], 'iframe[title^="Rich Text Area"]': [element('', {contentDocument: {body}})], input: [input], nav: [nav], 'a[href]': [assignment], 'body *': [exact], 'button[aria-expanded][aria-controls],summary': [disclosure], '[role="tab"][aria-controls]': [] })[selector] || []; },
+    querySelectorAll(selector) { return ({ 'iframe#submission-preview-iframe': [frame], 'iframe[title^="Rich Text Area"]': [element('', {contentDocument: {body}})], input: [input], nav: navs, 'a[href]': [assignment], 'body *': [exact], 'button[aria-expanded][aria-controls],summary': [disclosure], '[role="tab"][aria-controls]': [] })[selector] || []; },
     querySelector(selector) { return selector === 'button#fa-generate-feedback' ? trigger : null; },
     getElementById() { return element(); },
   };
@@ -43,7 +47,8 @@ function fixture() {
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
   const context = vm.createContext({ URL, console, Set, crypto: { randomUUID: () => `test-key-${++uuid}` },
-    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, setTimeout(fn) { clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
+    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
+    setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
       storage: {session: {async get(key) {return {[key]:storage[key]};}, async set(value) {Object.assign(storage,value);}, async remove(key) {delete storage[key];}}},
       tabs: {async query() {return [tabs.get(1)];}, async get(id) {if (!tabs.has(id)) throw Error('Missing tab'); return tabs.get(id);}, async update() {}},
@@ -62,7 +67,7 @@ function fixture() {
   });
   vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe };', context);
   const replay = steps => context.api.handle({action: 'replay', id: 1, key: context.api.attemptKey(url), recipe: {title: 'Quiz draft', steps: steps.map(kind => ({kind, target: 'Course details', timeSec: 0}))}});
-  return {api: context.api, replay, bind, external, tabs, body, rating, input, trigger, middle, assignment, disclosure, exact, reportDoc, frame,
+  return {api: context.api, chrome: context.chrome, replay, bind, external, tabs, body, rating, selected, nav, navs, input, trigger, middle, assignment, disclosure, exact, reportDoc, frame,
     setFrames(value) {frames = value;}, setInjection(value) {injectionMode = value;}, defer(fn) {deferred.push(fn);}, topWindow, reportSelf, storage };
 }
 let passed = 0;
@@ -70,9 +75,83 @@ async function check(name, run) { await run(); passed++; console.log('PASS ' + n
 await check('parse actual multiline report and correct count', () => {const f = fixture(); assert.equal(f.api.parseReport(reportText).correct, 5); assert.equal(f.api.parseReport(reportText).name, 'Jane Doe');});
 await check('reject duplicate report identity', () => assert.throws(() => fixture().api.parseReport(reportText + '\n' + reportText), /uniquely/));
 await check('happy path selects numeric points distinct from count and creates stable draft', async () => {const f = fixture(); const result = await f.replay(['rubricFromReport', 'generateFeedback']); assert.match(result.status, /Fresh stable/); assert.equal(f.input.value, '7'); assert.equal(f.rating.clicks, 1); assert.equal(f.trigger.clicks, 1);});
+await check('native hidden navigation labels and merged avatar text identify the exact learner', async () => {
+  const f=fixture();
+  f.nav.queries.h2[0].innerText='';
+  f.nav.queries.h2[0].hidden=true;
+  f.nav.queries.button[0].innerText='';
+  f.nav.queries.button[2].innerText='';
+  f.middle.innerText=f.middle.textContent='JDJane Doe';
+  f.middle.queries.span[0].hidden=true;
+  f.input.labels[0].innerText='';
+  f.input.labels[0].hidden=true;
+  f.selected.innerText='';
+  f.selected.hidden=true;
+  const listed=await f.api.handle({action:'list'});
+  assert.match(listed.tabs[0].title,/Jane Doe/);
+  assert.match((await f.replay(['rubricFromReport','generateFeedback'])).status,/Fresh stable/);
+});
+await check('explicit direction labels and whole learner label without avatar are supported', async () => {
+  const f=fixture();
+  for (const [index,label] of [[0,'Previous student'],[2,'Next student']]) {
+    Object.assign(f.nav.queries.button[index],{innerText:'',textContent:'','aria-label':label});
+  }
+  Object.assign(f.middle,{innerText:'',textContent:'Jane Doe',queries:{span:[]}});
+  f.rating.onclick=()=>{f.rating['aria-pressed']='true';f.input.value='7';};
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+});
+await check('learner identity normalizes compatibility characters case and whitespace', async () => {
+  const f=fixture();
+  Object.assign(f.middle,{innerText:'JDＪＡＮＥ\u00a0  DOE',textContent:'JDＪＡＮＥ\u00a0  DOE',queries:{span:[element('JD'),element('ＪＡＮＥ\u00a0  DOE')]}});
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+});
+await check('conflicting learner leaves and stale hidden names refuse all mutations', async () => {
+  for (const directText of [false,true]) {
+    const f=fixture();
+    const stale=element('Jane Doe',{hidden:true});
+    Object.assign(f.middle,{innerText:'OPOther Person',textContent:'Jane DoeOPOther Person',queries:{span:directText ? [stale] : [stale,element('OP'),element('Other Person')]}});
+    await assert.rejects(f.replay(['rubricFromReport','generateFeedback']),/conflicting learner/);
+    assert.equal(f.rating.clicks,undefined);
+    assert.equal(f.trigger.clicks,undefined);
+  }
+});
+await check('decorative and tooltip initials must belong to the exact learner', async () => {
+  const f=fixture();
+  Object.assign(f.middle,{innerText:'JDJane Doe',textContent:'JDJDJane Doe',queries:{span:[element('JD'),element('JD',{hidden:true}),element('Jane Doe')]}});
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+  f.middle.textContent='ABJane Doe';
+  f.middle.queries.span=[element('AB'),element('Jane Doe')];
+  await assert.rejects(f.replay(['rubricFromReport']),/conflicting learner/);
+});
+await check('missing navigation and wrong direction names have specific safe diagnostics', async () => {
+  for (const missingNav of [true,false]) {
+    const f=fixture();
+    if(missingNav) f.nav.queries.h2=[];
+    else f.nav.queries.button[0].textContent='Previous student Other';
+    await assert.rejects(f.replay(['rubricFromReport']),missingNav ? /navigation region/ : /direction controls/);
+    assert.equal(f.rating.clicks,undefined);
+  }
+});
+await check('a second learner landmark with its own heading blocks replay before mutation', async () => {
+  const f = fixture();
+  const otherNav = element();
+  otherNav.queries = {h2:[element('Student navigation', {closestMap:{nav:otherNav}})]};
+  f.navs.push(otherNav);
+  await assert.rejects(f.replay(['rubricFromReport', 'generateFeedback']), /navigation region/);
+  assert.equal(f.rating.clicks, undefined);
+  assert.equal(f.trigger.clicks, undefined);
+});
+await check('split PDF names use the complete printed name field and DOM span fallback', async () => {
+  const f=fixture();
+  const split=reportText.replace('Jane Doe','Jane\nDoe');
+  f.reportDoc.querySelectorAll=()=>[element('unusable rendered PDF lines',{textContent:reportText,queries:{span:split.split('\n').map(value=>element(value))}})];
+  assert.equal(f.api.parseReport(split).name,'Jane Doe');
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+  assert.throws(()=>f.api.parseReport({text:reportText,domText:reportText.replace('Jane Doe','Other Person')}),/uniquely/);
+});
 await check('existing draft preserved before rubric mutation', async () => {const f = fixture(); f.body.innerText = 'Existing draft'; await assert.rejects(f.replay(['rubricFromReport']), /already has a draft/); assert.equal(f.rating.clicks, undefined);});
 await check('mismatching rubric score preserved', async () => {const f = fixture(); f.input.value = '3'; await assert.rejects(f.replay(['rubricFromReport']), /disagrees/); assert.equal(f.input.value, '3'); assert.equal(f.rating.clicks, undefined);});
-await check('wrong student blocks mutation', async () => {const f = fixture(); f.middle.innerText = 'AB Other Person'; await assert.rejects(f.replay(['rubricFromReport']), /student/); assert.equal(f.rating.clicks, undefined);});
+await check('wrong student blocks mutation', async () => {const f = fixture(); f.middle.innerText = f.middle.textContent = 'OP Other Person'; f.middle.queries={span:[element('OP'),element('Other Person')]}; await assert.rejects(f.replay(['rubricFromReport']), /student/); assert.equal(f.rating.clicks, undefined);});
 await check('wrong assignment week blocks mutation', async () => {const f = fixture(); f.assignment.innerText = 'Week 8 - Submit Extra Credit Quiz Results'; await assert.rejects(f.replay(['rubricFromReport']), /week/);});
 await check('nested frame cannot substitute for direct child', async () => {const f = fixture(); f.setFrames([{frameId:10,parentFrameId:2,url:preview}]); await assert.rejects(f.replay(['rubricFromReport']), /direct report frame/);});
 await check('ambiguous direct frame stops replay', async () => {const f = fixture(); f.setFrames([{frameId:10,parentFrameId:0,url:preview},{frameId:11,parentFrameId:0,url:preview}]); await assert.rejects(f.replay(['rubricFromReport']), /unique direct/);});
@@ -81,6 +160,78 @@ await check('manual halts remaining mutations', async () => {const f = fixture()
 await check('verify requires exact text', async () => {const f = fixture(); f.exact.innerText = 'Course details changed'; await assert.rejects(f.replay(['verify']), /exact visible text/);});
 await check('toolbar binding lists generic tab and replays disclosure', async () => {const f = fixture(); await f.bind(f.tabs.get(2)); const listed = await f.api.handle({action:'list'}); assert.equal(listed.tabs.length,2); const generic = listed.tabs.find(tab=>tab.id===2); const result = await f.api.handle({action:'replay',...generic,recipe:{title:'Details',steps:[{kind:'expand',target:'Course details',timeSec:0}]}}); assert.match(result.status,/Opened/); assert.equal(f.disclosure.clicks,1);});
 await check('generic navigation invalidates binding', async () => {const f = fixture(); await f.bind(f.tabs.get(2)); const generic = (await f.api.handle({action:'list'})).tabs.find(tab=>tab.id===2); f.tabs.get(2).url = 'https://example.org/other'; await assert.rejects(f.api.handle({action:'replay',...generic,recipe:{title:'Details',steps:[{kind:'verify',target:'Course details',timeSec:0}]}}), /changed/);});
+await check('list starts all enrichments before hung reads settle and returns bounded fallbacks', async () => {
+  const f = fixture();
+  const tabs = Array.from({length:7}, (_,index) => ({id:index+1,url:url.replace('student_id=56',`student_id=${index+56}`),title:`SpeedGrader ${index+1}`}));
+  tabs[3].discarded = true;
+  tabs[4].frozen = true;
+  f.chrome.tabs.query = async () => tabs;
+  const frameStarts = [], labelStarts = [];
+  let finishLateLabel;
+  f.chrome.webNavigation.getAllFrames = async ({tabId}) => {
+    frameStarts.push(tabId);
+    if (tabId === 1) return new Promise(() => {});
+    return [{frameId:0,url:tabs[tabId-1].url,frameType:'outermost_frame',documentLifecycle:'active',documentId:`top-${tabId}`}];
+  };
+  f.chrome.scripting.executeScript = async ({target}) => {
+    const tabId = target.tabId;
+    labelStarts.push(tabId);
+    if (tabId === 2) return new Promise(resolve => {finishLateLabel=resolve;});
+    if (tabId === 6) throw Error('Tab closed during injection');
+    return [{frameId:0,documentId:`top-${tabId}`,result:{ok:true,value:tabId === 7 ? '' : 'Week 9 - Jane Doe'}}];
+  };
+  const start = performance.now();
+  const pending = f.api.handle({action:'list'});
+  // Only flush microtasks: a sequential loop stuck on tab 1 cannot start tab 3.
+  for (let index=0;index<30;index++) await Promise.resolve();
+  assert.ok(frameStarts.includes(3), 'normal tab must start before the first hung frame read times out');
+  assert.ok(labelStarts.includes(3), 'normal label must start while other frame and label reads hang');
+  assert.ok(!frameStarts.includes(4) && !frameStarts.includes(5), 'suspended tabs should keep their title without injection');
+  let guard;
+  try {
+    const result = await Promise.race([pending,new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('List exceeded the total enrichment bound')),2500);})]);
+    assert.ok(performance.now()-start < 2500);
+    assert.equal(result.tabs.length,7);
+    for (const [index,tab] of result.tabs.entries()) {
+      assert.equal(tab.id,tabs[index].id);
+      assert.equal(tab.key,f.api.attemptKey(tabs[index].url));
+      assert.equal(tab.title,index === 2 ? 'Week 9 - Jane Doe' : `${tabs[index].title} (tab ${tab.id})`);
+    }
+    finishLateLabel([{frameId:0,documentId:'top-2',result:{ok:true,value:'Late label'}}]);
+    for (let index=0;index<10;index++) await Promise.resolve();
+    assert.equal(result.tabs[1].title,'SpeedGrader 2 (tab 2)', 'late reads must not mutate a returned fallback');
+  } finally { clearTimeout(guard); }
+});
+await check('list bounds a hung bound-tab read without losing discovered attempts', async () => {
+  const f = fixture();
+  await f.bind(f.tabs.get(2));
+  f.chrome.tabs.get = async () => new Promise(() => {});
+  let guard;
+  try {
+    const result=await Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Bound tab blocked discovery')),2500);})]);
+    assert.equal(result.tabs.length,1);
+    assert.equal(result.tabs[0].id,1);
+    assert.equal(result.tabs[0].key,f.api.attemptKey(url));
+  } finally { clearTimeout(guard); }
+});
+await check('list preserves attempts when session storage hangs', async () => {
+  const f=fixture();
+  f.chrome.storage.session.get=async()=>new Promise(()=>{});
+  let guard;
+  try {
+    const result=await Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Storage blocked discovery')),2500);})]);
+    assert.equal(result.tabs.length,1);
+    assert.equal(result.tabs[0].key,f.api.attemptKey(url));
+  } finally { clearTimeout(guard); }
+});
+await check('list reports bounded query failure instead of claiming an empty inventory', async () => {
+  const f=fixture();
+  f.chrome.tabs.query=async()=>new Promise(()=>{});
+  let guard;
+  try {
+    await assert.rejects(Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Query remained pending')),2500);})]),/Open tabs could not be read/);
+  } finally { clearTimeout(guard); }
+});
 await check('external caller origin and frame gated', () => {const f=fixture(); assert.equal(f.external({}, {origin:'https://evil.example',frameId:0},()=>{}), false); assert.equal(f.external({}, {origin:'https://teaching-assistant-pi.vercel.app',frameId:3},()=>{}), false);});
 await check('form disclosure cannot commit through replay', async () => {const f = fixture(); f.disclosure.closestMap = {form: element()}; await assert.rejects(f.replay(['expand']), /manual review/); assert.equal(f.disclosure.clicks, undefined);});
 await check('arbitrary ARIA control label is refused', async () => {const f = fixture(); f.disclosure.innerText = 'Finalize'; await assert.rejects(f.api.handle({action:'replay',id:1,key:f.api.attemptKey(url),recipe:{title:'Unexpected',steps:[{kind:'expand',target:'Finalize',timeSec:0}]}}), /manual review/); assert.equal(f.disclosure.clicks, undefined);});

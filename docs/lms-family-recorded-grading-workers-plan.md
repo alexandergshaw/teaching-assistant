@@ -53,6 +53,10 @@ from the documentation checks.
 The first bounded slice is library matching in
 `src/lib/recorded-grading-library.test.ts`: owner isolation, stable institution
 identity, canonical LMS matching and selection of the latest reviewed version.
+Matching-test work has started on the separate prototype branch
+`feat/institution-grading-workflow-library`, owning that test and
+`src/lib/recorded-grading-library.ts`. This slice is separate from the verified
+Strayer release and does not establish a live institution worker.
 Its proposed instrument is
 `npx vitest run src/lib/recorded-grading-library.test.ts`. This is the independent
 test author's active seam, not a reported passing test and not closure of the

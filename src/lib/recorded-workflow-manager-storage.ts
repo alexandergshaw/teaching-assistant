@@ -19,7 +19,7 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
     const recipe = parseRecordingRecipe(w.recipe);
     const validText = (v: unknown, max: number) => typeof v === "string" && !!v.trim() && v.length <= max;
     const assigned = w.assignmentInstitutionIds;
-    if (prefix + managerId(w.id) !== key || w.version !== 1 || w.title !== recipe.title ||
+    if (prefix + managerId(w.id) !== key || !Number.isSafeInteger(w.version) || w.version < 1 || w.title !== recipe.title ||
         (w.sourceRecordingId !== null && !managerId(w.sourceRecordingId)) ||
         (w.sourceRecordingName !== null && !validText(w.sourceRecordingName, 255)) ||
         !Array.isArray(assigned) || !assigned.every(id => validText(id, 160)) || new Set(assigned).size !== assigned.length ||
@@ -78,7 +78,7 @@ export async function getWorkflowManager(db: Client, ownerId: string): Promise<W
   const entries = rows.map(r => decodeEntry(r.value, r.entry_key));
   return { ownerId, institutions, workflows: entries.map(e => e.workflow), instances: entries.flatMap(e => e.instances) };
 }
-export async function getInstanceScope(db: Client, ownerId: string, workflowId: string, instanceId: string) {
+export async function getInstanceScope(db: Client, ownerId: string, workflowId: string, instanceId: string, includeDedicatedWindow = false) {
   const key = prefix + managerId(workflowId);
   const id = managerId(instanceId);
   const [row, institutions] = await Promise.all([readRecordingAccountState(db, ownerId, namespace, key), managerInstitutions(db, ownerId)]);
@@ -88,7 +88,9 @@ export async function getInstanceScope(db: Client, ownerId: string, workflowId: 
   if (!instance?.bindingToken || instance.archivedQueueRun || !institution?.origin || !entry?.workflow.assignmentInstitutionIds.includes(institution.id)) {
     throw new WorkflowManagerError("This instance no longer has a verified assignment and window.", 404);
   }
-  return { ownerId, windowId: instance.windowId, institutionId: institution.id, institutionOrigin: institution.origin, bindingToken: instance.bindingToken };
+  return { ownerId, windowId: instance.windowId, institutionId: institution.id, institutionOrigin: institution.origin, bindingToken: instance.bindingToken,
+    workflowVersion: entry.workflow.version, queueConfig: entry.workflow.recipe.queue ?? null,
+    ...(includeDedicatedWindow ? { dedicatedWindowSession: instance.dedicatedWindowSession ?? null, institutionRevision: instance.institutionRevision ?? 0 } : {}) };
 }
 /** Minimal authorization for a user-opened bookmark; no grading state is exposed. */
 export async function getWorkflowWindowScope(db: Client, ownerId: string, workflowId: string, instanceId: string) {

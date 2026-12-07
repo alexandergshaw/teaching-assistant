@@ -8,12 +8,15 @@ export type WorkerSnapshot = {
   windowId: number; tabId: number; key: string;
   state: "running" | "watching" | "idle" | "pausing" | "paused" | "stopping" | "stopped" | "completed" | "blocked" | "manual";
   mode?: "once" | "watch" | "queue";
+  queuePolicy?: "existing-and-new" | "one-new";
+  queueCounts?: { pending: number; drafted: number; skipped: number; needsReview: number };
   approvedScope?: string;
   reason: string; status: string; updatedAt: number | string;
 };
 export type CompanionReply = {
   version?: string; error?: string; windows?: CompanionWindow[]; bindingToken?: string;
-  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean; facCourseSelection?: boolean };
+  capabilities?: { explicitStrayerTab: boolean; automaticMonitoring: boolean; pauseAtSafeBoundary: boolean; watchOpenStrayerAttempts?: boolean; queueDiscovery?: boolean; facCourseSelection?: boolean; queueBacklog?: boolean; recordedQueueConfiguration?: boolean; generalAssignmentAssessment?: boolean };
+  queueTab?: CompanionTab;
   worker?: WorkerSnapshot; workers?: WorkerSnapshot[];
 };
 type Runtime = { lastError?: { message?: string }; sendMessage(id: string, message: object, callback: (reply?: CompanionReply) => void): void };
@@ -52,13 +55,18 @@ export function readCompanionWindows(reply: CompanionReply): CompanionWindow[] {
 export const isStrayerQueueTab = (tab: CompanionTab) => tab.origin === "https://fac.strayer.edu" && tab.key === "https://fac.strayer.edu/grading/needs-grading";
 
 export const queueCompanionUpdateMessage = "Update or reload the Chrome companion with automatic FAC course selection, then refresh Chrome windows before starting or resuming a queue monitor.";
+export const backlogCompanionUpdateMessage = "Use Download companion above, extract the updated files into the unpacked extension folder, and reload the companion in chrome://extensions. Then refresh Chrome windows to enable grading existing submissions and watching for new ones.";
 
 export function readCompanionRunCapabilities(reply: CompanionReply) {
   const capabilities = reply.capabilities;
+  const queueAvailable = capabilities?.explicitStrayerTab === true && capabilities.automaticMonitoring === true &&
+    capabilities.pauseAtSafeBoundary === true && capabilities.queueDiscovery === true && capabilities.facCourseSelection === true;
   return {
     watchAvailable: capabilities?.watchOpenStrayerAttempts === true,
-    queueAvailable: capabilities?.explicitStrayerTab === true && capabilities.automaticMonitoring === true &&
-      capabilities.pauseAtSafeBoundary === true && capabilities.queueDiscovery === true && capabilities.facCourseSelection === true,
+    queueAvailable,
+    backlogAvailable: queueAvailable && capabilities?.queueBacklog === true,
+    recordedQueueConfigurationAvailable: queueAvailable && capabilities?.recordedQueueConfiguration === true,
+    generalAssignmentAssessmentAvailable: queueAvailable && capabilities?.recordedQueueConfiguration === true && capabilities?.generalAssignmentAssessment === true,
   };
 }
 
@@ -81,7 +89,7 @@ export function instanceRunRequest(ownerId: string, workflow: ManagedWorkflow, i
   if (origin !== "https://canvas.strayer.edu" && recipe.steps.some(step => step.kind === "rubricFromReport" || step.kind === "generateFeedback")) throw new Error("Report-backed grading is currently available only for verified Strayer attempts.");
   return { action: "workerStart", ownerId, instanceId: instance.id, workflowId: workflow.id, workflowVersion: workflow.version,
     institutionId: institution.id, institutionOrigin: origin, windowId: instance.windowId, tabId: target.id, key: target.key,
-    bindingToken, recipe, ...(mode === "queue" ? { dedicatedWindowSession: instance.dedicatedWindowSession } : {}) };
+    bindingToken, recipe, ...(mode === "queue" ? { dedicatedWindowSession: instance.dedicatedWindowSession, institutionRevision: instance.institutionRevision ?? 0 } : {}) };
 }
 
 export const activeWorker = (worker?: WorkerSnapshot) => !!worker && ["running", "watching", "idle", "pausing", "stopping"].includes(worker.state);

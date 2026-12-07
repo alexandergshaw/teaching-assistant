@@ -1,5 +1,15 @@
+export type RecordingQueueConfig = {
+  source: "strayer-needs-grading";
+  courseCode: string;
+  sections: "all";
+  assignment: "all-assignments" | "weekly-extra-credit-quiz";
+  weeks: number[];
+  policy: "existing-and-new" | "one-new";
+};
+
 export type RecordingRecipe = {
   title: string;
+  queue?: RecordingQueueConfig;
   steps: {
     kind: "verify" | "expand" | "tab" | "manual" | "rubricFromReport" | "generateFeedback";
     target: string;
@@ -8,6 +18,19 @@ export type RecordingRecipe = {
 };
 
 const kinds = new Set(["verify", "expand", "tab", "manual", "rubricFromReport", "generateFeedback"]);
+
+export function parseRecordingQueueConfig(value: unknown): RecordingQueueConfig {
+  const queue = object(value, ["source", "courseCode", "sections", "assignment", "weeks", "policy"]);
+  const courseCode = typeof queue.courseCode === "string" ? queue.courseCode.trim().toUpperCase() : "";
+  if (queue.source !== "strayer-needs-grading" || !/^[A-Z]{2,8}[0-9]{2,4}$/.test(courseCode) || queue.sections !== "all" ||
+      !["all-assignments", "weekly-extra-credit-quiz"].includes(String(queue.assignment)) || !["existing-and-new", "one-new"].includes(String(queue.policy)) ||
+      !Array.isArray(queue.weeks) || queue.weeks.length > 99 || new Set(queue.weeks).size !== queue.weeks.length ||
+      !queue.weeks.every(week => typeof week === "number" && Number.isInteger(week) && week >= 1 && week <= 99)) {
+    throw new Error("Choose a valid Strayer course, weeks 1–99 and startup policy.");
+  }
+  return { source: "strayer-needs-grading", courseCode, sections: "all", assignment: queue.assignment as RecordingQueueConfig["assignment"],
+    weeks: [...new Set<number>(queue.weeks)].sort((a, b) => a - b), policy: queue.policy as RecordingQueueConfig["policy"] };
+}
 
 function object(value: unknown, keys: string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected an object.");
@@ -34,7 +57,8 @@ function text(value: unknown, max: number): string {
 
 /** Validate model output and imported recipes before any runner can consume them. */
 export function parseRecordingRecipe(value: unknown): RecordingRecipe {
-  const recipe = object(value, ["title", "steps"]);
+  const hasQueue = !!value && typeof value === "object" && Object.hasOwn(value, "queue");
+  const recipe = object(value, hasQueue ? ["title", "steps", "queue"] : ["title", "steps"]);
   const title = text(recipe.title, 120);
   if (!Array.isArray(recipe.steps) || !recipe.steps.length || recipe.steps.length > 40) {
     throw new Error("A recipe must contain between 1 and 40 steps.");
@@ -56,5 +80,11 @@ export function parseRecordingRecipe(value: unknown): RecordingRecipe {
     if (step.kind === "rubricFromReport") hasRubric = true;
     return { kind: step.kind as RecordingRecipe["steps"][number]["kind"], target, timeSec: step.timeSec };
   });
+  if (hasQueue) {
+    if (steps.length !== 2 || steps[0].kind !== "rubricFromReport" || steps[1].kind !== "generateFeedback") {
+      throw new Error("Queue workflows require exactly rubric assessment followed by Generate Feedback.");
+    }
+    return { title, steps, queue: parseRecordingQueueConfig(recipe.queue) };
+  }
   return { title, steps };
 }

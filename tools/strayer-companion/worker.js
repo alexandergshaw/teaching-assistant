@@ -1,3 +1,4 @@
+importScripts("workflow-windows.js");
 const appOrigin = "https://teaching-assistant-pi.vercel.app";
 const canvasOrigin = "https://canvas.strayer.edu";
 const reportOrigin = "https://canvadocs.instructure.com";
@@ -9,7 +10,7 @@ let watchAttempts = {};
 let workersLoaded;
 let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
-const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: false, pauseAtSafeBoundary: true, neverPosts: true };
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: false, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
 async function controlledWorkerResponse(worker) {
@@ -169,7 +170,7 @@ async function workerAction(message) {
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
       windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
     }
-    return { version: "1.2.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.3.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -581,6 +582,7 @@ function parseReplayRecipe(value) {
   return {title, steps};
 }
 async function handle(message, worker) {
+  if (["workflowWindowOpen", "workflowWindowFocus", "workflowWindowCapture", "workflowWindowStatus", "workflowWindowConsent", "workflowWindowRelease"].includes(message?.action)) return workflowWindowAction(message);
   if (["workerWindows", "workerStart", "workerStatus", "workerPause", "workerStop", "workerStopOwner"].includes(message?.action)) return workerAction(message);
   if (message?.action === "list") {
     const [tabs, stored] = await Promise.all([

@@ -23,6 +23,9 @@ export interface InstitutionDirectoryColumn {
 }
 
 export interface InstitutionDirectoryRecord {
+  createdAt?: string;
+  logoSrc?: string | null;
+  logoRevision?: number;
   profile: InstitutionDirectoryProfile;
   commonValues: { email: string; outlookUrl: string; lmsUrl: string; lmsType: string };
   values: Readonly<Record<string, string>>;

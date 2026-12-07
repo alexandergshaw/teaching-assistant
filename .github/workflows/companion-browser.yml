@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3e1c55aafc961f4724fbe41b50b428a7f62c794f
+          ref: ab6a5b282c0803029fa14de885a91f5a2084372d
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -50,12 +50,12 @@ jobs:
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
           EXTENSION=/tmp/companion-harness/extension node verify.cjs
-      - name: Check real instance window thumbnails
+      - name: Verify dedicated instance windows and live thumbnail isolation
         run: |
           cd /tmp/companion-harness
           npm install --no-save playwright@1.65.2
           npx playwright install chromium
-          cat > instance-window.cjs <<'CHECK_WINDOWS'
+          cat > instance-window.cjs <<'INSTANCE_THUMBNAIL_CHECK'
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
           const path = require('node:path');
@@ -220,5 +220,5 @@ jobs:
               console.log(JSON.stringify(result,null,2));if(process.env.EVIDENCE)fs.writeFileSync(process.env.EVIDENCE,JSON.stringify(result,null,2)+'\n');
             } finally {await c?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
           })().catch(error=>{console.error(error);process.exitCode=1;});
-          CHECK_WINDOWS
+          INSTANCE_THUMBNAIL_CHECK
           EXTENSION=/tmp/companion-harness/extension xvfb-run -a node instance-window.cjs

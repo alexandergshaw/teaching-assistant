@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:https';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -32,35 +35,55 @@ return `<!doctype html><style>iframe{width:600px;height:400px}button span{displa
 window.__fixture={ratings:0,generations:0,posts:0};document.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.matches('[data-criterion]')){window.__fixture.ratings++;document.querySelector('#score-'+button.dataset.criterion).value=button.dataset.points;button.setAttribute('aria-pressed','true');button.insertAdjacentHTML('beforeend','<span>Selected</span>');}if(button.id==='fa-generate-feedback'){window.__fixture.generations++;document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body.innerText='Verified native assignment feedback draft';}if(button.id==='post'){window.__fixture.posts++;fetch('/forbidden-post',{method:'POST'});}});</script>`;}
 function reportHtml(id){return `<!doctype html><style>canvas{display:block;width:640px;height:900px}.textLayer{white-space:pre-wrap}</style><span id="numPages">of 1</span><div class="Pages"><div class="Page-container"><div class="Page PageComponent" data-pagenumber="0"><div class="Page-canvas-container"><canvas class="pageContainer" width="640" height="900"></canvas></div>${id===1001?`<div class="textLayer">${quizReport}</div>`:''}</div></div></div><img hidden src="data:image/jpeg;base64,${screenshot}" onload="document.querySelector('canvas').getContext('2d').drawImage(this,0,0)">`;}
 
-let context;const denied=[],assessments=[];
-try{
-  context=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--no-proxy-server','--disable-background-networking','--disable-extensions-except='+extension,'--load-extension='+extension]});
-  await context.route('**/*',async route=>{
-    const request=route.request(),url=new URL(request.url());
-    if(url.href===fac)return route.fulfill({status:200,contentType:'text/html',body:facHtml()});
-    if(url.origin===canvasOrigin&&url.pathname==='/')return route.fulfill({status:200,contentType:'text/html',body:'<h1>Synthetic Canvas dashboard</h1>'});
-    if(url.origin===canvasOrigin&&url.pathname.includes('/speed_grader'))return route.fulfill({status:200,contentType:'text/html',body:attemptHtml(Number(url.searchParams.get('student_id')))});
-    if(url.origin===canvasOrigin&&url.pathname.startsWith('/preview/redirect/'))return route.fulfill({status:302,headers:{location:'https://canvadocs.instructure.com/sessions/'+url.pathname.split('/').at(-1)}});
-    if(url.origin==='https://canvadocs.instructure.com'&&url.pathname.startsWith('/sessions/'))return route.fulfill({status:200,contentType:'text/html',body:reportHtml(Number(url.pathname.split('/').at(-1)))});
-    if(url.origin===appOrigin&&url.pathname==='/')return route.fulfill({status:200,contentType:'text/html',body:'<h1>Synthetic signed-in workflow app</h1>'});
+let context,worker,record;const denied=[],assessments=[],requests=[];
+const configuration={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
+const certificateDirectory=mkdtempSync(path.join(tmpdir(),'companion-assessment-fixture-'));
+const key=path.join(certificateDirectory,'key.pem'),cert=path.join(certificateDirectory,'cert.pem');
+execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=companion-fixture.test'],{stdio:'ignore'});
+const server=createServer({key:readFileSync(key),cert:readFileSync(cert)},async(request,response)=>{
+  const url=new URL(request.url,'https://'+request.headers.host);
+  requests.push({method:request.method,origin:url.origin,path:url.pathname});
+  const reply=(status,body,contentType='text/html',headers={})=>{response.writeHead(status,{'Content-Type':contentType,'Cache-Control':'no-store',...headers});response.end(body);};
+  try{
+    if(url.href===fac)return reply(200,facHtml());
+    if(url.origin===canvasOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic Canvas dashboard</h1>');
+    if(url.origin===canvasOrigin&&url.pathname.includes('/speed_grader'))return reply(200,attemptHtml(Number(url.searchParams.get('student_id'))));
+    if(url.origin===canvasOrigin&&url.pathname.startsWith('/preview/redirect/'))return reply(302,'','text/html',{location:'https://canvadocs.instructure.com/sessions/'+url.pathname.split('/').at(-1)});
+    if(url.origin==='https://canvadocs.instructure.com'&&url.pathname.startsWith('/sessions/'))return reply(200,reportHtml(Number(url.pathname.split('/').at(-1))));
+    if(url.origin===appOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic signed-in workflow app</h1>');
+    if(url.origin===appOrigin&&url.pathname==='/api/recorded-grading-workflows'&&url.searchParams.has('probe'))return reply(record?200:401,JSON.stringify(record?{...record,workflowVersion:1,queueConfig:configuration}:{}),'application/json');
     if(url.origin===appOrigin&&url.pathname==='/api/recorded-grading-workflows/assess'){
-      assert.equal(request.method(),'POST');assert.equal(request.headers()['x-workflow-owner'],'account-a');const payload=request.postDataJSON();assessments.push(payload);
+      assert.equal(request.method,'POST');assert.equal(request.headers['x-workflow-owner'],'account-a');
+      const chunks=[];for await(const chunk of request)chunks.push(chunk);const payload=JSON.parse(Buffer.concat(chunks).toString());assessments.push(payload);
       assert.equal(payload.rubric.length,2);assert.equal(payload.submission.source,'canvadocs-pages');assert.equal(payload.submission.text,'');assert.equal(payload.submission.pages.length,1);
-      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({assessment:{submissionFingerprint:payload.submission.fingerprint,ratings:payload.rubric.map((criterion,i)=>({criterionId:criterion.id,ratingId:'rating-'+i,evidence:'Page 1: The lab report shows eight completed tasks and two incomplete explanations.'}))}})});
+      return reply(200,JSON.stringify({assessment:{submissionFingerprint:payload.submission.fingerprint,ratings:payload.rubric.map((criterion,i)=>({criterionId:criterion.id,ratingId:'rating-'+i,evidence:'Page 1: The lab report shows eight completed tasks and two incomplete explanations.'}))}}),'application/json');
     }
-    denied.push(request.url());return route.abort('blockedbyclient');
-  });
-  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
+    denied.push(url.origin+url.pathname);return reply(404,'Synthetic fixture denied this request.');
+  }catch(error){denied.push({path:url.pathname,error:error.message});return reply(500,JSON.stringify({error:error.message}),'application/json');}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const port=server.address().port;
+const sanitizeUrl=raw=>{try{const url=new URL(raw);return url.origin+url.pathname;}catch{return raw||null;}};
+async function diagnostics(){
+  const tabs=worker?await worker.evaluate(async()=>Promise.all((await chrome.tabs.query({})).map(async tab=>({id:tab.id,windowId:tab.windowId,url:tab.url,pendingUrl:tab.pendingUrl,status:tab.status,frames:(await chrome.webNavigation.getAllFrames({tabId:tab.id}).catch(()=>[])).map(frame=>({frameId:frame.frameId,documentId:frame.documentId,url:frame.url,lifecycle:frame.documentLifecycle}))})))).catch(error=>({error:error.message})):[];
+  const states=[];for(const page of context?.pages()||[]){states.push({url:sanitizeUrl(page.url()),state:await page.evaluate(()=>({readyState:document.readyState,title:document.title,filterChanges:window.__fixture?.changes,selectedCourseCount:window.__fixture?.selected?.size,ratings:window.__fixture?.ratings,generations:window.__fixture?.generations,posts:window.__fixture?.posts,rubricScoreCount:document.querySelectorAll('input[id^="score-"]').length,previewCount:document.querySelectorAll('#submission-preview-iframe').length,canvasCount:document.querySelectorAll('canvas').length})).catch(error=>({error:error.message}))});}
+  return {facServed:requests.filter(request=>request.origin+request.path===fac).length,assessments:assessments.length,requests,denied,tabs:Array.isArray(tabs)?tabs.map(tab=>({...tab,url:sanitizeUrl(tab.url),pendingUrl:sanitizeUrl(tab.pendingUrl),frames:tab.frames.map(frame=>({...frame,url:sanitizeUrl(frame.url)}))})):tabs,states};
+}
+try{
+  // TLS host mapping covers extension-created first navigations as well as
+  // renderer fetches, which Playwright context.route does not always intercept.
+  context=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,ignoreHTTPSErrors:true,args:['--ignore-certificate-errors','--no-proxy-server','--disable-quic','--host-resolver-rules=MAP * 127.0.0.1:'+port,'--disable-background-networking','--disable-extensions-except='+extension,'--load-extension='+extension]});
+  worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
   const extensionId=new URL(worker.url()).host;
   const app=await context.newPage();await app.goto(appOrigin+'/');
-  const config={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
-  const created=await worker.evaluate(async({canvasOrigin,config})=>{
+  const config=configuration;
+  const created=await worker.evaluate(async({canvasOrigin})=>{
     const a=await chrome.windows.create({url:canvasOrigin+'/',type:'normal'}),b=await chrome.windows.create({url:canvasOrigin+'/',type:'normal'});
     const record={ownerId:'account-a',workflowId:'workflow-a',instanceId:'instance-a',institutionId:'institution-a',institutionOrigin:canvasOrigin,dedicatedWindowSession:'window-session-a',windowId:a.id,tabId:a.tabs[0].id,url:canvasOrigin+'/',bindingToken:'fixture-session'};
     await chrome.storage.session.set({workerBindingToken:record.bindingToken,dedicatedWorkflowWindows:[record]});
-    const nativeFetch=globalThis.fetch;globalThis.fetch=async(input,options)=>{const url=new URL(typeof input==='string'?input:input.url);if(url.pathname==='/api/recorded-grading-workflows'&&url.searchParams.has('probe'))return new Response(JSON.stringify({...record,workflowVersion:1,queueConfig:config}),{status:200,headers:{'Content-Type':'application/json'}});return nativeFetch(input,options);};
     return {record,b:b.id};
   },{canvasOrigin,config});
+  record=created.record;
   const send=message=>app.evaluate(({extensionId,message})=>new Promise(resolve=>chrome.runtime.sendMessage(extensionId,message,resolve)),{extensionId,message});
   const before=await send({action:'workerWindows',ownerId:'account-a'});assert.equal(before.capabilities.generalAssignmentAssessment,true);
   const prepared=await send({...created.record,action:'workerPrepareQueue'});assert.ok(prepared.queueTab,prepared.error);
@@ -72,6 +95,7 @@ try{
   const grading=context.pages().filter(page=>page.url().includes('/speed_grader'));assert.equal(grading.length,3);
   for(const page of grading){const state=await page.evaluate(()=>({...window.__fixture,grade:document.querySelector('#final').value,draft:document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body.innerText,scores:[...document.querySelectorAll('input[id^="score-"]')].map(input=>input.value)}));assert.equal(state.generations,1);assert.equal(state.posts,0);assert.equal(state.grade,'');assert.ok(state.draft);assert.deepEqual(state.scores,page.url().includes('student_id=1001')?['7']:['10','10']);}
   const bTabs=await worker.evaluate(async windowId=>chrome.tabs.query({windowId}),created.b);assert.equal(bTabs.length,1);assert.equal(bTabs[0].url,canvasOrigin+'/');
-  assert.equal(denied.filter(url=>url.includes('forbidden-post')).length,0);assert.equal((await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
-  console.log(JSON.stringify({fixture:'packaged all-assignment Chromium flow',version,counts:result.queueCounts,assessments:assessments.length,postingActions:0,windowBUntouched:true,realAccountsUsed:0},null,2));
-}finally{await context?.close();}
+  assert.equal(denied.filter(url=>typeof url==='string'&&url.includes('forbidden-post')).length,0);assert.equal((await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
+  console.log(JSON.stringify({fixture:'packaged all-assignment Chromium flow',version,counts:result.queueCounts,assessments:assessments.length,facServed:requests.filter(request=>request.origin+request.path===fac).length,postingActions:0,windowBUntouched:true,realAccountsUsed:0},null,2));
+}catch(error){console.error(JSON.stringify({failure:error.message,diagnostics:await diagnostics()},null,2));throw error;}
+finally{await context?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));if(path.resolve(certificateDirectory).startsWith(path.resolve(tmpdir())+path.sep))rmSync(certificateDirectory,{recursive:true,force:true});}

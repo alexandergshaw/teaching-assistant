@@ -39,7 +39,17 @@ function recoverQueueBacklog(worker) {
 }
 
 async function prepareQueueTab(message) {
-  await loadDedicatedWindows();
+  // The app dispatches with a 15-second SLA. Leave time for the final owner
+  // probe and Chrome reads after waiting for a cold tab to commit its URL.
+  const navigationDeadline = Date.now() + 8000;
+  const responseDeadline = Date.now() + 14000;
+  const preparedRead = read => new Promise((resolve,reject) => {
+    const remaining = responseDeadline - Date.now();
+    if (remaining <= 0) { reject(new Error("Queue preparation timed out. Retry after Chrome finishes loading its preserved FAC tab.")); return; }
+    const timer = setTimeout(() => reject(new Error("Queue preparation timed out. Retry after Chrome finishes loading its preserved FAC tab.")), remaining);
+    Promise.resolve().then(read).then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+  });
+  await preparedRead(() => loadDedicatedWindows());
   if (message.bindingToken !== workerBindingToken || !Number.isInteger(message.windowId) ||
       [message.institutionId, message.workflowId, message.instanceId, message.dedicatedWindowSession].some(value => typeof value !== "string" || !value.trim() || value.length > 200))
     throw new Error("Refresh and select this instance's saved dedicated Strayer window.");
@@ -57,36 +67,62 @@ async function prepareQueueTab(message) {
     dedicatedUrl(record.url);
     if (new URL(record.url).protocol !== "https:") throw new Error("Queue preparation requires the saved HTTPS workflow URL.");
     const verify = async () => {
-      const probe = await dedicatedProbe(record);
+      const probe = await preparedRead(() => dedicatedProbe(record));
       if (!dedicatedCommitted(record, probe) || probe.bindingToken && probe.bindingToken !== workerBindingToken)
         throw new Error("The account or dedicated window assignment changed.");
-      const window = await chrome.windows.get(record.windowId);
+      const window = await preparedRead(() => listRead(() => chrome.windows.get(record.windowId), null));
+      if (!window) throw new Error("The assigned Chrome window could not be verified.");
       if (window.type !== "normal") throw new Error("Select the assigned normal Chrome window.");
     };
     await verify();
     const execution = workers.get(message.instanceId);
     if (execution && liveWorkerStates.has(execution.state)) throw new Error("Reconcile the active queue before preparing its tab.");
-    const inventory = await chrome.tabs.query({ windowId: record.windowId });
+    const inventory = await preparedRead(() => listRead(() => chrome.tabs.query({ windowId: record.windowId }), null));
+    if (!Array.isArray(inventory)) throw new Error("The assigned window's tab inventory could not be verified.");
     const matches = inventory.filter(tab => tab.url === facQueueUrl || tab.pendingUrl === facQueueUrl);
     if (matches.length > 1) throw new Error("Multiple FAC Needs Grading tabs are ambiguous. Select one before starting.");
     let tab = matches[0];
-    if (tab && (tab.url !== facQueueUrl || tab.pendingUrl && tab.pendingUrl !== facQueueUrl))
-      throw new Error("The FAC tab is still navigating. Wait before starting.");
+    if (tab?.pendingUrl && tab.pendingUrl !== facQueueUrl)
+      throw new Error("The FAC tab is navigating to an unrelated page. It was preserved.");
     await verify();
+    if (Date.now() >= navigationDeadline) throw new Error("Queue preparation is still waiting for Chrome. Retry after its FAC tab finishes loading.");
     if (!tab) {
       // Persist intent before creation: an interrupted request must not open a
       // second queue tab. A later request may adopt the one exact existing tab.
       if (record.queueTabOpening) throw new Error("A prior queue tab opening needs reconciliation in its assigned window.");
       record.queueTabOpening = true;
-      await saveDedicatedWindows();
-      tab = await chrome.tabs.create({ windowId: record.windowId, url: facQueueUrl, active: true });
+      await preparedRead(() => saveDedicatedWindows());
+      tab = await preparedRead(() => chrome.tabs.create({ windowId: record.windowId, url: facQueueUrl, active: true }));
     }
     if (!Number.isInteger(tab?.id) || tab.windowId !== record.windowId ||
         (tab.url !== facQueueUrl && tab.pendingUrl !== facQueueUrl)) throw new Error("The queue tab did not open in the assigned window.");
+    const tabId = tab.id;
+    do {
+      tab = await preparedRead(() => listRead(() => chrome.tabs.get(tabId), null));
+      if (!tab || tab.windowId !== record.windowId) throw new Error("The intended FAC tab moved or closed before its URL committed.");
+      if (tab.pendingUrl && tab.pendingUrl !== facQueueUrl || tab.url && tab.url !== facQueueUrl && !tab.pendingUrl)
+        throw new Error("The intended FAC tab redirected or started unrelated navigation. It was preserved.");
+      const current = await preparedRead(() => listRead(() => chrome.tabs.query({ windowId: record.windowId }), null));
+      if (!Array.isArray(current)) throw new Error("The current FAC tab inventory could not be verified.");
+      const exact = current.filter(value => value.url === facQueueUrl || value.pendingUrl === facQueueUrl);
+      if (exact.length !== 1 || exact[0].id !== tabId) throw new Error("The current FAC tabs are ambiguous. They were preserved.");
+      if (tab.url === facQueueUrl && !tab.pendingUrl) break;
+      if (Date.now() >= navigationDeadline) throw new Error("The FAC tab has not committed its exact queue URL yet. Retry after it finishes loading; its existing tab was preserved.");
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } while (true);
     await verify();
+    // Authorization yields to Chrome events; return only a still-committed
+    // target so the immediately following workerStart can verify the same tab.
+    tab = await preparedRead(() => listRead(() => chrome.tabs.get(tabId), null));
+    if (!tab || tab.windowId !== record.windowId || tab.url !== facQueueUrl || tab.pendingUrl)
+      throw new Error("The FAC tab changed before preparation completed. Retry with its preserved tab.");
+    const finalInventory = await preparedRead(() => listRead(() => chrome.tabs.query({ windowId: record.windowId }), null));
+    const finalMatches = Array.isArray(finalInventory) ? finalInventory.filter(value => value.url === facQueueUrl || value.pendingUrl === facQueueUrl) : [];
+    if (finalMatches.length !== 1 || finalMatches[0].id !== tabId || finalMatches[0].url !== facQueueUrl || finalMatches[0].pendingUrl)
+      throw new Error("The FAC tab inventory changed before preparation completed. Its tabs were preserved.");
     delete record.queueTabOpening;
     if (record.provisional) record.provisional = false;
-    await saveDedicatedWindows();
+    await preparedRead(() => saveDedicatedWindows());
     return { queueTab: { id: tab.id, key: facQueueUrl, origin: new URL(facQueueUrl).origin, title: "Strayer FAC Needs Grading" } };
   } finally { dedicatedJobs.delete(key); }
 }

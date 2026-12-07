@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import JSZip from 'jszip';
 import { parseRecordingRecipe } from '../src/lib/recording-workflow.ts';
 const source = readFileSync(new URL('./strayer-companion/worker.js', import.meta.url), 'utf8');
 const url = 'https://canvas.strayer.edu/courses/12/gradebook/speed_grader?assignment_id=34&student_id=56';
@@ -13,19 +14,25 @@ function element(value = '', attrs = {}) {
     querySelectorAll(selector) { return this.queries?.[selector] || []; }, closest(selector) { return this.closestMap?.[selector] || null; },
     click() { this.clicks = (this.clicks || 0) + 1; this.onclick?.(); } };
 }
-function fixture() {
-  let external, bind, clock = 0, uuid = 0;
-  const storage = {};
+function fixture(initialStorage = {}) {
+  let external, bind, alarmListener, clock = 0, uuid = 0;
+  const alarms = new Map();
+  const storage = initialStorage;
   const deferred = [];
   const body = element('', { isContentEditable: true });
   const rating = element('Exemplary 5 correct. 7 to >4 pts');
   const selected = element('Selected');
   const row = element('Number of correct quiz answers.', { queries: { button: [rating] } });
   const input = element('', { labels: [element('Criterion Score')], closestMap: { tr: row } });
+  const finalGrade = element('', {labels:[element('Grade out of 5')],disabled:true});
   rating.onclick = () => { rating.queries = { span: [selected] }; input.value = '7'; };
   const trigger = element('Generate Feedback', { onclick() { body.innerText = 'A fresh feedback draft for Jane.'; } });
-  const middle = element('JD\nJane Doe');
+  const middle = element('JD\nJane Doe', {queries:{span:[element('JD'),element('Jane Doe')]}});
   const nav = element('', { queries: { h2: [element('Student navigation')], button: [element('Previous student'), middle, element('Next student')] } });
+  const heading = nav.queries.h2[0];
+  heading.closestMap = { nav };
+  const outerNav = element('', {queries:{h2:[heading], button:[element('Settings'), ...nav.queries.button]}});
+  const navs = [outerNav, nav];
   const assignment = element('Week 9 - Submit Extra Credit Quiz Results', { href: 'https://canvas.strayer.edu/courses/12/assignments/34' });
   const reportSelf = {};
   const topWindow = {frames: [reportSelf]};
@@ -34,18 +41,20 @@ function fixture() {
   const disclosure = element('Course details', { 'aria-expanded': 'false', 'aria-controls': 'details' });
   disclosure.onclick = () => { disclosure['aria-expanded'] = 'true'; };
   const top = {
-    querySelectorAll(selector) { return ({ 'iframe#submission-preview-iframe': [frame], 'iframe[title^="Rich Text Area"]': [element('', {contentDocument: {body}})], input: [input], nav: [nav], 'a[href]': [assignment], 'body *': [exact], 'button[aria-expanded][aria-controls],summary': [disclosure], '[role="tab"][aria-controls]': [] })[selector] || []; },
+    querySelectorAll(selector) { return ({ 'iframe#submission-preview-iframe': [frame], 'iframe[title^="Rich Text Area"]': [element('', {contentDocument: {body}})], input: [input,finalGrade], nav: navs, 'a[href]': [assignment], 'body *': [exact], 'button[aria-expanded][aria-controls],summary': [disclosure], '[role="tab"][aria-controls]': [] })[selector] || []; },
     querySelector(selector) { return selector === 'button#fa-generate-feedback' ? trigger : null; },
     getElementById() { return element(); },
   };
   const reportDoc = { querySelectorAll() { return [element(reportText)]; } };
-  const tabs = new Map([[1, { id: 1, url, title: 'SpeedGrader' }], [2, { id: 2, url: 'https://example.org/course', title: 'Generic course' }]]);
+  const tabs = new Map([[1, { id: 1, windowId: 101, url, title: 'SpeedGrader' }], [2, { id: 2, windowId: 102, url: 'https://example.org/course', title: 'Generic course' }]]);
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
-  const context = vm.createContext({ URL, console, Set, crypto: { randomUUID: () => `test-key-${++uuid}` },
-    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, setTimeout(fn) { clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
+  const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
+    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
+    setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
-      storage: {session: {async get(key) {return {[key]:storage[key]};}, async set(value) {Object.assign(storage,value);}, async remove(key) {delete storage[key];}}},
+      storage: {session: {async get(key) {return {[key]:structuredClone(storage[key])};}, async set(value) {Object.assign(storage,structuredClone(value));}, async remove(key) {delete storage[key];}}},
+      alarms:{async create(name,options){alarms.set(name,options);},async clear(name){return alarms.delete(name);},onAlarm:{addListener(fn){alarmListener=fn;}}},
       tabs: {async query() {return [tabs.get(1)];}, async get(id) {if (!tabs.has(id)) throw Error('Missing tab'); return tabs.get(id);}, async update() {}},
       webNavigation: {async getAllFrames({tabId}) {return [{frameId:0,parentFrameId:-1,url:tabs.get(tabId).url,documentId:`top-doc-${tabId}`,frameType:'outermost_frame',documentLifecycle:'active'}, ...frames];}},
       scripting: {async executeScript({target, func, args}) {
@@ -62,7 +71,7 @@ function fixture() {
   });
   vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe };', context);
   const replay = steps => context.api.handle({action: 'replay', id: 1, key: context.api.attemptKey(url), recipe: {title: 'Quiz draft', steps: steps.map(kind => ({kind, target: 'Course details', timeSec: 0}))}});
-  return {api: context.api, replay, bind, external, tabs, body, rating, input, trigger, middle, assignment, disclosure, exact, reportDoc, frame,
+  return {api: context.api, chrome: context.chrome, replay, bind, external, tabs, body, rating, selected, nav, navs, input, finalGrade, trigger, middle, assignment, disclosure, exact, reportDoc, frame,alarms,fireAlarm(name){alarmListener({name});},setFetch(fn){context.fetch=fn;},setOnline(value){context.navigator.onLine=value;},
     setFrames(value) {frames = value;}, setInjection(value) {injectionMode = value;}, defer(fn) {deferred.push(fn);}, topWindow, reportSelf, storage };
 }
 let passed = 0;
@@ -70,9 +79,83 @@ async function check(name, run) { await run(); passed++; console.log('PASS ' + n
 await check('parse actual multiline report and correct count', () => {const f = fixture(); assert.equal(f.api.parseReport(reportText).correct, 5); assert.equal(f.api.parseReport(reportText).name, 'Jane Doe');});
 await check('reject duplicate report identity', () => assert.throws(() => fixture().api.parseReport(reportText + '\n' + reportText), /uniquely/));
 await check('happy path selects numeric points distinct from count and creates stable draft', async () => {const f = fixture(); const result = await f.replay(['rubricFromReport', 'generateFeedback']); assert.match(result.status, /Fresh stable/); assert.equal(f.input.value, '7'); assert.equal(f.rating.clicks, 1); assert.equal(f.trigger.clicks, 1);});
+await check('native hidden navigation labels and merged avatar text identify the exact learner', async () => {
+  const f=fixture();
+  f.nav.queries.h2[0].innerText='';
+  f.nav.queries.h2[0].hidden=true;
+  f.nav.queries.button[0].innerText='';
+  f.nav.queries.button[2].innerText='';
+  f.middle.innerText=f.middle.textContent='JDJane Doe';
+  f.middle.queries.span[0].hidden=true;
+  f.input.labels[0].innerText='';
+  f.input.labels[0].hidden=true;
+  f.selected.innerText='';
+  f.selected.hidden=true;
+  const listed=await f.api.handle({action:'list'});
+  assert.match(listed.tabs[0].title,/Jane Doe/);
+  assert.match((await f.replay(['rubricFromReport','generateFeedback'])).status,/Fresh stable/);
+});
+await check('explicit direction labels and whole learner label without avatar are supported', async () => {
+  const f=fixture();
+  for (const [index,label] of [[0,'Previous student'],[2,'Next student']]) {
+    Object.assign(f.nav.queries.button[index],{innerText:'',textContent:'','aria-label':label});
+  }
+  Object.assign(f.middle,{innerText:'',textContent:'Jane Doe',queries:{span:[]}});
+  f.rating.onclick=()=>{f.rating['aria-pressed']='true';f.input.value='7';};
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+});
+await check('learner identity normalizes compatibility characters case and whitespace', async () => {
+  const f=fixture();
+  Object.assign(f.middle,{innerText:'JDＪＡＮＥ\u00a0  DOE',textContent:'JDＪＡＮＥ\u00a0  DOE',queries:{span:[element('JD'),element('ＪＡＮＥ\u00a0  DOE')]}});
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+});
+await check('conflicting learner leaves and stale hidden names refuse all mutations', async () => {
+  for (const directText of [false,true]) {
+    const f=fixture();
+    const stale=element('Jane Doe',{hidden:true});
+    Object.assign(f.middle,{innerText:'OPOther Person',textContent:'Jane DoeOPOther Person',queries:{span:directText ? [stale] : [stale,element('OP'),element('Other Person')]}});
+    await assert.rejects(f.replay(['rubricFromReport','generateFeedback']),/conflicting learner/);
+    assert.equal(f.rating.clicks,undefined);
+    assert.equal(f.trigger.clicks,undefined);
+  }
+});
+await check('decorative and tooltip initials must belong to the exact learner', async () => {
+  const f=fixture();
+  Object.assign(f.middle,{innerText:'JDJane Doe',textContent:'JDJDJane Doe',queries:{span:[element('JD'),element('JD',{hidden:true}),element('Jane Doe')]}});
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+  f.middle.textContent='ABJane Doe';
+  f.middle.queries.span=[element('AB'),element('Jane Doe')];
+  await assert.rejects(f.replay(['rubricFromReport']),/conflicting learner/);
+});
+await check('missing navigation and wrong direction names have specific safe diagnostics', async () => {
+  for (const missingNav of [true,false]) {
+    const f=fixture();
+    if(missingNav) f.nav.queries.h2=[];
+    else f.nav.queries.button[0].textContent='Previous student Other';
+    await assert.rejects(f.replay(['rubricFromReport']),missingNav ? /navigation region/ : /direction controls/);
+    assert.equal(f.rating.clicks,undefined);
+  }
+});
+await check('a second learner landmark with its own heading blocks replay before mutation', async () => {
+  const f = fixture();
+  const otherNav = element();
+  otherNav.queries = {h2:[element('Student navigation', {closestMap:{nav:otherNav}})]};
+  f.navs.push(otherNav);
+  await assert.rejects(f.replay(['rubricFromReport', 'generateFeedback']), /navigation region/);
+  assert.equal(f.rating.clicks, undefined);
+  assert.equal(f.trigger.clicks, undefined);
+});
+await check('split PDF names use the complete printed name field and DOM span fallback', async () => {
+  const f=fixture();
+  const split=reportText.replace('Jane Doe','Jane\nDoe');
+  f.reportDoc.querySelectorAll=()=>[element('unusable rendered PDF lines',{textContent:reportText,queries:{span:split.split('\n').map(value=>element(value))}})];
+  assert.equal(f.api.parseReport(split).name,'Jane Doe');
+  assert.match((await f.replay(['rubricFromReport'])).status,/verified/);
+  assert.throws(()=>f.api.parseReport({text:reportText,domText:reportText.replace('Jane Doe','Other Person')}),/uniquely/);
+});
 await check('existing draft preserved before rubric mutation', async () => {const f = fixture(); f.body.innerText = 'Existing draft'; await assert.rejects(f.replay(['rubricFromReport']), /already has a draft/); assert.equal(f.rating.clicks, undefined);});
 await check('mismatching rubric score preserved', async () => {const f = fixture(); f.input.value = '3'; await assert.rejects(f.replay(['rubricFromReport']), /disagrees/); assert.equal(f.input.value, '3'); assert.equal(f.rating.clicks, undefined);});
-await check('wrong student blocks mutation', async () => {const f = fixture(); f.middle.innerText = 'AB Other Person'; await assert.rejects(f.replay(['rubricFromReport']), /student/); assert.equal(f.rating.clicks, undefined);});
+await check('wrong student blocks mutation', async () => {const f = fixture(); f.middle.innerText = f.middle.textContent = 'OP Other Person'; f.middle.queries={span:[element('OP'),element('Other Person')]}; await assert.rejects(f.replay(['rubricFromReport']), /student/); assert.equal(f.rating.clicks, undefined);});
 await check('wrong assignment week blocks mutation', async () => {const f = fixture(); f.assignment.innerText = 'Week 8 - Submit Extra Credit Quiz Results'; await assert.rejects(f.replay(['rubricFromReport']), /week/);});
 await check('nested frame cannot substitute for direct child', async () => {const f = fixture(); f.setFrames([{frameId:10,parentFrameId:2,url:preview}]); await assert.rejects(f.replay(['rubricFromReport']), /direct report frame/);});
 await check('ambiguous direct frame stops replay', async () => {const f = fixture(); f.setFrames([{frameId:10,parentFrameId:0,url:preview},{frameId:11,parentFrameId:0,url:preview}]); await assert.rejects(f.replay(['rubricFromReport']), /unique direct/);});
@@ -81,6 +164,78 @@ await check('manual halts remaining mutations', async () => {const f = fixture()
 await check('verify requires exact text', async () => {const f = fixture(); f.exact.innerText = 'Course details changed'; await assert.rejects(f.replay(['verify']), /exact visible text/);});
 await check('toolbar binding lists generic tab and replays disclosure', async () => {const f = fixture(); await f.bind(f.tabs.get(2)); const listed = await f.api.handle({action:'list'}); assert.equal(listed.tabs.length,2); const generic = listed.tabs.find(tab=>tab.id===2); const result = await f.api.handle({action:'replay',...generic,recipe:{title:'Details',steps:[{kind:'expand',target:'Course details',timeSec:0}]}}); assert.match(result.status,/Opened/); assert.equal(f.disclosure.clicks,1);});
 await check('generic navigation invalidates binding', async () => {const f = fixture(); await f.bind(f.tabs.get(2)); const generic = (await f.api.handle({action:'list'})).tabs.find(tab=>tab.id===2); f.tabs.get(2).url = 'https://example.org/other'; await assert.rejects(f.api.handle({action:'replay',...generic,recipe:{title:'Details',steps:[{kind:'verify',target:'Course details',timeSec:0}]}}), /changed/);});
+await check('list starts all enrichments before hung reads settle and returns bounded fallbacks', async () => {
+  const f = fixture();
+  const tabs = Array.from({length:7}, (_,index) => ({id:index+1,url:url.replace('student_id=56',`student_id=${index+56}`),title:`SpeedGrader ${index+1}`}));
+  tabs[3].discarded = true;
+  tabs[4].frozen = true;
+  f.chrome.tabs.query = async () => tabs;
+  const frameStarts = [], labelStarts = [];
+  let finishLateLabel;
+  f.chrome.webNavigation.getAllFrames = async ({tabId}) => {
+    frameStarts.push(tabId);
+    if (tabId === 1) return new Promise(() => {});
+    return [{frameId:0,url:tabs[tabId-1].url,frameType:'outermost_frame',documentLifecycle:'active',documentId:`top-${tabId}`}];
+  };
+  f.chrome.scripting.executeScript = async ({target}) => {
+    const tabId = target.tabId;
+    labelStarts.push(tabId);
+    if (tabId === 2) return new Promise(resolve => {finishLateLabel=resolve;});
+    if (tabId === 6) throw Error('Tab closed during injection');
+    return [{frameId:0,documentId:`top-${tabId}`,result:{ok:true,value:tabId === 7 ? '' : 'Week 9 - Jane Doe'}}];
+  };
+  const start = performance.now();
+  const pending = f.api.handle({action:'list'});
+  // Only flush microtasks: a sequential loop stuck on tab 1 cannot start tab 3.
+  for (let index=0;index<30;index++) await Promise.resolve();
+  assert.ok(frameStarts.includes(3), 'normal tab must start before the first hung frame read times out');
+  assert.ok(labelStarts.includes(3), 'normal label must start while other frame and label reads hang');
+  assert.ok(!frameStarts.includes(4) && !frameStarts.includes(5), 'suspended tabs should keep their title without injection');
+  let guard;
+  try {
+    const result = await Promise.race([pending,new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('List exceeded the total enrichment bound')),2500);})]);
+    assert.ok(performance.now()-start < 2500);
+    assert.equal(result.tabs.length,7);
+    for (const [index,tab] of result.tabs.entries()) {
+      assert.equal(tab.id,tabs[index].id);
+      assert.equal(tab.key,f.api.attemptKey(tabs[index].url));
+      assert.equal(tab.title,index === 2 ? 'Week 9 - Jane Doe' : `${tabs[index].title} (tab ${tab.id})`);
+    }
+    finishLateLabel([{frameId:0,documentId:'top-2',result:{ok:true,value:'Late label'}}]);
+    for (let index=0;index<10;index++) await Promise.resolve();
+    assert.equal(result.tabs[1].title,'SpeedGrader 2 (tab 2)', 'late reads must not mutate a returned fallback');
+  } finally { clearTimeout(guard); }
+});
+await check('list bounds a hung bound-tab read without losing discovered attempts', async () => {
+  const f = fixture();
+  await f.bind(f.tabs.get(2));
+  f.chrome.tabs.get = async () => new Promise(() => {});
+  let guard;
+  try {
+    const result=await Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Bound tab blocked discovery')),2500);})]);
+    assert.equal(result.tabs.length,1);
+    assert.equal(result.tabs[0].id,1);
+    assert.equal(result.tabs[0].key,f.api.attemptKey(url));
+  } finally { clearTimeout(guard); }
+});
+await check('list preserves attempts when session storage hangs', async () => {
+  const f=fixture();
+  f.chrome.storage.session.get=async()=>new Promise(()=>{});
+  let guard;
+  try {
+    const result=await Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Storage blocked discovery')),2500);})]);
+    assert.equal(result.tabs.length,1);
+    assert.equal(result.tabs[0].key,f.api.attemptKey(url));
+  } finally { clearTimeout(guard); }
+});
+await check('list reports bounded query failure instead of claiming an empty inventory', async () => {
+  const f=fixture();
+  f.chrome.tabs.query=async()=>new Promise(()=>{});
+  let guard;
+  try {
+    await assert.rejects(Promise.race([f.api.handle({action:'list'}),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('Query remained pending')),2500);})]),/Open tabs could not be read/);
+  } finally { clearTimeout(guard); }
+});
 await check('external caller origin and frame gated', () => {const f=fixture(); assert.equal(f.external({}, {origin:'https://evil.example',frameId:0},()=>{}), false); assert.equal(f.external({}, {origin:'https://teaching-assistant-pi.vercel.app',frameId:3},()=>{}), false);});
 await check('form disclosure cannot commit through replay', async () => {const f = fixture(); f.disclosure.closestMap = {form: element()}; await assert.rejects(f.replay(['expand']), /manual review/); assert.equal(f.disclosure.clicks, undefined);});
 await check('arbitrary ARIA control label is refused', async () => {const f = fixture(); f.disclosure.innerText = 'Finalize'; await assert.rejects(f.api.handle({action:'replay',id:1,key:f.api.attemptKey(url),recipe:{title:'Unexpected',steps:[{kind:'expand',target:'Finalize',timeSec:0}]}}), /manual review/); assert.equal(f.disclosure.clicks, undefined);});
@@ -104,5 +259,170 @@ await check('companion and application parsers enforce identical boundaries', ()
   const f=fixture(); const base={title:'Review',steps:[{kind:'verify',target:'Course details',timeSec:0}]};
   const cases=[base,{...base,title:'x'.repeat(120)},{...base,title:'x'.repeat(121)}, {...base,steps:Array.from({length:40},(_,index)=>({...base.steps[0],timeSec:index}))},{...base,steps:Array.from({length:41},()=>base.steps[0])},{...base,steps:[{...base.steps[0],target:'x'.repeat(800)}]},{...base,steps:[{...base.steps[0],target:'x'.repeat(801)}]},{...base,steps:[{...base.steps[0],timeSec:86400}]},{...base,steps:[{...base.steps[0],timeSec:86401}]},{...base,steps:[{...base.steps[0],timeSec:10},{...base.steps[0],timeSec:9}]},{...base,extra:true},{...base,steps:[{...base.steps[0],selector:'#unsafe'}]},{...base,title:'Open https://example.org'},{...base,title:'Use account ID'},{...base,title:'Submit results'},{...base,title:'Review\nnow'},{...base,steps:[{kind:'generateFeedback',target:'Draft',timeSec:0}]},{title:'  Review  ',steps:[{...base.steps[0],target:'  Course details  '}]}];
   for(const value of cases){let app,companion,appError,companionError;try{app=parseRecordingRecipe(value);}catch(error){appError=error.message;}try{companion=f.api.parseReplayRecipe(value);}catch(error){companionError=error.message;}assert.equal(companionError,appError);if(!appError)assert.equal(JSON.stringify(companion),JSON.stringify(app));}
+});
+async function workerRequest(f, tabId=1, instanceId='instance-one', kinds=['rubricFromReport']) {
+  const browser=await f.api.handle({action:'workerWindows'});
+  const tab=browser.windows.flatMap(window=>window.tabs).find(tab=>tab.id===tabId);
+  return {action:'workerStart',ownerId:'account-a',instanceId,institutionId:'institution-a',institutionOrigin:tab.origin,bindingToken:browser.bindingToken,workflowId:'workflow-a',workflowVersion:1,windowId:f.tabs.get(tabId).windowId,tabId,key:tab.key,recipe:{title:'Reviewed workflow',steps:kinds.map(kind=>({kind,target:'Course details',timeSec:0}))}};
+}
+async function settledWorker(f,instanceId='instance-one') {
+  for(let index=0;index<500;index++) {
+    const result=await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId});
+    if(result.workers[0] && !['running','pausing','stopping'].includes(result.workers[0].state)) return result.workers[0];
+  }
+  throw Error('Worker failed to reconcile');
+}
+await check('window instance executes an explicit supported attempt once and refuses automatic repeat',async()=>{
+  const f=fixture();const request=await workerRequest(f);
+  assert.equal((await f.api.handle(request)).worker.state,'running');
+  assert.equal((await settledWorker(f)).state,'completed');
+  assert.equal(f.rating.clicks,1);
+  await assert.rejects(f.api.handle({...request,instanceId:'repeat'}),/already completed/);
+  assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-b'})).workers.length,0);
+});
+await check('window instance fails closed on institution origin session or moved-tab mismatch',async()=>{
+  for(const mismatch of ['origin','session','move','closed']) {
+    const f=fixture();let request=await workerRequest(f);
+    if(mismatch==='origin')request.institutionOrigin='https://other.example.edu';
+    if(mismatch==='session')request.bindingToken='another-browser-session';
+    if(mismatch==='move')f.tabs.get(1).windowId=999;
+    if(mismatch==='closed')f.tabs.delete(1);
+    if(mismatch==='session')await assert.rejects(f.api.handle(request),/Refresh Chrome/);
+    else assert.equal((await f.api.handle(request)).worker.state,'blocked');
+    assert.equal(f.rating.clicks,undefined);
+  }
+});
+await check('generic bound window instances pause resume and stop at safe action boundaries',async()=>{
+  const f=fixture();await f.bind(f.tabs.get(2));
+  const request=await workerRequest(f,2,'instance-one',['expand','verify']);
+  const execute=f.chrome.scripting.executeScript;let release,started;
+  const firstAction=new Promise(resolve=>{started=resolve;});
+  f.chrome.scripting.executeScript=async args=>{
+    if(args.args[1]==='expand'){started();await new Promise(resolve=>{release=resolve;});}
+    return execute(args);
+  };
+  await f.api.handle(request);await firstAction;
+  assert.equal((await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-one'})).worker.state,'pausing');
+  await assert.rejects(f.api.handle({...request,instanceId:'collision'}),/already assigned/);
+  release();
+  assert.equal((await settledWorker(f)).state,'paused');
+  assert.equal(f.disclosure.clicks,1);
+  await f.api.handle(request);
+  assert.equal((await settledWorker(f)).state,'completed');
+  assert.equal(f.disclosure.clicks,1);
+  assert.equal((await f.api.handle({action:'workerStop',ownerId:'account-a',instanceId:'instance-one'})).worker.state,'stopped');
+  await assert.rejects(f.api.handle({...request,instanceId:'repeat-completed'}),/already completed/);
+});
+await check('stopping an in-flight action prevents later steps without claiming cancellation before it settles',async()=>{
+  const f=fixture();await f.bind(f.tabs.get(2));
+  const request=await workerRequest(f,2,'instance-one',['expand','verify']);
+  const execute=f.chrome.scripting.executeScript;let release,started;let verifies=0;
+  const actionStarted=new Promise(resolve=>{started=resolve;});
+  f.chrome.scripting.executeScript=async args=>{
+    if(args.args[1]==='expand'){started();await new Promise(resolve=>{release=resolve;});}
+    if(args.args[1]==='verify')verifies++;
+    return execute(args);
+  };
+  await f.api.handle(request);await actionStarted;
+  assert.equal((await f.api.handle({action:'workerStop',ownerId:'account-a',instanceId:'instance-one'})).worker.state,'stopping');
+  release();assert.equal((await settledWorker(f)).state,'stopped');assert.equal(verifies,0);
+});
+await check('moved assigned tab is blocked before any mutation after a pending frame read',async()=>{
+  const f=fixture();await f.bind(f.tabs.get(2));
+  const request=await workerRequest(f,2,'instance-one',['expand']);
+  const getFrames=f.chrome.webNavigation.getAllFrames;let release,started;
+  const frameStarted=new Promise(resolve=>{started=resolve;});
+  f.chrome.webNavigation.getAllFrames=async args=>{started();await new Promise(resolve=>{release=resolve;});return getFrames(args);};
+  await f.api.handle(request);await frameStarted;f.tabs.get(2).windowId=999;release();
+  assert.equal((await settledWorker(f)).state,'blocked');assert.equal(f.disclosure.clicks,undefined);
+});
+await check('companion restart reconciles active saved state as blocked without replay',async()=>{
+  const f=fixture({workerBindingToken:'retained-session',workerInstances:[{ownerId:'account-a',instanceId:'stale',state:'running',windowId:101,tabId:1,key:'old-attempt',recipe:{}}]});
+  const result=await f.api.handle({action:'workerStatus',ownerId:'account-a'});
+  assert.equal(result.workers[0].state,'blocked');assert.equal(result.workers[0].reason,'session-restart');
+  assert.equal(result.workers[0].recipe,undefined);assert.equal(f.rating.clicks,undefined);
+});
+async function drainWorker(f) {
+  for(let index=0;index<300;index++) await Promise.resolve();
+  return (await f.api.handle({action:'workerStatus',ownerId:'account-a'})).workers[0];
+}
+await check('two toolbar-bound generic windows retain independent bindings and execute concurrently',async()=>{
+  const f=fixture();f.tabs.set(3,{id:3,windowId:103,url:'https://other.example.org/course',title:'Second LMS'});
+  await f.bind(f.tabs.get(2));await f.bind(f.tabs.get(3));
+  const first=await workerRequest(f,2,'generic-one',['verify']);
+  const second=await workerRequest(f,3,'generic-two',['verify']);
+  const execute=f.chrome.scripting.executeScript;const releases=[];
+  f.chrome.scripting.executeScript=async args=>{if(args.args[1]==='verify')await new Promise(resolve=>releases.push(resolve));return execute(args);};
+  await f.api.handle(first);await drainWorker(f);await f.api.handle(second);await drainWorker(f);
+  assert.equal(releases.length,2);
+  assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a'})).workers.filter(worker=>worker.state==='running').length,2);
+  releases.forEach(release=>release());await drainWorker(f);
+  assert.equal((await settledWorker(f,'generic-one')).state,'completed');assert.equal((await settledWorker(f,'generic-two')).state,'completed');
+});
+await check('watch alarm waits on occupied attempts then prepares a newly eligible open attempt once',async()=>{
+  const f=fixture();const request={...await workerRequest(f),mode:'watch'};f.body.innerText='Existing feedback';
+  await f.api.handle(request);assert.equal((await drainWorker(f)).state,'idle');assert.equal(f.rating.clicks,undefined);
+  assert.ok(f.alarms.has('ta-worker:instance-one'));
+  f.body.innerText='';f.fireAlarm('ta-worker:instance-one');await drainWorker(f);
+  assert.equal(f.rating.clicks,1);assert.equal((await drainWorker(f)).state,'idle');
+  f.input.value='';f.rating.queries={};f.fireAlarm('ta-worker:instance-one');await drainWorker(f);
+  assert.equal(f.rating.clicks,1,'same report revision must never be replayed');
+  await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-one'});
+  assert.equal(f.alarms.size,0);f.fireAlarm('ta-worker:instance-one');assert.equal((await drainWorker(f)).state,'paused');
+  await f.api.handle({action:'workerStop',ownerId:'account-a',instanceId:'instance-one'});assert.equal((await drainWorker(f)).state,'stopped');
+});
+await check('watch ignores other windows courses assignments and unsupported tabs',async()=>{
+  const f=fixture();const request={...await workerRequest(f),mode:'watch'};
+  f.chrome.tabs.query=async()=>[
+    {...f.tabs.get(1),id:3,windowId:999},
+    {...f.tabs.get(1),id:4,url:url.replace('/courses/12/','/courses/99/')},
+    {...f.tabs.get(1),id:5,url:url.replace('assignment_id=34','assignment_id=99')},
+    f.tabs.get(2),
+  ];
+  await f.api.handle(request);assert.equal((await drainWorker(f)).state,'idle');assert.equal(f.rating.clicks,undefined);
+});
+await check('watch owner probe never sends student data and pauses on signed-out changed-owner or network failure',async()=>{
+  for(const outcome of ['signed-out','other-owner','network']){
+    const f=fixture();const request={...await workerRequest(f),mode:'watch'};let calls=0;
+    f.setFetch(async (url,options)=>{calls++;const probe=new URL(url);assert.equal(probe.origin+probe.pathname,'https://teaching-assistant-pi.vercel.app/api/recorded-grading-workflows');assert.equal(probe.searchParams.get('probe'),'owner');assert.equal(probe.searchParams.get('workflowId'),'workflow-a');assert.equal(probe.searchParams.get('instanceId'),'instance-one');assert.equal([...probe.searchParams].length,3);assert.equal(options.credentials,'include');assert.equal(options.cache,'no-store');assert.equal(options.redirect,'error');if(outcome==='network')throw Error('Offline');return {ok:outcome!=='signed-out',json:async()=>({ownerId:'account-b'})};});
+    await f.api.handle(request);const result=await drainWorker(f);assert.equal(result.state,'paused');assert.equal(result.reason,'reauthentication-required');assert.equal(calls,1);assert.equal(f.rating.clicks,undefined);assert.equal(f.alarms.size,0);
+  }
+});
+await check('watch fails closed on missing final grade evidence and offline LMS',async()=>{
+  for(const reason of ['grade-label','offline']){
+    const f=fixture();const request={...await workerRequest(f),mode:'watch'};
+    if(reason==='grade-label')f.finalGrade.labels=[];else f.setOnline(false);
+    await f.api.handle(request);assert.equal((await drainWorker(f)).state,'blocked');assert.equal(f.rating.clicks,undefined);assert.equal(f.alarms.size,0);
+  }
+});
+await check('assignment removal or another device rebind pauses idle observation before dispatch',async()=>{
+  for(const mismatch of ['windowId','institutionId','institutionOrigin','bindingToken','removed']) {
+    const f=fixture();const request={...await workerRequest(f),mode:'watch'};f.body.innerText='Previously occupied';
+    await f.api.handle(request);await drainWorker(f);f.body.innerText='';
+    const authorization={ownerId:request.ownerId,windowId:request.windowId,institutionId:request.institutionId,institutionOrigin:request.institutionOrigin,bindingToken:request.bindingToken};
+    if(mismatch!=='removed')authorization[mismatch]=mismatch==='windowId' ? 999 : 'different';
+    f.setFetch(async()=>({ok:mismatch!=='removed',json:async()=>authorization}));
+    f.fireAlarm('ta-worker:instance-one');assert.equal((await drainWorker(f)).state,'paused');assert.equal(f.rating.clicks,undefined);assert.equal(f.alarms.size,0);
+  }
+});
+await check('single Run checks persisted assignment authorization before any mutation',async()=>{
+  const f=fixture();const request=await workerRequest(f);
+  f.setFetch(async()=>({ok:false}));
+  assert.equal((await f.api.handle(request)).worker.state,'paused');assert.equal(f.rating.clicks,undefined);
+});
+await check('idle watcher survives MV3 suspension while in-flight restart blocks and auth teardown clears alarms',async()=>{
+  const f=fixture();const request={...await workerRequest(f),mode:'watch'};f.body.innerText='Preserved existing draft';
+  await f.api.handle(request);await drainWorker(f);
+  const restarted=fixture(structuredClone(f.storage));restarted.body.innerText='Preserved existing draft';
+  assert.equal((await restarted.api.handle({action:'workerStatus',ownerId:'account-a'})).workers[0].state,'idle');
+  assert.ok(restarted.alarms.has('ta-worker:instance-one'));restarted.fireAlarm('ta-worker:instance-one');assert.equal((await drainWorker(restarted)).state,'idle');
+  const ambiguous=structuredClone(f.storage);ambiguous.workerInstances[0].state='watching';ambiguous.workerInstances[0].inFlight=true;
+  const blocked=fixture(ambiguous);assert.equal((await blocked.api.handle({action:'workerStatus',ownerId:'account-a'})).workers[0].state,'blocked');assert.equal(blocked.alarms.size,0);
+  await restarted.api.handle({action:'workerStopOwner',ownerId:'account-a'});assert.equal(restarted.alarms.size,0);assert.equal((await drainWorker(restarted)).state,'stopped');
+});
+await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
+  const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
+  for(const name of ['manifest.json','worker.js']) assert.deepEqual(await zip.file(name).async('nodebuffer'),readFileSync(new URL(`./strayer-companion/${name}`,import.meta.url)));
+  assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).version,'1.2.0');
 });
 console.log(`${passed} executable companion regression checks passed.`);

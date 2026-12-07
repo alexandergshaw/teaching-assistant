@@ -14,6 +14,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { parseRecordingRecipe, type RecordingRecipe } from "@/lib/recording-workflow";
 import RecordingWorkflowEditor from "./RecordingWorkflowEditor";
+import RecordedWorkflowManager from "./recording-workflows/RecordedWorkflowManager";
 import { LECTURE_VIDEO_ACCEPT } from "./lecture-videos/lectureMedia";
 
 type Frame = { timeSec: number; base64: string; included: boolean };
@@ -28,6 +29,9 @@ const describeError = (error: unknown) => error instanceof Error ? error.message
 export default function RecordingWorkflowCompanion() {
   const [frames, setFrames] = useState<Frame[]>([]);
   const [fileName, setFileName] = useState("");
+  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [sourceReference, setSourceReference] = useState<{ id: string; name: string | null } | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const [goal, setGoal] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [preview, setPreview] = useState<Frame | null>(null);
@@ -40,13 +44,19 @@ export default function RecordingWorkflowCompanion() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
+  const editorContainer = useRef<HTMLDivElement | null>(null);
+  const focusReview = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (expanded && recipe && focusReview.current) { editorContainer.current?.querySelector("input")?.focus(); focusReview.current = false; }
+  }, [expanded, recipe]);
   function resetReplay() { setResumeToken(""); setUncertain(false); }
   function editRecipe(value: RecordingRecipe) { resetReplay(); setRecipe(value); }
 
   async function prepare(file: File) {
     setBusy(true); setError(""); setStatus("Sampling frames locally. No recording has been uploaded.");
     setFrames([]); setRecipe(null); resetReplay(); setReviewed(false); setFileName(file.name);
+    setSourceFile(file); setSourceReference(null);
     const url = URL.createObjectURL(file);
     const abort = new AbortController(); controller.current = abort;
     try {
@@ -80,6 +90,7 @@ export default function RecordingWorkflowCompanion() {
     try {
       if (file.size > 1024 * 1024) throw new Error("Choose a workflow JSON file smaller than 1 MB.");
       setRecipe(parseRecordingRecipe(JSON.parse(await file.text())));
+      setSourceFile(null); setSourceReference(null); setFileName(""); setFrames([]);
       setStatus(`Loaded ${file.name}. Review its steps before replay.`);
     } catch (error) { setError(describeError(error)); }
     finally { setBusy(false); }
@@ -135,7 +146,7 @@ export default function RecordingWorkflowCompanion() {
   }
 
   const included = frames.filter(frame => frame.included).length;
-  return <Accordion disableGutters sx={{ m: 2 }}>
+  return <><Accordion disableGutters expanded={expanded} onChange={(_, value) => setExpanded(value)} sx={{ m: 2 }}>
     <AccordionSummary><Typography component="h2">Teach a workflow from a recording</Typography></AccordionSummary>
     <AccordionDetails sx={grid}>
       <Typography variant="body2">Choose a local screen recording of the task. Review sampled screens before sharing them for analysis. Leave sign-in, passwords, and unrelated screens unchecked.</Typography>
@@ -165,7 +176,7 @@ export default function RecordingWorkflowCompanion() {
         <FormControlLabel label="I reviewed the selected screens and excluded sign-in and sensitive content." control={<Checkbox checked={reviewed} disabled={busy} onChange={(_, checked) => setReviewed(checked)} />} />
         <Button variant="contained" disabled={busy || !included || !reviewed} onClick={() => void teach()}>Create workflow from {included} selected frames</Button>
       </Box>}
-      {recipe && <Box sx={grid}>
+      {recipe && <Box sx={grid} ref={editorContainer}>
         <RecordingWorkflowEditor recipe={recipe} onChange={editRecipe} disabled={busy} />
         <Button variant="outlined" disabled={busy} onClick={save}>Save portable workflow JSON</Button>
         <Typography component="h3" variant="subtitle1">Replay in Chrome</Typography>
@@ -188,5 +199,10 @@ export default function RecordingWorkflowCompanion() {
       </Box>}
       <Box aria-live="polite" aria-atomic="true">{error ? <Alert severity="error">{error}</Alert> : status ? <Alert severity="info">{status}</Alert> : null}</Box>
     </AccordionDetails>
-  </Accordion>;
+  </Accordion>
+    <RecordedWorkflowManager recipe={recipe} sourceFile={sourceFile} sourceReference={sourceReference} draftBusy={busy} onReview={workflow => {
+      focusReview.current = true; setRecipe({ ...workflow.recipe }); setSourceFile(null); setSourceReference(workflow.sourceRecordingId ? { id: workflow.sourceRecordingId, name: workflow.sourceRecordingName } : null);
+      setFileName(workflow.sourceRecordingName || ""); setFrames([]); resetReplay(); setExpanded(true);
+    }} />
+  </>;
 }

@@ -1,27 +1,49 @@
-# LMS-family recorded grading workflows and institution workers
+# Assigned grading workflows and named Chrome-window workers
 
-Status: implementation plan, independently reviewed without findings by
-`recheck_recorded_workers` on 2026-12-06. The live Strayer prerequisite passed
+Status: implementation plan revised on 2026-12-06 to the owner's explicit
+assignment and named-instance model; this revision needs independent review.
+The earlier family-inheritance plan was independently reviewed by
+`recheck_recorded_workers`; that verdict does not cover this replacement.
+The live Strayer prerequisite passed
 and independent test-contract authoring and first-slice scoping started on
 2026-12-06. No institution monitor, recording upload or database change is
 created by this document. Owner: main coordinator. Backlog item:
-`LMS-FAMILY-RECORDED-GRADING-WORKERS`.
+`LMS-FAMILY-RECORDED-GRADING-WORKERS`. The durable ID and document path are
+retained for continuity; their historical family wording does not define the
+current behavior.
 
 ## Outcome and first-follow-up order
 
 Leverage claim: an instructor teaches a grading loop once in Workflows and
-reuses that reference across their institutions on the same LMS. One logical
-worker per connected institution watches for new attempts, prepares an
-evidence-backed grading draft, and waits when there is no work. Today the
+explicitly assigns that reference to compatible institutions individually or
+in bulk. They create arbitrary named worker instances for each assigned
+workflow/institution, each bound to a Chrome window they select. Concurrent
+instances watch their selected scopes for new attempts, prepare evidence-backed
+grading drafts, and wait when there is no work. Today the
 instructor must reopen the LMS, find each attempt and replay the workflow.
 Removing the saved reference, institution binding or durable attempt ledger
 would restore that repeated work; a chat alone does not supply those controls.
 
 Keep recording, original playback/download, workflow editing, institution
 availability, worker controls and run history in the existing Workflows view.
-Saving a family workflow makes it available automatically to every currently
-owned institution with the same canonical LMS type and to future matching
-institutions. Availability does not grant browser access or start grading.
+Saving a workflow adds it to the owner's library. Individual assignment and
+bulk assignment apply only to the institutions explicitly selected. Matching
+LMS metadata establishes compatibility, never an assignment. New institutions
+remain unassigned until selected by the user. Assignment does not create or
+start an instance. There is no one-worker-per-institution or per-workflow cap.
+
+Manage these objects in a table similar to recording history in the same
+Workflows view. Parent workflow rows show title/version, original recording,
+explicit institution assignments and assignment actions. Expand a parent to
+its child named-instance rows, with institution, course/queue scope, selected
+Chrome window, current status/reason, last/next check and scoped action columns.
+Workflow actions and instance actions operate only on their labeled row; bulk
+assignment selects institutions, while bulk instance controls select instances.
+Preserve table headers, keyboard navigation, clear expanded state, focus after
+creation/deletion and readable narrow layouts. An empty parent exposes Assign
+or Add instance rather than inventing a running child. Match the established
+recording-history table's visual and interaction patterns using MUI and Grid
+for surrounding layout, retaining native table semantics.
 
 This is the **first follow-up after the live Strayer verification**, before
 unrelated backlog work. The coordinator reported that prerequisite
@@ -37,7 +59,7 @@ are copied into this plan. The earlier identity-check halt remains a failed
 first attempt, resolved by remediation and the subsequent successful live run.
 
 This evidence closes only the existing Strayer replay prerequisite. It does
-not establish family inheritance, original recording retention, monitoring,
+not establish explicit assignments, named instances, original retention, monitoring,
 cross-institution isolation, restart recovery or other LMS compatibility. The
 closed prerequisite row was removed from the backlog under its existing
 no-done-row convention. Its full live evidence remains the coordinator's
@@ -50,13 +72,15 @@ another user approval dependency. Integrate the accepted test contract and
 exact feature closure command when available; do not invent a green command
 from the documentation checks.
 
-The first bounded slice is library matching in
-`src/lib/recorded-grading-library.test.ts`: owner isolation, stable institution
-identity, canonical LMS matching and selection of the latest reviewed version.
-Its proposed instrument is
-`npx vitest run src/lib/recorded-grading-library.test.ts`. This is the independent
-test author's active seam, not a reported passing test and not closure of the
-larger feature. It does not cover original storage, monitoring or browser work.
+The active slice replaced the earlier matching-only prototype with
+`src/lib/recorded-workflow-manager.ts`, its storage module, the authenticated
+`src/app/api/recorded-grading-workflows/route.ts` and management components in
+`src/app/components/recording-workflows/`. Independent executable tests sit beside
+the domain, storage and route. They exercise explicit assignment, instance
+independence, owner/source isolation and revision conflicts, not live browser
+behavior or hosted storage policies. The matching-only files are superseded.
+Work is on `feat/institution-grading-workflow-library`, separate from the
+verified Strayer release.
 Keep the parent backlog item's `verify: null` until whole-feature acceptance
 has a real executable contract.
 
@@ -74,14 +98,43 @@ the documentation gate as a substitute for feature verification.
 
 ## Existing seams and limits
 
+### Current candidate versus the target plan
+
+Source inspection of the active candidate finds an authenticated saved workflow
+manager, explicit individual/bulk assignments, multiple named instances with
+selected Chrome windows, original-recording linkage and parent/child table
+controls. Its companion adds a narrowly scoped **Watch open attempts** mode for
+Strayer: browser alarms inspect already open supported tabs in the explicitly
+selected window, course and assignment, require ungraded evidence, skip prior
+observed revisions and prepare unposted rubric/feedback. This is automatic
+observation of open attempts, not LMS queue discovery or navigation. Ordinary
+Run remains an explicitly selected single-attempt action.
+
+This is implementation-source evidence only. The current companion persists
+watch state in Chrome session storage; it does not establish durable recovery
+across a full browser restart or cross-installation leases/deduplication. Wider
+pending-work discovery, complete course inventories/cursors, Blackboard and
+Brightspace adapters, robust revision identity, cross-installation fencing,
+full recording cleanup/version lifecycle and the complete diagnostics/export
+contract below remain acceptance work. The target plan also calls for explicit
+LMS compatibility metadata and account binding beyond merely matching an origin;
+those claims require their own implemented guards and evidence.
+
+No new authenticated production manager or watch result is recorded here.
+Production delivery remains pending the coordinator's required tests,
+independent review, exact-source publication/deployment checks and authorized
+browser verification. The prior live companion 1.1.2 replay proves only the
+prerequisite described above. Do not report the newer candidate as live merely
+because its source, manifest or packaged ZIP exists.
+
 | Existing seam | Reuse and required change |
 |---|---|
-| `src/app/components/WorkflowsTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | Keep the current Workflows placement and editor. The companion currently samples local frames and downloads recipe JSON; it does not persist the original recording or family association. Add save/restore and workers here. |
+| `src/app/components/WorkflowsTab.tsx`, `RecordingWorkflowCompanion.tsx`, `RecordingWorkflowEditor.tsx` | Keep the current Workflows placement and editor. The companion currently samples local frames and downloads recipe JSON; it does not persist the original recording or explicit assignments. Add save/restore, individual/bulk assignment and named window-bound instances here. |
 | `src/lib/recording-workflow.ts`, `src/app/api/recording-workflow/route.ts` | Reuse validated recipe steps and the report-backed rubric/final Generate Feedback boundary. Add a versioned envelope outside the existing strict recipe parser. |
 | `src/lib/recording-files.ts` | Existing private recording metadata/object persistence and workflow references are the starting point. Prove owner access, upload compensation and deletion semantics before reuse; current best-effort object removal is insufficient for durable cleanup. |
 | `src/lib/workflow-defs.ts`, `src/lib/workflows/types.ts` | Existing owner-scoped custom definitions provide library integration. Recorded browser recipes need an explicit supported type/version rather than being coerced into unrelated step types. |
 | `src/lib/institution-directory.ts`, `institution-directory-storage.ts`, `institutions.ts`, `institution-removal.ts` | Use owner-scoped directory LMS metadata, reconciled with legacy institutions. Canonical families already include Canvas, Blackboard and Brightspace. Acronyms are mutable/display identities, not safe global worker IDs. Existing removal hides legacy data; preserve that behavior. |
-| `tools/strayer-companion/worker.js`, `manifest.json`, `tools/strayer-companion.test.mjs` | Reuse verified tab/frame/document and recipe guards. Current permissions target Strayer Canvas and its report origin, and no alarm permission is declared. General monitoring requires reviewed opt-in origins and a durable scheduler; widening permissions alone is not an implementation. |
+| `tools/strayer-companion/worker.js`, `manifest.json`, `tools/strayer-companion.test.mjs` | Reuse verified tab/frame/document and recipe guards. The candidate adds alarm permission and open-attempt watching; host permissions remain scoped to Strayer Canvas and its report origin. General queue monitoring still requires verified adapters and durable scheduling; source presence is not live evidence. |
 | `src/lib/workflow-schedules.ts`, `workflow-triggers.ts`, `workflow-trigger-runner.ts`, `workflow-runs.ts` | Reuse status/history, claim concepts and diagnostics where compatible. Headless server execution cannot access the user's browser login. Do not label this browser worker headless-safe or route it through an API-backed trigger by accident. |
 
 This is source inspection, not proof of live institution inventory, saved
@@ -89,7 +142,7 @@ recordings, LMS access, storage policy or production scheduling.
 
 ## Data, ownership and lifecycle
 
-Persist one owner-scoped family workflow, with immutable version records:
+Persist one owner-scoped reusable workflow, with immutable version records:
 workflow ID, owner ID, canonical LMS family, supported adapter/UI variants,
 title, validated recipe, schema version, recipe digest, original recording ID
 and digest, reviewed frame/time references, creation time and review status.
@@ -99,21 +152,34 @@ may contain student information: store privately, do not put them in recipe
 JSON or ordinary logs, and preserve the existing frame-selection/review step
 before sending frames to a model. Saving alone sends no recording to a model.
 
-The family workflow is resolved against current owner institutions at read
-time, not copied into each institution. Newly added matching institutions
-therefore inherit availability without duplicate media. Unknown LMS values and
-unsupported variants show a useful unavailable reason. Multiple eligible
-workflows require a visible default selection; never silently switch an active
-worker to a different recipe. Runs pin a version and digest. Adopt a reviewed
-update only between attempts, preserving older run provenance.
+Persist an explicit owner-scoped assignment edge from workflow to stable
+institution ID. Individual and bulk actions use the same authorization and
+compatibility validation. Bulk selection is a finite snapshot, not a rule for
+future institutions. Report success, already assigned and specific refusal for
+each selected target; retain failed selections for correction/retry. Repeated
+assignment is idempotent and never duplicates media. Unknown LMS values,
+incompatible families and unsupported variants cannot be assigned for execution.
+Changes to institution LMS metadata revalidate and suspend incompatible existing
+assignments rather than changing the workflow. Removing an assignment stops its
+dependent instances and preserves sources, historical runs and instructor drafts.
 
-Persist separate institution binding, worker desired/observed state, attempt
-ledger and per-course discovery cursor. Use a stable owner-scoped institution
+Instances reference assignment ID, workflow version and digest explicitly.
+There may be any number of named instances for the same workflow/institution;
+each has a unique stable instance ID independent of its editable name. Renaming
+does not recreate work or affect identity. Duplicating an instance creates a new
+stopped instance requiring its own explicit Chrome window selection and scope
+review. Runs pin a version and digest. Reviewed updates may be adopted only
+between attempts with visible version selection, preserving older provenance.
+Never silently switch an instance's workflow, institution, account or window.
+
+Persist separate assignment, instance binding, instance desired/observed state,
+shared attempt ledger and per-instance/course discovery cursor. Use a stable owner-scoped institution
 identity with an explicit mapping for legacy acronyms; validate uniqueness and
 rename/re-add behavior before migration. A binding includes owner, institution,
-LMS family/variant, exact LMS origin, permitted course IDs, LMS account identity,
-browser installation/profile identity and binding revision. Tab/frame/document
-IDs are expiring runtime evidence, not permanent identity. Credentials, cookies,
+LMS family/variant, exact LMS origin, permitted course and assignment/queue scope,
+LMS account identity, selected Chrome window ID, browser installation/profile
+identity and binding revision. Window/tab/frame/document IDs are expiring runtime
+evidence, not permanent identity. Credentials, cookies,
 MFA values and authentication tokens stay in the browser, never these records.
 
 Use private owner-prefixed object keys and owner-checked metadata references.
@@ -130,28 +196,40 @@ offers archive or explicit permanent deletion with affected versions/runs shown.
 Never delete a shared original still referenced by another retained version.
 Deletion is retryable and reports pending object cleanup; revoked signed links
 and inaccessible metadata cannot be reported as proof of physical deletion.
-Institution removal stops its worker and invalidates binding but preserves
-family references and legacy course data. Re-adding requires fresh binding.
+Institution removal stops all its instances and invalidates bindings but
+preserves library sources, historical assignments and legacy course data.
+Re-adding requires explicit assignment and fresh window/account binding.
 Account deletion/revocation stops dispatch and uses the same durable cleanup
 path. A storage outage cannot fall back to unscoped local persistence.
 
 ## Browser binding and authority
 
-Start monitoring is an explicit user action in Workflows, with the eligible
-logged-in institutions, selected courses, recipe version and draft-only outcome
-shown together. A Start all action can create one logical worker for each
-verified institution; existing login alone is not a start instruction. Future
-matching institutions show the workflow immediately but wait for login binding
-and inclusion in the user's monitoring selection. Each row exposes Start,
-Pause, Resume and Stop; also provide Pause all and Stop all.
+Workflows exposes explicit Assign and Bulk assign controls, followed by Add
+instance on an assigned workflow/institution. Each instance has a user-visible
+name, selected Chrome window, verified LMS account/origin, course/queue scope,
+recipe version and draft-only outcome. Select the exact window from the current
+Chrome inventory; do not infer one from the focused tab, title or institution
+alone. Show the selected window and the verified account/scope before Start.
+Permit concurrent named instances for the same workflow/institution and across
+multiple windows. Start selected, Pause selected and Stop selected operate on
+existing explicitly selected instances; they do not create implicit instances.
+Each instance exposes Start, Pause, Resume, Stop, Rename and Delete. Deletion
+stops and fences that instance before removing its configuration; history stays.
 
 Verify the binding at discovery, before opening an attempt, before filling a
 rubric, before Generate Feedback and before settling the result. Require the
-current owner, LMS account, origin, course, assignment, submission/attempt,
-document and allowed report frame to match. Same-host institutions, multiple
-tabs and account switching are supported only with explicit distinct binding.
+current owner, explicit assignment, instance ID, Chrome installation/profile and
+selected window, LMS account, origin, course/queue scope, assignment,
+submission/attempt, document and allowed report frame to match. Require the
+controlled tab to remain in the selected window, including after navigation or
+a tab move. Same-host institutions, multiple windows, multiple tabs and account
+switching are supported only with verified binding. Chrome windows in one
+profile may share cookies: a different window does not prove a different account.
 SSO redirects, logout, changed account, unknown course, cross-origin preview,
-missing attempt identity or a reused tab move the worker to Needs attention.
+missing attempt identity or a reused/moved tab moves the instance to Needs
+attention. A closed or unavailable selected window produces Waiting for window;
+never substitute another window. A restarted Chrome window with a reused ID is
+not the old binding: require explicit rebinding when continuity cannot be proven.
 Login and MFA remain manual. Resume revalidates everything; it never reuses an
 old continuation token after navigation or a binding revision.
 
@@ -169,22 +247,33 @@ build an alternative grading service. No posting, submission, publication or
 student message action is included. Future posting would require a separate
 authorized scope and cannot inherit permission from this monitoring plan.
 
-## One worker, durable work and recovery
+## Concurrent instances, shared attempt claims and recovery
 
-Model one logical worker per `(owner, institution)`, with a single fenced lease
-in the authoritative durable store across tabs, processes and installations.
-Claim and renew atomically with a monotonic fencing token and expiry. Every
-dispatch, browser mutation and settlement checks desired state, binding
-revision, current lease and token. Expired workers cannot act after a successor
-claims. A per-browser/tab mutex additionally prevents two institutions using
-the same active document at once. Serialize attempts within an institution;
-cap total active institutions and use fair scheduling.
+Each named instance has one fenced runtime lease keyed by `(owner, instanceId)`
+across processes and installations, not by institution or workflow. Any number
+of distinct instances may be active concurrently. Claim and renew atomically
+with a monotonic fencing token and expiry. A separate atomic attempt claim in
+the authoritative shared ledger prevents two instances from grading the same
+attempt/revision, even when their scopes, recipes or Chrome windows differ.
+Every dispatch, browser mutation and settlement checks desired state, assignment,
+binding revision, instance lease and attempt-claim fencing tokens. Expired
+workers cannot act after a successor claims either lease.
+
+Use an execution mutex for shared Chrome window/tab/document resources so
+instances assigned the same window cannot navigate or mutate over each other.
+Show Waiting for window resource while another instance holds it. Multiple
+separate windows may advance different attempts concurrently. Use fair scheduling
+and bounded operational resource budgets without imposing a product-level
+one-instance cap or silently discarding user-created instances. Resource pressure
+is a visible waiting state, with the configured operational limit disclosed.
 
 Attempt identity includes owner, institution, LMS origin, course, assignment,
 student/submission ID, native attempt ID and revision. Display names, counts,
 row order and timestamps alone are insufficient. If an LMS lacks a reliable
 revision, use a verified submission fingerprint and mark ambiguous identity
-for review. Same attempt/revision is deduplicated across restart and retries.
+for review. The deduplication key excludes instance ID, window ID, workflow ID
+and recipe version: overlapping instances must not create duplicate feedback
+for the same attempt. Deduplicate across workers, windows, restart and retries.
 A genuine resubmission/revision creates new work; a recipe update alone does
 not regrade completed attempts. Explicit regrade creates a linked generation
 with its own idempotency key and preserves instructor edits and history.
@@ -200,7 +289,8 @@ again or claim exactly-once browser effects. Refresh source revision before
 settlement; a changed attempt invalidates the prepared result.
 
 Each adapter returns items plus an explicit complete/partial/error discovery
-result and continuation cursor. Maintain durable cursors per bound course and
+result and continuation cursor. Maintain durable cursors per instance, binding
+revision, course and
 queue, advancing only after discovered items are committed. Reconcile an
 overlapping window and periodically perform bounded full scans so out-of-order
 arrivals, edits and pagination changes do not disappear. Report truncation and
@@ -211,7 +301,7 @@ published grades and instructor work; uncertain eligibility needs review.
 
 Use browser alarms plus persisted next-check time; no persistent busy loop or
 long model request to keep a worker alive. Start with a configurable bounded
-poll cadence (proposed default five minutes), jitter across institutions, and
+poll cadence (proposed default five minutes), jitter across instances, and
 exponential error backoff capped at one hour. Respect Retry-After and pause on
 authentication or repeated structural errors. Revalidate overdue alarms and
 leases after service-worker suspension, browser restart, offline recovery and
@@ -221,16 +311,28 @@ Closing the Workflows page may leave extension monitoring active only when the
 verified runner can still reach the required app generation surface. If that
 surface is required, report App required and wait. Closing the browser or
 sleeping the machine stops browser work; persist Waiting for browser and catch
-up after reopening. Server cron cannot substitute for browser presence. Test
+up after reopening only after checking the explicitly assigned windows. Server
+cron cannot substitute for browser presence. Test
 this runtime dependency before advertising unattended operation.
 
 Pause prevents new attempt claims and cancels future steps, while preserving
 the cursor and any draft. Stop also revokes the lease, invalidates queued
-continuations and cancels alarms for that worker. Neither can undo an already
+continuations and cancels alarms for that instance. Stop one leaves other
+instances enabled, but uncertain attempt claims remain fenced until reconciled
+so another instance cannot immediately duplicate an in-flight generation.
+Neither can undo an already
 dispatched Generate Feedback request; show and reconcile its actual outcome.
 Account changes and removal perform the same fencing checks. Resume is explicit
 after Stop or uncertain binding, and safely continues after an ordinary restart
-only for a still-enabled, fully revalidated worker.
+only for a still-enabled, fully revalidated instance and its selected window.
+
+Expose instance states separately from per-attempt outcomes: Not configured,
+Ready, Starting, Monitoring, Waiting for work, Waiting for window, Waiting for
+window resource, Waiting for browser, App required, Backoff, Paused, Needs
+attention, Stopping, Stopped and Failed. A state includes an actionable reason,
+last check and next check where applicable. No closed window or failed discovery
+may appear as healthy idle monitoring. Display each concurrent instance and its
+own name/window/scope, even when several target the same institution/workflow.
 
 ## LMS-specific discovery adapters
 
@@ -254,28 +356,42 @@ Canvas acceptance does not establish Blackboard or Brightspace support.
 
 1. **Scope and instruments.** Immediately after the Strayer prerequisite,
    start the test-contract and first implementation-slice activity under this
-   reviewed plan; no further user approval is a dependency. Independently
+   revised plan; no further user approval is a dependency. Independently
    author and check failing acceptance tests with stable fixtures.
    Reconcile actual owned institutions, legacy keys, supported LMS variants,
    recording storage limits and browser/app generation dependencies. Establish
    the executable feature closure command and exact write sets before build.
-2. **Saved family library, workers off.** Add immutable source/version storage,
-   derived institution availability and controls in Workflows. Prove original
-   byte/digest round-trip, reload/account isolation, future institution matching,
-   rename/removal, concurrent edits, failed upload compensation and cleanup.
+2. **Saved library and explicit assignments, workers off.** Add immutable
+   source/version storage, individual/bulk assignment and named-instance controls
+   in Workflows. Prove original byte/digest round-trip, reload/account isolation,
+   no assignment of future institutions, compatibility refusals, partial bulk
+   outcomes, duplicate assignment, name changes, removal, concurrent edits,
+   failed upload compensation and cleanup. Revise prototype tests that encoded
+   automatic inheritance; do not migrate those assumptions into saved settings.
    Use MUI and CSS Grid; browser-check keyboard, focus and narrow layouts.
-3. **Observe-only worker.** Implement binding, leases, alarms, cursors and Canvas
-   discovery without rubric or generation writes. With two institutions and
-   duplicate tabs, prove one active lease per institution, zero cross-account
+   Verify the recording-history-style table: workflow parent rows, explicit
+   assignments and child instance rows; window/scope/status/action columns;
+   collapse/expand; individual/bulk selection; row-scoped actions; original
+   recording access; empty/loading/error states; keyboard/focus and narrow
+   layouts. Same-named workflows or instances must remain distinguishable by
+   institution, scope and stable identity without misrouting an action.
+3. **Observe-only instances.** Implement explicit window binding, instance and
+   attempt leases, alarms, cursors and Canvas discovery without rubric or
+   generation writes. Exercise multiple named instances of the same workflow
+   at the same institution, multiple workflows, multiple institutions, separate
+   windows and a shared window. Prove independent controls, exact selected-window
+   use, one active runtime per instance, one claim per attempt, zero cross-account
    actions, idle waiting, fair progress, partial inventory disclosure and restart
-   recovery. Test stale workers, races at Pause/Stop, denied origins, logout,
-   network loss, expired leases, clock changes and mid-pagination new work.
+   recovery. Test stale workers, races at Pause/Stop/unassign, closed/moved windows
+   and tabs, reused window IDs, shared-profile account changes, denied origins,
+   logout, network loss, expired leases, clock changes and mid-pagination new work.
 4. **Canvas draft preparation.** Enable one institution/course behind default-off
    controls. Reuse the verified Strayer replay boundary; exercise a real new
    attempt and a resubmission, duplicate wakeups, lost generation response,
    evidence changes, existing instructor edits and manual uncertainty. Prove no
    posting, no Strayer API use, a fresh evidence-backed draft and durable history.
-   Expand to two logged-in institutions only after independent verification.
+   Expand to concurrent named instances and multiple explicitly selected windows
+   only after independent verification, including overlapping attempt scopes.
 5. **Other LMS families.** Implement Blackboard and Brightspace adapters in
    separate reviewed waves with the contract cases above and their own live
    evidence. Record unsupported variants and queue types explicitly. Enable
@@ -291,14 +407,17 @@ duplicate wakeups across installations, lease loss between identity check and
 mutation, account A to B to A, revision changes during generation and partial
 save followed by retry. A mocked single-thread lease test cannot establish
 database concurrency; source tests cannot establish browser behavior or LMS
-compatibility. Include removal tests for family inheritance, original retention,
-fencing, attempt deduplication and no-post guards so the instruments fail when
+compatibility. Include removal tests for explicit assignment boundaries, no
+future auto-assignment, window binding, independent instance controls, original
+retention, fencing, cross-instance attempt deduplication and no-post guards so
+the instruments fail when
 the protected behavior is removed. Run the repository's required source size,
 type, lint, focused regression, stress and build gates for implementation waves.
 
 Diagnostics and an owner-only export cover the authoritative institution/course
-inventory, matching workflow/version, last complete scan, next check, active
-lease, attempt counts/outcomes, safe failure reasons, partial discovery and
+inventory, explicit assignment, instance ID/name, selected Chrome window and
+scope, pinned workflow/version, last complete scan, next check, active instance
+and attempt leases, attempt counts/outcomes, safe failure reasons, partial discovery and
 cleanup state. Ordinary logs exclude names, submissions, rubric prose, feedback,
 recording frames, credentials and signed URLs. Explicit authorized exports may
 include scoped opaque identities and canonical target links, never credentials

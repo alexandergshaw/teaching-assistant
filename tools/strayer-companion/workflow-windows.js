@@ -1,6 +1,8 @@
 // Dedicated bookmark windows are separate from grading and never start a runner.
 const dedicatedWindows = new Map();
 const dedicatedJobs = new Set();
+const dedicatedPreviewJobs = new Map();
+const dedicatedPreparationWaiters = new Set();
 let dedicatedLoaded;
 let lastDedicatedCapture = -Infinity;
 const dedicatedKey = value => JSON.stringify([value.ownerId, value.workflowId, value.instanceId]);
@@ -60,7 +62,7 @@ async function dedicatedTab(record, active = false) {
 async function dedicatedWindowClosed(windowId) {
   try { await chrome.windows.get(windowId); return false; }
   catch (error) {
-    if (/No window with id|Invalid window ID|Missing window/i.test(error.message || "")) return true;
+    if (error.message === `No window with id: ${windowId}.` || error.message === `No window with id: ${windowId}`) return true;
     throw error;
   }
 }
@@ -137,12 +139,29 @@ async function workflowWindowAction(message) {
   if (typeof message.workflowId !== "string" || typeof message.instanceId !== "string" || !message.workflowId || !message.instanceId) throw new Error("Choose the saved workflow instance explicitly.");
   dedicatedUrl(message.url);
   const key = dedicatedKey(message);
+  if (dedicatedPreparationWaiters.has(key)) throw new Error("This instance's queue is being prepared. Wait for Start to finish.");
+  if (message.action === "workflowWindowOpen" && dedicatedPreviewJobs.has(key)) {
+    let timer;
+    try {
+      await Promise.race([dedicatedPreviewJobs.get(key), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("The current window preview is still updating. Retry after it finishes.")), 4000);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+  // An Open queued before Start must not overtake Start after the shared
+  // preview finishes. It has created or claimed no window at this point.
+  if (dedicatedPreparationWaiters.has(key)) throw new Error("This instance's queue is being prepared. Wait for Start to finish.");
   if (dedicatedJobs.has(key)) throw new Error("This instance's Chrome window is being updated. Wait and retry.");
   dedicatedJobs.add(key);
+  let finishPreview;
+  dedicatedPreviewJobs.set(key, new Promise(resolve => { finishPreview = resolve; }));
   try {
     const probe = await dedicatedProbe(message);
     let record = dedicatedWindows.get(key);
-    if (record && record.bindingToken !== workerBindingToken) throw new Error("This dedicated window belongs to an earlier Chrome session. Create a new instance.");
+    if (record && record.bindingToken !== workerBindingToken && !(message.action === "workflowWindowOpen" &&
+      !probe.bindingToken && dedicatedCommitted(record, probe) && await dedicatedWindowClosed(record.windowId))) {
+      throw new Error("This dedicated window belongs to an earlier Chrome session. Create a new instance.");
+    }
     if (message.action === "workflowWindowRelease") {
       if (!record?.provisional || !dedicatedUnclaimed(record, probe)) throw new Error("Only an unclaimed window created by this request can be released.");
       const target = await dedicatedTab(record);
@@ -159,8 +178,11 @@ async function workflowWindowAction(message) {
       let previousWindowClosed = false;
       if (probe.bindingToken) throw new Error("This instance already has a grading window binding. Preserve it and add a new instance for a dedicated window.");
       if (probe.windowId !== null) {
-        if (!record || probe.windowId !== record.windowId || probe.dedicatedWindowSession !== record.dedicatedWindowSession) throw new Error("This instance has a manually selected or foreign window. Preserve it and add a new instance.");
-        previousWindowClosed = await dedicatedWindowClosed(record.windowId);
+        // Browser/extension restarts can lose session storage. The authenticated
+        // saved dedicated marker still identifies the previous assignment; only
+        // Chrome's positive missing-window result permits its CAS replacement.
+        if (!probe.dedicatedWindowSession || (record && (probe.windowId !== record.windowId || probe.dedicatedWindowSession !== record.dedicatedWindowSession))) throw new Error("This instance has a manually selected or foreign window. Preserve it and add a new instance.");
+        previousWindowClosed = await dedicatedWindowClosed(probe.windowId);
         if (!previousWindowClosed) throw new Error("The previous dedicated window is still open. Close it before explicitly reopening a changed URL.");
       }
       const execution = workers.get(message.instanceId);
@@ -199,7 +221,7 @@ async function workflowWindowAction(message) {
     }
     if (message.action === "workflowWindowCapture") return { window: await dedicatedCapture(record, message) };
     throw new Error("Unsupported dedicated-window action.");
-  } finally { dedicatedJobs.delete(key); }
+  } finally { dedicatedJobs.delete(key); dedicatedPreviewJobs.delete(key); finishPreview(); }
 }
 function invalidateDedicatedWindow(tabId, windowId) {
   for (const record of dedicatedWindows.values()) if (record.tabId === tabId || record.windowId === windowId) record.revision = (record.revision || 0) + 1;

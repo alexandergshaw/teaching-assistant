@@ -98,6 +98,7 @@ async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=fals
       if(action==='submitCanvasComment')persisted.comments.push({id:'8',authorId:'5',attempt:null,comment:body,createdAt:new Date().toISOString()});
       return {verified:true};
     }});
+  c.executeGeneralAction=async(_worker,target,action,context,top)=>c.execute(target.id,c.generalAttemptAction,[target.url,action,context],top);
   vm.runInContext(source,c);
   let error;try{const completion=await c.deliverCanvasAttempt(worker,tab,item,report,applied);await c.closeCompletedCanvasTab(worker,tab,item,completion);}catch(caught){error=caught;}
   return {events,item,error};

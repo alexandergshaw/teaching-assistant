@@ -20,7 +20,7 @@ const ownerId='11111111-1111-4111-8111-111111111111',workflowId='22222222-2222-4
 const policy={kind:'canvas-assessment-and-comment',protocol:1,closeCompletedTabs:'automation-created-only'};
 const configuration={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
 const aliasFailure=process.env.COMPANION_DELIVERY_ALIAS_FAILURE||'';
-assert.ok(['','api-alias-mismatch','duplicate-alias','changed-learner'].includes(aliasFailure),'Unknown alias rejection scenario');
+assert.ok(['','api-alias-mismatch','duplicate-alias','changed-learner','learner-name-mismatch','report-attempt-mismatch'].includes(aliasFailure),'Unknown identity rejection scenario');
 const sections=['CIS376-001-1268','CIS376-002-1268'];
 const rows=[
   {id:1000,title:'Week 9 - uCertify Lab'},
@@ -67,8 +67,9 @@ document.addEventListener('click',e=>{if(e.target.matches('.action-menu--toggle'
 function attemptHtml(row){
   const saved=records.get(row.id);
   return `<!doctype html><style>iframe{width:600px;height:400px}button span{display:block}td{padding:8px}</style>
-<nav><h2>Student navigation</h2><button>Previous student</button><button><span>EL</span><span>Example Learner</span></button><button>Next student</button></nav>
-<a href="${canvasOrigin}/courses/12/assignments/${row.assignmentId}">${row.title}</a><select id="submission_to_view"><option value="2">Attempt 2</option></select>
+<nav><h2>Student navigation</h2><button>Previous student</button><button>${row.id===1000?'<span aria-hidden="true">EL</span>…':'<span>EL</span><span>Example Learner</span>'}</button><button>Next student</button></nav>
+<a href="${canvasOrigin}/courses/12/assignments/${row.assignmentId}">${row.title}</a>${row.id===1000?'':'<select id="submission_to_view"><option value="2">Attempt 2</option></select>'}
+${row.id===1000?'<section>'+[90,91,92,93,94,95].map(file=>`<span><a href="${canvasOrigin}/courses/12/assignments/${row.assignmentId}/submissions/${row.id}/originality_report/attachment_${file}?attempt=${aliasFailure==='report-attempt-mismatch'?1:2}"><span aria-hidden="true">Report</span></a></span>`).join('')+'</section>':''}
 <iframe id="submission-preview-iframe" src="${canvasOrigin}/preview/redirect/${row.id}"></iframe><iframe title="Rich Text Area" srcdoc="<body contenteditable='true'></body>"></iframe>
 <label for="final">Grade out of ${row.quiz?7:30}</label><input id="final" disabled value="${saved.score??''}"><table><tbody>${rubricFor(row).map((criterion,i)=>`<tr><td>${criterion.description}</td>${criterion.ratings.map((rating,j)=>`<td><button type="submit" data-criterion="${i}" data-rating="${j}" data-points="${rating.points}">${row.quiz?'Exemplary 5 correct. 7 to &gt;4 pts':`${rating.description} ${rating.points} to &gt;${j?0:i?10:5} pts`}</button></td>`).join('')}<td><label for="score-${i}">Criterion Score</label><input id="score-${i}"></td></tr><tr><td colspan="4"><textarea aria-label="Criterion comment"></textarea></td></tr>`).join('')}</tbody></table>
 <button type="button" id="fa-generate-feedback">Generate Feedback</button><button type="button" id="assessment-submit">Submit Assessment</button><button type="button" id="comment-submit">Submit Comment</button><div id="comments">${row.existing?'<div class="comment" data-submission-attempt="2">Existing instructor feedback<button aria-label="Delete comment: Existing instructor feedback">Delete</button></div>':''}</div>
@@ -77,9 +78,9 @@ window.addEventListener('load',()=>history.replaceState({},'',${JSON.stringify(m
 const body=()=>document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body;
 const send=async(action,value={})=>{const r=await fetch('/fixture/native/'+id+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...value,nativeUrl:location.href})});if(!r.ok)throw Error('Synthetic native write refused');return r.json();};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-if(b.matches('[data-criterion]')){window.__fixture.ratings++;document.querySelector('#score-'+b.dataset.criterion).value=b.dataset.points;b.setAttribute('aria-pressed','true');b.insertAdjacentHTML('beforeend','<span>Selected</span>');await send('rating',{criterion:Number(b.dataset.criterion),rating:Number(b.dataset.rating)});}
+if(b.matches('[data-criterion]')){window.__fixture.ratings++;document.querySelector('#score-'+b.dataset.criterion).value=b.dataset.points;b.dataset.chosen='true';b.insertAdjacentHTML('afterbegin','<span class="css-r9cwls-screenReaderContent">Selected</span>');await send('rating',{criterion:Number(b.dataset.criterion),rating:Number(b.dataset.rating)});}
 if(b.id==='fa-generate-feedback'){window.__fixture.generations++;body().innerText='Verified source-backed feedback for this synthetic submission.';await send('generate');}
-if(b.id==='assessment-submit'){window.__fixture.assessmentClicks++;const selected=[...document.querySelectorAll('button[data-criterion][aria-pressed="true"]')].map(b=>({criterion:Number(b.dataset.criterion),rating:Number(b.dataset.rating),points:Number(b.dataset.points)}));const receipt=await send('assessment',{selected});document.querySelector('#final').value=String(receipt.score);}
+if(b.id==='assessment-submit'){window.__fixture.assessmentClicks++;const selected=[...document.querySelectorAll('button[data-criterion][data-chosen="true"]')].map(b=>({criterion:Number(b.dataset.criterion),rating:Number(b.dataset.rating),points:Number(b.dataset.points)}));const receipt=await send('assessment',{selected});document.querySelector('#final').value=String(receipt.score);}
 if(b.id==='comment-submit'){window.__fixture.commentClicks++;const receipt=await send('comment',{comment:body().innerText});body().innerText='';const item=document.createElement('div');item.className='comment';item.setAttribute('data-submission-attempt','2');const text=document.createElement('span');text.textContent=receipt.comment;const button=document.createElement('button');button.setAttribute('aria-label','Delete comment: '+receipt.comment);button.textContent='Delete';item.append(text,button);document.querySelector('#comments').append(item);}});</script>`;
 }
 const reportHtml=row=>`<!doctype html><style>canvas{display:block;width:640px;height:900px}.textLayer{white-space:pre-wrap}</style><span id="numPages">of 1</span><div class="Pages"><div class="Page-container"><div class="Page PageComponent" data-pagenumber="0"><div class="Page-canvas-container"><canvas class="pageContainer" width="640" height="900"></canvas></div>${row.quiz?`<div class="textLayer">${quizReport}</div>`:''}</div></div></div><img hidden src="data:image/jpeg;base64,${screenshot}" onload="document.querySelector('canvas').getContext('2d').drawImage(this,0,0)">`;
@@ -90,7 +91,7 @@ execFileSync(process.env.OPENSSL_PATH||'openssl',['req','-x509','-newkey','rsa:2
 const readBody=async request=>{const chunks=[];for await(const chunk of request)chunks.push(chunk);return JSON.parse(Buffer.concat(chunks).toString()||'{}');};
 const server=createServer({key:readFileSync(path.join(directory,'key.pem')),cert:readFileSync(path.join(directory,'cert.pem'))},async(request,response)=>{
   const url=new URL(request.url,'https://'+request.headers.host);requests.push({method:request.method,origin:url.origin,path:url.pathname});
-  const reply=(status,body,type='text/html',headers={})=>{response.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store',...headers});response.end(body);};
+  const reply=(status,body,type='text/html; charset=utf-8',headers={})=>{response.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store',...headers});response.end(body);};
   const json=(body,status=200)=>reply(status,JSON.stringify(body),'application/json');
   try{
     if(url.pathname==='/favicon.ico')return reply(204,'');
@@ -122,11 +123,13 @@ const server=createServer({key:readFileSync(path.join(directory,'key.pem')),cert
     if(url.origin===canvasOrigin&&url.pathname.startsWith('/api/')){
       assert.equal(request.method,'GET','The companion itself must use read-only Canvas APIs');
       if(url.pathname==='/api/v1/users/self/profile')return json({id:900,name:'Synthetic Instructor'});
+      const learnerMatch=/^\/api\/v1\/courses\/12\/users\/(\d+)$/.exec(url.pathname);
+      if(learnerMatch){const id=Number(learnerMatch[1]);assert.ok(rows.some(row=>row.id===id));return json({id,name:id===1000&&aliasFailure==='learner-name-mismatch'?'Other Learner':'Example Learner'});}
       const assignmentMatch=/^\/api\/v1\/courses\/12\/assignments\/(\d+)$/.exec(url.pathname);
       if(assignmentMatch){const row=rows.find(row=>row.assignmentId===Number(assignmentMatch[1]));assert.ok(row);return json({id:row.assignmentId,course_id:12,group_category_id:null,grade_group_students_individually:false,rubric:rubricFor(row)});}
       const match=/^\/api\/v1\/courses\/12\/assignments\/(\d+)\/submissions\/(\d+)$/.exec(url.pathname);
       if(match){const id=Number(match[2]),row=rows.find(row=>row.id===id),saved=records.get(id);assert.ok(row);assert.equal(row.assignmentId,Number(match[1]));events.push({action:'read-submission',id,afterAssessment:saved.assessmentWrites,afterComment:saved.commentWrites});
-        return json({id:10000+id,assignment_id:row.assignmentId,user_id:id,anonymous_id:id===1000&&aliasFailure==='api-alias-mismatch'?'differentAlias':aliasFor(id),attempt:2,score:saved.score,rubric_assessment:saved.rubricAssessment,submission_comments:row.uncertain?[]:saved.comments,submission_history:[{attempt:2}]});}
+        return json({id:10000+id,assignment_id:row.assignmentId,user_id:id,anonymous_id:id===1000&&aliasFailure==='api-alias-mismatch'?'differentAlias':aliasFor(id),attempt:2,attachments:[90,91,92,93,94,95].map(id=>({id})),score:saved.score,rubric_assessment:saved.rubricAssessment,submission_comments:row.uncertain?[]:saved.comments,submission_history:[{attempt:2}]});}
       throw Error('Unknown Canvas read endpoint');
     }
     if(url.origin===appOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic signed-in workflow app</h1>');
@@ -183,8 +186,9 @@ try{
   await worker.evaluate(()=>{workerCapabilities.canvasAssessmentCommentDelivery=true;globalThis.__deliveryFixtureRemovals=[];chrome.tabs.onRemoved.addListener(tabId=>{const item=[...workers.values()].flatMap(worker=>worker.queueItems||[]).find(item=>item.tabId===tabId);globalThis.__deliveryFixtureRemovals.push({tabId,url:item?.url,phase:item?.delivery?.phase,assessmentReceipt:Boolean(item?.delivery?.assessmentReceiptFingerprint),commentReceipt:Boolean(item?.delivery?.commentReceiptFingerprint),closeRequested:item?.delivery?.closeRequested,at:Date.now()});});});
   const start=await send(command);assert.ok(start.worker,start.error);
   let result;const deadline=Date.now()+180000;
-  while(Date.now()<deadline){result=(await send({action:'workerStatus',ownerId,instanceId})).workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&Object.values(result.queueCounts).reduce((sum,n)=>sum+n,0)===rows.length)break;if(result&&['paused','blocked','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
-  assert.deepEqual(result?.queueCounts,{pending:0,drafted:0,skipped:1,needsReview:aliasFailure?2:1,submitted:aliasFailure?3:4},JSON.stringify(result));
+  const lifecycleStates=['pending','drafted','skipped','needsReview','submitted'];
+  while(Date.now()<deadline){result=(await send({action:'workerStatus',ownerId,instanceId})).workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&lifecycleStates.reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===rows.length)break;if(result&&['paused','blocked','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
+  assert.deepEqual(result?.queueCounts,{pending:0,drafted:0,skipped:1,needsReview:aliasFailure?2:1,submitted:aliasFailure?3:4,closed:aliasFailure?2:3},JSON.stringify(result));
   if(!aliasFailure)assert.equal(modelCalls.length,4);else{assert.ok(modelCalls.length>=3&&modelCalls.length<=4);assert.equal(new Set(modelCalls).size,modelCalls.length);assert.equal(records.get(1000).assessmentWrites,0);assert.equal(records.get(1000).commentWrites,0);assert.equal(ledger.has('1000'),false);}
   assert.equal(ledger.get('1003').phase,'reserve-comment');
   for(const id of [1000,1001,1004,1005].filter(id=>!aliasFailure||id!==1000)){const saved=records.get(id);assert.equal(saved.assessmentWrites,1);assert.equal(saved.commentWrites,1);assert.equal(saved.generations,1);assert.equal(saved.ratings,id===1001?1:2);assert.equal(ledger.get(String(id)).phase,'confirm-comment');assert.ok(events.some(event=>event.id===id&&event.action==='read-submission'&&event.afterAssessment===1&&event.afterComment===1));}

@@ -224,10 +224,10 @@ async function freezeCanvasDeliveryPlan(worker, tab, item, report, applied) {
   await workerScope(worker);
   await confirmGeneralSource(worker,tab,report);
   if (!await workerAuthorization(worker) || pendingControl(worker)) throw new Error("The original delivery scope changed.");
-  const captured = await execute(tab.id,generalAttemptAction,[tab.url,"captureDraft",{
+  const captured = await executeGeneralAction(worker,tab,"captureDraft",{
     title:assignment.title,facTitle:item.title,facRevision:assignment.revision,learnerHash:item.learnerHash,
     proof:report.proof,rubric:report.rubric,applied,
-  }],report.top);
+  },report.top);
   const baseline = await execute(tab.id,readCanvasDeliveryEvidence,[tab.url],report.top);
   const ratings = mapCanvasDeliveryRubric(report.rubric,applied,baseline);
   const controls = await execute(tab.id,canvasDeliveryControls,[tab.url],report.top);
@@ -322,8 +322,8 @@ async function deliverCanvasAttempt(worker, tab, item, report, applied) {
     // completion grants no authority to click without this fresh boundary.
     const finalTop=await canvasDeliveryFinalBoundary(worker,tab,item,report.top.documentId);
     if (pendingControl(worker)) throw new Error("Canvas delivery was paused before its final native action.");
-    await execute(tab.id,generalAttemptAction,[tab.url,action === "assessment" ? "submitCanvasAssessment" : "submitCanvasComment",
-      {...context,reservedPhase:reserve,...(persistedAssessment && Number.isFinite(persistedAssessment.score) ? {persistedScore:persistedAssessment.score} : {})}],finalTop);
+    await executeGeneralAction(worker,tab,action === "assessment" ? "submitCanvasAssessment" : "submitCanvasComment",
+      {...context,reservedPhase:reserve,...(persistedAssessment && Number.isFinite(persistedAssessment.score) ? {persistedScore:persistedAssessment.score} : {})},finalTop);
     item.delivery.phase = `${action}-dispatched`;
     await saveWorkers();
     const until = Date.now()+8000;
@@ -371,7 +371,7 @@ async function closeCompletedCanvasTab(worker,tab,item,completion) {
   if (tops.length!==1) return false;
   const evidence = await execute(tab.id,readCanvasDeliveryEvidence,[tab.url],tops[0]);
   if (!verifyCanvasDeliveryReceipt(completion.receiptBaseline,evidence,completion.receiptPlan,"comment")) return false;
-  await execute(tab.id,generalAttemptAction,[tab.url,"verifyCanvasCompletion",{...completion.nativeContext,persistedScore:completion.persistedScore}],
+  await executeGeneralAction(worker,tab,"verifyCanvasCompletion",{...completion.nativeContext,persistedScore:completion.persistedScore},
     tops[0]);
   // Completion is durable before close; losing the close reply must never
   // redispatch assessment/comment. Adopted/user tabs have no ownership record.
@@ -380,7 +380,7 @@ async function closeCompletedCanvasTab(worker,tab,item,completion) {
   const finalTop=await canvasDeliveryFinalBoundary(worker,tab,item,completion.documentId);
   // Recheck edits after persistence and all final async scope reads. This
   // read-only native action repeats learner/revision/rubric/editor proof.
-  await execute(tab.id,generalAttemptAction,[tab.url,"verifyCanvasCompletion",{...completion.nativeContext,persistedScore:completion.persistedScore}],finalTop);
+  await executeGeneralAction(worker,tab,"verifyCanvasCompletion",{...completion.nativeContext,persistedScore:completion.persistedScore},finalTop);
   if (pendingControl(worker)) return false;
   await chrome.tabs.remove(tab.id);
   item.delivery.closed = true;

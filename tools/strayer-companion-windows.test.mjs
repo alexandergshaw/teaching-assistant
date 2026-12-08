@@ -8,7 +8,7 @@ const secondInstance = '33333333-3333-4333-8333-333333333333';
 const workflowId = '11111111-1111-4111-8111-111111111111';
 const exactUrl = 'https://course.example.edu/grade?assignment=3&view=all#rubric';
 let fixtureSeed = 0;
-function windowFixture(saved) {
+export function windowFixture(saved) {
   const storage = structuredClone(saved?.storage || {});
   const tabs = new Map(saved?.tabs || []), windows = new Map(saved?.windows || []), probes = new Map(saved?.probes || []);
   const events = {}, dimensions = [], created = [], captures = [];
@@ -130,13 +130,21 @@ await check('shared browser-session context reuses its exact dedicated marker af
   assert.equal(same.bindingToken,request.bindingToken);
   assert.equal((await restored.handle(same)).window.windowId,record.windowId);assert.equal(restored.created.length,0);assert.equal(restored.captures.length,1);
 });
-await check('fresh browser requires explicit owner detach even when old window is absent and never steals reused numeric IDs',async()=>{
+await check('fresh browser repairs a confirmed absent dedicated window but never steals reused numeric IDs',async()=>{
   for(const collision of [false,true]){
     const original=windowFixture(),request=await original.command(),record=(await original.handle(request)).window;original.claim(record);await original.handle({...request,action:'workflowWindowFocus'});
     const state=original.snapshot();state.storage={};state.tabs=[];state.windows=[];
     if(collision){state.tabs=[[900,{id:900,windowId:record.windowId,url:'https://unrelated.example/',active:true,status:'complete'}]];state.windows=[[record.windowId,{id:record.windowId,type:'normal'}]];}
     const fresh=windowFixture(state),next=await fresh.command();assert.notEqual(next.bindingToken,request.bindingToken);
-    await assert.rejects(fresh.handle(next),/manually selected|foreign/);assert.equal(fresh.created.length,0);assert.equal(fresh.captures.length,0);
+    if(!collision){
+      const repaired=(await fresh.handle(next)).window;
+      assert.equal(repaired.previousWindowId,record.windowId);assert.equal(repaired.previousDedicatedWindowSession,record.dedicatedWindowSession);
+      assert.equal(repaired.previousWindowClosed,true);assert.equal(repaired.provisional,true);assert.equal(fresh.created.length,1);assert.equal(fresh.captures.length,0);
+      assert.equal(fresh.probes.get(`${workflowId}:${firstInstance}`).windowId,record.windowId,'only the app CAS may commit the replacement');
+      fresh.claim(repaired);assert.equal((await fresh.handle({...next,action:'workflowWindowFocus'})).window.windowId,repaired.windowId);
+      assert.equal(fresh.storage.workerInstances,undefined);continue;
+    }
+    await assert.rejects(fresh.handle(next),/still open/);assert.equal(fresh.created.length,0);assert.equal(fresh.captures.length,0);
     // The explicit authenticated CAS detach is owned by the account domain.
     // Model its resulting snapshot; this companion never clears server state.
     const probe=fresh.probes.get(`${workflowId}:${firstInstance}`);Object.assign(probe,{windowId:null,dedicatedWindowSession:null,institutionRevision:probe.institutionRevision+1});
@@ -144,6 +152,82 @@ await check('fresh browser requires explicit owner detach even when old window i
     if(collision){assert.notEqual(opened.windowId,record.windowId);assert.equal(fresh.tabs.get(900).url,'https://unrelated.example/');}
     assert.ok(original.windows.has(record.windowId),'disconnect must leave old browser browsing open');
   }
+});
+await check('closed matching local records from an earlier session recover without weakening foreign-record guards',async()=>{
+  for(const foreign of [false,true]){
+    const original=windowFixture(),request=await original.command(),record=(await original.handle(request)).window;original.claim(record);
+    const state=original.snapshot();delete state.storage.workerBindingToken;state.tabs=[];state.windows=[];
+    // Retain the dedicated record but model a new companion binding explicitly.
+    state.storage.dedicatedWorkflowWindows[0].bindingToken='earlier-session';
+    if(foreign)state.storage.dedicatedWorkflowWindows[0].dedicatedWindowSession='foreign-session';
+    const fresh=windowFixture(state),next=await fresh.command();
+    if(foreign){await assert.rejects(fresh.handle(next),/earlier Chrome session/);assert.equal(fresh.created.length,0);}
+    else {const repaired=(await fresh.handle(next)).window;assert.equal(repaired.previousWindowClosed,true);assert.equal(repaired.previousDedicatedWindowSession,record.dedicatedWindowSession);assert.equal(fresh.created.length,1);}
+  }
+});
+await check('unavailable Chrome inspection cannot authorize replacement without a local record',async()=>{
+  const f=windowFixture(),request=await f.command(),probe=f.probes.get(`${workflowId}:${firstInstance}`);
+  Object.assign(probe,{windowId:55,dedicatedWindowSession:'old-dedicated'});
+  for(const message of ['Chrome inspection unavailable','Missing window permission','Invalid window ID','No window with id: 99.']){
+    f.chrome.windows.get=async()=>{throw Error(message);};
+    await assert.rejects(f.handle(request));assert.equal(f.created.length,0);assert.equal(f.captures.length,0);
+  }
+});
+await check('explicit queue preparation waits for another app tab preview and rechecks authority after it finishes',async()=>{
+  for(const changeOwner of [false,true]){
+    const f=windowFixture(),request=await f.command(),probe=f.probes.get(`${workflowId}:${firstInstance}`);
+    probe.institutionOrigin='https://canvas.strayer.edu';
+    const record=(await f.handle(request)).window;f.claim(record);f.permission(true);
+    const queueUrl='https://fac.strayer.edu/grading/needs-grading';
+    f.tabs.set(901,{id:901,windowId:record.windowId,url:queueUrl,active:false,status:'complete'});
+    let release,entered;const capturing=new Promise(resolve=>{entered=resolve;});
+    f.onCapture(async()=>{entered();await new Promise(resolve=>{release=resolve;});});
+    const preview=f.handle({...request,action:'workflowWindowFocus'});await capturing;
+    let settled=false;
+    const preparation=f.handle({action:'workerPrepareQueue',ownerId:'owner-a',workflowId,instanceId:firstInstance,institutionId:'school-a',
+      windowId:record.windowId,dedicatedWindowSession:record.dedicatedWindowSession,bindingToken:request.bindingToken});
+    preparation.then(()=>{settled=true;},()=>{settled=true;});
+    await new Promise(resolve=>setTimeout(resolve,0));assert.equal(settled,false,'Start waits for the active preview instead of failing');
+    await assert.rejects(f.handle({...request,action:'workflowWindowCapture'}),/queue is being prepared/,'later preview work cannot starve the queued Start');
+    if(changeOwner)f.owner('owner-b');release();
+    if(changeOwner){await assert.rejects(preview);await assert.rejects(preparation,/original account|assignment/);}
+    else {await preview;assert.equal((await preparation).queueTab.id,901);}
+    assert.equal(f.created.length,1);assert.equal(f.storage.workerInstances,undefined);
+  }
+});
+await check('missing dedicated windows remain protected while an idle paused or manual execution exists',async()=>{
+  for(const state of ['idle','paused','manual']){
+    const f=windowFixture({storage:{workerInstances:[{ownerId:'owner-a',instanceId:firstInstance,state,mode:'queue'}]}}),request=await f.command();
+    Object.assign(f.probes.get(`${workflowId}:${firstInstance}`),{windowId:55,dedicatedWindowSession:'old-dedicated'});
+    await assert.rejects(f.handle(request),/execution/);assert.equal(f.created.length,0);
+  }
+});
+await check('explicit Open waits for cross-tab preview when the saved dashboard is absent from workerWindows',async()=>{
+  const f=windowFixture(),request=await f.command(),record=(await f.handle(request)).window;f.claim(record);f.permission(true);
+  let release,entered;const capturing=new Promise(resolve=>{entered=resolve;});
+  f.onCapture(async()=>{entered();await new Promise(resolve=>{release=resolve;});});
+  const preview=f.handle({...request,action:'workflowWindowFocus'});await capturing;
+  let settled=false;const opening=f.handle(request);opening.then(()=>{settled=true;},()=>{settled=true;});
+  await new Promise(resolve=>setTimeout(resolve,0));assert.equal(settled,false);
+  f.onCapture(undefined);release();await preview;
+  assert.equal((await opening).window.windowId,record.windowId);assert.equal(f.created.length,1);
+});
+await check('Start keeps priority when an Open already waits behind an active preview',async()=>{
+  const f=windowFixture(),request=await f.command(),probe=f.probes.get(`${workflowId}:${firstInstance}`);
+  probe.institutionOrigin='https://canvas.strayer.edu';
+  const record=(await f.handle(request)).window;f.claim(record);f.permission(true);
+  f.tabs.set(901,{id:901,windowId:record.windowId,url:'https://fac.strayer.edu/grading/needs-grading',active:false,status:'complete'});
+  let release,entered;const capturing=new Promise(resolve=>{entered=resolve;});
+  f.onCapture(async()=>{entered();await new Promise(resolve=>{release=resolve;});});
+  const preview=f.handle({...request,action:'workflowWindowFocus'});await capturing;
+  const opening=f.handle(request);const deniedOpen=assert.rejects(opening,/queue is being prepared/);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const preparing=f.handle({action:'workerPrepareQueue',ownerId:'owner-a',workflowId,instanceId:firstInstance,institutionId:'school-a',
+    windowId:record.windowId,dedicatedWindowSession:record.dedicatedWindowSession,bindingToken:request.bindingToken});
+  await new Promise(resolve=>setTimeout(resolve,0));f.onCapture(undefined);release();
+  await preview;await deniedOpen;assert.equal((await preparing).queueTab.id,901);
+  assert.equal(f.created.length,1);assert.equal(f.probes.get(`${workflowId}:${firstInstance}`).windowId,record.windowId);
+  assert.equal(f.storage.workerInstances,undefined);
 });
 await check('fresh-browser recovery preserves manual or execution-bound rows and drops capture when association is disconnected',async()=>{
   for(const mode of ['manual','execution']){

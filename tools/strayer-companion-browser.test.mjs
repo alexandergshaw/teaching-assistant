@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const extension=path.resolve(process.env.EXTENSION||'');
 assert.ok(process.env.EXTENSION&&existsSync(path.join(extension,'assignment-assessment.js')),'EXTENSION must be the unpacked reviewed package including assignment assessment');
 const version=JSON.parse(readFileSync(path.join(extension,'manifest.json'),'utf8')).version;
-assert.equal(version,process.env.COMPANION_EXPECTED_VERSION||'1.6.0','Verify the intended reviewed companion build');
+assert.equal(version,process.env.COMPANION_EXPECTED_VERSION||'1.6.1','Verify the intended reviewed companion build');
 const screenshot=readFileSync(new URL('./fixtures/strayer-lab-page.jpg',import.meta.url)).toString('base64');
 const appOrigin='https://teaching-assistant-pi.vercel.app',canvasOrigin='https://canvas.strayer.edu',fac='https://fac.strayer.edu/grading/needs-grading';
 const subsetScenario=process.env.COMPANION_BROWSER_SCENARIO==='sections';
@@ -123,7 +123,7 @@ try{
   const recipe={title:'All assignment rubric workflow',queue:config,steps:['rubricFromReport','generateFeedback'].map(kind=>({kind,target:'Reviewed assignment rubric',timeSec:0}))};
   const started=await send({...created.record,action:'workerStart',mode:'queue',queuePolicy:'existing-and-new',tabId:prepared.queueTab.id,key:fac,workflowVersion:1,recipe});assert.ok(started.worker,started.error);
   async function drained(expected){let result;const deadline=Date.now()+180000;
-    while(Date.now()<deadline){const reply=await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-a'});result=reply.workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&Object.values(result.queueCounts).reduce((sum,count)=>sum+count,0)===expected)break;if(result&&['blocked','paused','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
+    while(Date.now()<deadline){const reply=await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-a'});result=reply.workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&['pending','drafted','skipped','needsReview','submitted'].reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===expected)break;if(result&&['blocked','paused','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
     assert.deepEqual(result?.queueCounts,{pending:0,drafted:expected,skipped:0,needsReview:0},JSON.stringify(result));return result;
   }
   let result=await drained(subsetScenario?4:3);

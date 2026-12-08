@@ -97,4 +97,18 @@ describe("instance preview serial scheduler", () => {
     expect(controller.getSnapshot().views.a.status).toContain("Another instance edit");
     expect(send.mock.calls.some(call => (call[0] as Record<string, unknown>).action === "workflowWindowFocus")).toBe(false);
   });
+  it("claims a restart repair with the previous dedicated marker and positive closed proof when status has no local record", async () => {
+    const claim = vi.fn(async () => ({}));
+    const replacement = { windowId: 22, dedicatedWindowSession: "new-session" };
+    const { controller } = setup([instance()], async message => {
+      if (message.action === "workflowWindowStatus") return { bindingToken: "browser", windows: [] };
+      return { window: snapshot("a", { ...replacement, ...(message.action === "workflowWindowOpen"
+        ? { provisional: true, previousWindowId: 10, previousDedicatedWindowSession: "session-a", previousWindowClosed: true }
+        : { preview: image }) }) };
+    }, claim);
+    await controller.action("a", "workflowWindowOpen");
+    expect(claim).toHaveBeenCalledWith({ action: "claimWorkflowWindow", workflowId: "workflow", instanceId: "a", institutionId: "school",
+      expectedInstitutionRevision: 0, url: workflow.url, ...replacement, previousWindowId: 10, previousDedicatedWindowSession: "session-a", previousWindowClosed: true });
+    expect(controller.getSnapshot().views.a).toMatchObject(replacement);
+  });
 });

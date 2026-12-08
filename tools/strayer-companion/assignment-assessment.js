@@ -51,13 +51,80 @@ async function generalAttemptAction(expectedUrl, action, context) {
       }
       return first.toString(16).padStart(16,"0") + second.toString(16).padStart(16,"0");
     };
-    const leaves = [...buttons[1].querySelectorAll("span")].filter(span => !span.children.length).map(span => norm(span.textContent)).filter(Boolean);
+    const learnerLeaves = () => [...buttons[1].querySelectorAll("span")].filter(span => !span.children.length).map(span => norm(span.textContent)).filter(Boolean);
+    const leaves = learnerLeaves();
     const learnerCandidates = [...new Set([...leaves, name(buttons[1])])].filter(value => identityHash(value) === context.learnerHash);
-    if (!context.learnerHash || !learnerCandidates.length) fail("The native selected learner does not match the approved FAC attempt.");
-    const learnerIdentity = learnerCandidates[0];
+    let learnerEvidence = null;
+    let learnerIdentity = learnerCandidates[0];
+    const selectorSnapshot = () => JSON.stringify([learnerLeaves(), norm(buttons[1].textContent), norm(buttons[1].getAttribute("aria-label")), norm(buttons[1].getAttribute("title"))]);
+    const selectedSnapshot = selectorSnapshot();
+    const originalityLinks = () => {
+      const links = [...document.querySelectorAll("a[href]")].filter(element => visible(element) && /\/originality_report\//.test(element.href));
+      if (!links.length || links.length > 100) fail("The truncated learner requires current native submission report evidence.");
+      return links.map(element => {
+        if (!element.closest("section") || element.closest("nav,#comments,.comments,[data-testid='submission-comment'],[contenteditable='true']"))
+          fail("The native submission report is outside its current assessment section.");
+        const report = new URL(element.href);
+        const match = /^\/courses\/([1-9][0-9]*)\/assignments\/([1-9][0-9]*)\/submissions\/([1-9][0-9]*)\/originality_report\/attachment_([1-9][0-9]*)$/.exec(report.pathname);
+        if (report.origin !== url.origin || report.username || report.password || report.hash || !match || match[1] !== courseId || match[2] !== assignmentId ||
+            match[3] !== url.searchParams.get("student_id") || [...report.searchParams.keys()].join(",") !== "attempt" ||
+            report.searchParams.get("attempt") !== url.searchParams.get("facAttempt")) fail("The native submission reports conflict with the approved learner or revision.");
+        return [report.href, match[4]];
+      }).sort((a,b) => a[0].localeCompare(b[0]));
+    };
+    if (!context.learnerHash) fail("The approved FAC learner identity is unavailable.");
+    if (!learnerIdentity) {
+      // Only the observed initials plus literal ellipsis selector is eligible.
+      // A full but mismatching name must never fall through to API evidence.
+      const truncated = leaves.filter(value => value !== "...");
+      const rawText = norm(buttons[1].textContent);
+      if (truncated.length !== 1 || leaves.length > 2 || !/^[\p{L}\p{N}]{1,8}$/u.test(truncated[0]) ||
+          !rawText.includes("...") || rawText.replace(/\.\.\.|\s/g, "") !== truncated[0] ||
+          ["aria-label","title"].some(attribute => norm(buttons[1].getAttribute(attribute)) && norm(buttons[1].getAttribute(attribute)) !== rawText))
+        fail("The native selected learner does not match the approved FAC attempt.");
+      const revision = url.searchParams.get("facAttempt"), student = url.searchParams.get("student_id"), alias = url.searchParams.get("anonymous_id");
+      if (!/^[1-9][0-9]*$/.test(revision || "") || context.facRevision !== revision) fail("The truncated learner requires an exact current FAC revision.");
+      const links = originalityLinks();
+      learnerEvidence = context.learnerEvidence;
+      if (action === "inspect" || action === "identity") {
+        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const read = async path => {
+            const response = await fetch(path, { method:"GET", credentials:"same-origin", redirect:"error", cache:"no-store", signal:controller.signal, headers:{Accept:"application/json"} });
+            if (!response.ok || response.redirected || response.url !== new URL(path,url.origin).href) fail("The official Canvas learner evidence is unavailable.");
+            const value = await response.json();
+            if (!value || typeof value !== "object" || Array.isArray(value)) fail("The official Canvas learner evidence is malformed.");
+            return value;
+          };
+          const [submission,user] = await Promise.all([
+            read(`/api/v1/courses/${courseId}/assignments/${assignmentId}/submissions/${student}`),
+            read(`/api/v1/courses/${courseId}/users/${student}`),
+          ]);
+          const id = value => typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : typeof value === "string" && /^[1-9][0-9]*$/.test(value) ? value : null;
+          const words = norm(user.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+          const initials = [words.map(word => [...word][0]).join(""), words.length > 1 ? [...words[0]][0] + [...words.at(-1)][0] : ""].filter(Boolean);
+          const files = Array.isArray(submission.attachments) ? submission.attachments.map(file => id(file.id)) : [];
+          if (id(user.id) !== student || typeof user.name !== "string" || identityHash(user.name) !== context.learnerHash ||
+              !initials.some(value => value.toLowerCase() === truncated[0].toLowerCase()) || id(submission.user_id) !== student ||
+              id(submission.assignment_id) !== assignmentId || id(submission.attempt) !== revision || !id(submission.id) ||
+              (submission.anonymous_id ?? null) !== alias || !files.length || files.some(value => !value) || new Set(files).size !== files.length ||
+              links.some(([,file]) => !files.includes(file))) fail("The official Canvas learner or current submission conflicts with the native evidence.");
+          learnerEvidence = { courseId, assignmentId, student, revision, alias, submissionId:id(submission.id), learnerHash:context.learnerHash,
+            initials:truncated[0], links, verifiedAt:Date.now() };
+        } finally { clearTimeout(timer); }
+      }
+      guard();
+      if (selectedSnapshot !== selectorSnapshot() || JSON.stringify(links) !== JSON.stringify(originalityLinks()) ||
+          !learnerEvidence || learnerEvidence.courseId !== courseId || learnerEvidence.assignmentId !== assignmentId || learnerEvidence.student !== student ||
+          learnerEvidence.revision !== revision || learnerEvidence.alias !== alias || learnerEvidence.learnerHash !== context.learnerHash ||
+          learnerEvidence.initials !== truncated[0] || !/^[1-9][0-9]*$/.test(learnerEvidence.submissionId || "") ||
+          !Number.isSafeInteger(learnerEvidence.verifiedAt) || Date.now() < learnerEvidence.verifiedAt || Date.now()-learnerEvidence.verifiedAt > 5000 ||
+          JSON.stringify(learnerEvidence.links) !== JSON.stringify(links)) fail("The current learner evidence changed or expired before the native action.");
+      learnerIdentity = JSON.stringify(["official-truncated",context.learnerHash,learnerEvidence.submissionId,revision,alias,links]);
+    }
     const words = learnerIdentity.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const initials = [words.map(word => [...word][0]).join(""), words.length > 1 ? [...words[0]][0] + [...words.at(-1)][0] : ""].filter(Boolean).map(value => value.toLowerCase());
-    if (leaves.some(value => identityHash(value) !== context.learnerHash && !initials.includes(value.toLowerCase().replace(/\s/g,""))))
+    if (!learnerEvidence && leaves.some(value => identityHash(value) !== context.learnerHash && !initials.includes(value.toLowerCase().replace(/\s/g,""))))
       fail("The selected learner controls contain conflicting identities.");
     const attempts = [...document.querySelectorAll("select#submission_to_view,select[name='submission_to_view']")].filter(visible);
     if (attempts.length > 1) fail("The native attempt revision is ambiguous.");
@@ -65,6 +132,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
     if (context.facRevision && (displayedAttempt && displayedAttempt !== context.facRevision || attempts.length && norm(attempts[0].value) !== context.facRevision))
       fail("The selected native attempt revision conflicts with the approved FAC link.");
     const revision = attempts.length ? norm(attempts[0].value) : url.searchParams.get("facAttempt") || "current";
+    if (action === "identity") return { ok:true, value:{learnerEvidence} };
     const previews = [...document.querySelectorAll("iframe#submission-preview-iframe")].filter(visible);
     if (!previews.length) loading("Waiting for the native submission preview to mount.");
     if (previews.length !== 1) fail("One visible native submission preview is required.");
@@ -86,6 +154,19 @@ async function generalAttemptAction(expectedUrl, action, context) {
     if (inputs.length > 100) fail("This assignment has no supported native rubric.");
     const nativeRows = inputs.map(input => ({ input, row: input.closest("tr") }));
     if (nativeRows.some(({row}) => !row) || new Set(nativeRows.map(({row}) => row)).size !== nativeRows.length) fail("The rubric criterion rows are ambiguous.");
+    const ratingDescription = button => {
+      let description = text(button);
+      const content = [...button.childNodes].filter(node => norm(node.textContent));
+      const selected = button.getAttribute("aria-pressed") === "true" || button.getAttribute("aria-selected") === "true";
+      const marker = node => node?.nodeType === 1 && node.tagName === "SPAN" && !node.children.length && norm(node.textContent) === "Selected" &&
+        (selected || String(node.getAttribute("class") || "").split(/\s+/).some(value => /screenReaderContent$/.test(value)));
+      // Native status badges may precede or follow the substantive rating.
+      // Strip only a separate direct selection marker, never prose containing
+      // the word Selected or the same text on an unselected rating.
+      if (marker(content[0])) description = description.replace(/^Selected\s*/, "");
+      if (content.length > 1 && marker(content.at(-1))) description = description.replace(/\s*Selected$/, "");
+      return description.trim();
+    };
     const rows = nativeRows.map(({input,row}, index) => {
       const choices = [...row.querySelectorAll("button")].filter(visible).filter(button => /\bpts\b/i.test(text(button)));
       if (!choices.length || choices.length > 100) fail("A rubric criterion has no unique native rating choices.");
@@ -93,7 +174,7 @@ async function generalAttemptAction(expectedUrl, action, context) {
       const description = cell && !cell.querySelector("input") ? text(cell) : "";
       if (!description || description.length > 12000) fail("A rubric criterion description is missing or unsupported.");
       const ratings = choices.map((button, ratingIndex) => {
-        const description = text(button).replace(/\s+Selected$/i, "").trim();
+        const description = ratingDescription(button);
         const matches = [...description.matchAll(/(?:^|\s)(\d+(?:\.\d+)?)\s*(?:to\s*>?\s*\d+(?:\.\d+)?\s*)?pts\b/gi)];
         if (matches.length !== 1 || description.length > 6000 || Number(matches[0][1]) > 100000) fail("A rubric rating's native points are ambiguous.");
         return { id: `rating-${ratingIndex}`, description, points: Number(matches[0][1]) };
@@ -203,7 +284,8 @@ async function generalAttemptAction(expectedUrl, action, context) {
       await new Promise(resolve => setTimeout(resolve, 250));
       guard();
       if (!buttons[1].isConnected || !navs[0].isConnected || editors[0].contentDocument?.body !== editor || previews[0].src !== preview.src ||
-          ![...buttons[1].querySelectorAll("span")].filter(span => !span.children.length).map(span => norm(span.textContent)).concat(name(buttons[1])).some(value => identityHash(value) === context.learnerHash))
+          (learnerEvidence ? selectedSnapshot !== selectorSnapshot() || JSON.stringify(learnerEvidence.links) !== JSON.stringify(originalityLinks()) :
+            !learnerLeaves().concat(name(buttons[1])).some(value => identityHash(value) === context.learnerHash)))
         fail("The native attempt or draft editor changed during generation.");
       if (!grades[0].isConnected || norm(grades[0].value) || rows.some(row => {
         const choice = applied.find(choice => choice.criterionId === row.criterion.id);
@@ -219,6 +301,24 @@ async function generalAttemptAction(expectedUrl, action, context) {
     fail("Feedback generation was clicked once but its draft could not be verified. Inspect the preserved tab.");
   } catch (error) { return { ok: false, error: error.message || "The assignment could not be safely verified.", dispatched,
     ...(error.retryableAssignmentReadiness ? { retryableAssignmentReadiness: true } : {}) }; }
+}
+
+// Identity network reads complete before the final worker/account boundary.
+// The mutation itself receives only short-lived evidence and rechecks native
+// controls synchronously in the original pinned document.
+async function executeGeneralAction(worker, tab, action, context, top) {
+  const identity = await execute(tab.id, generalAttemptAction, [tab.url, "identity", context], top);
+  let finalTop = top;
+  if (["submitCanvasAssessment","submitCanvasComment","verifyCanvasCompletion"].includes(action)) {
+    finalTop = await canvasDeliveryFinalBoundary(worker,tab,{url:nativeQueueAttempt(tab.url)?.canonical},top.documentId);
+  } else {
+    await workerScope(worker);
+    if (!await workerAuthorization(worker) || pendingControl(worker)) throw new Error("The worker authority changed while learner identity was verified.");
+    const current = await boundTab(tab.id,attemptKey(tab.url));
+    if (current.windowId !== worker.windowId || current.pendingUrl || !sameNativeQueueUrl(current.url,tab.url)) throw new Error("The native learner tab changed after verification.");
+  }
+  if (pendingControl(worker)) throw new Error("The worker stopped before the verified native action.");
+  return execute(tab.id, generalAttemptAction, [tab.url, action, {...context,learnerEvidence:identity.learnerEvidence}], finalTop);
 }
 
 function readGeneralSubmission(expectedUrl, frameIndex) {
@@ -442,7 +542,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
       await confirmGeneralSource(worker, tab, report);
       if (!await workerAuthorization(worker)) throw new Error("The account or assignment changed before the assessed rating could be applied.");
       if (pendingControl(worker)) throw new Error("Assessment stopped before the next native rubric action. Review its preserved tab.");
-      await execute(tab.id, generalAttemptAction, [tab.url, "rating", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied, choice }], report.top);
+      await executeGeneralAction(worker, tab, "rating", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied, choice }, report.top);
       applied.push(choice);
       // Native React controls can reflect a click asynchronously. Verify their
       // actual selected state and numeric points; never fill a score input.
@@ -450,7 +550,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
       let verificationError;
       do {
         try {
-          await execute(tab.id, generalAttemptAction, [tab.url, "verify", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
+          await executeGeneralAction(worker, tab, "verify", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }, report.top);
           verificationError = null;
           break;
         } catch (error) {
@@ -468,7 +568,7 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
     if ((await chrome.storage.session.get(generationKey))[generationKey]) throw new Error("Feedback generation already has a recorded dispatch. Review this assignment manually.");
     await chrome.storage.session.set({ [generationKey]: { url: tab.url, createdAt: Date.now() } });
     if (pendingControl(worker)) throw new Error("Assessment stopped before feedback dispatch. Its draft tab was preserved.");
-    const status = await execute(tab.id, generalAttemptAction, [tab.url, "generate", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
+    const status = await executeGeneralAction(worker, tab, "generate", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }, report.top);
     await chrome.storage.session.set({ [generationKey]: { url: tab.url, createdAt: Date.now(), verified: true } });
     if (worker.canvasDelivery) {
       const deliveryCompletion = await deliverCanvasAttempt(worker,tab,item,report,applied);

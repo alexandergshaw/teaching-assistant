@@ -56,6 +56,28 @@ describe("explicit instance Start", () => {
     expect(f.openWindow).toHaveBeenCalledOnce(); expect(f.manager.refreshBrowser).toHaveBeenCalledTimes(3);
     expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
   });
+  it("prepares an assigned Canvas dashboard without contending with preview focus before FAC exists", async () => {
+    const f = fixture();
+    const dashboard = { ...queueTab, key: "https://canvas.strayer.edu/", origin: "https://canvas.strayer.edu" };
+    vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser,
+      windows: [{ id: 7, tabs: vi.mocked(f.manager.refreshBrowser).mock.calls.length === 1 ? [dashboard] : [queueTab] }] }));
+    f.openWindow.mockRejectedValue(new Error("This dedicated window is already being updated."));
+    await expect(f.run()).resolves.toMatchObject({ state: "running" });
+    expect(f.openWindow).not.toHaveBeenCalled();
+    expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
+  });
+  it("starts the CAS replacement after an absent dedicated window is repaired during the same Start", async () => {
+    const f = fixture(); f.browser.windows = [];
+    f.openWindow.mockImplementation(async () => {
+      f.data.instances = [{ ...instance, windowId: 8, dedicatedWindowSession: "replacement" }];
+      f.browser.windows = [{ id: 8, tabs: [queueTab] }];
+    });
+    await f.run();
+    expect(f.openWindow).toHaveBeenCalledOnce();
+    expect(f.sent[0]).toMatchObject({ action: "workerPrepareQueue", windowId: 8, dedicatedWindowSession: "replacement" });
+    expect(f.sent[1]).toMatchObject({ action: "workerStart", windowId: 8, dedicatedWindowSession: "replacement" });
+    expect(f.manager.request).toHaveBeenCalledWith(expect.objectContaining({ action: "bindInstance", windowId: 8 }));
+  });
   it("never replaces an execution-bound window or browser session", async () => {
     for (const missing of [false, true]) {
       const f = fixture(); const bound = { ...instance, bindingToken: missing ? "binding" : "another-session" };
@@ -63,6 +85,12 @@ describe("explicit instance Start", () => {
       await expect(startInstanceWorker({ manager: f.manager, workflow, instance: bound, mode: "queue-backlog", openWindow: f.openWindow })).rejects.toThrow(/original Chrome window and session/);
       expect(f.openWindow).not.toHaveBeenCalled(); expect(f.sent).toEqual([]);
     }
+  });
+  it("preserves an execution-bound window whose FAC tab is absent even when Canvas is still listed", async () => {
+    const f = fixture(); const bound = { ...instance, bindingToken: "binding" };
+    f.data.instances = [bound]; f.browser.windows[0].tabs = [{ ...queueTab, key: "https://canvas.strayer.edu/", origin: "https://canvas.strayer.edu" }];
+    await expect(startInstanceWorker({ manager: f.manager, workflow, instance: bound, mode: "queue-backlog", openWindow: f.openWindow })).rejects.toThrow(/original Chrome window and session/);
+    expect(f.openWindow).not.toHaveBeenCalled(); expect(f.sent).toEqual([]);
   });
   it("keeps old one-new queue runs and once runs compatible without prepare or policy upgrade", async () => {
     const f = fixture(workflow, { backlogAvailable: false }); await f.run("queue");

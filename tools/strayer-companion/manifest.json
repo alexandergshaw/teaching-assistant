@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Teaching Assistant - Replay Companion",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Monitor grading queues and prepare feedback drafts. Strayer workers can submit assessments and comments when enabled.",
   "permissions": [
     "scripting",

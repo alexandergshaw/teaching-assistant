@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const candidate = "a".repeat(40), remote = "b".repeat(40);
 function runner(options: { unpublished?: boolean; offline?: boolean; missing?: boolean; moved?: boolean } = {}) {
@@ -61,7 +62,11 @@ describe("ordinary main delivery check", () => {
       const replacement = command(["commit-tree", tree, "-p", local, "-m", "replacement"]);
       command(["replace", upstream, replacement]);
       let failure = "";
-      try { execFileSync(process.execPath, [resolve("src/tools/main-delivery-check.mjs"), local], { cwd: dir, encoding: "utf8", stdio: "pipe" }); }
+      // Exercise the ancestry primitive directly; public CLI testing admission
+      // has its own independent positive/negative fixtures.
+      const moduleUrl = pathToFileURL(resolve("src/tools/main-delivery-check.mjs")).href;
+      const script = `import {checkMainDelivery} from ${JSON.stringify(moduleUrl)};try{checkMainDelivery(process.argv[1]);}catch(error){console.error(error.message);process.exitCode=1;}`;
+      try { execFileSync(process.execPath, ['--input-type=module','-e',script,local], { cwd: dir, encoding: "utf8", stdio: "pipe" }); }
       catch (error) { failure = String((error as { stderr?: string }).stderr ?? ""); }
       expect(failure).toContain("pending-main");
     } finally { rmSync(dir, { recursive: true, force: true }); }

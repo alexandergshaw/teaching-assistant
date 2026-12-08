@@ -1,5 +1,6 @@
 import type { Activity, Artifact, Assignment, Context, Decision, Envelope, Evidence, FinalReport, Item, ItemStatus, LoopState, Operation, VerificationReport, Worker } from './types';
 import { validateContext, validateEvent, validatePolicy, validateState } from './validation';
+import { assertTestingPhase } from './testing-phase';
 
 export function createState(policy: unknown): LoopState {
   return { schemaVersion: 1, revision: 0, policy: validatePolicy(policy), runStatus: 'running', items: {}, activities: {}, assignments: {}, artifacts: {}, evidence: {}, decisions: {}, operations: {}, verificationReports: {}, finalReports: {}, events: [] };
@@ -65,13 +66,17 @@ function gates(s: LoopState, item: Item, ids: string[], c: Context): void {
 }
 function verifyReport(s: LoopState, assignment: Assignment, report: VerificationReport, c: Context): void {
   const item = s.items[assignment.item];
+  requireThat(Object.keys(report.criteria).length===item.criteria.length && item.criteria.every(id=>Array.isArray(report.criteria[id])),'criterion evidence mapping incomplete/unknown');
+  const testing=assertTestingPhase(s,item.id,c);
   requireThat(equal(report.worker,assignment.worker) && equal(report.candidate,c.candidate),'verification identity/candidate mismatch');
   independent(report.worker,[...Object.values(s.assignments).filter(a => a.item === item.id && a.role === 'implementer').map(a => a.worker),...Object.values(s.artifacts).filter(a => s.activities[a.activity].item === item.id && s.activities[a.activity].kind === 'implementation').map(a => a.author)]);
-  requireThat(Object.keys(report.criteria).length === item.criteria.length && item.criteria.every(id => report.criteria[id]?.length > 0),'criterion evidence mapping incomplete/unknown');
+  const pending='pendingRequirements' in testing?testing.pendingRequirements:[];
+  requireThat(Object.keys(report.criteria).length === item.criteria.length && item.criteria.every(id => report.criteria[id]?.length > 0 || pending.includes(id) && Array.isArray(report.criteria[id])),'criterion evidence mapping incomplete/unknown');
   gates(s,item,Object.values(report.criteria).flat(),c);
   Object.values(report.criteria).flat().forEach(id => currentEvidence(s,id,c));
 }
 function verifyFinal(s: LoopState, item: Item, report: FinalReport, c: Context): void {
+  assertTestingPhase(s,item.id,c);
   requireThat(equal(report.candidate,c.candidate),'final candidate stale');
   currentArtifact(s,report.verificationArtifact,c); currentArtifact(s,report.wholeChangeReviewArtifact,c);
   const verification = s.verificationReports[report.verificationArtifact]; requireThat(verification && equal(verification.candidate,c.candidate),'accepted verification report missing/stale');
@@ -143,6 +148,7 @@ export function applyEvent(state: LoopState, raw: unknown, context: Context): Lo
       requireThat(equal(c.artifacts[artifact.id],artifact),'artifact lacks observed IO bytes');
       requireThat(artifact.activity === a.activity && equal(artifact.author,a.worker),'artifact author/activity mismatch');
       const roles: Record<string,string> = { scope:'specialist',criteria:'criteria',design:'architect',plan:'planner','test-design':'test-designer',implementation:'implementer',verification:'verifier','verification-report':'verifier','final-report':'finalizer' };
+      roles['testing-phase']='verifier';
       const requiredRole = roles[s.activities[a.activity].kind];
       requireThat(!requiredRole || a.role === requiredRole || (a.role === 'transcriber' && s.activities[a.activity].status === 'owner-needed'),'artifact role/activity contract mismatch');
       if (s.activities[a.activity].kind === 'whole-change-review') independent(a.worker,Object.values(s.artifacts).filter(x => s.activities[x.activity].item === a.item && s.activities[x.activity].kind === 'implementation').map(x => x.author));

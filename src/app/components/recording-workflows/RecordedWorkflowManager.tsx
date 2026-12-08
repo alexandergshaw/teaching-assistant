@@ -136,7 +136,7 @@ export default function RecordedWorkflowManager({ recipe, sourceFile, sourceRefe
           <Table size="small" aria-label="Saved workflows with institution instances" sx={{
             "& th, & td": { verticalAlign: "top", overflowWrap: "anywhere", py: 1 },
             "@media(max-width:899px)": {
-              "& thead": { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
+              "& thead": { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" },
               "& tr": { display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 1, borderBottom: 1, borderColor: "divider", py: 1 },
               "& td, & th": { display: "block", border: 0, minWidth: 0, px: 1, py: 0.5 },
               "& tr > th:first-of-type, & tr > td:last-of-type, & td[colspan]": { gridColumn: "1 / -1" },

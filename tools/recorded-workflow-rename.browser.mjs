@@ -120,7 +120,8 @@ createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme} 
         const read=cell=>({label:cell.getAttribute('data-label')||cell.textContent.trim().slice(0,48),x:cell.getBoundingClientRect().x,width:cell.getBoundingClientRect().width});
         const headers=[...table.tHead.rows[0].cells].map(read);
         const rows=[...table.tBodies].flatMap(body=>[...body.rows]).filter(row=>row.cells.length===headers.length&&[...row.cells].every(cell=>cell.colSpan===1)&&!row.closest('[hidden]')&&row.getBoundingClientRect().height>0).map(row=>({id:row.id||'workflow',display:getComputedStyle(row).display,cells:[...row.cells].map(read)}));
-        return {headers,rows};
+        const headBounds = table.tHead.getBoundingClientRect();
+        return {headers,rows,headWidth:headBounds.width,headHeight:headBounds.height};
       });
       assert.deepEqual(columns.headers.map(header=>header.label),['Workflow / browser','Institution','Activity','Controls']);
       assert.equal(columns.rows.length,4,'Workflow and all three browser rows must participate in the column comparison');
@@ -129,6 +130,7 @@ createRoot(document.getElementById('root')).render(<ThemeProvider theme={theme} 
         if(width===1280)row.cells.forEach((cell,index)=>assert.ok(Math.abs(cell.x-columns.headers[index].x)<=1,'Library data must start beneath its semantic header: '+JSON.stringify({headers:columns.headers,row})));
         else assert.ok(Math.abs(row.cells[0].x-row.cells[3].x)<=1,'Mobile first and action cells must share full-row indentation: '+JSON.stringify(row));
       }
+      if(width===390)assert.ok(columns.headWidth<=1&&columns.headHeight<=1,'The semantic table header must take at most one pixel on mobile');
       if(width===390)for(let index=0;index<4;index++){
         const values=columns.rows.map(row=>row.cells[index].x);assert.ok(Math.max(...values)-Math.min(...values)<=1,'Mobile library column '+index+' is inconsistent: '+JSON.stringify(columns.rows));
       }

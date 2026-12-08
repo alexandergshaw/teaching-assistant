@@ -6,8 +6,8 @@ export default async function verifyFacSignIn({check,backlogFixture,facRows,fini
   const alarm='ta-worker:instance-a';
   const stored=f=>f.storage.workerInstances.find(worker=>worker.instanceId==='instance-a');
   const authorized=f=>({ok:true,json:async()=>({...f.storage.dedicatedWorkflowWindows[0]})});
-  async function started(){const native=await backlogFixture({rows:facRows(1)});await native.f.api.handle(native.request);await finishQueue(native.f);return native;}
-  async function tick(f){f.fireAlarm(alarm);await new Promise(resolve=>setImmediate(resolve));return finishQueue(f);}
+  async function started(){const native=await backlogFixture({rows:facRows(1)});await native.f.api.handle(native.request);await finishQueue(native.f, undefined, {instructorCloses:true});return native;}
+  async function tick(f){f.fireAlarm(alarm);await new Promise(resolve=>setImmediate(resolve));return finishQueue(f, undefined, {instructorCloses:true});}
 
   await check('FAC sign-in original-tab SSO preserves completed work and resumes the same sections without repeating dispatch',async()=>{
     for(const transition of ['committed','pending-out','pending-back']){
@@ -64,7 +64,7 @@ export default async function verifyFacSignIn({check,backlogFixture,facRows,fini
         f.fireAlarm(alarm);await waiting;f.fireAlarm(alarm);
         await f.api.handle({action:'workerPause',ownerId:'account-a',instanceId:'instance-a'});f.setFetch(async()=>authorized(f));release();
       }
-      const result=changed==='account'?await tick(f):await finishQueue(f);
+      const result=changed==='account'?await tick(f):await finishQueue(f, undefined, {instructorCloses:true});
       assert.equal(result.state,'paused',changed);assert.equal(opened.length,1);assert.equal(clickCount(pages,'trigger'),1);assert.equal(f.alarms.has(alarm),false);
     }
   });

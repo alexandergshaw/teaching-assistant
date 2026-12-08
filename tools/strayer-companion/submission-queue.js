@@ -89,6 +89,7 @@ async function clearTerminalQueueTarget(worker) {
   return true;
 }
 function clearQueueTarget(worker) {
+  if (queueBacklog(worker)) rememberQueueAssignmentTabs(worker);
   delete worker.activeNativeUrl;
   delete worker.activeNativeFrozen;
   delete worker.queueCandidate;
@@ -121,6 +122,7 @@ async function recoverExistingQueue(worker,message) {
     await verifyFacQueueWindow(app.worker);
     worker.appTabId=app.worker.appTabId;
     await verifyFacQueueWindow(worker);
+    if (!await queueAssignmentBarrier(worker)) return {worker:workerSnapshot(worker)};
     if (worker.activeTabId && !await clearTerminalQueueTarget(worker)) {
       if (worker.authorizationReason==="temporary-unavailable") {await queueAuthorizationFailure(worker);await saveWorkers();return {worker:workerSnapshot(worker)};}
       throw new Error("The stale attempt pointer has no verified safe terminal boundary. Its draft and reservation were preserved.");
@@ -210,6 +212,7 @@ async function retryUndispatchedQueueReviews(worker) {
   await saveWorkers();
 }
 function recoverQueueBacklog(worker) {
+  rememberQueueAssignmentTabs(worker);
   for (const item of worker.queueItems || []) {
     if (item.state === "dispatched") {
       item.state = "needsReview";
@@ -217,7 +220,10 @@ function recoverQueueBacklog(worker) {
     }
     // Opening can have succeeded before its tab id was persisted. The next
     // observation searches the window for the exact link before creating a tab.
-    if (item.state === "opening") item.state = "pending";
+    if (item.state === "opening") {
+      if (!Number.isInteger(item.tabId)) worker.assignmentOpening ||= {url:item.url || null,beforeIds:null};
+      item.state = "pending";
+    }
   }
   clearQueueTarget(worker);
 }
@@ -383,6 +389,8 @@ function reconcileQueueBacklog(worker, observation) {
 }
 
 async function openBacklogAttempt(worker, item) {
+  if (!await queueAssignmentBarrier(worker,undefined,item)) return null;
+  if (worker.assignmentAdoptUrl && worker.assignmentAdoptUrl !== item.url) return null;
   const [windowTabs, attemptTabs] = await Promise.all([
     chrome.tabs.query({ windowId: worker.windowId }),
     chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }),
@@ -405,13 +413,27 @@ async function openBacklogAttempt(worker, item) {
   if (!worker.resumeToken) item.state = "opening";
   await saveWorkers();
   if (pendingControl(worker)) return null;
-  const created = matches[0] || await chrome.tabs.create({ windowId: worker.windowId, url: item.url, active: true });
+  let created = matches[0];
+  if (!created) {
+    worker.assignmentOpening = {url:item.url,nonce:crypto.randomUUID()};
+    await saveWorkers();
+    if (pendingControl(worker)) {delete worker.assignmentOpening;return null;}
+    assignmentOpenJobs.add(worker.instanceId);
+    try {created = await chrome.tabs.create({ windowId: worker.windowId, url: item.url, active: true });}
+    finally {assignmentOpenJobs.delete(worker.instanceId);}
+    if (Number.isInteger(created?.id)) {
+      worker.assignmentOpening.returnedTabId=created.id;
+      await saveWorkers();
+    }
+  }
   if (!Number.isInteger(created?.id) || created.windowId !== worker.windowId) throw new Error("The attempt did not open in its assigned window.");
   if (!matches.length) item.automationTabOwner = { ownerId:worker.ownerId,instanceId:worker.instanceId,windowId:worker.windowId,
     dedicatedWindowSession:worker.dedicatedWindowSession,tabId:created.id,url:item.url,nonce:crypto.randomUUID() };
   item.tabId = created.id;
   worker.activeTabId = created.id;
   worker.activeKey = attemptKey(item.url);
+  rememberQueueAssignmentTabs(worker);
+  delete worker.assignmentOpening;
   await saveWorkers();
   return waitQueueAttemptCommitted(worker, created.id, item.url);
 }
@@ -465,6 +487,8 @@ async function watchQueueBacklog(worker) {
         await queueAuthorizationFailure(worker);
         break;
       }
+      await verifyFacQueueWindow(worker);
+      if (!await queueAssignmentBarrier(worker)) break;
       await workerScope(worker);
       const observation = await currentQueueRows(worker);
       if (!observation || pendingControl(worker)) break;
@@ -472,7 +496,9 @@ async function watchQueueBacklog(worker) {
           JSON.stringify(observation.courseSections) !== JSON.stringify(worker.queueCourseSections))
         throw new Error("The approved FAC sections changed after sign-in. Recover this same queue after verifying its saved scope.");
       delete worker.facSignInRecovery;
-      const item = reconcileQueueBacklog(worker, observation);
+      let item = reconcileQueueBacklog(worker, observation);
+      if (!await queueAssignmentBarrier(worker,observation,item)) break;
+      if (worker.assignmentAdoptUrl) item = worker.queueItems.find(value => value.state === "pending" && value.url === worker.assignmentAdoptUrl);
       await saveWorkers();
       if (!item) {
         worker.reason = "waiting-new-submission";
@@ -580,9 +606,12 @@ async function watchQueueBacklog(worker) {
           }
           if (worker.canvasDelivery) {
             if (!result.deliveryCompletion || item.delivery?.phase !== "both-confirmed") throw new Error("Canvas delivery has not verified both durable receipts. Preserve this attempt for review.");
-            await closeCompletedCanvasTab(worker,tab,item,result.deliveryCompletion);
             item.state = "submitted";
             item.reason = "Assessment and feedback were submitted with persisted receipts.";
+            watchAttempts[reservation].state = "completed";
+            await chrome.storage.session.set({ watchAttempts });
+            await saveWorkers();
+            await closeCompletedCanvasTab(worker,tab,item,result.deliveryCompletion);
           } else {
             item.state = "drafted";
             item.reason = "Verified feedback draft left open and unposted.";
@@ -599,7 +628,7 @@ async function watchQueueBacklog(worker) {
         }
       } catch (error) {
         if (error.globalQueueScope) throw error;
-        item.state = "needsReview";
+        item.state = item.delivery?.phase === "both-confirmed" ? "submitted" : "needsReview";
         item.reason = error.message || "The attempt could not be safely verified.";
         worker.inFlight = false;
       }
@@ -613,6 +642,7 @@ async function watchQueueBacklog(worker) {
       }
       clearQueueTarget(worker);
       await saveWorkers();
+      if (!await queueAssignmentBarrier(worker)) break;
     }
     if (worker.state === "pausing") worker.state = "paused";
     if (worker.state === "stopping") worker.state = "stopped";

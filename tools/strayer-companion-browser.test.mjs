@@ -120,10 +120,44 @@ try{
   const oldBefore=subsetScenario?(await send({action:'workerStatus',ownerId:'account-a',instanceId:'existing-376'})).workers[0]:null;
   const oldTabs=subsetScenario?await worker.evaluate(async id=>(await chrome.tabs.query({windowId:id})).map(tab=>({id:tab.id,url:tab.url})),otherRecord.windowId):null;
   const prepared=await send({...created.record,action:'workerPrepareQueue'});assert.ok(prepared.queueTab,prepared.error);
+  await worker.evaluate(windowId=>{
+    globalThis.__draftFixtureLive=new Set();globalThis.__draftFixturePeak=0;globalThis.__draftFixtureLifecycle=[];
+    const opened=tab=>{if(tab.windowId!==windowId||![tab.url,tab.pendingUrl].some(url=>url?.includes('/speed_grader'))||globalThis.__draftFixtureLive.has(tab.id))return;
+      globalThis.__draftFixtureLive.add(tab.id);globalThis.__draftFixturePeak=Math.max(globalThis.__draftFixturePeak,globalThis.__draftFixtureLive.size);globalThis.__draftFixtureLifecycle.push({action:'open',tabId:tab.id,at:Date.now()});};
+    chrome.tabs.onCreated.addListener(opened);chrome.tabs.onUpdated.addListener((id,change,tab)=>opened(tab));
+    chrome.tabs.onRemoved.addListener(tabId=>{if(globalThis.__draftFixtureLive.delete(tabId))globalThis.__draftFixtureLifecycle.push({action:'instructor-close',tabId,at:Date.now()});});
+  },record.windowId);
   const recipe={title:'All assignment rubric workflow',queue:config,steps:['rubricFromReport','generateFeedback'].map(kind=>({kind,target:'Reviewed assignment rubric',timeSec:0}))};
   const started=await send({...created.record,action:'workerStart',mode:'queue',queuePolicy:'existing-and-new',tabId:prepared.queueTab.id,key:fac,workflowVersion:1,recipe});assert.ok(started.worker,started.error);
+  const draftEvidence=[];
   async function drained(expected){let result;const deadline=Date.now()+180000;
-    while(Date.now()<deadline){const reply=await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-a'});result=reply.workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&['pending','drafted','skipped','needsReview','submitted'].reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===expected)break;if(result&&['blocked','paused','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
+    while(Date.now()<deadline){
+      const reply=await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-a'});result=reply.workers?.[0];
+      assert.ok((await worker.evaluate(()=>globalThis.__draftFixturePeak))<=1,'A worker opened overlapping draft tabs');
+      if(result&&['blocked','paused','stopped'].includes(result.state))throw Error(JSON.stringify(result));
+      const held=await worker.evaluate(async()=>{const w=workers.get('instance-a');if(w?.state!=='idle'||w.reason!=='waiting-assignment-closure'||w.inFlight||watchBusy.has(w.instanceId))return null;
+        const tabs=await chrome.tabs.query({windowId:w.windowId});const drafts=w.queueItems?.filter(item=>item.state==='drafted'&&tabs.some(tab=>tab.id===item.tabId))||[];
+        if(drafts.length>1)throw Error('More than one preserved draft is open for this worker');return drafts[0]?{tabId:drafts[0].tabId,url:drafts[0].url}:null;});
+      if(held){
+        const page=context.pages().find(page=>page.url()===held.url);assert.ok(page,'The preserved draft remains open until the instructor closes it');
+        const state=await page.evaluate(()=>({...window.__fixture,grade:document.querySelector('#final').value,draft:document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body.innerText,scores:[...document.querySelectorAll('input[id^="score-"]')].map(input=>input.value)}));
+        assert.equal(state.generations,1);assert.equal(state.posts,0);assert.equal(state.grade,'');assert.ok(state.draft);
+        assert.deepEqual(state.scores,held.url.includes('student_id=1001')?['7']:['10','10']);
+        const modelCount=assessments.length,openCount=(await worker.evaluate(async windowId=>(await chrome.tabs.query({windowId})).filter(tab=>tab.url?.includes('/speed_grader')).length,record.windowId));
+        assert.equal(openCount,1,'One draft is visible for this worker');
+        await worker.evaluate(async()=>watchTick(workers.get('instance-a')));await new Promise(resolve=>setTimeout(resolve,250));
+        assert.deepEqual(await worker.evaluate(()=>{const w=workers.get('instance-a');return {state:w.state,reason:w.reason,busy:watchBusy.has(w.instanceId)};}),{state:'idle',reason:'waiting-assignment-closure',busy:false});
+        assert.equal(assessments.length,modelCount,'A held draft blocks all later model assessments');
+        assert.equal((await worker.evaluate(async windowId=>(await chrome.tabs.query({windowId})).filter(tab=>tab.url?.includes('/speed_grader')).length,record.windowId)),1);
+        assert.ok(!draftEvidence.some(item=>item.url===held.url),'Drafts are never opened or generated twice');
+        draftEvidence.push({...held,state});
+        // Explicit synthetic instructor action; the extension must preserve it.
+        await worker.evaluate(tabId=>chrome.tabs.remove(tabId),held.tabId);
+        await worker.evaluate(async()=>watchTick(workers.get('instance-a')));
+      }
+      if(result?.state==='idle'&&result.queueCounts?.pending===0&&['pending','drafted','skipped','needsReview','submitted'].reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===expected&&draftEvidence.length===expected)break;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
     assert.deepEqual(result?.queueCounts,{pending:0,drafted:expected,skipped:0,needsReview:0},JSON.stringify(result));return result;
   }
   let result=await drained(subsetScenario?4:3);
@@ -142,11 +176,12 @@ try{
     assert.deepEqual(await worker.evaluate(async id=>(await chrome.tabs.query({windowId:id})).map(tab=>({id:tab.id,url:tab.url})),otherRecord.windowId),oldTabs);
   }
   assert.equal(assessments.length,subsetScenario?4:2);
-  const grading=context.pages().filter(page=>page.url().includes('/speed_grader'));assert.equal(grading.length,subsetScenario?5:3);
-  assert.deepEqual(grading.map(page=>Number(new URL(page.url()).searchParams.get('student_id'))).sort(),subsetScenario?[1000,1001,1002,1003,1004]:[1000,1001,1002]);
-  for(const page of grading){const state=await page.evaluate(()=>({...window.__fixture,grade:document.querySelector('#final').value,draft:document.querySelector('iframe[title^="Rich Text Area"]').contentDocument.body.innerText,scores:[...document.querySelectorAll('input[id^="score-"]')].map(input=>input.value)}));assert.equal(state.generations,1);assert.equal(state.posts,0);assert.equal(state.grade,'');assert.ok(state.draft);assert.deepEqual(state.scores,page.url().includes('student_id=1001')?['7']:['10','10']);}
+  const grading=context.pages().filter(page=>page.url().includes('/speed_grader'));assert.equal(grading.length,0,'Only the fixture instructor closes each verified preserved draft');
+  assert.deepEqual(draftEvidence.map(item=>Number(new URL(item.url).searchParams.get('student_id'))).sort(),subsetScenario?[1000,1001,1002,1003,1004]:[1000,1001,1002]);
+  const lifecycle=await worker.evaluate(()=>({peak:globalThis.__draftFixturePeak,events:globalThis.__draftFixtureLifecycle}));assert.equal(lifecycle.peak,1);
+  assert.deepEqual(lifecycle.events.map(event=>event.action),Array(draftEvidence.length).fill(['open','instructor-close']).flat());
   const bTabs=await worker.evaluate(async windowId=>chrome.tabs.query({windowId}),created.b);assert.equal(bTabs.length,1);assert.equal(bTabs[0].url,canvasOrigin+'/');
   assert.equal(denied.filter(url=>typeof url==='string'&&url.includes('forbidden-post')).length,0);assert.equal((await send({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
-  console.log(JSON.stringify({fixture:subsetScenario?'packaged selected-section Chromium flow':'packaged all-assignment Chromium flow',version,navigationDelayMs,counts:result.queueCounts,assessments:assessments.length,newArrivals:subsetScenario?1:0,facServed:requests.filter(request=>request.origin+request.path===fac).length,postingActions:0,windowBUntouched:true,existing376Untouched:subsetScenario,realAccountsUsed:0},null,2));
+  console.log(JSON.stringify({fixture:subsetScenario?'packaged selected-section Chromium flow':'packaged all-assignment Chromium flow',version,navigationDelayMs,counts:result.queueCounts,assessments:assessments.length,preservedDraftsVerified:draftEvidence.length,ownedAssignmentTabPeak:lifecycle.peak,tabLifecycle:lifecycle.events,newArrivals:subsetScenario?1:0,facServed:requests.filter(request=>request.origin+request.path===fac).length,postingActions:0,windowBUntouched:true,existing376Untouched:subsetScenario,realAccountsUsed:0},null,2));
 }catch(error){console.error(JSON.stringify({failure:error.message,diagnostics:await diagnostics()},null,2));throw error;}
 finally{await context?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));if(path.resolve(certificateDirectory).startsWith(path.resolve(tmpdir())+path.sep))rmSync(certificateDirectory,{recursive:true,force:true});}

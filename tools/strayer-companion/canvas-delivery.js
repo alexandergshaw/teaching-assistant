@@ -383,6 +383,9 @@ async function closeCompletedCanvasTab(worker,tab,item,completion) {
   await executeGeneralAction(worker,tab,"verifyCanvasCompletion",{...completion.nativeContext,persistedScore:completion.persistedScore},finalTop);
   if (pendingControl(worker)) return false;
   await chrome.tabs.remove(tab.id);
+  item.delivery.closeRemovalAcknowledged = true;
+  await saveWorkers();
+  if (!await queueTabClosed(tab.id)) return false;
   item.delivery.closed = true;
   await saveWorkers();
   return true;

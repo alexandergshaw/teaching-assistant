@@ -318,12 +318,12 @@ export default async function verifyIndependentPosting(deps) {
     const saved=await postingFixture(deps);
     (await saved.f.api.handle({action:'workerWindows',ownerId:'account-a'})).capabilities.canvasAssessmentCommentDelivery=false;
     saved.f.setFetch(async()=>({ok:true,json:async()=>({...saved.f.storage.dedicatedWorkflowWindows[0],workflowVersion:1,queueConfig:saved.request.recipe.queue,canvasDelivery:policy})}));
-    await saved.f.api.handle(saved.request);const result=await finishQueue(saved.f);
+    await saved.f.api.handle(saved.request);const result=await finishQueue(saved.f, undefined, {instructorCloses:true});
     assert.equal(result.state,'paused');assert.equal(saved.opened.length,0);assertNoPosting(saved.events);
   });
   await check('independent posting omitted policy preserves legacy drafts and never submits or closes',async()=>{
     const native=await postingFixture(deps);
-    await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+    await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0});
     assertNoPosting(native.events);
     for(const [id,page] of native.pages){
@@ -332,7 +332,7 @@ export default async function verifyIndependentPosting(deps) {
       assert.ok(page.body.innerText);assert.equal(page.lab.grade.value,'');
     }
     for(let i=0;i<3;i++)native.f.fireAlarm('ta-worker:instance-a');
-    await finishQueue(native.f);assertNoPosting(native.events);
+    await finishQueue(native.f, undefined, {instructorCloses:true});assertNoPosting(native.events);
     assert.equal(native.events.filter(event=>event.action==='generate').length,3);
     assert.equal(native.f.tabs.get(2).windowId,102);
   });
@@ -342,7 +342,7 @@ export default async function verifyIndependentPosting(deps) {
       if(url===rows[0].url)page.body.innerText='Existing instructor feedback';
       else page.lab.grade.value='18';
     }});
-    await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+    await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
     assert.equal(result.queueCounts.skipped,2);assertNoPosting(native.events);
     assert.equal(native.events.length,0);
     for(const [id,page] of native.pages){

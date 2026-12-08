@@ -56,7 +56,7 @@ function fixture(initialStorage = {}) {
   let frames = [{ frameId: 10, parentFrameId: 0, url: preview, documentId: 'report-doc', frameType: 'sub_frame', documentLifecycle: 'active' }];
   let injectionMode;
   const context = vm.createContext({ URL, URLSearchParams, console, Set, AbortController, importScripts:(...files)=>files.forEach(file=>vm.runInContext(readFileSync(new URL(file,extensionDirectory),'utf8'),context)), fetch:async request=>({ok:true,json:async()=>{const instanceId=new URL(request).searchParams.get('instanceId');const worker=storage.workerInstances?.find(worker=>worker.instanceId===instanceId);return worker ? {ownerId:worker.ownerId,windowId:worker.windowId,institutionId:worker.institutionId,institutionOrigin:worker.institutionOrigin,bindingToken:worker.bindingToken} : null;}}), navigator:{onLine:true}, crypto: { randomUUID: () => `test-key-${++uuid}` },
-    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock}, clearTimeout,
+    getComputedStyle: () => ({ visibility: 'visible' }), Date: {now: () => clock,parse:Date.parse}, clearTimeout,
     setTimeout(fn, delay) { if (delay >= 1000) return setTimeout(fn, delay); clock += 250; for (const callback of deferred.splice(0)) callback(); fn(); },
     chrome: { action: {onClicked: {addListener(fn) {bind = fn;}}, async setBadgeText() {}},
       storage: {session: {async get(key) {return {[key]:structuredClone(storage[key])};}, async set(value) {Object.assign(storage,structuredClone(value));}, async remove(key) {delete storage[key];}}},
@@ -77,7 +77,7 @@ function fixture(initialStorage = {}) {
         return [{frameId: isReport ? 10 : 0, documentId: target.documentIds[0], result: await injected(...args)}];
       }}, runtime: {onMessageExternal: {addListener(fn) {external = fn;}}} },
   });
-  vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe };', context);
+  vm.runInContext(source + '\nglobalThis.api = { handle, attemptKey, parseReport, pageAction, parseReplayRecipe, testClock:()=>Date.now(), enableDeliveryForTest(){workerCapabilities.canvasAssessmentCommentDelivery=true;} };', context);
   context.TextEncoder=TextEncoder;context.crypto.subtle=webcrypto.subtle;
   const replay = steps => context.api.handle({action: 'replay', id: 1, key: context.api.attemptKey(url), recipe: {title: 'Quiz draft', steps: steps.map(kind => ({kind, target: 'Course details', timeSec: 0}))}});
   return {api: context.api, chrome: context.chrome, replay, bind, external, tabs, body, rating, selected, nav, navs, input, finalGrade, trigger, middle, assignment, disclosure, exact, reportDoc, frame,alarms,fireAlarm(name){alarmListener({name});},setFetch(fn){context.fetch=fn;},setOnline(value){context.navigator.onLine=value;},
@@ -398,7 +398,7 @@ await check('watch owner probe never sends student data and pauses on signed-out
   for(const outcome of ['signed-out','other-owner','network']){
     const f=fixture();const request={...await workerRequest(f),mode:'watch'};let calls=0;
     f.setFetch(async (url,options)=>{calls++;const probe=new URL(url);assert.equal(probe.origin+probe.pathname,'https://teaching-assistant-pi.vercel.app/api/recorded-grading-workflows');assert.equal(probe.searchParams.get('probe'),'owner');assert.equal(probe.searchParams.get('workflowId'),'workflow-a');assert.equal(probe.searchParams.get('instanceId'),'instance-one');assert.equal([...probe.searchParams].length,3);assert.equal(options.credentials,'include');assert.equal(options.cache,'no-store');assert.equal(options.redirect,'error');if(outcome==='network')throw Error('Offline');return {ok:outcome!=='signed-out',json:async()=>({ownerId:'account-b'})};});
-    await f.api.handle(request);const result=await drainWorker(f);assert.equal(result.state,'paused');assert.equal(result.reason,'reauthentication-required');assert.equal(calls,1);assert.equal(f.rating.clicks,undefined);assert.equal(f.alarms.size,0);
+    await f.api.handle(request);const result=await drainWorker(f);assert.equal(result.state,'paused');assert.equal(result.reason,'reauthentication-required');assert.equal(calls,outcome==='network'?2:1);assert.equal(f.rating.clicks,undefined);assert.equal(f.alarms.size,0);
   }
 });
 await check('watch fails closed on missing final grade evidence and offline LMS',async()=>{
@@ -1122,6 +1122,7 @@ await check('backlog preserves matching attempt already open in another window w
 });
 await (await import('./strayer-companion-assessment.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts});
 await (await import('./strayer-companion-sections.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts,element,reportText});
+await (await import('./strayer-companion-delivery-engine.test.mjs')).default({check,backlogFixture,facRows,queueConfig,finishQueue,counts});
 await check('downloaded companion package exactly matches the reviewed extension source',async()=>{
   const zip=await JSZip.loadAsync(readFileSync(new URL('../public/strayer-companion.zip',import.meta.url)));
   const expected=readdirSync(new URL('./strayer-companion/',import.meta.url)).sort();
@@ -1140,7 +1141,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, '1.5.1');
+  assert.equal(manifest.version, process.env.COMPANION_EXPECTED_VERSION || '1.6.0');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [
@@ -1148,6 +1149,9 @@ await check('downloaded companion package exactly matches the reviewed extension
     'https://fac.strayer.edu/*', 'https://teaching-assistant-pi.vercel.app/*'
   ].sort());
 });
+await (await import('./strayer-companion-runtime.test.mjs')).default({check,backlogFixture,facRows,finishQueue,counts,clickCount});
+await (await import('./strayer-companion-queue-recovery.test.mjs')).default({check,backlogFixture,facRows,finishQueue,clickCount});
+await (await import('./strayer-companion-runtime-independent.test.mjs')).default({check,backlogFixture,facRows,finishQueue,counts,clickCount});
 await import('./strayer-companion-windows.test.mjs');
 await import('./strayer-companion-queue.test.mjs');
 console.log(`${passed} executable companion regression checks passed.`);

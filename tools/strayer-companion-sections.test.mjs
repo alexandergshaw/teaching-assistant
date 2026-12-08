@@ -65,6 +65,7 @@ export default async function verifySections({check,backlogFixture,queueConfig,f
     await f.api.handle(request);const result=await finishQueue(f);
     assert.deepEqual(counts(result),{pending:0,drafted:4,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances));
     assert.deepEqual([...dom.state.selected].sort(),wanted);assert.deepEqual(opened,rows.slice(0,4).map(row=>row.url));assert.equal(payloads.length,3);
+    assert.deepEqual(Array.from(result.queueDiagnostics.verifiedSections),wanted,'public section proof must exclude other CIS110 sections and CIS376');
     assert.equal(dom.state.events.some(event=>event.type==='change'&&event.value===course),false,'subset must use individual native section controls');
     assert.deepEqual((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'existing-376'})).workers[0],before);assert.equal(f.tabs.get(2).windowId,102);
     const fresh={...rows[3],url:attempt(3300)};rows.push(fresh,{...rows[4],url:attempt(3301)});dom.render();f.fireAlarm('ta-worker:instance-a');

@@ -8,8 +8,19 @@ async function generalAttemptAction(expectedUrl, action, context) {
     const text = element => norm(element?.innerText ?? element?.textContent);
     const fail = message => { throw new Error(message); };
     const loading = message => { const error = new Error(message); error.retryableAssignmentReadiness = true; throw error; };
+    const nativeUrl = raw => {
+      try {
+        const value=new URL(raw),params=value.searchParams;
+        if(value.origin!=="https://canvas.strayer.edu"||value.hash||value.username||value.password||!/\/courses\/[1-9][0-9]*\/gradebook\/speed_grader\/?$/.test(value.pathname)||
+          [...params.keys()].some(key=>!["assignment_id","student_id","facAttempt","anonymous_id"].includes(key))||
+          ["assignment_id","student_id"].some(key=>params.getAll(key).length!==1||!/^[1-9][0-9]*$/.test(params.get(key)||""))||
+          ["facAttempt","anonymous_id"].some(key=>params.getAll(key).length>1)||params.has("facAttempt")&&!/^[1-9][0-9]*$/.test(params.get("facAttempt"))||
+          params.has("anonymous_id")&&(!/^[A-Za-z0-9_-]{1,128}$/.test(params.get("anonymous_id"))||!params.has("facAttempt")))return null;
+        params.sort();return value.href;
+      }catch{return null;}
+    };
     const guard = () => {
-      if (location.href !== expectedUrl || navigator.onLine === false) fail("The assignment document changed or is offline.");
+      if (!nativeUrl(expectedUrl) || nativeUrl(location.href)!==nativeUrl(expectedUrl) || navigator.onLine === false) fail("The assignment document changed or is offline.");
     };
     guard();
     const url = new URL(expectedUrl);
@@ -112,7 +123,12 @@ async function generalAttemptAction(expectedUrl, action, context) {
     const eligible = !norm(grades[0].value) && !occupied() && !rubricCommentDraft && !priorComments.length && rows.every(row => !norm(row.input.value) && !row.selected);
     if (action === "inspect") return { ok: true, value: { title: titles[0], revision, preview, proof, rubric, eligible,
       ...(priorComments.some(element => !commentRevision(element)) ? { reviewReason: "Prior published feedback could not be attributed to this submission revision. It was preserved for review." } : {}) } };
-    if (proof !== context.proof || JSON.stringify(rubricValues(rubric)) !== JSON.stringify(rubricValues(context.rubric)) || norm(grades[0].value) || occupied() || rubricCommentDraft || priorComments.length)
+    const delivery = ["submitCanvasAssessment","submitCanvasComment"].includes(action);
+    const completion = action === "verifyCanvasCompletion";
+    const allowedSavedGrade = (action === "submitCanvasComment" || completion) && Number.isFinite(context.persistedScore) &&
+      norm(grades[0].value) && Number(grades[0].value) === context.persistedScore;
+    if (proof !== context.proof || JSON.stringify(rubricValues(rubric)) !== JSON.stringify(rubricValues(context.rubric)) || norm(grades[0].value) && !allowedSavedGrade ||
+        action !== "captureDraft" && !delivery && occupied() || rubricCommentDraft || !completion && priorComments.length)
       fail("The attempt, submission, rubric, grade or draft changed. Existing work was preserved.");
     const applied = context.applied || [];
     for (const row of rows) {
@@ -123,6 +139,40 @@ async function generalAttemptAction(expectedUrl, action, context) {
         if (!rating || row.selected !== rating.id || !norm(row.input.value) || Number(row.input.value) !== rating.points)
           fail("A previously selected native rating changed. Review the preserved rubric.");
       } else if (row.selected || norm(row.input.value)) fail("The rubric acquired an existing rating. It was preserved.");
+    }
+    if (action === "captureDraft") {
+      if (applied.length !== rows.length || !text(editor) || text(editor).length > 64000 || editor.innerHTML.length > 128000 ||
+          editor.querySelector("img,video,audio,iframe,object,embed,svg,canvas,table,input,[data-mce-object],[data-mce-p-object]"))
+        fail("A complete supported generated draft is required for delivery preparation.");
+      // Private only: a future durable delivery plan binds exact HTML and text,
+      // selection and document proof. It never enters worker/account status.
+      return { ok: true, value: { proof, revision, rubric, applied, commentText: text(editor), commentHtml: editor.innerHTML } };
+    }
+    if (completion) {
+      if (applied.length !== rows.length || occupied()) fail("New edits appeared after delivery. The tab was preserved.");
+      return {ok:true,value:{verified:true}};
+    }
+    if (delivery) {
+      if ([...document.querySelectorAll("input,select,[role='checkbox'],[role='radio']")].some(control=>
+          /group[_-]?comment|comment.*group/i.test(control.getAttribute("name")||"") || visible(control) &&
+          /\b(?:group comment|group members|entire group|whole group|send to.*group|post to.*group)\b/i.test(norm([
+            control.getAttribute("aria-label"),control.getAttribute("title"),control.closest("label")?.textContent,
+            ...[...(control.labels||[])].map(label=>label.textContent)].join(" ")))))
+        fail("Group-recipient controls are unsupported for individual Canvas delivery.");
+      const phase = action === "submitCanvasAssessment" ? "reserve-assessment" : "reserve-comment";
+      if (context.reservedPhase !== phase || applied.length !== rows.length || !context.commentText ||
+          text(editor) !== context.commentText || editor.innerHTML !== context.commentHtml)
+        fail("The reserved delivery plan or exact generated draft changed. Nothing was submitted.");
+      const label = action === "submitCanvasAssessment" ? "Submit Assessment" : "Submit Comment";
+      const matches = [...document.querySelectorAll("button")].filter(button => visible(button) && text(button) === label);
+      const trigger = matches.length === 1 ? matches[0] : null;
+      if (!trigger || trigger.disabled || trigger.getAttribute("aria-disabled") === "true" || trigger.getAttribute("type")?.toLowerCase() !== "button" ||
+          trigger.form || trigger.closest("form,a[href]") || trigger.hasAttribute("form") || trigger.hasAttribute("formaction"))
+        fail("The exact unassociated native delivery control is unavailable. Nothing was submitted.");
+      guard();
+      dispatched = true;
+      trigger.click();
+      return { ok: true, value: { action }, dispatched };
     }
     if (action === "verify") return { ok: true, value: { verified: true } };
     if (action === "rating") {
@@ -246,16 +296,26 @@ async function assignmentFingerprint(value) {
 function assignmentSourceValues(source) {
   return [source.source, source.text, source.pages || null];
 }
-async function inspectGeneralAttempt(worker, tab, item) {
+async function inspectGeneralAttempt(worker, tab, item, deliverQuiz = false) {
   const assignment = facAssignmentIdentity(item.title, item.url);
   if (!assignment) throw new Error("The FAC assignment title and explicit attempt revision conflict.");
   await workerScope(worker);
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
-  const tops = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
+  const tops = frames.filter(frame => frame.frameId === 0 && sameNativeQueueUrl(frame.url,tab.url) && frame.frameType === "outermost_frame" && frame.documentLifecycle === "active" && frame.documentId);
   if (!tops.length) throw Object.assign(new Error("Waiting for the native assignment document."), { retryableAssignmentReadiness: true });
   if (tops.length !== 1) throw new Error("The native assignment document is unavailable.");
   const native = await execute(tab.id, generalAttemptAction, [tab.url, "inspect", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash }], tops[0]);
+  if(!verifyQueueNativeTab(worker,tab,true))throw new Error("The native attempt alias or numeric identity changed before attestation.");
   if (!native.eligible) return native;
+  if (deliverQuiz) {
+    const quiz = await readReport(tab, queueConfiguration(worker).courseCode, item.week, item.title);
+    if (quiz.top.documentId !== tops[0].documentId || quiz.preview.frameIndex !== native.preview.frameIndex || quiz.preview.src !== native.preview.src)
+      throw new Error("The quiz report changed during the native rubric check.");
+    const eligibility = await execute(tab.id, pageAction, [tab.url, "watchEligibility", "", quiz], quiz.top);
+    if (eligibility.eligible !== true) return { ...native, eligible: false };
+    const fingerprint = await assignmentFingerprint([native.proof, reportFingerprint(quiz)]);
+    return { ...native, quiz, frame: quiz.frame, top: quiz.top, submission: { fingerprint } };
+  }
   const origin = new URL(native.preview.src).origin;
   if (![canvasOrigin, reportOrigin].includes(origin)) throw new Error("The submitted artifact has an unsupported preview origin.");
   const direct = frames.filter(frame => frame.parentFrameId === 0 && [canvasOrigin, reportOrigin].includes(new URL(frame.url).origin) && frame.frameType === "sub_frame" && frame.documentLifecycle === "active" && frame.documentId);
@@ -268,7 +328,7 @@ async function inspectGeneralAttempt(worker, tab, item) {
   return { ...native, top: tops[0], frame: children[0], submission: { ...source, fingerprint } };
 }
 
-async function readyGeneralAttempt(worker, tab, item) {
+async function readyGeneralAttempt(worker, tab, item, deliverQuiz = false) {
   const until = Date.now() + 25000;
   let documentId;
   let reason;
@@ -276,14 +336,15 @@ async function readyGeneralAttempt(worker, tab, item) {
     if (pendingControl(worker)) return null;
     await workerScope(worker);
     const current = await boundTab(tab.id, worker.activeKey);
-    if (current.pendingUrl || current.url !== tab.url || current.windowId !== worker.windowId)
+    if (current.pendingUrl || !verifyQueueNativeTab(worker,current) || current.windowId !== worker.windowId)
       throw new Error("The assignment changed while its native controls were loading.");
+    tab.url=current.url;
     const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
-    const tops = frames.filter(frame => frame.frameId === 0 && frame.url === tab.url && frame.documentLifecycle === "active" && frame.documentId);
+    const tops = frames.filter(frame => frame.frameId === 0 && sameNativeQueueUrl(frame.url,tab.url) && frame.documentLifecycle === "active" && frame.documentId);
     if (tops.length > 1 || documentId && (tops.length !== 1 || tops[0].documentId !== documentId))
       throw new Error("The assignment document changed while native controls were loading.");
     if (tops.length === 1) documentId = tops[0].documentId;
-    try { return await inspectGeneralAttempt(worker, current, item); }
+    try { return await inspectGeneralAttempt(worker, current, item, deliverQuiz); }
     catch (error) {
       if (!error.retryableAssignmentReadiness || error.dispatched) throw error;
       reason = error;
@@ -295,8 +356,12 @@ async function readyGeneralAttempt(worker, tab, item) {
 
 async function confirmGeneralSource(worker, tab, report) {
   await workerScope(worker);
+  if (report.quiz) {
+    await confirmReport(tab, report.quiz, queueConfiguration(worker).courseCode);
+    return;
+  }
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
-  if (!frames.some(frame => frame.frameId === 0 && frame.url === tab.url && frame.documentId === report.top.documentId && frame.documentLifecycle === "active") ||
+  if (!frames.some(frame => frame.frameId === 0 && sameNativeQueueUrl(frame.url,tab.url) && frame.documentId === report.top.documentId && frame.documentLifecycle === "active") ||
       !frames.some(frame => frame.frameId === report.frame.frameId && frame.url === report.frame.url && frame.documentId === report.frame.documentId && frame.documentLifecycle === "active"))
     throw new Error("The assessed assignment or submitted artifact document changed.");
   const source = await execute(tab.id, readGeneralSubmission, [report.frame.url, report.preview.frameIndex], report.frame);
@@ -362,14 +427,14 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
   runningAttempts.add(key);
   running.add(tab.id);
   try {
-    const ratings = await assessGeneralAttempt(worker, tab, report, item);
+    const ratings = report.quiz ? quizReportRatings(report.quiz.correct, report.rubric) : await assessGeneralAttempt(worker, tab, report, item);
     const queue = await currentQueueRows(worker);
     if (!queue || pendingControl(worker)) throw new Error("The queue was paused before the assessed rubric was applied.");
     const current = queue.rows.filter(row => canonicalQueueAttempt(row.url) === item.url);
     if (!current.length || current.some(row => row.title !== item.title || row.learnerHash !== item.learnerHash || item.section && row.courseCode !== item.section) ||
         JSON.stringify(queue.courseSections) !== JSON.stringify(worker.queueCourseSections))
       throw new Error("The current FAC assignment, learner or approved sections changed while assessment was pending.");
-    const fresh = await inspectGeneralAttempt(worker, await boundTab(tab.id, key), item);
+    const fresh = await inspectGeneralAttempt(worker, await boundTab(tab.id, key), item, Boolean(report.quiz));
     if (!fresh.eligible || fresh.submission?.fingerprint !== report.submission.fingerprint) throw new Error("The submitted work or rubric changed while it was assessed. Existing work was preserved.");
     const applied = [];
     for (const choice of ratings) {
@@ -405,6 +470,19 @@ async function gradeGeneralAttempt(worker, tab, item, report) {
     if (pendingControl(worker)) throw new Error("Assessment stopped before feedback dispatch. Its draft tab was preserved.");
     const status = await execute(tab.id, generalAttemptAction, [tab.url, "generate", { title: assignment.title, facTitle: item.title, facRevision: assignment.revision, learnerHash: item.learnerHash, proof: report.proof, rubric: report.rubric, applied }], report.top);
     await chrome.storage.session.set({ [generationKey]: { url: tab.url, createdAt: Date.now(), verified: true } });
+    if (worker.canvasDelivery) {
+      const deliveryCompletion = await deliverCanvasAttempt(worker,tab,item,report,applied);
+      return {status:"Canvas assessment and feedback have positive persisted receipts.",deliveryCompletion};
+    }
     return { status };
   } finally { runningAttempts.delete(key); running.delete(tab.id); }
+}
+
+function quizReportRatings(correct, rubric) {
+  if (!Number.isSafeInteger(correct) || correct < 0 || rubric.length !== 1 ||
+      !/\bnumber of correct quiz answers\b/i.test(rubric[0].description)) throw new Error("This quiz requires a native rubric for the number of correct quiz answers.");
+  const matching = rubric[0].ratings.filter(rating =>
+    String(correct) === /(?:^|\s)(\d+) correct\./i.exec(rating.description)?.[1]);
+  if (matching.length !== 1) throw new Error("The verified report count has no unique native rubric rating.");
+  return [{ criterionId: rubric[0].id, ratingId: matching[0].id }];
 }

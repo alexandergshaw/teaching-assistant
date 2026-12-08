@@ -160,6 +160,9 @@ export function useWorkflowManager() {
     recordedQueueConfigurationAvailable: browser?.epoch === auth.epoch && browser.recordedQueueConfigurationAvailable,
     generalAssignmentAssessmentAvailable: browser?.epoch === auth.epoch && browser.generalAssignmentAssessmentAvailable,
     selectedFacSectionsAvailable: browser?.epoch === auth.epoch && browser.selectedFacSectionsAvailable,
+    canvasAssessmentCommentDeliveryAvailable: browser?.epoch === auth.epoch && browser.canvasAssessmentCommentDeliveryAvailable,
+    queueRecoveryAvailable: browser?.epoch === auth.epoch && browser.queueRecoveryAvailable,
+    canvasReviewQueueAvailable: browser?.epoch === auth.epoch && browser.canvasReviewQueueAvailable,
     watchAvailable: browser?.epoch === auth.epoch && browser.watchAvailable,
     workers, setNotice, setError,
   };

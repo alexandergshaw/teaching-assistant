@@ -74,6 +74,29 @@ function database() {
 }
 
 describe("recorded workflow manager persistence with real domain and CAS code", () => {
+  it("returns the saved version transition and original execution recipe only to the bound Strayer instance", async () => {
+    const { db, tables } = database();
+    tables.institution_fields[0].fields = [{ id: "lmsUrl", value: "https://canvas.strayer.edu/" }];
+    const queueRecipe = { title: "Assignment review", steps: [{ kind: "rubricFromReport", target: "Report", timeSec: 0 }, { kind: "generateFeedback", target: "Feedback", timeSec: 1 }],
+      queue: { source: "strayer-needs-grading", courseCode: "CIS110", sections: ["030", "033"], assignment: "all-assignments", weeks: [], policy: "existing-and-new" } };
+    await changeWorkflowManager(db, "a", { ...save, recipe: queueRecipe });
+    await changeWorkflowManager(db, "a", { action: "assign", workflowId, institutionIds: ["SCHOOL@old"], previousInstitutionIds: [] });
+    await changeWorkflowManager(db, "a", { action: "createInstance", workflowId, id: firstId, institutionId: "SCHOOL@old", windowId: 11 });
+    await changeWorkflowManager(db, "a", { action: "bindInstance", workflowId, instanceId: firstId, windowId: 11, bindingToken: secondId });
+    await changeWorkflowManager(db, "a", { action: "renameWorkflow", workflowId, previousName: queueRecipe.title, name: "Sections 30 and 33" });
+    const optIn = { action: "setCanvasDelivery", workflowId, expectedVersion: 1, canvasDelivery: { kind: "canvas-assessment-and-comment", protocol: 1, closeCompletedTabs: "automation-created-only" } };
+    await changeWorkflowManager(db, "a", optIn);
+    expect(await getInstanceScope(db, "a", workflowId, firstId, true)).toMatchObject({ workflowVersion: 2, canvasDeliveryPreviousVersion: 1,
+      canvasDelivery: optIn.canvasDelivery, executionRecipe: queueRecipe, institutionId: "SCHOOL@old", windowId: 11, bindingToken: secondId });
+    await expect(getInstanceScope(db, "b", workflowId, firstId, true)).rejects.toMatchObject({ status: 404 });
+    const entry = tables.recording_account_state[0].value as { workflow: Record<string, unknown> };
+    entry.workflow.canvasDeliveryPreviousVersion = 2;
+    await expect(getInstanceScope(db, "a", workflowId, firstId)).rejects.toThrow("Unreadable saved workflow");
+    delete entry.workflow.canvasDeliveryPreviousVersion;
+    expect(await getInstanceScope(db, "a", workflowId, firstId)).not.toHaveProperty("executionRecipe");
+    await changeWorkflowManager(db, "a", { ...optIn, expectedVersion: 2, canvasDelivery: null });
+    expect(await getInstanceScope(db, "a", workflowId, firstId)).not.toHaveProperty("canvasDelivery");
+  });
   it("persists cosmetic workflow and browser renames through account CAS without changing authorization or execution identity", async () => {
     const fixture = database();
     await changeWorkflowManager(fixture.db, "a", save);

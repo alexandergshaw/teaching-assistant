@@ -7,7 +7,7 @@ import type { LoopState } from './types';
 import type { LoopStore } from './store';
 import { validateScopeProposal, validateCriteriaProposal, validatePlanProposal } from './routing-validation';
 
-export const stageRoles: Record<string, DispatchRole> = {scope:'specialist',criteria:'criteria',design:'architect',plan:'planner','test-design':'test-designer',implementation:'implementer',verification:'verifier','whole-change-review':'specialist','final-report':'finalizer'};
+export const stageRoles: Record<string, DispatchRole> = {scope:'specialist',criteria:'criteria',design:'architect',plan:'planner','test-design':'test-designer',implementation:'implementer','testing-phase':'verifier',verification:'verifier','whole-change-review':'specialist','final-report':'finalizer'};
 export function artifactPath(config: RoutingConfig, item: string, kind: string, version: number): string {
   const filename = `${encodeURIComponent(item)}-${encodeURIComponent(kind)}-${version}.json`;
   const result = `${config.grant.artifactDirectory}/${filename}`; safePath(result); return result;
@@ -46,6 +46,7 @@ export function validatePlanScope(plan: PlanProposal, state: LoopState, config: 
 
 function taskInstructions(kind: string, purpose: TaskSpec['purpose']): string {
   const base = `Perform ${purpose} for ${kind}. Return the exact structured outcome. Preserve accepted inputs, role independence, source ownership and the substantive review budget.`;
+  if(kind==='testing-phase')return `${base} The testing phase is mandatory even when the rest of the workflow is skipped. Follow docs/AGNOSTIC_LOOP_USAGE.md#mandatory-testing-phase and TestingPhaseReport in src/tools/agnostic-loop/testing-phase.ts. Retain all nine category applicability decisions, actual runner/independently reviewed browser observations, failures and retests. Missing access remains an explicit post-deploy pending live case; never relabel synthetic evidence as live or fabricate provider identity.`;
   if (purpose === 'transcription') return base;
 
   const edgeCard = 'Apply docs/loop/change-stress-testing.md#edge-case-research-and-execution.';
@@ -91,7 +92,7 @@ export function taskFor(state:LoopState, context:ActionContext, kind:string, pur
   const plan = checkedPlan(context,item.id), build = wave ? plan?.waves.find(w => w.id === wave) : null;
   const sourceAffected = purpose === 'review' || purpose === 'transcription' ? [] : build?.affectedPaths ?? [];
   const sourceWrites = purpose === 'review' || purpose === 'transcription' ? [] : build?.writePaths ?? [];
-  const gateNames = purpose === 'review' ? [] : kind === 'verification' || kind === 'final-report' ? item.requiredGates : build?.gateNames ?? [];
+  const gateNames = purpose === 'review' ? [] : kind === 'verification' || kind === 'testing-phase' || kind === 'final-report' ? item.requiredGates : build?.gateNames ?? [];
   return { id:`${activity}:${purpose}:${version}:round${a?.rounds ?? 0}`,item:item.id,activity,kind,role:purpose === 'review' ? 'checker' : purpose === 'transcription' ? 'transcriber' : kind.startsWith('implementation-wave:') ? 'implementer' : stageRoles[kind] ?? 'specialist',purpose,requirementIds:build?.requirements ?? item.criteria,acceptedInputs:inputs,affectedPaths:[...sourceAffected,...files],writePaths:[...sourceWrites,...files],resources:[...new Set(['dispatch-workspace',...gateNames.flatMap(g => state.policy.gates[g]?.resources ?? [])])],artifactIds,gateNames,wave,instructions:taskInstructions(kind, purpose) };
 }
 export async function verifySelection(selection:BacklogSelection):Promise<void> {

@@ -9,6 +9,10 @@ import { exportPacket, importResult } from './adapter';
 import { reconcileOperation, recoverOperations, runGate } from './runner';
 
 export async function dispatch(args: string[]): Promise<unknown> {
+  if(args[0]==='testing-check'){
+    const result=await (await import('./testing-check')).checkTestingHandoff(args.slice(1));
+    if(!result.complete)process.exitCode=2;return result;
+  }
   if (['dispatch', 'drive', 'doctor', 'explain', 'mcp'].includes(args[0])) return (await import('./dispatch-cli')).dispatchAutomatic(args);
   const positional: string[] = []; const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {

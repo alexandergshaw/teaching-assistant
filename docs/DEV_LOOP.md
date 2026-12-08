@@ -253,9 +253,11 @@ the separate main-delivery proof documented in the
 If the owner directs another target, verify publication there and report the
 main-only proof's scope.
 
-For ordinary non-loop work, invoke `npm run delivery:check -- <full-candidate-commit>`
+For ordinary non-loop work, the complete testing phase remains mandatory. Invoke
+`npm run delivery:check -- <full-candidate-commit> --testing-state <store> --testing-item <item>`
 before reporting main delivery. It checks ancestry against live `origin/main` and
-fails closed if the remote cannot be verified or its commit is unavailable locally.
+requires accepted testing evidence for that exact candidate and repository checkout.
+It fails closed if testing is unproven, the remote cannot be verified or its commit is unavailable locally.
 Fetch and retry when instructed; a cherry-pick needs separate equivalence evidence.
 This command is manually invoked, not an automatic Codex hook. It does not verify
 review, clean worktree paths, or deployment.

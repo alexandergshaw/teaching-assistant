@@ -1,5 +1,6 @@
 importScripts("workflow-windows.js");
 importScripts("submission-queue.js");
+importScripts("assignment-tab-barrier.js");
 importScripts("assignment-assessment.js");
 importScripts("canvas-delivery.js");
 importScripts("canvas-review-queue.js");
@@ -298,7 +299,8 @@ const workerSnapshot = worker => {
   // These fields contain execution state and native attempt evidence private to the companion.
   for (const field of ["recipe", "resumeToken", "authorizationReason", "activeNativeUrl", "activeNativeFrozen", "queueBaseline",
     "queueCandidate", "queueTitle", "queueFilters", "queueScope", "queueCourseSections", "queueItems",
-    "reviewOpening", "reviewTabId", "reviewRevision", "reviewedRevisions", "facSignInRecovery"]) delete snapshot[field];
+    "reviewOpening", "reviewTabId", "reviewRevision", "reviewedRevisions", "facSignInRecovery",
+    "assignmentTabs", "assignmentOpening", "assignmentAdoptUrl", "assignmentCourseIds"]) delete snapshot[field];
   return queueBacklog(worker) ? { ...snapshot, queueCounts: queueBacklogCounts(worker), queueDiagnostics: queueDiagnostics(worker) } : snapshot;
 };
 async function saveWorkers() {
@@ -444,6 +446,8 @@ async function workerAction(message) {
     if (message.queuePolicy) worker.queuePolicy = message.queuePolicy;
     worker.queueItems = previous?.queueItems || [];
     worker.queueInitialized = previous?.queueInitialized || false;
+    for (const field of ["assignmentTabs","assignmentOpening","assignmentCourseIds","reviewTabId","reviewOpening"])
+      if (previous?.[field] !== undefined) worker[field] = previous[field];
   }
   if (mode === "queue") {
     if (worker.key !== facQueueUrl || recipe.steps.length !== 2 || recipe.steps[1].kind !== "generateFeedback" || !message.dedicatedWindowSession || (previous && previous.dedicatedWindowSession !== message.dedicatedWindowSession)) throw new Error("Select the bound FAC Needs Grading tab in this dedicated Strayer window and a rubric plus feedback workflow.");
@@ -469,7 +473,13 @@ async function workerAction(message) {
     await saveWorkers();
     return { worker: workerSnapshot(worker) };
   }
-  try { await workerScope(worker); await saveWorkers(); }
+  try {
+    if (queueBacklog(worker)) {
+      await verifyFacQueueWindow(worker);
+      if (!await queueAssignmentBarrier(worker)) return {worker:workerSnapshot(worker)};
+    }
+    await workerScope(worker); await saveWorkers();
+  }
   catch (error) {
     if (mode === "queue" && worker.authorizationReason === "temporary-unavailable") await queueAuthorizationFailure(worker);
     else { worker.state = "blocked"; worker.reason = "scope-unavailable"; worker.status = error.message; }

@@ -42,14 +42,14 @@ export default async function verifyDeliveryEngine(deps) {
     return Object.assign(native,{rows});
   }
   await deps.check('engine posting authorized configured general submits exact native assessment and comment receipts then closes one owned tab at a time',async()=>{
-    const {f,request,events}=await fixture();await f.api.handle(request);const done=await deps.finishQueue(f);
+    const {f,request,events}=await fixture();await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.submitted,3,JSON.stringify(f.storage.workerInstances.map(worker=>worker.queueItems)));assert.equal(done.queueCounts.needsReview,0);assert.equal(done.queueCounts.drafted,0);
     assert.deepEqual(events.filter(event=>event.action!=='generate').map(event=>event.action),Array(3).fill(['reserve-assessment','assessment','confirm-assessment','reserve-comment','comment','confirm-comment','close']).flat());
     assert.equal(events.filter(event=>event.action==='close').length,3);
     assert.ok(f.tabs.has(2),'B stays idle');assert.ok(f.tabs.has(3),'FAC stays open');
   });
   await deps.check('engine posting native opaque aliases and reordered numeric parameters retain canonical ledger identity and close correct owned tabs',async()=>{
-    const {f,request,events}=await fixture({nativeAlias:true});await f.api.handle(request);const done=await deps.finishQueue(f);
+    const {f,request,events}=await fixture({nativeAlias:true});await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.submitted,3,JSON.stringify(f.storage.workerInstances.map(worker=>worker.queueItems)));
     assert.equal(done.queueCounts.needsReview,0);assert.equal(events.filter(event=>event.action==='close').length,3);
     assert.ok(events.filter(event=>event.action==='close').every(event=>event.url.includes('anonymous_id=')));
@@ -60,23 +60,23 @@ export default async function verifyDeliveryEngine(deps) {
     assert.equal(response.worker.state,'paused');assert.deepEqual(events,[]);
   });
   await deps.check('engine posting denied reservation preserves draft and never submits or closes',async()=>{
-    const {f,request,events}=await fixture({denyReserve:true});await f.api.handle(request);const done=await deps.finishQueue(f);
+    const {f,request,events}=await fixture({denyReserve:true});await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.submitted,0);assert.equal(done.queueCounts.needsReview,3);
     assert.equal(events.filter(event=>['assessment','comment','close'].includes(event.action)).length,0);
   });
   await deps.check('engine posting quiz delivery refuses without draft-only or generic assessment fallback',async()=>{
-    const {f,request,events}=await fixture({rows:deps.facRows(1)});await f.api.handle(request);const done=await deps.finishQueue(f);
+    const {f,request,events}=await fixture({rows:deps.facRows(1)});await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.needsReview,1);assert.equal(done.queueCounts.submitted,0);assert.equal(done.queueCounts.drafted,0);assert.deepEqual(events,[]);
   });
   await deps.check('engine posting assessment response loss is isolated and never retried or followed by comment or close',async()=>{
-    const {f,request,events}=await fixture({assessment:'lost-response'});await f.api.handle(request);const done=await deps.finishQueue(f);
+    const {f,request,events}=await fixture({assessment:'lost-response'});await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.submitted,0);assert.equal(done.queueCounts.needsReview,3);
     assert.equal(events.filter(event=>event.action==='assessment').length,3);assert.equal(events.filter(event=>['comment','close','confirm-assessment'].includes(event.action)).length,0);
-    f.fireAlarm('ta-worker:instance-a');await deps.finishQueue(f);assert.equal(events.filter(event=>event.action==='assessment').length,3);
+    f.fireAlarm('ta-worker:instance-a');await deps.finishQueue(f, undefined, {instructorCloses:true});assert.equal(events.filter(event=>event.action==='assessment').length,3);
   });
   await deps.check('engine posting empty editor or optimistic grade without persisted receipt cannot advance or close',async()=>{
     for(const failure of [{assessment:'not-saved'},{comment:'not-saved'}]){
-      const {f,request,events}=await fixture(failure);await f.api.handle(request);const done=await deps.finishQueue(f);
+      const {f,request,events}=await fixture(failure);await f.api.handle(request);const done=await deps.finishQueue(f, undefined, {instructorCloses:true});
       assert.equal(done.queueCounts.submitted,0);assert.equal(done.queueCounts.needsReview,3);
       assert.equal(events.filter(event=>event.action==='close').length,0);
       if(failure.assessment)assert.equal(events.filter(event=>event.action==='comment').length,0);
@@ -85,8 +85,12 @@ export default async function verifyDeliveryEngine(deps) {
   });
   await deps.check('engine posting preexisting exact attempt tab remains open after positive receipts',async()=>{
     const {f,request,events,rows}=await fixture();const adopted=await f.chrome.tabs.create({windowId:request.windowId,url:rows[0].url,active:true});
-    await f.api.handle(request);const done=await deps.finishQueue(f);assert.equal(done.queueCounts.submitted,3);
-    assert.ok(f.tabs.has(adopted.id));assert.equal(events.filter(event=>event.action==='close').length,2);
+    await f.api.handle(request);const held=await deps.finishQueue(f);assert.equal(held.queueCounts.submitted,1);assert.equal(held.reason,'waiting-assignment-closure');
+    assert.ok(f.tabs.has(adopted.id));assert.equal(events.filter(event=>event.action==='close').length,0);
+    // Only the synthetic instructor may release this adopted tab.
+    f.tabs.delete(adopted.id);f.fixturePages.get(adopted.id).fixtureInstructorClosed=true;f.fireAlarm('ta-worker:instance-a');
+    const done=await deps.finishQueue(f, undefined, {instructorCloses:true});assert.equal(done.queueCounts.submitted,3);
+    assert.equal(events.filter(event=>event.action==='close').length,2);
     assert.ok(!events.some(event=>event.action==='close'&&event.id===adopted.id));
   });
 }

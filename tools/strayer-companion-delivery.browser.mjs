@@ -20,6 +20,7 @@ const ownerId='11111111-1111-4111-8111-111111111111',workflowId='22222222-2222-4
 const policy={kind:'canvas-assessment-and-comment',protocol:1,closeCompletedTabs:'automation-created-only'};
 const configuration={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
 const aliasFailure=process.env.COMPANION_DELIVERY_ALIAS_FAILURE||'';
+const closeFailure=process.env.COMPANION_DELIVERY_CLOSE_FAILURE==='1';
 assert.ok(['','api-alias-mismatch','duplicate-alias','changed-learner','learner-name-mismatch','report-attempt-mismatch'].includes(aliasFailure),'Unknown identity rejection scenario');
 const sections=['CIS376-001-1268','CIS376-002-1268'];
 const rows=[
@@ -39,7 +40,7 @@ const rubricFor=row=>(row.quiz?['Number of correct quiz answers.']:['Completes r
     {id:`rating-native-${i}-0`,description:'Exemplary',points:i?20:10},{id:`rating-native-${i}-1`,description:'Developing',points:i?10:5}],
 }));
 const records=new Map(rows.map(row=>[row.id,{score:row.existing?18:null,rubricAssessment:null,comments:row.existing?[{id:7000,author_id:900,comment:'Existing instructor feedback',created_at:'2026-12-06T12:00:00Z'}]:[],assessmentWrites:0,commentWrites:0,ratings:0,generations:0}]));
-const events=[],requests=[],denied=[],networkTrace=[],blockedForeign=[],modelCalls=[],ledger=new Map();
+const events=[],requests=[],denied=[],networkTrace=[],blockedForeign=[],modelCalls=[],ledger=new Map(),manualReleases=new Set();
 const fixtureOrigins=new Set([appOrigin,canvasOrigin,'https://fac.strayer.edu','https://canvadocs.instructure.com']);
 const isChromeNewTab=url=>/^chrome:\/\/(?:newtab|new-tab-page|new-tab-page-third-party)(?:\/|$)/.test(url||'');
 function trustedChromeBackground(request){
@@ -98,7 +99,7 @@ const server=createServer({key:readFileSync(path.join(directory,'key.pem')),cert
     if(url.href===fac)return reply(200,facHtml());
     if(url.origin===canvasOrigin&&url.pathname==='/')return reply(200,'<h1>Synthetic Canvas dashboard</h1>');
     if(url.origin===canvasOrigin&&url.pathname==='/courses/12/gradebook/speed_grader'){
-      const row=rows.find(row=>row.id===Number(url.searchParams.get('student_id')));assert.ok(row);events.push({action:'navigation',id:row.id});
+      const row=rows.find(row=>row.id===Number(url.searchParams.get('student_id')));assert.ok(row);events.push({action:'navigation',id:row.id,at:Date.now()});
       await new Promise(resolve=>setTimeout(resolve,350));return reply(200,attemptHtml(row));
     }
     if(url.origin===canvasOrigin&&url.pathname.startsWith('/preview/redirect/'))return reply(302,'','text/html',{location:'https://canvadocs.instructure.com/sessions/'+url.pathname.split('/').at(-1)});
@@ -175,7 +176,7 @@ try{
     const record={ownerId,workflowId,instanceId,institutionId:'strayer',institutionRevision:0,institutionOrigin:canvasOrigin,dedicatedWindowSession:'55555555-5555-4555-8555-555555555555',windowId:a.id,tabId:a.tabs[0].id,url:canvasOrigin+'/',bindingToken:'44444444-4444-4444-8444-444444444444'};
     const adopted=[];for(const url of attempts)adopted.push(await chrome.tabs.create({windowId:a.id,url,active:false}));
     await chrome.storage.session.set({workerBindingToken:record.bindingToken,dedicatedWorkflowWindows:[record],workerInstances:[]});return {record,b:b.id,adopted:adopted.map(tab=>tab.id)};
-  },{ownerId,workflowId,instanceId,canvasOrigin,attempts:[attempt(1002),attempt(1005)]});record=created.record;
+  },{ownerId,workflowId,instanceId,canvasOrigin,attempts:[attempt(1005)]});record=created.record;
   const send=message=>app.evaluate(({extensionId,message})=>new Promise(resolve=>chrome.runtime.sendMessage(extensionId,message,resolve)),{extensionId,message});
   const before=await send({action:'workerWindows',ownerId});assert.equal(before.capabilities.canvasAssessmentCommentDelivery,true,'Reviewed release must advertise receipt-verified delivery');assert.equal(before.capabilities.neverPosts,false);assert.equal(before.capabilities.draftByDefault,true);
   const prepared=await send({...record,action:'workerPrepareQueue'});assert.ok(prepared.queueTab,prepared.error);
@@ -183,24 +184,87 @@ try{
   await worker.evaluate(()=>{workerCapabilities.canvasAssessmentCommentDelivery=false;});
   const refused=await send(command);assert.match(refused.error,/not enabled/i);assert.equal(events.filter(event=>['generate','assessment','comment'].includes(event.action)).length,0);
   // Disposable MV3 VM only. No source rewrite, live account, or persistent setting.
-  await worker.evaluate(()=>{workerCapabilities.canvasAssessmentCommentDelivery=true;globalThis.__deliveryFixtureRemovals=[];chrome.tabs.onRemoved.addListener(tabId=>{const item=[...workers.values()].flatMap(worker=>worker.queueItems||[]).find(item=>item.tabId===tabId);globalThis.__deliveryFixtureRemovals.push({tabId,url:item?.url,phase:item?.delivery?.phase,assessmentReceipt:Boolean(item?.delivery?.assessmentReceiptFingerprint),commentReceipt:Boolean(item?.delivery?.commentReceiptFingerprint),closeRequested:item?.delivery?.closeRequested,at:Date.now()});});});
+  await worker.evaluate(({windowId,closeFailure,preexisting})=>{
+    workerCapabilities.canvasAssessmentCommentDelivery=true;
+    globalThis.__deliveryFixtureRemovals=[];globalThis.__fixtureInstructorReleases=new Set();
+    globalThis.__fixtureOwnedLive=new Set();globalThis.__fixtureOwnedPeak=0;globalThis.__fixtureOwnedLifecycle=[];
+    const opened=tab=>{
+      if(preexisting.includes(tab.id)||tab.windowId!==windowId||![tab.url,tab.pendingUrl].some(url=>url?.includes('/speed_grader'))||globalThis.__fixtureOwnedLive.has(tab.id))return;
+      globalThis.__fixtureOwnedLive.add(tab.id);globalThis.__fixtureOwnedPeak=Math.max(globalThis.__fixtureOwnedPeak,globalThis.__fixtureOwnedLive.size);
+      globalThis.__fixtureOwnedLifecycle.push({action:'open',tabId:tab.id,url:tab.pendingUrl||tab.url,at:Date.now()});
+    };
+    chrome.tabs.onCreated.addListener(opened);chrome.tabs.onUpdated.addListener((id,change,tab)=>opened(tab));
+    chrome.tabs.onRemoved.addListener(tabId=>{
+      const item=[...workers.values()].flatMap(worker=>worker.queueItems||[]).find(item=>item.tabId===tabId);
+      globalThis.__fixtureOwnedLive.delete(tabId);
+      globalThis.__fixtureOwnedLifecycle.push({action:'close',tabId,at:Date.now()});
+      globalThis.__deliveryFixtureRemovals.push({tabId,url:item?.url,phase:item?.delivery?.phase,assessmentReceipt:Boolean(item?.delivery?.assessmentReceiptFingerprint),commentReceipt:Boolean(item?.delivery?.commentReceiptFingerprint),closeRequested:item?.delivery?.closeRequested,closeRemovalAcknowledged:item?.delivery?.closeRemovalAcknowledged,fixtureRelease:globalThis.__fixtureInstructorReleases.has(tabId),at:Date.now()});
+    });
+    if(closeFailure){const remove=chrome.tabs.remove;globalThis.__fixtureCloseFailures=0;chrome.tabs.remove=async id=>{
+      const item=[...workers.values()].flatMap(worker=>worker.queueItems||[]).find(item=>item.tabId===id);
+      if(!globalThis.__fixtureInstructorReleases.has(id)&&item?.url.includes('student_id=1004')&&globalThis.__fixtureCloseFailures++===0)throw Error('Synthetic Chrome close failure');
+      return remove.call(chrome.tabs,id);
+    };}
+  },{windowId:record.windowId,closeFailure,preexisting:created.adopted});
   const start=await send(command);assert.ok(start.worker,start.error);
   let result;const deadline=Date.now()+180000;
   const lifecycleStates=['pending','drafted','skipped','needsReview','submitted'];
-  while(Date.now()<deadline){result=(await send({action:'workerStatus',ownerId,instanceId})).workers?.[0];if(result?.state==='idle'&&result.queueCounts?.pending===0&&lifecycleStates.reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===rows.length)break;if(result&&['paused','blocked','stopped'].includes(result.state))throw Error(JSON.stringify(result));await new Promise(resolve=>setTimeout(resolve,250));}
-  assert.deepEqual(result?.queueCounts,{pending:0,drafted:0,skipped:1,needsReview:aliasFailure?2:1,submitted:aliasFailure?3:4,closed:aliasFailure?2:3},JSON.stringify(result));
+  while(Date.now()<deadline){
+    result=(await send({action:'workerStatus',ownerId,instanceId})).workers?.[0];
+    assert.ok((await worker.evaluate(()=>globalThis.__fixtureOwnedPeak))<=1,'A worker opened overlapping assignment tabs');
+    if(result&&['paused','blocked','stopped'].includes(result.state))throw Error(JSON.stringify(result));
+    const held=await worker.evaluate(async instanceId=>{
+      const w=workers.get(instanceId);if(!w||w.inFlight||w.state!=='idle'||w.reason!=='waiting-assignment-closure'||watchBusy.has(w.instanceId))return null;
+      const tabs=await chrome.tabs.query({windowId:w.windowId});
+      const item=w.queueItems?.find(item=>['needsReview','skipped','submitted'].includes(item.state)&&tabs.some(tab=>tab.id===item.tabId));
+      return item?{tabId:item.tabId,url:item.url,state:item.state}:null;
+    },instanceId);
+    if(held){
+      const id=Number(new URL(held.url).searchParams.get('student_id'));
+      assert.ok(!manualReleases.has(id),'A held assignment must never be reopened after its fixture release');
+      const navigations=events.filter(event=>event.action==='navigation').length,writes=events.filter(event=>['rating','generate','assessment','comment'].includes(event.action)).length;
+      await worker.evaluate(async instanceId=>watchTick(workers.get(instanceId)),instanceId);
+      await new Promise(resolve=>setTimeout(resolve,350));
+      const heldAgain=await worker.evaluate(instanceId=>{const w=workers.get(instanceId);return {state:w.state,reason:w.reason,busy:watchBusy.has(instanceId)};},instanceId);
+      assert.deepEqual(heldAgain,{state:'idle',reason:'waiting-assignment-closure',busy:false},'Repeated ticks must return to the same persisted closure hold');
+      assert.equal(events.filter(event=>event.action==='navigation').length,navigations,'An open held assignment must block the next attempt navigation');
+      assert.equal(events.filter(event=>['rating','generate','assessment','comment'].includes(event.action)).length,writes,'An open held assignment must block later native actions');
+      if(id===1005)assert.equal(held.tabId,created.adopted[0],'The worker must preserve and adopt the original manual tab ID');
+      manualReleases.add(id);events.push({action:'fixture-instructor-close',id,at:Date.now()});
+      await worker.evaluate(async tabId=>{globalThis.__fixtureInstructorReleases.add(tabId);await chrome.tabs.remove(tabId);},held.tabId);
+      await worker.evaluate(async instanceId=>watchTick(workers.get(instanceId)),instanceId);
+    }
+    if(result?.state==='idle'&&result.queueCounts?.pending===0&&lifecycleStates.reduce((sum,state)=>sum+(result.queueCounts[state]??0),0)===rows.length&&
+       (await worker.evaluate(()=>globalThis.__fixtureOwnedLive.size))===0)break;
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  assert.deepEqual(result?.queueCounts,{pending:0,drafted:0,skipped:1,needsReview:aliasFailure?2:1,submitted:aliasFailure?3:4,closed:(aliasFailure?2:3)-(closeFailure?1:0)},JSON.stringify(result));
   if(!aliasFailure)assert.equal(modelCalls.length,4);else{assert.ok(modelCalls.length>=3&&modelCalls.length<=4);assert.equal(new Set(modelCalls).size,modelCalls.length);assert.equal(records.get(1000).assessmentWrites,0);assert.equal(records.get(1000).commentWrites,0);assert.equal(ledger.has('1000'),false);}
   assert.equal(ledger.get('1003').phase,'reserve-comment');
   for(const id of [1000,1001,1004,1005].filter(id=>!aliasFailure||id!==1000)){const saved=records.get(id);assert.equal(saved.assessmentWrites,1);assert.equal(saved.commentWrites,1);assert.equal(saved.generations,1);assert.equal(saved.ratings,id===1001?1:2);assert.equal(ledger.get(String(id)).phase,'confirm-comment');assert.ok(events.some(event=>event.id===id&&event.action==='read-submission'&&event.afterAssessment===1&&event.afterComment===1));}
   assert.equal(records.get(1002).score,18);assert.equal(records.get(1002).comments[0].comment,'Existing instructor feedback');assert.equal(records.get(1002).generations,0);assert.equal(records.get(1002).assessmentWrites,0);assert.equal(records.get(1002).commentWrites,0);
   assert.equal(records.get(1003).assessmentWrites,1);assert.equal(records.get(1003).commentWrites,1,'Uncertain receipt follows a real synthetic write, not an optimistic editor-only change');
-  const closedEvents=await worker.evaluate(()=>globalThis.__deliveryFixtureRemovals);const closed=closedEvents.map(event=>Number(new URL(event.url).searchParams.get('student_id')));assert.deepEqual(closed,aliasFailure?[1001,1004]:[1000,1001,1004]);for(const event of closedEvents){assert.equal(event.phase,'both-confirmed','Closed tab lacks both durable confirmations');assert.equal(event.assessmentReceipt,true);assert.equal(event.commentReceipt,true);assert.equal(event.closeRequested,true);}
-  for(const [id,next] of [[1000,1001],[1001,1003],[1004,1005]].filter(([id])=>!aliasFailure||id!==1000)){const close=closedEvents.find(event=>event.url===attempt(id)),nextMutation=events.find(event=>event.action==='generate'&&event.id===next);assert.ok(close&&nextMutation&&nextMutation.at>=close.at,'Owned attempts must finish and close individually before later mutation');}
-  const remaining=await worker.evaluate(async()=>chrome.tabs.query({}));const remainingUrls=remaining.filter(tab=>tab.url?.includes('/speed_grader')).map(tab=>tab.url).sort();assert.deepEqual(remainingUrls,(aliasFailure?[1000,1002,1003,1005]:[1002,1003,1005]).map(mountedAttempt).sort());assert.ok(remaining.some(tab=>tab.id===prepared.queueTab.id&&tab.url===fac));
+  const removals=await worker.evaluate(()=>globalThis.__deliveryFixtureRemovals),closedEvents=removals.filter(event=>!event.fixtureRelease);
+  const closed=closedEvents.map(event=>Number(new URL(event.url).searchParams.get('student_id')));
+  assert.deepEqual(closed,[1000,1001,1004].filter(id=>(!aliasFailure||id!==1000)&&(!closeFailure||id!==1004)));
+  for(const event of closedEvents){assert.equal(event.phase,'both-confirmed','Closed tab lacks both durable confirmations');assert.equal(event.assessmentReceipt,true);assert.equal(event.commentReceipt,true);assert.equal(event.closeRequested,true);}
+  if(closeFailure){const released=removals.find(event=>event.fixtureRelease&&Number(new URL(event.url).searchParams.get('student_id'))===1004);assert.ok(released);assert.notEqual(released.closeRemovalAcknowledged,true,'A manual close after a refused worker close cannot count as automatic closure');}
+  assert.deepEqual([...manualReleases].sort((a,b)=>a-b),[...(aliasFailure?[1000]:[]),1002,1003,1005,...(closeFailure?[1004]:[])].sort((a,b)=>a-b));
+  for(const [id,next] of [[1000,1001],[1001,1003],[1003,1004]]){
+    const close=removals.find(event=>Number(new URL(event.url).searchParams.get('student_id'))===id),nextOpen=events.find(event=>event.action==='navigation'&&event.id===next);
+    assert.ok(close&&nextOpen&&nextOpen.at>=close.at,'Each tracked owned or held attempt must close before the next attempt opens');
+  }
+  const adoptedClosure=removals.find(event=>Number(new URL(event.url).searchParams.get('student_id'))===1005),firstOwnedOpen=events.find(event=>event.id===1000&&event.action==='navigation');
+  assert.ok(adoptedClosure&&firstOwnedOpen&&firstOwnedOpen.at>=adoptedClosure.at,'The sole preexisting adopted assignment must close before the worker opens another');
+  assert.equal(events.filter(event=>event.action==='navigation'&&event.id===1005).length,1,'Adoption must preserve the original preexisting tab without another navigation');
+  const lifecycle=await worker.evaluate(()=>({peak:globalThis.__fixtureOwnedPeak,events:globalThis.__fixtureOwnedLifecycle}));
+  assert.equal(lifecycle.peak,1,'A worker may have at most one automation-created assignment tab open');
+  for(const id of [1000,1001,1003,1004])assert.equal(events.filter(event=>event.action==='navigation'&&event.id===id).length,1,'No duplicate attempt opening');
+  const remaining=await worker.evaluate(async()=>chrome.tabs.query({}));const remainingUrls=remaining.filter(tab=>tab.url?.includes('/speed_grader')).map(tab=>tab.url).sort();assert.deepEqual(remainingUrls,[]);assert.ok(remaining.some(tab=>tab.id===prepared.queueTab.id&&tab.url===fac));
   const bTabs=remaining.filter(tab=>tab.windowId===created.b);assert.equal(bTabs.length,1);assert.equal(bTabs[0].url,canvasOrigin+'/');
   const writes=events.filter(event=>['assessment','comment','close'].includes(event.action)).length;await worker.evaluate(async instanceId=>watchTick(workers.get(instanceId)),instanceId);assert.equal(events.filter(event=>['assessment','comment','close'].includes(event.action)).length,writes,'Repeated alarm must not repeat submitted or uncertain work');
   const unrelated=[...denied,...blockedForeign];const chromeBackground=unrelated.filter(trustedChromeBackground);assert.deepEqual(unrelated.filter(request=>!trustedChromeBackground(request)),[],'Unexpected app, extension or unattributed network traffic');
-  console.log(JSON.stringify({fixture:'synthetic Chromium MV3 Canvas delivery',version,aliasFailure:aliasFailure||null,shippedCapabilityVerified:true,disabledRuntimeRefused:true,counts:result.queueCounts,closed,modelCalls:modelCalls.length,ledgerPhases:Object.fromEntries([...ledger].map(([id,item])=>[id,item.phase])),blockedChromeBackground:chromeBackground.map(request=>({url:request.url,trace:networkTrace.filter(trace=>trace.url===request.url)})),windowBUntouched:true,realAccountsUsed:0},null,2));
+  console.log(JSON.stringify({fixture:'synthetic Chromium MV3 Canvas delivery',version,aliasFailure:aliasFailure||null,closeFailure,shippedCapabilityVerified:true,disabledRuntimeRefused:true,counts:result.queueCounts,closed,instructorReleasedHeldTabs:[...manualReleases],ownedAssignmentTabPeak:lifecycle.peak,ownedAssignmentTabLifecycle:lifecycle.events,modelCalls:modelCalls.length,ledgerPhases:Object.fromEntries([...ledger].map(([id,item])=>[id,item.phase])),blockedChromeBackground:chromeBackground.map(request=>({url:request.url,trace:networkTrace.filter(trace=>trace.url===request.url)})),windowBUntouched:true,realAccountsUsed:0},null,2));
 }catch(error){
   const state=worker?await worker.evaluate(async()=>({workers:((await chrome.storage.session.get('workerInstances')).workerInstances||[]).map(worker=>({state:worker.state,reason:worker.reason,items:worker.queueItems?.map(item=>({url:item.url,state:item.state,reason:item.reason,automationTabOwner:item.automationTabOwner,delivery:item.delivery}))})),removals:globalThis.__deliveryFixtureRemovals,tabs:(await chrome.tabs.query({})).map(tab=>({id:tab.id,windowId:tab.windowId,url:tab.url,pendingUrl:tab.pendingUrl,status:tab.status}))})).catch(()=>null):null;
   console.error(JSON.stringify({failure:error.message,state,events,requests,denied,blockedForeign,foreignNetworkTrace:networkTrace.filter(trace=>!fixtureOrigins.has(new URL(trace.url).origin)),ledgerPhases:Object.fromEntries([...ledger].map(([id,item])=>[id,item.phase]))},null,2));throw error;

@@ -1,6 +1,7 @@
 import type { WorkerSnapshot } from "./companion-client";
 
 export function workerDisplayState(worker: WorkerSnapshot): string {
+  if (worker.state === "idle" && worker.reason === "waiting-assignment-closure") return "Waiting for assignment closure";
   if (worker.state === "idle" && worker.reason === "fac-sign-in-required") return "Waiting for Strayer sign-in";
   if (worker.state === "idle" && worker.reason === "retrying-authorization") return "Waiting for account check";
   if (worker.state === "manual") return "Needs review";

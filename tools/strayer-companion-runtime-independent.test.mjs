@@ -7,7 +7,7 @@ export default async function verifyIndependentRuntime({check,backlogFixture,fac
     if(terminal)return structuredClone(terminal);
     const native=await backlogFixture({rows:facRows(2)});const {f,pages}=native;
     f.setFetch(async raw=>new URL(raw).searchParams.get('probe')==='owner'&&clickCount(pages,'trigger')?{ok:false,status:403}:authorized(f));
-    await f.api.handle(native.request);assert.equal((await finishQueue(f)).state,'paused');
+    await f.api.handle(native.request);assert.equal((await finishQueue(f, undefined, {instructorCloses:true})).state,'paused');
     assert.equal(clickCount(pages,'trigger'),1);assert.equal(f.storage.workerInstances[0].queueItems[0].state,'drafted');
     terminal=structuredClone(f.storage);return structuredClone(terminal);
   }
@@ -27,7 +27,7 @@ export default async function verifyIndependentRuntime({check,backlogFixture,fac
         if(failure==='workflow-version')value.workflowVersion=999;
         return {ok:true,json:async()=>value};
       });
-      await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+      await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
       assert.equal(result.state,'paused',failure+': '+JSON.stringify(result));assert.equal(calls,1,failure);
       assert.equal(native.opened.length,0,failure);assert.equal(clickCount(native.pages,'trigger'),0,failure);
     }
@@ -38,7 +38,7 @@ export default async function verifyIndependentRuntime({check,backlogFixture,fac
       if(new URL(raw).searchParams.get('probe')!=='owner')return authorized(native.f);
       signals.push(options.signal);return new Promise(()=>{});
     });
-    await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+    await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
     assert.equal(signals.length,2);assert.ok(signals.every(signal=>signal.aborted));
     assert.ok(Date.now()-started>=7900);assert.ok(Date.now()-started<12000,'Owner timeout must remain bounded');
     assert.equal(result.state,'idle');assert.equal(result.reason,'retrying-authorization');assert.equal(result.queueDiagnostics.authorization.code,'temporary-unavailable');
@@ -63,7 +63,7 @@ export default async function verifyIndependentRuntime({check,backlogFixture,fac
       if(changed==='uncertain-generation')saved['generation:'+worker.activeTabId+':'+worker.activeKey]={uncertain:true};
       const pointer=worker.activeTabId;
       const native=await backlogFixture({saved,rows:facRows(2)});native.f.setFetch(async()=>authorized(native.f));
-      await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+      await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
       assert.equal(result.state,'blocked',changed+': '+JSON.stringify(result));
       assert.equal(native.f.storage.workerInstances[0].activeTabId,pointer,changed);
       assert.equal(native.opened.length,0,changed);assert.equal(clickCount(native.pages,'trigger'),0,changed);

@@ -64,7 +64,7 @@ context.fetch=async()=>({ok:true,json:async()=>({id:4,assignment_id:2,user_id:3,
 assert.equal((await context.readCanvasDeliveryEvidence(url)).ok,false);
 console.log('Canvas delivery read-only policy, receipts and canonical GET checks passed.');
 
-async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=false}={}) {
+async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=false,closeFailure=false}={}) {
   const events=[];const body='Specific source-backed feedback.';
   const item={url,title:'Lab',section:'CIS110-030-1268',learnerHash:'local-hash'};
   const tab={id:30,windowId:10,url,status:'complete'};
@@ -73,7 +73,7 @@ async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=fals
   if(!adopted)item.automationTabOwner={ownerId:worker.ownerId,instanceId:worker.instanceId,windowId:10,dedicatedWindowSession:'session',tabId:30,url,nonce:'creation'};
   const baseline={courseId:'1',assignmentId:'2',learnerId:'3',revision:'2',submissionId:'4',authorId:'5',recipientScope:'individual',score:null,observedServerTime:Date.now(),
     rubric:[{id:'native-1',description:'Criterion',points:24.5,ratings:[{id:'rating-1',description:'Exemplary',points:24.5}]}],rubricAssessment:null,comments:[]};
-  let persisted=structuredClone(baseline);
+  let persisted=structuredClone(baseline),removed=false;
   const rubric=[{id:'criterion-0',description:'Criterion',ratings:[{id:'rating-0',description:'Exemplary 24.5 pts',points:24.5}]}];
   const applied=[{criterionId:'criterion-0',ratingId:'rating-0'}];
   const report={proof:'native-proof',revision:'2',rubric,top:{documentId:'attempt-doc'},submission:{fingerprint:'source-proof'}};
@@ -84,7 +84,7 @@ async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=fals
     confirmGeneralSource:async()=>{},facAssignmentIdentity:()=>({title:'Lab',revision:'2'}),attemptKey:value=>value,canonicalQueueAttempt:value=>value,
     currentQueueRows:async()=>({rows:[{url,title:'Lab',learnerHash:'local-hash',courseCode:item.section}],courseSections:[item.section]}),
     saveWorkers:async()=>events.push('persist'),boundTab:async()=>tab,
-    chrome:{tabs:{get:async()=>({id:99,url:app+'/' }),remove:async id=>events.push(`close:${id}`)},webNavigation:{getAllFrames:async({tabId})=>
+    chrome:{tabs:{get:async id=>{if(id===99)return {id:99,url:app+'/'};if(removed)throw Error(`No tab with id: ${id}.`);return tab;},remove:async id=>{if(closeFailure===true)throw Error('Synthetic Chrome close failure');if(closeFailure==='no-effect'){events.push(`remove-ack:${id}`);return;}events.push(`close:${id}`);removed=true;}},webNavigation:{getAllFrames:async({tabId})=>
       [{frameId:0,url:tabId===99?app+'/':url,frameType:'outermost_frame',documentLifecycle:'active',documentId:tabId===99?'app-doc':'attempt-doc'}]}},
     execute:async(_id,fn,args)=>{
       if(fn.name==='readCanvasDeliveryEvidence')return structuredClone(persisted);
@@ -99,6 +99,7 @@ async function deliveryRun({denyReserve=false,lostNativeReply=false,adopted=fals
       return {verified:true};
     }});
   c.executeGeneralAction=async(_worker,target,action,context,top)=>c.execute(target.id,c.generalAttemptAction,[target.url,action,context],top);
+  vm.runInContext(readFileSync(new URL('./strayer-companion/assignment-tab-barrier.js',import.meta.url),'utf8'),c);
   vm.runInContext(source,c);
   let error;try{const completion=await c.deliverCanvasAttempt(worker,tab,item,report,applied);await c.closeCompletedCanvasTab(worker,tab,item,completion);}catch(caught){error=caught;}
   return {events,item,error};
@@ -107,6 +108,8 @@ const success=await deliveryRun();assert.equal(success.error,undefined);
 assert.deepEqual(success.events.filter(event=>event!=='persist'),['reserve-assessment','submitCanvasAssessment','confirm-assessment','reserve-comment','submitCanvasComment','confirm-comment','verifyCanvasCompletion','verifyCanvasCompletion','close:30']);
 assert.equal(success.item.delivery.phase,'both-confirmed');assert.equal(success.item.delivery.closed,true);
 const adopted=await deliveryRun({adopted:true});assert.equal(adopted.error,undefined);assert.ok(!adopted.events.includes('close:30'));
+const failedClose=await deliveryRun({closeFailure:true});assert.equal(failedClose.item.delivery.phase,'both-confirmed');assert.notEqual(failedClose.item.delivery.closed,true);assert.notEqual(failedClose.item.delivery.closeRemovalAcknowledged,true);assert.ok(!failedClose.events.includes('close:30'));
+const unconfirmedClose=await deliveryRun({closeFailure:'no-effect'});assert.equal(unconfirmedClose.item.delivery.closeRemovalAcknowledged,true);assert.notEqual(unconfirmedClose.item.delivery.closed,true);assert.ok(!unconfirmedClose.events.includes('close:30'));
 const denied=await deliveryRun({denyReserve:true});assert.ok(denied.error);assert.ok(!denied.events.includes('submitCanvasAssessment'));assert.ok(!denied.events.includes('close:30'));
 const lost=await deliveryRun({lostNativeReply:true});assert.ok(lost.error);assert.equal(lost.events.filter(event=>event==='submitCanvasAssessment').length,1);
 assert.ok(!lost.events.includes('submitCanvasComment'));assert.ok(!lost.events.includes('close:30'));

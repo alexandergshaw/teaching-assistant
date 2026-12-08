@@ -21,4 +21,11 @@ describe("worker operation labels", () => {
     expect(workerDisplayReason(worker({ state: "blocked", status: "The attempt tab closed." }))).toBe("The attempt tab closed.");
     expect(workerDisplayReason(worker({ state: "paused", status: "Preparing one verified draft", reason: "reauthentication-required" }))).toContain("Sign in to the original account");
   });
+  it("shows the assignment closure hold before pending inventory and retains its actionable status", () => {
+    const snapshot=worker({state:"idle",reason:"waiting-assignment-closure",status:"Finish or close the preserved assignment tab.",
+      queueCounts:{pending:3,drafted:1,skipped:0,needsReview:0}});
+    expect(workerDisplayState(snapshot)).toBe("Waiting for assignment closure");
+    expect(workerDisplayReason(snapshot)).toBe(snapshot.status);
+    expect(workerDisplayState({...snapshot,state:"paused"})).toBe("Paused");
+  });
 });

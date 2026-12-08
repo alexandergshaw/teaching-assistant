@@ -66,15 +66,15 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
     return Object.assign(native,{payloads});
   }
   await check('all assignments mixed backlog uses each native rubric and Generate Feedback once while leaving every draft unposted',async()=>{
-    const {f,request,pages,payloads}=await mixedFixture();await f.api.handle(request);const result=await finishQueue(f);
+    const {f,request,pages,payloads}=await mixedFixture();await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
     assert.equal(payloads.length,2);for(const payload of payloads){assert.equal(payload.rubric.length,2);assert.match(payload.submission.text,/Completed 8 of 10/);}
     for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.ratings.reduce((n,button)=>n+(button.clicks||0),0),2);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);assert.equal(page.lab.grade.value,'');}
-    f.fireAlarm('ta-worker:instance-a');await finishQueue(f);assert.equal(payloads.length,2);
+    f.fireAlarm('ta-worker:instance-a');await finishQueue(f, undefined, {instructorCloses:true});assert.equal(payloads.length,2);
     assert.equal((await f.api.handle({action:'workerStatus',ownerId:'account-a',instanceId:'instance-b'})).workers.length,0);
   });
   await check('all assignments tolerates Chromium alphabetized IPC args results and session storage without weakening identity checks',async()=>{
-    const {f,request,pages,payloads}=await mixedFixture({image:true,ipc:true});await f.api.handle(request);const result=await finishQueue(f);
+    const {f,request,pages,payloads}=await mixedFixture({image:true,ipc:true});await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
     assert.equal(payloads.length,2);
     for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
@@ -87,8 +87,8 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
       f.chrome.tabs.get=async id=>{const tab=await get(id),waiting=pending.get(id);if(waiting&&++waiting.reads>=3){tab.url=waiting.target;delete tab.pendingUrl;tab.status='complete';pending.delete(id);}return {...tab};};
       f.chrome.scripting.executeScript=async arg=>{assert.equal(pending.has(arg.target.tabId),false,'no inspection or mutation before the grading URL commits');return inject(arg);};
       await f.api.handle(request);
-      if(policy==='one-new'){assert.equal((await finishQueue(f)).state,'idle');assert.equal(opened.length,0);dom.state.rows.push({...dom.state.rows[0],url:dom.state.rows[0].url.replace('1000','9999')});dom.render();f.fireAlarm('ta-worker:instance-a');}
-      const result=await finishQueue(f);assert.equal(result.state,policy==='one-new'?'completed':'idle',JSON.stringify(f.storage.workerInstances[0]));
+      if(policy==='one-new'){assert.equal((await finishQueue(f, undefined, {instructorCloses:true})).state,'idle');assert.equal(opened.length,0);dom.state.rows.push({...dom.state.rows[0],url:dom.state.rows[0].url.replace('1000','9999')});dom.render();f.fireAlarm('ta-worker:instance-a');}
+      const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.state,policy==='one-new'?'completed':'idle',JSON.stringify(f.storage.workerInstances[0]));
       assert.equal(result.queueCounts.drafted,policy==='one-new'?1:3);assert.equal(opened.length,policy==='one-new'?1:3);
       for(const page of pages.values())if(page.lab){assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
     }
@@ -98,43 +98,43 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
       const query=page.top.querySelectorAll;page.lab.mountReads=0;
       page.top.querySelectorAll=selector=>selector==='a[href]'&&++page.lab.mountReads<=2?[]:query(selector);
     }});
-    await f.api.handle(request);const result=await finishQueue(f);
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));assert.equal(payloads.length,2);
     for(const page of pages.values())if(page.lab){assert.ok(page.lab.mountReads>2);assert.equal(page.lab.ratings.reduce((sum,button)=>sum+(button.clicks||0),0),2);assert.equal(page.lab.trigger.clicks,1);}
   });
   await check('all assignments preserves existing grades drafts and incomplete rubric assessments without poisoning later quizzes',async()=>{
     for(const type of ['grade','draft','incomplete','unquoted']){
       const native=await mixedFixture({mutate(page){if(type==='grade')page.lab.grade.value='20';if(type==='draft')page.body.innerText='Existing instructor work';},assess(assessment){if(type==='incomplete')assessment.ratings.pop();if(type==='unquoted')assessment.ratings[0].evidence='This does not appear in the submission';return assessment;}});
-      const {f,request,pages}=native;await f.api.handle(request);const result=await finishQueue(f);
+      const {f,request,pages}=native;await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
       assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts[type==='grade'||type==='draft'?'skipped':'needsReview'],2);
       for(const page of pages.values())if(page.lab){assert.equal(page.lab.trigger.clicks,undefined);assert.equal(page.lab.ratings.reduce((sum,button)=>sum+(button.clicks||0),0),0);}
     }
   });
   await check('all assignments one-new policy preserves the entire initial mixed backlog and handles one later lab',async()=>{
-    const native=await mixedFixture({policy:'one-new'});const {f,request,pages,opened,dom}=native;await f.api.handle(request);assert.equal((await finishQueue(f)).state,'idle');assert.equal(opened.length,0);
+    const native=await mixedFixture({policy:'one-new'});const {f,request,pages,opened,dom}=native;await f.api.handle(request);assert.equal((await finishQueue(f, undefined, {instructorCloses:true})).state,'idle');assert.equal(opened.length,0);
     const row={...dom.state.rows[0],url:dom.state.rows[0].url.replace('1000','9999')};dom.state.rows.push(row);dom.render();f.fireAlarm('ta-worker:instance-a');
-    const result=await finishQueue(f);assert.equal(result.state,'completed',JSON.stringify(f.storage.workerInstances[0]));assert.equal(opened.length,1);assert.equal([...pages.values()][0].lab.trigger.clicks,1);assert.equal(f.alarms.size,0);
+    const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.state,'completed',JSON.stringify(f.storage.workerInstances[0]));assert.equal(opened.length,1);assert.equal([...pages.values()][0].lab.trigger.clicks,1);assert.equal(f.alarms.size,0);
   });
   await check('all assignments image-only native uCertify page inventory produces rubric drafts without requiring OCR text',async()=>{
-    const {f,request,pages,payloads}=await mixedFixture({image:true});await f.api.handle(request);const result=await finishQueue(f);
+    const {f,request,pages,payloads}=await mixedFixture({image:true});await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:3,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
     for(const payload of payloads){assert.equal(payload.submission.source,'canvadocs-pages');assert.equal(payload.submission.text,'');assert.deepEqual(Array.from(payload.submission.pages),[labScreenshot]);}
     for(const page of pages.values())if(page.lab){assert.deepEqual(page.lab.inputs.map(input=>input.value),['10','10']);assert.equal(page.lab.trigger.clicks,1);assert.equal(page.lab.posts(),0);}
   });
   await check('all assignments includes native rubric work without any Week prefix',async()=>{
     const rows=facRows(2);rows[0].title='Final Project - Troubleshooting Portfolio';
-    const {f,request,payloads}=await mixedFixture({image:true,rows});await f.api.handle(request);const result=await finishQueue(f);
+    const {f,request,payloads}=await mixedFixture({image:true,rows});await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:2,skipped:0,needsReview:0});assert.equal(payloads[0].attempt.title,rows[0].title);
   });
   await check('all assignments FAC learner identity must match Canvas before any assessment or rubric click',async()=>{
     const {f,request,pages,payloads}=await mixedFixture({image:true,mutate(page){page.lab.root.querySelector('nav button:nth-child(3)').set_content('Different Learner');}});
-    await f.api.handle(request);const result=await finishQueue(f);
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts.needsReview,2);assert.equal(payloads.length,0);
     for(const page of pages.values())if(page.lab){assert.equal(page.lab.ratings.reduce((n,button)=>n+(button.clicks||0),0),0);assert.equal(page.lab.trigger.clicks,undefined);}
   });
   await check('all assignments native submit-type ratings with an actual form association cannot submit',async()=>{
     const {f,request,pages}=await mixedFixture({image:true,mutate(page){page.lab.ratings[0].form={id:'external-post-form'};page.lab.ratings[0].setAttribute('form','external-post-form');}});
-    await f.api.handle(request);const result=await finishQueue(f);assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts.needsReview,2);
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts.needsReview,2);
     for(const page of pages.values())if(page.lab){assert.equal(page.lab.ratings.reduce((n,button)=>n+(button.clicks||0),0),0);assert.equal(page.lab.trigger.clicks,undefined);assert.equal(page.lab.posts(),0);}
   });
   await check('all assignments partial image inventories invalid page evidence and posted feedback stay untouched',async()=>{
@@ -145,7 +145,7 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
         if(failure==='missing-page')page.lab.artifact.querySelector('.Page').setAttribute('data-pagenumber','1');
         if(failure==='posted-feedback'){const marker=parse('<button aria-label="Delete comment: prior instructor feedback">Delete</button>');for(const node of marker.querySelectorAll('*'))node.getClientRects=()=>[{}];page.lab.root.appendChild(marker);}
       },assess(assessment){if(failure==='wrong-page-evidence')assessment.ratings[0].evidence='Page 2: Unsupported evidence from a nonexistent page.';return assessment;}});
-      await f.api.handle(request);const result=await finishQueue(f);assert.equal(result.queueCounts.drafted,1,failure);
+      await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.queueCounts.drafted,1,failure);
       assert.equal(result.queueCounts.needsReview,2,failure);
       if(failure!=='wrong-page-evidence')assert.equal(payloads.length,0,failure);
       for(const page of pages.values())if(page.lab){assert.equal(page.lab.trigger.clicks,undefined,failure);assert.equal(page.lab.ratings.reduce((n,button)=>n+(button.clicks||0),0),0,failure);}
@@ -157,7 +157,7 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
         const marker=parse(`<div class="comment" data-submission-attempt="${revision}"><button><span>Delete comment: previously posted feedback</span></button></div>`);
         for(const node of marker.querySelectorAll('*'))node.getClientRects=()=>[{}];page.lab.root.appendChild(marker);
       }});
-      await f.api.handle(request);const result=await finishQueue(f);
+      await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
       assert.equal(result.queueCounts.drafted,revision==='1'?3:1);
       assert.equal(result.queueCounts.skipped,revision==='2'?2:0);
       assert.equal(payloads.length,revision==='1'?2:0);
@@ -170,14 +170,14 @@ export default async function verifyAssessment({check,backlogFixture,facRows,que
         if(failure==='generation-timeout')page.lab.trigger.click=()=>{page.lab.trigger.clicks=(page.lab.trigger.clicks||0)+1;};
         if(failure==='rubric-edit'){const first=page.lab.ratings[0],click=first.click;first.click=()=>{click();page.lab.inputs[1].value='6';};}
       }});
-      await f.api.handle(request);const result=await finishQueue(f);assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts.needsReview,2);
-      f.fireAlarm('ta-worker:instance-a');await finishQueue(f);
+      await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.queueCounts.drafted,1);assert.equal(result.queueCounts.needsReview,2);
+      f.fireAlarm('ta-worker:instance-a');await finishQueue(f, undefined, {instructorCloses:true});
       for(const page of pages.values())if(page.lab){assert.equal(page.lab.trigger.clicks||0,failure==='generation-timeout'?1:0);assert.equal(page.lab.posts(),0);}
     }
   });
   await check('all assignments observed 49-row mix handles 30 image-only labs and 19 quizzes exactly once',async()=>{
     const rows=facRows(49);for(let i=0;i<30;i++)rows[i].title='Week 9 - uCertify Lab';
-    const {f,request,pages,payloads,opened}=await mixedFixture({image:true,rows});await f.api.handle(request);const result=await finishQueue(f);
+    const {f,request,pages,payloads,opened}=await mixedFixture({image:true,rows});await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.deepEqual(counts(result),{pending:0,drafted:49,skipped:0,needsReview:0},JSON.stringify(f.storage.workerInstances[0].queueItems));
     assert.equal(payloads.length,30);assert.equal(opened.length,49);assert.equal(new Set(opened).size,49);
     assert.equal([...pages.values()].filter(page=>page.lab?.trigger.clicks===1).length,30);

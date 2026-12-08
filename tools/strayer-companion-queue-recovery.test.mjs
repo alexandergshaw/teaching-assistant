@@ -11,7 +11,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
       f.setFetch(async raw=>new URL(raw).searchParams.get('probe')===probe&&++calls<=2?{ok:false,status:503}:authorized(f));
       const response=await f.api.handle(native.request);assert.equal(response.worker.state,'idle');assert.equal(response.worker.reason,'retrying-authorization');
       assert.equal(calls,2);assert.equal(opened.length,0);assert.equal(clickCount(pages,'trigger'),0);assert.ok(f.alarms.has('ta-worker:instance-a'));
-      f.setFetch(async()=>authorized(f));f.fireAlarm('ta-worker:instance-a');const done=await finishQueue(f);
+      f.setFetch(async()=>authorized(f));f.fireAlarm('ta-worker:instance-a');const done=await finishQueue(f, undefined, {instructorCloses:true});
       assert.equal(done.queueCounts.drafted,1);assert.equal(clickCount(pages,'trigger'),1);assert.equal(f.tabs.get(2).windowId,102);
     });
   }
@@ -66,7 +66,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
         return [{frameId:0,documentId:'app-document',result:await func(...arg.args)}];
       };
       f.setFetch(async()=>failure==='wrong-background-owner'?{ok:true,json:async()=>({...f.storage.dedicatedWorkflowWindows[0],ownerId:'another'})}:{ok:false,status:failure==='403'?403:401});
-      await f.api.handle(request);const done=await finishQueue(f);
+      await f.api.handle(request);const done=await finishQueue(f, undefined, {instructorCloses:true});
       if(failure==='none'){
         assert.equal(done.queueCounts.drafted,1);assert.ok(calls.some(call=>new URL(call.path,app).searchParams.get('probe')==='owner'));
         assert.ok(calls.some(call=>new URL(call.path,app).searchParams.get('probe')==='workflowWindow'));
@@ -79,7 +79,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
     const native=await backlogFixture({rows:facRows(2)});const {f,pages}=native;
     if(configured)native.request.recipe.queue={source:'strayer-needs-grading',courseCode:'CIS376',sections:'all',assignment:'all-assignments',weeks:[],policy:'existing-and-new'};
     f.setFetch(async raw=>new URL(raw).searchParams.get('probe')==='owner'&&clickCount(pages,'trigger')?{ok:false,status:403}:authorized(f));
-    await f.api.handle(native.request);await finishQueue(f);
+    await f.api.handle(native.request);await finishQueue(f, undefined, {instructorCloses:true});
     const saved=structuredClone(f.storage);const worker=saved.workerInstances[0];
     assert.equal(worker.queueItems[0].state,'drafted');assert.ok(worker.activeTabId);
     worker.state='blocked';worker.reason='watch-evidence-unavailable';return saved;
@@ -89,7 +89,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
     const native=await backlogFixture({saved,rows:facRows(2)});const {f,pages}=native;f.setFetch(async()=>authorized(f));
     const reply=await f.api.handle({action:'workerRecoverQueue',...recovery(original)});assert.equal(reply.worker.state,'idle');
     assert.equal(reply.worker.queueCounts.drafted,1);assert.equal(reply.worker.instanceId,original.instanceId);assert.equal(reply.worker.dedicatedWindowSession,original.dedicatedWindowSession);
-    const done=await finishQueue(f);assert.equal(done.queueCounts.drafted,2);assert.equal(native.opened.length,1);assert.equal(clickCount(pages,'trigger'),1);
+    const done=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(done.queueCounts.drafted,2);assert.equal(native.opened.length,1);assert.equal(clickCount(pages,'trigger'),1);
     assert.equal(f.storage.workerInstances.length,1);assert.equal(f.tabs.get(2).windowId,102);
   });
   await check('queue recovery accepts a fresh trusted app document only after protected same-owner proof without changing LMS binding',async()=>{
@@ -106,7 +106,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
       };
       f.setFetch(async()=>({ok:false,status:401}));
       const reply=await f.api.handle({action:'workerRecoverQueue',...recovery(worker),appTabId:99});
-      if(identity==='same'){assert.equal(reply.worker.appTabId,99);assert.equal((await finishQueue(f)).queueCounts.drafted,2);}
+      if(identity==='same'){assert.equal(reply.worker.appTabId,99);assert.equal((await finishQueue(f, undefined, {instructorCloses:true})).queueCounts.drafted,2);}
       else {assert.equal(reply.worker.appTabId,98);assert.equal(reply.worker.state,'paused');assert.equal(native.opened.length,0);}
       const retained=f.storage.workerInstances[0];assert.equal(retained.windowId,worker.windowId);assert.equal(retained.tabId,worker.tabId);assert.equal(retained.bindingToken,worker.bindingToken);assert.equal(retained.dedicatedWindowSession,worker.dedicatedWindowSession);
     }
@@ -132,7 +132,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
       if(boundary==='generated'){item.tabId=901;saved[`generation:901:${key}`]={verified:true};}
       if(boundary==='identity-changed')item.title='A different assignment';
       const native=await backlogFixture({saved,rows:facRows(2)});native.f.setFetch(async()=>authorized(native.f));
-      await native.f.api.handle({action:'workerRecoverQueue',...recovery(worker)});const done=await finishQueue(native.f);
+      await native.f.api.handle({action:'workerRecoverQueue',...recovery(worker)});const done=await finishQueue(native.f, undefined, {instructorCloses:true});
       assert.equal(done.queueCounts.drafted,boundary==='undispatched'?2:1,boundary);assert.equal(clickCount(native.pages,'trigger'),boundary==='undispatched'?1:0,boundary);
       const retained=native.f.storage.workerInstances[0].queueItems[1];
       if(boundary==='undispatched'){assert.equal(retained.reviewHistory.length,1);assert.equal(retained.reviewHistory[0].reason,'Native document was not ready');}
@@ -176,7 +176,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
     const native=await backlogFixture({rows}),{f}=native;const old=new URL(rows[0].url);old.searchParams.delete('facAttempt');
     f.tabs.set(30,{id:30,windowId:102,url:old.href,status:'complete'});const original={...f.tabs.get(30)};
     const query=f.chrome.tabs.query;f.chrome.tabs.query=async options=>options?.url?.includes('speed_grader')?[original]:query(options);
-    f.setFetch(async()=>authorized(f));await f.api.handle(native.request);const done=await finishQueue(f);
+    f.setFetch(async()=>authorized(f));await f.api.handle(native.request);const done=await finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.needsReview,1);assert.equal(native.opened.length,0);assert.deepEqual(f.tabs.get(30),original);assert.equal(clickCount(native.pages,'trigger'),0);
   });
   await check('queue recovery permits a distinct explicitly attested revision while preserving the old user tab',async()=>{
@@ -184,7 +184,7 @@ export default async function verifyQueueRecovery({check,backlogFixture,facRows,
     const native=await backlogFixture({rows}),{f}=native;const old=new URL(rows[0].url);old.searchParams.set('facAttempt','1');
     const original={id:30,windowId:102,url:old.href,status:'complete'};f.tabs.set(30,original);
     const query=f.chrome.tabs.query;f.chrome.tabs.query=async options=>options?.url?.includes('speed_grader')?[original]:query(options);
-    f.setFetch(async()=>authorized(f));await f.api.handle(native.request);const done=await finishQueue(f);
+    f.setFetch(async()=>authorized(f));await f.api.handle(native.request);const done=await finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(done.queueCounts.drafted,1);assert.equal(done.queueCounts.needsReview,0);assert.equal(native.opened.length,1);assert.deepEqual(f.tabs.get(30),original);assert.equal(clickCount(native.pages,'trigger'),1);
   });
 }

@@ -52,7 +52,7 @@ try{
  const row=id=>page.locator('[data-worker-id="'+id+'"]');
  const button=(adopt,id)=>page.getByRole('button',{name:adopt?'Adopt delivery: saved submit-and-close for '+id:'Recover and resume '+id,exact:true});
  async function attention(){const disclosure=page.locator('[data-worker-disclosure="attention"]');if(await disclosure.getAttribute('aria-expanded')==='false')await disclosure.click();}
- async function mount(adopt){const generation=await page.evaluate(adopt=>window.mountRecovery(adopt),adopt);await page.locator('[data-recovery-generation="'+generation+'"]').waitFor();await page.getByRole('button',{name:'Start grading B',exact:true}).waitFor();await attention();assert.deepEqual(await page.evaluate(()=>window.recoveryEvents),[]);}
+ async function mount(adopt){const generation=await page.evaluate(adopt=>window.mountRecovery(adopt),adopt);await page.locator('[data-recovery-generation="'+generation+'"]').waitFor();await page.getByRole('button',{name:'Start grading B',exact:true}).waitFor();await attention();await button(adopt,'110').waitFor({timeout:5000});assert.deepEqual(await page.evaluate(()=>window.recoveryEvents),[]);}
  for(const width of [1536,390])for(const adopt of [false,true]){
   await page.setViewportSize({width,height:900});await mount(adopt);
   const before=await page.evaluate(()=>structuredClone(window.recoveryManager.workers));
@@ -70,13 +70,13 @@ try{
   assert.ok(await page.getByRole('button',{name:'Start grading B',exact:true}).isEnabled());assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  for(const adopt of [false,true]){
-  await mount(adopt);await page.evaluate(()=>window.recoverySession('replacement'));await page.getByRole('button',{name:'Manage 110',exact:true}).waitFor();
-  assert.equal(await button(adopt,'110').count(),0);await row('110').getByText(/Restore the original Chrome session/).waitFor();
+  await mount(adopt);await page.evaluate(()=>window.recoverySession('replacement'));await row('110').getByText(/Restore the original Chrome session/).waitFor({timeout:5000});
+  await button(adopt,'110').waitFor({state:'detached',timeout:5000});assert.equal(await button(adopt,'110').count(),0);
   await page.getByRole('button',{name:'Manage 110',exact:true}).click();assert.deepEqual(await page.evaluate(()=>window.recoveryEvents),[{action:'manage',instanceId:'110'}]);
   await page.evaluate(()=>window.recoverySession('original'));await button(adopt,'110').waitFor();
   assert.equal((await page.evaluate(()=>window.recoveryEvents)).some(event=>event.action!=='manage'),false);
  }
- await mount(true);await page.evaluate(()=>window.recoveryPreviousVersion(0));await page.getByRole('button',{name:'Manage 110',exact:true}).waitFor();assert.equal(await button(true,'110').count(),0);assert.deepEqual(await page.evaluate(()=>window.recoveryEvents),[]);
+ await mount(true);await page.evaluate(()=>window.recoveryPreviousVersion(0));await button(true,'110').waitFor({state:'detached',timeout:5000});await page.getByRole('button',{name:'Manage 110',exact:true}).waitFor();assert.equal(await button(true,'110').count(),0);assert.deepEqual(await page.evaluate(()=>window.recoveryEvents),[]);
  console.log('PASS: rendered keyboard/click recovery and explicit adoption preserve two original identities/counts at1536/390; B idle; stale Chrome binding and mismatched prior-version consent cannot recover, adopt or replace windows. Mock QA only.');
 }catch(error){console.error(JSON.stringify({error:error.message,fixture:await page?.evaluate(()=>({text:document.body.innerText,events:window.recoveryEvents,workers:window.recoveryManager?.workers})).catch(()=>null)},null,2));throw error;}
 finally{await browser.close();}

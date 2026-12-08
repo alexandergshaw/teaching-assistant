@@ -12,7 +12,7 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
       }
       return valid(f);
     });
-    await f.api.handle(request);const result=await finishQueue(f);
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(result.state,'idle',result.status);assert.equal(result.queueCounts.drafted,1);
     assert.equal(delayed,true);assert.equal(aborted,false);assert.equal(clickCount(pages,'trigger'),1);
     assert.equal(result.queueDiagnostics.authorization.code,'verified');
@@ -29,7 +29,7 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
         }
         return valid(f);
       });
-      await f.api.handle(request);const result=await finishQueue(f);
+      await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
       if(failure==='network'||failure==='server') {
         assert.equal(result.state,'idle',result.status);assert.equal(result.queueCounts.drafted,1);assert.ok(calls>=2);
       } else {
@@ -41,7 +41,7 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
     const native=await backlogFixture({rows:facRows(2),configure(page){if(uncertain)page.trigger.onclick=()=>{};}});
     const {f,request,pages}=native;
     f.setFetch(async raw=>new URL(raw).searchParams.get('probe')==='owner'&&clickCount(pages,'trigger')>0 ? {ok:false,status:403} : valid(f));
-    await f.api.handle(request);const result=await finishQueue(f);assert.equal(result.state,'paused');
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});assert.equal(result.state,'paused');
     assert.ok(f.storage.workerInstances[0].activeTabId);
     return native;
   }
@@ -50,7 +50,7 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
     const first=f.storage.workerInstances[0];const original={tabId:first.tabId,windowId:first.windowId,key:first.key};
     assert.equal(first.queueItems[0].state,'drafted');const closed=first.activeTabId;f.tabs.delete(closed);
     f.setFetch(async()=>valid(f));
-    await f.api.handle(request);const result=await finishQueue(f);
+    await f.api.handle(request);const result=await finishQueue(f, undefined, {instructorCloses:true});
     assert.equal(result.state,'idle',result.status);assert.deepEqual(counts(result),{pending:0,drafted:2,skipped:0,needsReview:0});
     assert.equal(opened.length,2);assert.equal(clickCount(pages,'trigger'),2);assert.ok(pages.get(closed).body.innerText);
     const final=f.storage.workerInstances[0];assert.deepEqual({tabId:final.tabId,windowId:final.windowId,key:final.key},original);
@@ -61,17 +61,17 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
     const saved=structuredClone(uncertain.f.storage);const pointer=saved.workerInstances[0].activeTabId;
     assert.equal(saved.workerInstances[0].queueItems[0].state,'needsReview');
     const generation=Object.keys(saved).find(key=>key.startsWith('generation:'));assert.ok(generation);assert.equal(saved[generation].verified,undefined);
-    const restored=await backlogFixture({saved,rows:facRows(2)});restored.f.setFetch(async()=>valid(restored.f));
+    const restored=await backlogFixture({saved,rows:facRows(2),previousPages:uncertain.pages});restored.f.setFetch(async()=>valid(restored.f));
     await restored.f.api.handle(restored.request);const result=await finishQueue(restored.f);
-    assert.equal(result.state,'blocked');assert.equal(restored.f.storage.workerInstances[0].activeTabId,pointer);
+    assert.equal(result.state,'idle');assert.equal(result.reason,'waiting-assignment-closure');assert.equal(restored.f.storage.workerInstances[0].activeTabId,pointer);
     assert.deepEqual(restored.f.storage[generation],saved[generation]);assert.equal(restored.opened.length,0);
     const finished=await pausedAfterItem();const mismatched=structuredClone(finished.f.storage);mismatched.workerInstances[0].queueItems[0].tabId=9999;
-    const mismatch=await backlogFixture({saved:mismatched,rows:facRows(2)});mismatch.f.setFetch(async()=>valid(mismatch.f));
-    await mismatch.f.api.handle(mismatch.request);assert.equal((await finishQueue(mismatch.f)).state,'blocked');assert.equal(mismatch.opened.length,0);
+    const mismatch=await backlogFixture({saved:mismatched,rows:facRows(2),previousPages:finished.pages});mismatch.f.setFetch(async()=>valid(mismatch.f));
+    await mismatch.f.api.handle(mismatch.request);assert.equal((await finishQueue(mismatch.f)).reason,'waiting-assignment-closure');assert.equal(mismatch.opened.length,0);
   });
   await check('runtime 1.5.2 public diagnostics aggregate allowlisted reasons and exact approved section proof without learner data',async()=>{
     const native=await backlogFixture({rows:facRows(2),configure(page){page.body.innerText='Private Student draft content';}});
-    await native.f.api.handle(native.request);const result=await finishQueue(native.f);
+    await native.f.api.handle(native.request);const result=await finishQueue(native.f, undefined, {instructorCloses:true});
     assert.deepEqual(Array.from(result.queueDiagnostics.verifiedSections),Array.from(native.f.storage.workerInstances[0].queueCourseSections));
     assert.deepEqual(JSON.parse(JSON.stringify(result.queueDiagnostics.reasons)),[{code:'existing-work',label:'Existing work preserved',count:2}]);
     assert.doesNotMatch(JSON.stringify(result.queueDiagnostics),/Private Student|student_id|speed_grader|assignment_id|draft content/);
@@ -81,11 +81,12 @@ export default async function verifyRuntime({check,backlogFixture,facRows,finish
     for(const changed of ['fac','account','pending']) {
       const original=await pausedAfterItem();const saved=structuredClone(original.f.storage);const pointer=saved.workerInstances[0].activeTabId;
       if(changed==='pending')saved[`pending:${pointer}`]={token:'unresolved-continuation'};
-      const restored=await backlogFixture({saved,rows:facRows(2)});
+      const restored=await backlogFixture({saved,rows:facRows(2),...(changed==='pending'?{previousPages:original.pages}:{})});
       if(changed==='fac')restored.f.tabs.get(3).windowId=404;
       restored.f.setFetch(async()=>changed==='account'?{ok:true,json:async()=>({...recordOf(restored.f),ownerId:'other'})}:valid(restored.f));
       await restored.f.api.handle(restored.request);const result=await finishQueue(restored.f);
-      assert.equal(result.state,changed==='account'?'paused':'blocked');assert.equal(restored.f.storage.workerInstances[0].activeTabId,pointer);assert.equal(restored.opened.length,0);
+      assert.equal(result.state,changed==='account'?'paused':changed==='pending'?'idle':'blocked');assert.equal(restored.f.storage.workerInstances[0].activeTabId,pointer);assert.equal(restored.opened.length,0);
+      if(changed==='pending'){assert.equal(result.reason,'waiting-assignment-closure');assert.deepEqual(restored.f.storage[`pending:${pointer}`],saved[`pending:${pointer}`]);}
     }
   });
 }

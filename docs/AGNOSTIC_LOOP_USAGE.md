@@ -116,7 +116,7 @@ paths and a fixed operator identity. Use the absolute Node executable and a file
 URL for an absolute Windows loader path; do not run an npm banner on MCP stdout.
 
 ```text
-node --experimental-strip-types --experimental-default-type=module --experimental-loader file:///C:/absolute/repo/src/tools/backlog/resolve-ts-hook.ts C:/absolute/repo/src/tools/agnostic-loop/cli.ts mcp --state C:/absolute/store --config C:/absolute/routing.json --actor operator --backlog C:/absolute/repo/docs/backlog.yml
+node --experimental-strip-types --experimental-loader ./src/tools/backlog/resolve-ts-hook.ts src/tools/agnostic-loop/cli.ts mcp --state C:/absolute/store --config C:/absolute/routing.json --actor operator --backlog C:/absolute/repo/docs/backlog.yml
 ```
 
 The stdio bridge follows MCP initialization and newline-delimited JSON-RPC. It
@@ -155,6 +155,117 @@ MCP supervisor do not manage Supabase branches or Chrome tab groups by themselve
 
 ## Manual adapter and offline demonstration
 
+## Mandatory testing phase
+
+Every feature update requires the entire testing phase even if the surrounding
+scope/design/implementation loop is not run. This is the default for existing
+and new items. Legacy state remains readable; a past `shipped` marker does not
+manufacture testing evidence or grandfather a new update into acceptance.
+
+Create a `testing-phase` activity for the current item. Its author has the
+`verifier` role and a context independent of implementation. Use the normal
+`assignment.start`, `packet`, `run`, `import`, `result` and `assignment.finish`
+commands below. Import the actual JSON `TestingPhaseReport` described in
+`src/tools/agnostic-loop/testing-phase.ts`, finish the author, then admit a fresh
+checker to record a clean review of those exact immutable bytes and finish.
+Automatic scheduling admits this activity before verification; it does not enable
+disabled providers. A host can also use this phase alone with a scoped item.
+
+The report binds the whole candidate, Git commit and diff, requirement IDs,
+planned case IDs, the actual observers and nine explicit applicability decisions:
+research, case-design, independent-testing, stress-edge, mutation, live-ui,
+linux-regression, retest and evidence. Each required case names its real execution
+records. Categories do not disappear because they are inconvenient. Legitimate
+inapplicability needs a concrete scoped rationale and independent acceptance.
+Research, case design, independent testing and evidence always apply. Source
+changes require observed Linux regression; rendered UI and packaged browser worker
+changes require researched live UI checks. Directory scopes expand against actual
+candidate files. This Next application requires all four unfiltered Linux gates:
+repository lint, TypeScript noEmit, the full test suite and Next build. The runner
+recognizes their actual entry points and records their successful execution;
+arbitrary Linux commands or report declarations cannot replace them.
+Mutation scope may be inapplicable when no meaningful behavior is
+changed, with a specific reason. Retain the stress/edge case inventory and every
+failed first attempt; explicit later successful retests must bind the repaired
+candidate. Required cases that were not executed or still fail refuse completion.
+
+Policy gates may declare `testingEnvironment: "local" | "linux" | "live" |
+"mock"`. The trusted runner records the actual platform and declared instrument
+environment. A Linux gate cannot execute through a Windows runner. Mock evidence
+cannot fulfill live UI cases. These declarations are operator policy, not an
+independent authentication of browser behavior: inspect the commands and outputs.
+Different independent QA specialists can supply different case records; they need
+not pretend to be the testing report author.
+Testing-only runs record the actual code authors in `implementationAuthors` when
+no implementation assignments were admitted; leaving authors unknown cannot
+establish independence. Full runs already retain those implementation identities.
+
+For actual human or browser observations, create a `testing-observation` activity
+and import a JSON `TestingObservation` with the real observer, target, method,
+environment, outcome, candidate/revision and source attachments (`path`, `hash`).
+Use `environment: "live"` only for the actual live target, and `"mock"` for
+fixtures. Import reads each attachment, verifies its SHA-256 and retains immutable
+blob bytes. Its source bytes must remain available and unchanged. A separate
+checker accepts the observation; reference its artifact ID in a case's
+`observations` array. This records authentic observation without inventing a CLI
+test. The file adapter still cannot cryptographically authenticate a human or
+provider identity, or judge screenshot meaning; independent review must inspect
+the retained content. Keep credentials and unnecessary personal data out of
+attachments and ordinary logs.
+
+Run the read-only gate with every requested item explicitly:
+
+```powershell
+npm.cmd run testing:check -- C:/absolute/store ITEM_ID --phase pre-release
+npm.cmd run testing:check -- C:/absolute/store ITEM_ID --phase post-deploy
+npm.cmd run delivery:check -- FULL_CANDIDATE_COMMIT --testing-state C:/absolute/store --testing-item ITEM_ID
+```
+
+Direct Node equivalents use the installed executable, `--experimental-strip-types`,
+the admitted loader URL and `src/tools/agnostic-loop/testing-check.ts`. The loop
+CLI also accepts `testing-check STORE ITEM [ITEM...] --phase pre-release`.
+Pin that exact executable/argument array in the durable launch recipe.
+
+An authorized post-deployment live check can be explicitly `pending` when the
+deployment, login or live instrument is not yet available. It must remain a
+`post-deploy` live case with its researched plan and actionable rationale. A
+criterion whose only applicable case is that live check does not require a fake
+pre-deployment substitute. Pre-release eligibility can pass while reporting
+`productionComplete: false` and the exact pending IDs. Post-deploy checking and
+the final production completion claim remain blocked until genuine live evidence
+passes. This distinction permits deployment without silently discarding live
+verification. The normal delivery wrapper requires the testing state/items;
+ancestry alone is insufficient.
+The release command additionally binds the real checkout and exact commit. Its
+tested tracked files must equal that clean commit, and candidate-included source
+files must be tracked. Exclude generated artifacts through the admitted policy;
+commit runtime source and retest before publication. Standalone testing checks
+can still assess a local dirty snapshot without authorizing its publication.
+The repository preset excludes known generated `.next`, `next-env.d.ts`,
+`tsconfig.tsbuildinfo` and `docs/css-orphans.md` outputs from candidate scans.
+The full suite can rewrite the tracked CSS orphan report. Before final testing
+report import/review, restore only that known generated report to the pinned
+candidate bytes if the run began with it clean; preserve unrelated edits. Verify
+the tracked diff is clean before release. Restore generated output before recording
+the final report revision; restoring it afterward requires re-import and review
+against the new observed revision. Generated exclusions do not bypass the release
+command's clean tracked commit check.
+
+The engine rejects verification/final advancement without accepted current
+testing evidence. The manual handoff guard now observes current candidate/Git
+state when testing artifacts exist; it reports local versus production readiness
+separately. Output/blob corruption, changed sources, changed commit/diff, missing
+categories, missing planned cases, unexecuted checks and unresolved failures all
+fail closed. No tests or historical attestations are fabricated during migration.
+
+This enforces the supported engine/CLI/release paths and the normal Codex
+instructions. It is not a hostile-user sandbox or an installed universal Stop
+hook, cannot intercept arbitrary direct GitHub writes, and cannot prove research
+quality or actual live behavior from a label. Those boundaries must be stated;
+they are not permission for an agent to bypass the mandatory phase.
+
+### Manual adapter procedure
+
 Manual mode makes the active host responsible for the entire handoff chain.
 Exporting a packet, launching a worker, or seeing its report does not deliver the
 requested implementation. The file adapter has no host-agent completion callback
@@ -183,15 +294,17 @@ Before ending the active implementation turn or claiming delivery, assert every
 requested item explicitly, separately for each store:
 
 ```powershell
-node --experimental-strip-types --experimental-default-type=module --experimental-loader ./src/tools/backlog/resolve-ts-hook.ts src/tools/agnostic-loop/manual-handoff.ts C:/absolute/store ITEM_ID
+node --experimental-strip-types --experimental-loader ./src/tools/backlog/resolve-ts-hook.ts src/tools/agnostic-loop/manual-handoff.ts C:/absolute/store ITEM_ID
 ```
 
-The read-only guard verifies the stored snapshot and immutable blobs without a
-whole-candidate scan. Exit `2` means delivery is pending and lists retained work;
+The read-only guard verifies the stored snapshot and immutable blobs. When testing
+artifacts exist it also re-observes the current candidate, commit and diff;
+missing legacy testing records fail closed without claiming freshness. Exit `2` means delivery is pending and lists retained work;
 exit `1` means the assertion is unproven (including missing/invalid state or an
 unknown item). Only exit `0` attests that every named item has a recorded `shipped`
-status and no retained assignment, uncertain operation or recorded outstanding
-need. It does not independently re-verify the candidate or authorize delivery.
+status, current accepted testing evidence and no retained assignment, uncertain
+operation or recorded outstanding need. Its local pass does not claim pending
+post-deploy live cases passed or authorize external delivery.
 
 When the request also requires publication to GitHub `main`, run the separate
 read-only main-delivery proof after the manual handoff assertion. Prepare the
@@ -206,7 +319,7 @@ an empty final map under an owned directory records deletions against the
 baseline. Run the proof against the exact workspace and remote:
 
 ```powershell
-node --experimental-strip-types --experimental-default-type=module --experimental-loader ./src/tools/backlog/resolve-ts-hook.ts src/tools/agnostic-loop/main-delivery.ts C:/absolute/evidence.json C:/absolute/repository origin/main
+node --experimental-strip-types --experimental-loader ./src/tools/backlog/resolve-ts-hook.ts src/tools/agnostic-loop/main-delivery.ts C:/absolute/evidence.json C:/absolute/repository origin/main
 ```
 
 Exit `1` means Git/worktree evidence is invalid, stale, or unproven. Exit `2`

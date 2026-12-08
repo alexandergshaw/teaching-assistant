@@ -3,15 +3,18 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { policyTemplate, routingTemplate, repositoryPolicy } from './dispatch-example';
 import { loadDispatchSelection } from './dispatch-cli';
 import { LoopStore } from './store';
 import { supervisorFixture, cleanupSupervisorFixtures } from './supervisor-fixtures';
+import { createState } from './engine';
+import { taskFor } from './workflow';
+import { fullLinuxGate } from './testing-linux';
+import type { ActionContext } from './dispatch-types';
 
 const execute = promisify(execFile);
-const args = ['--experimental-strip-types', '--experimental-default-type=module', '--experimental-loader', pathToFileURL(path.resolve('src/tools/backlog/resolve-ts-hook.ts')).href, path.resolve('src/tools/agnostic-loop/cli.ts')];
+const args = ['--experimental-strip-types', '--experimental-loader', './src/tools/backlog/resolve-ts-hook.ts', path.resolve('src/tools/agnostic-loop/cli.ts')];
 async function cli(parameters: string[]): Promise<unknown> { const result = await execute(process.execPath, [...args, ...parameters], { timeout: 30000, windowsHide: true }); return JSON.parse(result.stdout); }
 async function mcpCli(parameters: string[], calls?: unknown[]): Promise<Record<string, unknown>[]> {
   const child = spawn(process.execPath, [...args, 'mcp', ...parameters], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -71,18 +74,33 @@ describe('automatic dispatch public entry', () => {
       await expect(loadDispatchSelection(file, 'fixture', 'workflow')).rejects.toThrow('Path');
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
-  it('repository preset references existing entry points and a real nonincremental typecheck', async () => {
+  it('repository preset supplies actual full Linux gates and schedules them despite omitted scoped gate names', async () => {
     const preset = repositoryPolicy(process.cwd(), 'operator', Date.now());
     expect(preset.gates.typecheck.args).toContain('--noEmit'); expect(preset.gates.typecheck.args).toContain('false');
-    expect(preset.gates.verification.args).toContain('src');
+    const classifications=Object.fromEntries(Object.entries(preset.gates).map(([name,gate])=>[name,fullLinuxGate(gate.executable,gate.args,preset.workspace)]));
+    expect(classifications).toEqual({verification:'test',regression:'test',lint:'lint',typecheck:'typecheck',build:'build'});
+    expect(preset.gates.verification.args).toEqual(preset.gates.regression.args);
+    expect(preset.gates.verification.args).toEqual([path.join(process.cwd(),'node_modules/vitest/vitest.mjs'),'run']);
+    expect(preset.candidateExclusions).toEqual(expect.arrayContaining(['.next','next-env.d.ts','tsconfig.tsbuildinfo','docs/css-orphans.md']));
+    expect(Object.values(preset.gates).every(gate=>gate.testingEnvironment==='linux' && !gate.args.includes('--experimental-default-type=module'))).toBe(true);
     expect(preset.commandTimeout).toBe(1200000);
     expect(preset.gates.verification.args).not.toContain('throw');
-    await expect(readFile(preset.gates.typecheck.args[0])).resolves.toBeDefined();
-    await expect(readFile(path.join(process.cwd(), 'src/tools/vitest-paths/cli.ts'))).resolves.toBeDefined();
+    for(const gate of Object.values(preset.gates))await expect(readFile(gate.args[0])).resolves.toBeDefined();
+    const state=createState(preset);
+    state.items.feature={id:'feature',objective:'Test preset scheduling',owner:'operator',affectedPaths:['src'],dependencies:[],criteria:['works'],requiredArtifacts:{},requiredGates:[],triage:{},status:'implemented',needs:[],escalation:null};
+    const config=routingTemplate({executable:process.execPath,model:'fixture',kind:'command',owner:'operator',now:Date.now()});config.grant.gateNames=Object.keys(preset.gates);
+    const context={selection:{id:'feature'},config,acceptedBodies:{}} as ActionContext;
+    expect(taskFor(state,context,'testing-phase','author').gateNames).toEqual(['verification','lint','typecheck','build']);
+    expect(taskFor(state,context,'verification','author').gateNames).toEqual([]);
+    expect(taskFor(state,context,'testing-phase','review').gateNames).toEqual([]);
+    state.items.feature.requiredGates=['regression'];
+    expect(taskFor(state,context,'testing-phase','author').gateNames).toEqual(['regression','lint','typecheck','build']);
+    config.grant.gateNames=['verification'];
+    expect(taskFor(state,context,'testing-phase','author').gateNames).toEqual(['regression']); // Never acquire ungranted additional gates.
   });
   it('public CLI and actual MCP drive each complete the offline role loop without manual stage events', async () => {
     try {
-      const expectedRoles = ['specialist', 'checker', 'criteria', 'checker', 'architect', 'checker', 'planner', 'checker', 'test-designer', 'checker', 'implementer', 'checker', 'implementer', 'checker', 'verifier', 'checker', 'specialist', 'checker', 'finalizer', 'checker'];
+      const expectedRoles = ['specialist', 'checker', 'criteria', 'checker', 'architect', 'checker', 'planner', 'checker', 'test-designer', 'checker', 'implementer', 'checker', 'implementer', 'checker', 'verifier', 'checker', 'verifier', 'checker', 'specialist', 'checker', 'finalizer', 'checker'];
       for (const transport of ['cli', 'mcp']) {
         const fixture = await supervisorFixture();
         const configPath = path.join(fixture.root, 'routing-source.json'); await writeFile(configPath, JSON.stringify(fixture.config));

@@ -10,6 +10,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const extension=path.resolve(process.env.EXTENSION||'');
 assert.ok(process.env.EXTENSION&&existsSync(path.join(extension,'assignment-assessment.js')),'EXTENSION must be the unpacked reviewed package including assignment assessment');
 const version=JSON.parse(readFileSync(path.join(extension,'manifest.json'),'utf8')).version;
+assert.equal(version,process.env.COMPANION_EXPECTED_VERSION||'1.6.0','Verify the intended reviewed companion build');
 const screenshot=readFileSync(new URL('./fixtures/strayer-lab-page.jpg',import.meta.url)).toString('base64');
 const appOrigin='https://teaching-assistant-pi.vercel.app',canvasOrigin='https://canvas.strayer.edu',fac='https://fac.strayer.edu/grading/needs-grading';
 const subsetScenario=process.env.COMPANION_BROWSER_SCENARIO==='sections';

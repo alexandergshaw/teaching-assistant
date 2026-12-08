@@ -31,8 +31,8 @@ describe("workflow tab's rendered content order", () => {
     const sections = root.querySelectorAll("section[aria-label]").filter(section => !section.closest("[hidden]")).map(section => section.getAttribute("aria-label"));
     expect(sections).toEqual(["Quick start workflows", "Saved recorded workflows"]);
     const labels = root.querySelectorAll('button, [role="button"]').filter(button => !button.closest("[hidden]")).map(button => button.getAttribute("aria-label") || button.textContent.trim());
-    expect(labels.indexOf("Create workflow")).toBeLessThan(labels.indexOf("Start A"));
-    expect(labels.indexOf("Start A")).toBeLessThan(labels.indexOf("Refresh library"));
+    expect(labels.indexOf("Create workflow")).toBeLessThan(labels.indexOf("Start grading A"));
+    expect(labels.indexOf("Start grading A")).toBeLessThan(labels.indexOf("Refresh library"));
     expect(labels).not.toContain("Choose recording");
     const authoring = root.querySelector('section[aria-label="Teach a workflow from a recording"]');
     expect(authoring?.closest("[hidden]")?.id).toBe("workflow-authoring");

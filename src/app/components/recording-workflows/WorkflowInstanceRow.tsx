@@ -10,16 +10,18 @@ import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import type { ManagedInstance, ManagedInstitution, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
+import { supportsCanvasReviewQueue, type ManagedInstance, type ManagedInstitution, type ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import { recordingSectionScope } from "@/lib/recording-workflow";
 import { queueRecoveryCommand, queueRecoveryEvidence } from "@/lib/recorded-queue-recovery";
-import { activeWorker, isStrayerQueueTab, callCompanion, backlogCompanionUpdateMessage, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
+import { activeWorker, isStrayerQueueTab, callCompanion, backlogCompanionUpdateMessage, canvasDeliveryUnavailableMessage, isCanvasDashboardTab, queueCompanionUpdateMessage, selectedAttemptScope, supportsOpenAttemptWatch, supportsQueueMonitor, type CompanionTab } from "./companion-client";
 import { startInstanceWorker, type InstanceRunMode } from "./start-instance-worker";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
 import InstanceWindowPreview from "./InstanceWindowPreview";
 import WorkflowName from "./WorkflowName";
 import { workerDisplayReason, workerDisplayState } from "./worker-display-state";
+import WorkerQueueEvidence from "./WorkerQueueEvidence";
+import { adoptQueueCanvasDelivery, queueDeliveryAdoptionCandidate, queueRecoveryCandidate, recoverQueueWorker } from "./queue-worker-recovery";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
 const actions = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(4.5rem,1fr))", gap: 0.5 };
@@ -38,6 +40,8 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   const [recoveryId, setRecoveryId] = useState("");
   const worker = manager.workers.find(item => item.instanceId === instance.id);
   const recoverable = queueRecoveryEvidence(worker, manager.ownerId, workflow, instance);
+  const recoverInPlace = queueRecoveryCandidate(worker, manager.ownerId, workflow, instance);
+  const adoptDelivery = queueDeliveryAdoptionCandidate(worker, manager.ownerId, workflow, instance);
   const active = activeWorker(worker);
   const terminal = !!worker && ["stopped", "completed", "blocked"].includes(worker.state);
   const resumable = !!worker && ["paused", "manual"].includes(worker.state);
@@ -46,19 +50,23 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
   const saved = workflow.recipe.queue;
   const savedMode = saved ? saved.policy === "existing-and-new" ? "queue-backlog" : "queue" : undefined;
   const runMode: InstanceRunMode = worker?.mode === "queue" && worker.queuePolicy === "existing-and-new" ? "queue-backlog"
-    : worker?.mode ?? savedMode ?? choice ?? "once";
+    : worker?.mode ?? (instance.canvasReviewQueue ? "canvas-review-queue" : savedMode ?? choice ?? "once");
   const queueRun = runMode === "queue" || runMode === "queue-backlog";
   const mode = queueRun ? "queue" : runMode;
+  const canvasReview = mode === "canvas-review-queue";
+  const canvasReviewSupported = supportsCanvasReviewQueue(workflow, institution?.origin);
   const autoPrepare = queueRun && !worker && !!manager.backlogAvailable && !!workflow.url;
-  const readyCompanion = !queueRun || (manager.queueAvailable && (runMode !== "queue-backlog" || manager.backlogAvailable) &&
+  const readyCompanion = (!canvasReview || manager.canvasReviewQueueAvailable) && (!workflow.canvasDelivery || manager.canvasAssessmentCommentDeliveryAvailable) && (!queueRun || (manager.queueAvailable && (runMode !== "queue-backlog" || manager.backlogAvailable) &&
     (!saved || manager.recordedQueueConfigurationAvailable) && (saved?.assignment !== "all-assignments" || manager.generalAssignmentAssessmentAvailable) &&
-    (!saved || saved.sections === "all" || manager.selectedFacSectionsAvailable));
+    (!saved || saved.sections === "all" || manager.selectedFacSectionsAvailable)));
   const queueDescription = saved ? `The worker sets FAC Courses to ${saved.courseCode}, ${recordingSectionScope(saved.sections)}, and keeps checking ${saved.assignment === "all-assignments" ? "all assignments" : "weekly extra-credit quizzes"} (${saved.weeks.length ? "weeks " + saved.weeks.join(", ") : "all weeks"})`
     : "The worker sets FAC Courses to all CIS376 sections and keeps checking weekly extra-credit quizzes (all weeks)";
-  const options = window?.tabs.filter(item => mode === "queue" ? isStrayerQueueTab(item) : item.origin === institution?.origin) ?? [];
+  const options = window?.tabs.filter(item => mode === "queue" ? isStrayerQueueTab(item) :
+    canvasReview ? isCanvasDashboardTab(item, institution?.origin) : item.origin === institution?.origin) ?? [];
   const chosenTab = selected?.bindingToken === manager.bindingToken && selected.windowId === instance.windowId
     ? options.find(tab => tab.id === selected.tab.id && tab.key === selected.tab.key) : undefined;
-  const tab = chosenTab ?? (mode === "queue" && options.length === 1 ? options[0] : undefined);
+  const resumeTab = worker && options.find(item => item.id === worker.tabId && item.key === worker.key);
+  const tab = resumeTab ?? chosenTab ?? ((mode === "queue" || canvasReview) && options.length === 1 ? options[0] : undefined);
   const assigned = workflow.assignmentInstitutionIds.includes(instance.institutionId);
   const scope = selectedAttemptScope(tab, worker);
   const blocked = otherSession ? "This instance belongs to another Chrome session. Add a new instance." : !institution ? "Institution unavailable." : !assigned ? "Institution assignment was removed." : !institution.origin
@@ -82,6 +90,11 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
       previousWindowId: instance.windowId, windowId: value ? Number(value) : null });
     setSelected(undefined);
   });
+  const recoverExisting = (adopt = false) => manager.perform(async () => {
+    if (!worker) return;
+    const result = await (adopt ? adoptQueueCanvasDelivery : recoverQueueWorker)(manager, workflow, instance, worker);
+    if (result && manager.current()) manager.setNotice(result.status || "The existing worker was verified and resumed in place. Its history is preserved.");
+  });
 
 
   const attention = worker && ["blocked", "paused", "manual"].includes(worker.state);
@@ -103,11 +116,14 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
       <TableCell data-label="Activity" sx={{ minWidth: { md: 160 } }}>
         <Typography variant="body2" sx={{ fontWeight: 600, textTransform: "capitalize" }}>{stateLabel}</Typography>
         {worker?.queueCounts && <Typography variant="caption" component="p">{worker.queueCounts.pending} pending · {worker.queueCounts.drafted} drafted · {worker.queueCounts.skipped} skipped · {worker.queueCounts.needsReview} need review</Typography>}
-        {attention ? <Typography variant="body2" color="text.secondary">{workerDisplayReason(worker)}</Typography> : !worker && <Typography variant="caption">{setupHint}</Typography>}
-        {terminal && <Typography variant="caption" component="p">{recoverable ? "Recovery available in Settings." : "Add an instance to run again."}</Typography>}
+        {(attention || (canvasReview && worker)) ? <Typography variant="body2" color="text.secondary">{workerDisplayReason(worker)}</Typography> : !worker && <Typography variant="caption">{setupHint}</Typography>}
+        {otherSession && (recoverInPlace || adoptDelivery) && <Typography variant="caption" component="p">Original Chrome session required. This worker cannot be recovered or upgraded in another session.</Typography>}
+        {terminal && <Typography variant="caption" component="p">{adoptDelivery ? "Adopt the saved delivery preference for this same worker." : recoverInPlace ? "Recover this same worker in place; its queue history is preserved." : recoverable ? "Recovery available in Settings." : "Add an instance to run again."}</Typography>}
       </TableCell>
       <TableCell><Box sx={{ display: "grid", gap: 0.5 }}><Box sx={actions}>
-        {!active && !terminal && <Button variant="contained" size="small" startIcon={<WorkflowActionIcon kind={runMode !== "once" && !resumable ? "watch" : "play"} />} aria-label={`${resumable ? "Resume" : runMode === "once" ? "Run" : "Start"} ${instance.name}`} disabled={manager.busy || otherSession || !institution?.origin || !manager.bindingToken || (!tab && !autoPrepare) || !assigned || !readyCompanion} onClick={() => void run()}>{resumable ? "Resume" : runMode === "once" ? "Run" : "Start"}</Button>}
+        {!active && !terminal && !adoptDelivery && !(recoverInPlace && manager.queueRecoveryAvailable) && <Button variant="contained" size="small" startIcon={<WorkflowActionIcon kind={runMode !== "once" && !resumable ? "watch" : "play"} />} aria-label={`${resumable ? "Resume" : runMode === "once" ? "Run" : "Start"} ${instance.name}`} disabled={manager.busy || otherSession || !institution?.origin || !manager.bindingToken || (!tab && !autoPrepare) || !assigned || !readyCompanion} onClick={() => void run()}>{resumable ? "Resume" : runMode === "once" ? "Run" : "Start"}</Button>}
+        {recoverInPlace && <Button size="small" startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy || !manager.queueRecoveryAvailable || otherSession || !!workflow.canvasDelivery && !manager.canvasAssessmentCommentDeliveryAvailable} aria-label={`Recover and resume ${instance.name}`} onClick={() => void recoverExisting()}>Recover and resume</Button>}
+        {adoptDelivery && <Button size="small" variant="contained" startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy || !manager.queueRecoveryAvailable || !manager.canvasAssessmentCommentDeliveryAvailable || otherSession} aria-label={`Adopt delivery: saved submit-and-close for ${instance.name}`} onClick={() => void recoverExisting(true)}>Adopt saved submit-and-close</Button>}
         {worker && ["running", "watching", "idle"].includes(worker.state) && <Button startIcon={<WorkflowActionIcon kind="pause" />} size="small" disabled={manager.busy} aria-label={`Pause ${instance.name}`} onClick={() => void control("workerPause")}>Pause</Button>}
         {worker && !terminal && <Button startIcon={<WorkflowActionIcon kind="stop" />} size="small" disabled={manager.busy} aria-label={`Stop ${instance.name}`} onClick={() => void control("workerStop")}>Stop</Button>}
         <Button ref={settingsButton} id={`instance-settings-${instance.id}`} size="small" startIcon={<WorkflowActionIcon kind={settingsOpen ? "collapse" : "expand"} />} aria-label={`Settings for ${instance.name}`} aria-expanded={settingsOpen} aria-controls={`instance-configuration-${instance.id}`} onClick={() => setSettingsChoice({ open: !settingsOpen, handledRequest: manageRequest })}>Settings</Button>
@@ -160,10 +176,26 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
           })}>Disconnect saved window</Button>
         <Typography variant="caption">Use after a browser restart or to replace an idle window. The old Chrome window stays open and detached.</Typography>
       </Box>}
-      {queueRun && <Typography variant="body2">{queueDescription}. {runMode === "queue-backlog" ? "Grades existing submissions, then watches for new arrivals." : "Waits for one new submission."} Feedback stays in draft.</Typography>}
+      {queueRun && <Typography variant="body2">{queueDescription}. {runMode === "queue-backlog" ? "Grades existing submissions, then watches for new arrivals." : "Waits for one new submission."} {workflow.canvasDelivery ? "Canvas submission is selected; it requires explicit companion support." : "Feedback stays in draft."}</Typography>}
       {queueRun && saved?.assignment === "all-assignments" && <Typography variant="caption">Starting sends submitted text or document pages and the assignment’s rubric to Gemini for suggested ratings. The worker selects the ratings and clicks Generate Feedback in Canvas.</Typography>}
       {scope && <Typography variant="caption">Scope: {scope}</Typography>}
-      {!autoPrepare && <TextField select size="small" label={`${mode === "queue" ? "Queue" : "Attempt"} tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
+      {!worker && (canvasReviewSupported || instance.canvasReviewQueue) && <TextField select size="small" label={`Run mode for ${instance.name}`} disabled={manager.busy || !!instance.bindingToken} value={runMode}
+        onChange={event => {
+          const enabled = event.target.value === "canvas-review-queue";
+          void manager.perform(async () => {
+            await manager.request({ action: "setCanvasReviewQueue", workflowId: workflow.id, instanceId: instance.id,
+              institutionId: instance.institutionId, expectedInstitutionRevision: instance.institutionRevision ?? 0,
+              enabled, previous: Boolean(instance.canvasReviewQueue) });
+            if (manager.current()) setSelected(undefined);
+          });
+        }}>
+        <MenuItem value="once">Run the reviewed steps once</MenuItem>
+        <MenuItem value="canvas-review-queue">Watch Canvas and open attempts for review</MenuItem>
+      </TextField>}
+      {canvasReview && <Typography variant="caption">
+        {manager.canvasReviewQueueAvailable ? "In the assigned window, open the institution’s Canvas dashboard and click the companion icon to bind it. The queue opens one ungraded attempt at a time. Complete grading in Canvas and close that tab to continue." : "Reload the updated companion to use Canvas queue monitoring."}
+      </Typography>}
+      {!autoPrepare && <TextField select size="small" label={`${canvasReview ? "Canvas dashboard" : mode === "queue" ? "Queue" : "Attempt"} tab for ${instance.name}`} value={tab ? String(tab.id) : ""}
         disabled={manager.busy || active || terminal || otherSession || !window || !options.length} onChange={event => {
           const chosen = options.find(item => String(item.id) === event.target.value);
           setSelected(chosen && window ? { tab: chosen, bindingToken: manager.bindingToken, windowId: window.id } : undefined);
@@ -187,7 +219,10 @@ export default function WorkflowInstanceRow({ workflow, instance, institution, m
           <Typography variant="body2">{worker ? workerDisplayReason(worker) : blocked}</Typography>
           {worker?.reason && <Typography variant="caption">Reason: {worker.reason}</Typography>}
           {worker?.updatedAt && <Typography variant="caption">Status updated: {new Date(worker.updatedAt).toLocaleTimeString()}</Typography>}
-          {queueRun && manager.bindingToken && manager.queueAvailable && !readyCompanion && <Typography variant="caption">{backlogCompanionUpdateMessage}</Typography>}
+          <WorkerQueueEvidence worker={worker} workflow={workflow} ownerId={manager.ownerId} />
+          {(recoverInPlace || adoptDelivery) && <Typography variant="caption">This keeps the same worker, assignment, Chrome session, queue history and receipt data. No replacement window or instance is created. Existing drafts and uncertain attempts are preserved.</Typography>}
+          {(recoverInPlace || adoptDelivery) && !manager.queueRecoveryAvailable && <Typography variant="caption">Update the companion to enable recovery in place. Keep the original worker and window.</Typography>}
+          {queueRun && manager.bindingToken && manager.queueAvailable && !readyCompanion && <Typography variant="caption">{workflow.canvasDelivery && !manager.canvasAssessmentCommentDeliveryAvailable ? canvasDeliveryUnavailableMessage : backlogCompanionUpdateMessage}</Typography>}
           {worker?.mode === "watch" && <Typography variant="caption">Watching open attempts only; no queue navigation.</Typography>}
         </Box>
         <Box sx={actions}>{recoverable && <Button startIcon={<WorkflowActionIcon kind="refresh" />} disabled={manager.busy} onClick={() => void manager.perform(async () => {

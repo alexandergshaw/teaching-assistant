@@ -20,7 +20,8 @@ export async function readRecordingAccountState(client: Client, userId: string, 
 
 export async function readRecordingAccountEntries(client: Client, userId: string, namespace: string) {
   const { data, error } = await client.from("recording_account_state").select("entry_key,value,revision")
-    .eq("user_id", userId).eq("namespace", namespace).not("entry_key", "like", "workflow-manager:%");
+    .eq("user_id", userId).eq("namespace", namespace).not("entry_key", "like", "workflow-manager:%")
+    .not("entry_key", "like", "canvas-delivery-v1:%");
   if (error) throw error;
   return data;
 }

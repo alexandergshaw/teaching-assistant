@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Teaching Assistant - Replay Companion",
-  "version": "1.5.1",
-  "description": "Replay verified browser steps and prepare unposted Strayer feedback drafts.",
+  "version": "1.6.0",
+  "description": "Replay verified browser steps, monitor Canvas grading queues and prepare Strayer feedback drafts.",
   "permissions": [
     "scripting",
     "activeTab",

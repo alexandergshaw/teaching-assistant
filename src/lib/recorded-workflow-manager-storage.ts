@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./supabase/types";
 import { parseRecordingRecipe } from "./recording-workflow";
 import { readRecordingAccountState, RecordingAccountConflict, saveRecordingAccountState } from "./recording-account-state";
-import { editWorkflowEntry, managerId, normalizeWorkflowUrl, workflowExecutionRecipe, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
+import { editWorkflowEntry, managerId, normalizeWorkflowUrl, parseCanvasDelivery, supportsCanvasReviewQueue, workflowExecutionRecipe, WorkflowManagerError, type ManagedInstitution, type WorkflowEntry, type WorkflowManagerState } from "./recorded-workflow-manager";
 
 type Client = SupabaseClient<Database>;
 const namespace = "recording-tools";
@@ -17,7 +17,13 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
   try {
     const w = entry.workflow;
     const recipe = parseRecordingRecipe(w.recipe);
+    if (w.canvasDeliveryPreviousVersion !== undefined && (!w.canvasDelivery || !Number.isSafeInteger(w.canvasDeliveryPreviousVersion) ||
+      w.canvasDeliveryPreviousVersion < 1 || w.canvasDeliveryPreviousVersion + 1 !== w.version)) throw new Error("Unreadable delivery version transition.");
     if (w.executionTitle !== undefined) workflowExecutionRecipe({ recipe, executionTitle: w.executionTitle });
+    if (w.canvasDelivery !== undefined) {
+      if (!recipe.queue) throw new Error("Canvas delivery requires a saved queue.");
+      parseCanvasDelivery(w.canvasDelivery);
+    }
     const validText = (v: unknown, max: number) => typeof v === "string" && !!v.trim() && v.length <= max;
     const assigned = w.assignmentInstitutionIds;
     if (prefix + managerId(w.id) !== key || !Number.isSafeInteger(w.version) || w.version < 1 || w.title !== recipe.title ||
@@ -26,6 +32,7 @@ function decodeEntry(value: Json, key: string): WorkflowEntry {
         !Array.isArray(assigned) || !assigned.every(id => validText(id, 160)) || new Set(assigned).size !== assigned.length ||
         !Array.isArray(entry.instances) || new Set(entry.instances.map(i => managerId(i.id))).size !== entry.instances.length ||
         !entry.instances.every(i => i.workflowId === w.id && (assigned.includes(i.institutionId) || !!i.archivedQueueRun) && validText(i.name, 256) &&
+          (i.canvasReviewQueue === undefined || i.canvasReviewQueue === true) &&
           (i.archivedQueueRun === undefined || (!!i.bindingToken && !!i.dedicatedWindowSession && validText(i.institutionId, 160) &&
             i.archivedQueueRun.reason === queueEvidenceReason && i.archivedQueueRun.status === queuePaginationError &&
             Number.isSafeInteger(i.archivedQueueRun.tabId) && i.archivedQueueRun.tabId >= 0 && Number.isSafeInteger(i.archivedQueueRun.updatedAt) && i.archivedQueueRun.updatedAt > 0 &&
@@ -67,7 +74,12 @@ export async function managerInstitutions(db: Client, owner: string): Promise<Ma
   // Recreating a removed institution under the same acronym must not inherit its assignments.
   return profiles.map(p => {
     const logoSrc = institutionLogoSrc(p.logo_src);
-    return { id: p.acronym + "@" + p.created_at, label: p.full_name || p.acronym, origin: byAcronym.get(p.acronym) ?? null, ...(logoSrc ? { logoSrc } : {}) };
+    const origin = byAcronym.get(p.acronym) ?? null;
+    // MPCC can keep its Microsoft sign-in bookmark while the workflow is
+    // restricted to the institution's own Canvas tenant after authentication.
+    const replayOrigin = p.acronym.toUpperCase() === "MPCC" && origin === "https://myapplications.microsoft.com"
+      ? "https://mpcc.instructure.com" : origin;
+    return { id: p.acronym + "@" + p.created_at, label: p.full_name || p.acronym, origin: replayOrigin, ...(logoSrc ? { logoSrc } : {}) };
   });
 }
 export async function getWorkflowManager(db: Client, ownerId: string): Promise<WorkflowManagerState> {
@@ -91,6 +103,14 @@ export async function getInstanceScope(db: Client, ownerId: string, workflowId: 
   }
   return { ownerId, windowId: instance.windowId, institutionId: institution.id, institutionOrigin: institution.origin, bindingToken: instance.bindingToken,
     workflowVersion: entry.workflow.version, queueConfig: entry.workflow.recipe.queue ?? null,
+    ...(instance.canvasReviewQueue && supportsCanvasReviewQueue(entry.workflow, institution.origin) && { canvasReviewQueue: true }),
+    ...(entry.workflow.canvasDelivery && institution.origin === "https://canvas.strayer.edu" && {
+      canvasDelivery: entry.workflow.canvasDelivery,
+      ...(entry.workflow.canvasDeliveryPreviousVersion !== undefined && {
+        canvasDeliveryPreviousVersion: entry.workflow.canvasDeliveryPreviousVersion,
+        executionRecipe: workflowExecutionRecipe(entry.workflow),
+      }),
+    }),
     ...(includeDedicatedWindow ? { dedicatedWindowSession: instance.dedicatedWindowSession ?? null, institutionRevision: instance.institutionRevision ?? 0 } : {}) };
 }
 /** Minimal authorization for a user-opened bookmark; no grading state is exposed. */

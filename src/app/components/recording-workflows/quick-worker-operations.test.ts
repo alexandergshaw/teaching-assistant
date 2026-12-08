@@ -22,7 +22,7 @@ function fixture() {
     windowId: instance.windowId!, tabId: index + 40, key: workflow.url!, state: states[index], mode: "queue", queuePolicy: "existing-and-new", status: `Status for ${instance.name}`, reason: "", updatedAt: 100,
     queueCounts: { drafted: instance.id === "A" ? 5 : 0, pending: 0, skipped: 1, needsReview: instance.id === "manual" ? 2 : 0 } }]);
   const browser = { bindingToken: "session", version: "1.5.1", windows: workers.map(worker => ({ id: worker.windowId, tabs: [{ id: worker.tabId, key: worker.key, origin: "https://fac.strayer.edu", title: "Needs Grading" }] })),
-    queueAvailable: true, backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true, watchAvailable: true };
+    queueAvailable: true, backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true, canvasAssessmentCommentDeliveryAvailable: false, queueRecoveryAvailable: false, watchAvailable: true };
   const sent: Record<string, unknown>[] = [];
   let current = true;
   const manager = { ownerId: "owner", data, workers, ...browser, busy: false, current: () => current, request: vi.fn(async () => data),
@@ -49,7 +49,7 @@ describe("compact worker operations", () => {
     }
     expect(root.textContent).toContain("5 drafted"); expect(root.textContent).toContain("Needs attention (2) · 2 need review"); expect(root.textContent).toContain("Previous runs (2)");
     expect(root.querySelectorAll('button[aria-expanded="false"]')).toHaveLength(2);
-    for (const name of ["Pause A", "Resume 110", "Start B", "Manage A", "Manage 110", "Manage B"]) expect(root.querySelector(`button[aria-label="${name}"]`)).not.toBeNull();
+    for (const name of ["Pause A", "Resume 110", "Start grading B", "Manage A", "Manage 110", "Manage B"]) expect(root.querySelector(`button[aria-label="${name}"]`)).not.toBeNull();
     expect(root.querySelector('button[aria-label="Rename worker blocked"]')).toBeNull(); expect(f.sent).toEqual([]);
   });
   it("pauses only the clicked owner-bound worker after refreshing and matching its current scope", async () => {
@@ -77,7 +77,7 @@ describe("compact worker operations", () => {
     const f = fixture(); const row = quickWorkerRows(f.manager).find(item => item.instance.id === "blocked")!;
     const manage = vi.fn(); const root = parse(renderToStaticMarkup(createElement(WorkflowWorkerRow, { row, manager: f.manager, selected: false, busy: false,
       onSelect: vi.fn(), onStart: vi.fn(), onControl: vi.fn(), onManageInstance: manage })));
-    expect(root.querySelector('button[aria-label="Manage blocked"]')).not.toBeNull(); expect(root.querySelector('button[aria-label="Start blocked"]')).toBeNull();
+    expect(root.querySelector('button[aria-label="Manage blocked"]')).not.toBeNull(); expect(root.querySelector('button[aria-label="Start grading blocked"]')).toBeNull();
     expect(root.querySelector('[role="status"]')?.getAttribute("aria-label")).toContain("Status for blocked"); expect(manage).not.toHaveBeenCalled();
   });
   it("separates orphaned earlier-session instances while keeping missing browser connection guidance visible", () => {
@@ -96,7 +96,16 @@ describe("compact worker operations", () => {
       root.querySelectorAll("style").forEach(style => style.remove());
       expect(root.querySelector("[data-worker-reason]")?.textContent).toBe("Fixture window unavailable");
       expect(root.querySelector('[role="status"]')?.textContent).toContain(id === "B" ? "Start failed" : "Paused · Action failed");
-      expect(root.querySelector(`button[aria-label="${id === "B" ? "Start B" : "Resume 110"}"]`)?.hasAttribute("disabled")).toBe(false);
+      expect(root.querySelector(`button[aria-label="${id === "B" ? "Start grading B" : "Resume 110"}"]`)?.hasAttribute("disabled")).toBe(false);
     }
+  });
+  it("shows Starting throughout new-worker preflight and disables only its repeated Start", () => {
+    const f = fixture(); const row = quickWorkerRows(f.manager).find(item => item.instance.id === "B")!;
+    const root = parse(renderToStaticMarkup(createElement(WorkflowWorkerRow, { row, manager: f.manager, selected: false, busy: false,
+      outcome: { state: "starting", reason: "Verifying saved scope and preparing its dedicated window…" }, onSelect: vi.fn(), onStart: vi.fn(), onControl: vi.fn() })));
+    root.querySelectorAll("style").forEach(style => style.remove());
+    expect(root.querySelector('[role="status"]')?.textContent).toContain("Starting");
+    expect(root.querySelector('[role="status"]')?.textContent).not.toContain("Ready");
+    expect(root.querySelector('button[aria-label="Start grading B"]')?.hasAttribute("disabled")).toBe(true);
   });
 });

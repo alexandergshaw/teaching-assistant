@@ -9,11 +9,69 @@ function queueBacklog(worker) {
 }
 function queueBacklogCounts(worker) {
   const counts = { pending: 0, drafted: 0, skipped: 0, needsReview: 0 };
+  if (worker.canvasDelivery) counts.submitted = 0;
   for (const item of worker.queueItems || []) {
     const state = ["opening", "dispatched"].includes(item.state) ? "pending" : item.state;
     if (Object.hasOwn(counts, state)) counts[state]++;
   }
   return counts;
+}
+function queueDiagnostics(worker) {
+  const labels = {
+    "draft-ready": "Draft ready; nothing posted", "submission-complete": "Assessment and feedback submitted", "existing-work": "Existing work preserved", "no-longer-listed": "Attempt no longer listed in the verified queue",
+    "generation-review": "Feedback generation needs review", "identity-review": "Attempt identity needs review",
+    "rubric-review": "Native rubric needs review", "submission-review": "Submitted artifact needs review",
+    "target-review": "Browser target needs review", "assessment-review": "Assessment evidence needs review",
+    "manual-review": "Instructor review needed",
+  };
+  const totals = {};
+  for (const item of worker.queueItems || []) {
+    let code;
+    if (item.state === "drafted") code = "draft-ready";
+    else if (item.state === "submitted") code = "submission-complete";
+    else if (item.state === "skipped") code = /No longer present/i.test(item.reason || "") ? "no-longer-listed" : "existing-work";
+    else if (item.state === "needsReview") {
+      const reason = typeof item.reason === "string" ? item.reason : "";
+      code = /generation|fresh.*draft/i.test(reason) ? "generation-review" : /learner identity|selected learner|student navigation|identity|revision|conflict/i.test(reason) ? "identity-review" :
+        /rubric/i.test(reason) ? "rubric-review" : /submission|artifact|page|document|render/i.test(reason) ? "submission-review" :
+        /window|tab|moved|redirect/i.test(reason) ? "target-review" : /assess|grader|evidence/i.test(reason) ? "assessment-review" : "manual-review";
+    }
+    if (code) totals[code] = (totals[code] || 0) + 1;
+  }
+  const config = queueConfiguration(worker);
+  const safeCourse = /^[A-Z]{2,8}[0-9]{2,4}$/.test(config.courseCode) ? config.courseCode : null;
+  const verifiedSections = [...new Set((worker.queueCourseSections || []).filter(value => safeCourse && typeof value === "string" &&
+    new RegExp("^" + config.courseCode + "-([0-9]{3})-[0-9]+$").test(value) &&
+    (!Array.isArray(config.sections) || config.sections.includes(value.split("-")[1]))))].sort();
+  const authorization = { verified: "Account assignment verified", "temporary-unavailable": "Account check temporarily unavailable",
+    "sign-in-required": "Sign in to the original account", "assignment-changed": "Saved account assignment needs verification" };
+  return { verifiedSections, reasons: Object.keys(labels).filter(code => totals[code]).map(code => ({ code, label: labels[code], count: totals[code] })),
+    ...(Object.hasOwn(authorization, worker.authorizationReason) ? { authorization: { code: worker.authorizationReason, label: authorization[worker.authorizationReason] } } : {}) };
+}
+
+async function clearTerminalQueueTarget(worker) {
+  if (!queueBacklog(worker) || !worker.activeTabId || worker.inFlight || worker.resumeToken || running.has(worker.activeTabId) || runningAttempts.has(worker.activeKey)) return false;
+  const matches = (worker.queueItems || []).filter(item => ["drafted", "submitted", "skipped", "needsReview"].includes(item.state) &&
+    item.tabId === worker.activeTabId && item.url === worker.queueCandidate && attemptKey(item.url) === worker.activeKey);
+  if (matches.length !== 1) return false;
+  const item = matches[0];
+  const reservation = watchAttempts[JSON.stringify([worker.ownerId, worker.activeKey])];
+  if (item.state === "needsReview" && reservation?.state === "dispatched") return false;
+  const pendingKey = `pending:${worker.activeTabId}`;
+  const generationKey = `generation:${worker.activeTabId}:${worker.activeKey}`;
+  const state = await listRead(async () => ({ pending: (await chrome.storage.session.get(pendingKey))[pendingKey], generation: (await chrome.storage.session.get(generationKey))[generationKey] }), null);
+  if (!state || state.pending || state.generation && !state.generation.verified) return false;
+  // Only the original verified FAC/window/account may release this redundant
+  // terminal pointer. No tab is touched and the terminal item stays durable.
+  await verifyFacQueueWindow(worker);
+  if (!await workerAuthorization(worker)) return false;
+  const fresh = await listRead(async () => ({ pending: (await chrome.storage.session.get(pendingKey))[pendingKey], generation: (await chrome.storage.session.get(generationKey))[generationKey] }), null);
+  if (!fresh || fresh.pending || fresh.generation && !fresh.generation.verified || worker.activeTabId !== item.tabId ||
+      worker.queueCandidate !== item.url || worker.activeKey !== attemptKey(item.url)) return false;
+  if (worker.inFlight || worker.resumeToken || running.has(worker.activeTabId) || runningAttempts.has(worker.activeKey)) return false;
+  clearQueueTarget(worker);
+  await saveWorkers();
+  return true;
 }
 function clearQueueTarget(worker) {
   delete worker.queueCandidate;
@@ -24,6 +82,115 @@ function clearQueueTarget(worker) {
   delete worker.resumeToken;
   worker.approvedScope = null;
   worker.inFlight = false;
+}
+async function recoverExistingQueue(worker,message) {
+  const eligible=worker && queueBacklog(worker) && (worker.state==="paused" && worker.reason==="reauthentication-required" ||
+    worker.state==="idle" && worker.reason==="retrying-authorization" || worker.state==="blocked" && ["scope-unavailable","watch-evidence-unavailable"].includes(worker.reason));
+  if (!eligible || watchBusy.has(worker.instanceId) || worker.inFlight || worker.resumeToken ||
+      running.has(worker.activeTabId) || runningAttempts.has(worker.activeKey)) throw new Error("This queue has unresolved work or is not eligible for in-place recovery. Its attempts were preserved.");
+  assertExistingQueueBinding(worker,message);
+  const control=workerControlRevision(worker);
+  // Explicit recovery resumes this exact object. No recipe, attempt marker,
+  // window binding, draft, receipt or completed count is reset or reconstructed.
+  worker.state="running";
+  try {
+    const app=await explicitQueueAppContext(worker,message);
+    const authorized=await workerAuthorization(app.worker,app.owner);
+    if(workerControlRevision(worker)!==control||pendingControl(worker))return controlledWorkerResponse(worker);
+    if (!authorized) {
+      worker.authorizationReason=app.worker.authorizationReason;
+      await queueAuthorizationFailure(worker);await saveWorkers();return {worker:workerSnapshot(worker)};
+    }
+    await verifyFacQueueWindow(app.worker);
+    worker.appTabId=app.worker.appTabId;
+    await verifyFacQueueWindow(worker);
+    if (worker.activeTabId && !await clearTerminalQueueTarget(worker)) {
+      if (worker.authorizationReason==="temporary-unavailable") {await queueAuthorizationFailure(worker);await saveWorkers();return {worker:workerSnapshot(worker)};}
+      throw new Error("The stale attempt pointer has no verified safe terminal boundary. Its draft and reservation were preserved.");
+    }
+    await workerScope(worker);
+    if (pendingControl(worker)) return controlledWorkerResponse(worker);
+    await retryUndispatchedQueueReviews(worker);
+    if(workerControlRevision(worker)!==control||pendingControl(worker))return controlledWorkerResponse(worker);
+    worker.state="idle";worker.reason="queue-recovered";worker.status="The original account, FAC queue and dedicated window are verified. Continuing this same queue.";
+    await saveWorkers();
+    await chrome.alarms.create(alarmName(worker),{periodInMinutes:1});
+    if (!pendingControl(worker)) Promise.resolve().then(()=>watchTick(worker)).catch(()=>{});
+  } catch(error) {
+    if (!pendingControl(worker)) {
+      if(["temporary-unavailable","sign-in-required","assignment-changed"].includes(worker.authorizationReason)) await queueAuthorizationFailure(worker);
+      else {worker.state="blocked";worker.reason="scope-unavailable";worker.status=error.message||"The original queue could not be safely recovered.";}
+    }
+    await saveWorkers();
+  }
+  return {worker:workerSnapshot(worker)};
+}
+function assertExistingQueueBinding(worker,message) {
+  for (const field of ["ownerId","instanceId","workflowId","workflowVersion","institutionId","institutionOrigin","windowId","tabId","key","dedicatedWindowSession","bindingToken"])
+    if (message[field]!==worker[field]) throw new Error("Recovery must keep the original queue account, workflow, institution, browser binding and window session.");
+  if ((message.institutionRevision??0)!==(worker.institutionRevision??0)) throw new Error("The institution assignment changed before recovery.");
+}
+async function explicitQueueAppContext(worker,message) {
+  // appTabId is supplied by the trusted external sender, never an LMS tab.
+  // Rebinding only this read-only account surface requires first-party proof;
+  // the execution window/session/tab/attempt binding never changes.
+  if (!Number.isInteger(message.appTabId) || message.appTabId===worker.appTabId) return {worker};
+  const candidate={...worker,appTabId:message.appTabId};
+  const result=await readQueueAuthorizationFromApp(candidate,"owner");
+  if (!result?.owner) throw new Error("The new Teaching Assistant tab could not verify this original account and instance. The queue was preserved.");
+  return {worker:candidate,owner:result.owner};
+}
+async function adoptExistingQueueDelivery(worker,message) {
+  if (!workerCapabilities.canvasAssessmentCommentDelivery || !worker || !queueBacklog(worker) || worker.canvasDelivery || worker.recipe.queue?.assignment!=="all-assignments" ||
+      worker.queuePolicy!=="existing-and-new" || worker.recipe.queue.policy!=="existing-and-new" ||
+      !["paused","blocked","idle"].includes(worker.state) || watchBusy.has(worker.instanceId) || worker.inFlight || worker.resumeToken ||
+      running.has(worker.activeTabId) || runningAttempts.has(worker.activeKey)) throw new Error("This worker cannot safely adopt Canvas delivery while work is unresolved or delivery is unavailable.");
+  assertExistingQueueBinding(worker,message);
+  const control=workerControlRevision(worker);
+  const delivery=parseCanvasDelivery(message.canvasDelivery);
+  if (!delivery || !Number.isSafeInteger(message.nextWorkflowVersion) || message.nextWorkflowVersion!==worker.workflowVersion+1)
+    throw new Error("Adoption requires the immediately approved next delivery version.");
+  const app=await explicitQueueAppContext(worker,message);
+  const owner=app.owner||await readWorkerOwner(app.worker);
+  if (!owner || owner.canvasDeliveryPreviousVersion!==worker.workflowVersion || owner.workflowVersion!==message.nextWorkflowVersion ||
+      !owner.executionRecipe || recipeFingerprint(owner.executionRecipe)!==recipeFingerprint(worker.recipe) ||
+      !parseCanvasDelivery(owner.canvasDelivery)) throw new Error("The server could not prove an unchanged recipe and explicit delivery-only version transition. The original worker was preserved.");
+  const candidate={...app.worker,workflowVersion:message.nextWorkflowVersion,canvasDelivery:delivery};
+  if (!await workerAuthorization(candidate,app.owner)) throw new Error("The new delivery version and original dedicated account binding could not be freshly verified.");
+  await verifyFacQueueWindow(candidate);
+  if(workerControlRevision(worker)!==control)return controlledWorkerResponse(worker);
+  // Consent changes only these two fields on the original object. Existing
+  // terminal/uncertain items and receipts remain authoritative and untouched.
+  worker.workflowVersion=candidate.workflowVersion;worker.canvasDelivery=delivery;worker.appTabId=candidate.appTabId;
+  worker.state="paused";worker.reason="reauthentication-required";
+  await saveWorkers();
+  return recoverExistingQueue(worker,{...message,workflowVersion:worker.workflowVersion});
+}
+async function retryUndispatchedQueueReviews(worker) {
+  const observation=await currentQueueRows(worker);
+  if (!observation) throw new Error("A fresh complete FAC observation is required before retrying an undispatched review item.");
+  if (pendingControl(worker)) return;
+  for (const item of worker.queueItems||[]) {
+    if (item.state!=="needsReview" || !item.title || !item.section || !item.learnerHash || running.has(item.tabId) || runningAttempts.has(attemptKey(item.url))) continue;
+    const key=attemptKey(item.url);
+    const reserved=watchAttempts[JSON.stringify([worker.ownerId,key])] || Object.entries(watchAttempts).some(([saved,marker])=>{
+      if (marker.ownerId!==worker.ownerId) return false;
+      try {return JSON.parse(saved)[0]===key;}catch{return false;}
+    });
+    if (reserved) continue;
+    const rows=observation.rows.filter(row=>canonicalQueueAttempt(row.url)===item.url);
+    if (!rows.length || rows.some(row=>row.title!==item.title || row.courseCode!==item.section || row.learnerHash!==item.learnerHash)) continue;
+    if (Number.isInteger(item.tabId)) {
+      const keys=[`pending:${item.tabId}`,`generation:${item.tabId}:${key}`];
+      const states=await Promise.all(keys.map(async name=>(await chrome.storage.session.get(name))[name]));
+      if (states.some(Boolean)) continue;
+    }
+    if (pendingControl(worker)) return;
+    item.reviewHistory=[...(item.reviewHistory||[]),{state:item.state,reason:item.reason,verifiedNoDispatchAt:Date.now()}];
+    item.state="pending";item.reason="";
+  }
+  if (!await workerAuthorization(worker)) throw new Error("The account assignment changed while undispatched review items were checked.");
+  await saveWorkers();
 }
 function recoverQueueBacklog(worker) {
   for (const item of worker.queueItems || []) {
@@ -195,8 +362,17 @@ async function openBacklogAttempt(worker, item) {
     chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }),
   ]);
   const inventory = [...new Map([...windowTabs, ...attemptTabs].map(tab => [tab.id, tab])).values()];
-  const matchingTabs = inventory.filter(tab =>
-    canonicalQueueAttempt(tab.url) === item.url || canonicalQueueAttempt(tab.pendingUrl) === item.url);
+  const ambiguousRevision = raw => {
+    const candidate=canonicalQueueAttempt(raw);
+    if (!candidate || candidate===item.url) return false;
+    const left=new URL(candidate),right=new URL(item.url);
+    return left.pathname===right.pathname && ["assignment_id","student_id"].every(key=>left.searchParams.get(key)===right.searchParams.get(key)) &&
+      (!left.searchParams.get("facAttempt") || !right.searchParams.get("facAttempt"));
+  };
+  const matchingTabs = inventory.filter(tab => canonicalQueueAttempt(tab.url) === item.url || canonicalQueueAttempt(tab.pendingUrl) === item.url ||
+    ambiguousRevision(tab.url) || ambiguousRevision(tab.pendingUrl));
+  if (matchingTabs.some(tab=>ambiguousRevision(tab.url)||ambiguousRevision(tab.pendingUrl)))
+    throw new Error("This learner and assignment already have an open tab whose revision cannot be proved distinct. Its tab and edits were preserved for review.");
   if (matchingTabs.some(tab => tab.windowId !== worker.windowId)) throw new Error("This attempt is already open in another window. Its tab and edits were preserved for review.");
   const matches = matchingTabs.filter(tab => tab.windowId === worker.windowId);
   if (matches.length > 1) throw new Error("Multiple tabs match this attempt. They were preserved for review.");
@@ -205,6 +381,8 @@ async function openBacklogAttempt(worker, item) {
   if (pendingControl(worker)) return null;
   const created = matches[0] || await chrome.tabs.create({ windowId: worker.windowId, url: item.url, active: true });
   if (!Number.isInteger(created?.id) || created.windowId !== worker.windowId) throw new Error("The attempt did not open in its assigned window.");
+  if (!matches.length) item.automationTabOwner = { ownerId:worker.ownerId,instanceId:worker.instanceId,windowId:worker.windowId,
+    dedicatedWindowSession:worker.dedicatedWindowSession,tabId:created.id,url:item.url,nonce:crypto.randomUUID() };
   item.tabId = created.id;
   worker.activeTabId = created.id;
   worker.activeKey = attemptKey(item.url);
@@ -247,9 +425,7 @@ async function watchQueueBacklog(worker) {
   try {
     while (!pendingControl(worker)) {
       if (!await workerAuthorization(worker)) {
-        worker.state = "paused";
-        worker.reason = "reauthentication-required";
-        worker.status = "Restore the original account and exact assignment, then explicitly resume the queue.";
+        await queueAuthorizationFailure(worker);
         break;
       }
       await workerScope(worker);
@@ -259,10 +435,10 @@ async function watchQueueBacklog(worker) {
       await saveWorkers();
       if (!item) {
         worker.reason = "waiting-new-submission";
-        worker.status = `Existing eligible ${queueConfiguration(worker).courseCode} assignments are handled. Watching all ${worker.queueCourseSections.length} verified sections for new submissions; drafts remain open and unposted.`;
+        worker.status = worker.canvasDelivery ? `Existing eligible ${queueConfiguration(worker).courseCode} assignments are handled. Watching ${worker.queueCourseSections.length} verified sections; only receipt-verified owned attempt tabs close.` : `Existing eligible ${queueConfiguration(worker).courseCode} assignments are handled. Watching all ${worker.queueCourseSections.length} verified sections for new submissions; drafts remain open and unposted.`;
         break;
       }
-      if (!await workerAuthorization(worker)) continue;
+      if (!await workerAuthorization(worker)) {await queueAuthorizationFailure(worker);break;}
       await verifyFacQueueWindow(worker);
       if (pendingControl(worker)) break;
       worker.queueCandidate = item.url;
@@ -270,7 +446,7 @@ async function watchQueueBacklog(worker) {
       worker.queueTitle = item.title;
       worker.approvedScope = approvedWatchScope(item.url);
       worker.reason = "grading-queue";
-      worker.status = `Preparing one verified ${queueConfiguration(worker).courseCode} assignment draft across ${worker.queueCourseSections.length} approved sections. Nothing will be posted.`;
+      worker.status = worker.canvasDelivery ? `Preparing one verified ${queueConfiguration(worker).courseCode} assignment across ${worker.queueCourseSections.length} approved sections for explicitly enabled Canvas delivery.` : `Preparing one verified ${queueConfiguration(worker).courseCode} assignment draft across ${worker.queueCourseSections.length} approved sections. Nothing will be posted.`;
       // Owner-scoped attempt reservations survive worker replacement and MV3
       // suspension, including interruptions before report parsing completes.
       const reservation = JSON.stringify([worker.ownerId, attemptKey(item.url)]);
@@ -289,9 +465,11 @@ async function watchQueueBacklog(worker) {
         const tab = await openBacklogAttempt(worker, item);
         if (!tab || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
         const general = !quizQueueWeek(facAssignmentIdentity(item.title, item.url)?.title) && queueConfiguration(worker).assignment === "all-assignments";
-        const report = general ? await readyGeneralAttempt(worker, tab, item) : await readyQueueReport(worker, tab);
+        const deliverQuiz = Boolean(worker.canvasDelivery) && !general;
+        const nativeAssessment = general || deliverQuiz;
+        const report = nativeAssessment ? await readyGeneralAttempt(worker, tab, item, deliverQuiz) : await readyQueueReport(worker, tab);
         if (!report || pendingControl(worker)) { if (!worker.resumeToken) { item.state = "pending"; clearQueueTarget(worker); } break; }
-        const eligibility = general ? { eligible: report.eligible } : worker.resumeToken ? { eligible: true } : await execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top);
+        const eligibility = nativeAssessment ? { eligible: report.eligible } : worker.resumeToken ? { eligible: true } : await execute(tab.id, pageAction, [tab.url, "watchEligibility", "", report], report.top);
         if (typeof eligibility?.eligible !== "boolean") throw new Error("The native grade and draft state could not be verified.");
         if (!eligibility.eligible) {
           item.state = report.reviewReason ? "needsReview" : "skipped";
@@ -302,8 +480,7 @@ async function watchQueueBacklog(worker) {
           await workerScope(worker);
           if (!await workerAuthorization(worker)) {
             if (!worker.resumeToken) item.state = "pending";
-            worker.state = "paused";
-            worker.reason = "reauthentication-required";
+            await queueAuthorizationFailure(worker);
             break;
           }
           if (pendingControl(worker)) { if (!worker.resumeToken) item.state = "pending"; break; }
@@ -346,7 +523,7 @@ async function watchQueueBacklog(worker) {
           watchAttempts[reservation] = { ownerId: worker.ownerId, instanceId: worker.instanceId, state: "dispatched" };
           await chrome.storage.session.set({ watchAttempts });
           await saveWorkers();
-          const result = general ? await gradeGeneralAttempt(worker, tab, item, report) : await handle({ action: "replay", id: tab.id, key, recipe: worker.recipe, resumeToken: worker.resumeToken }, worker);
+          const result = nativeAssessment ? await gradeGeneralAttempt(worker, tab, item, report) : await handle({ action: "replay", id: tab.id, key, recipe: worker.recipe, resumeToken: worker.resumeToken }, worker);
           worker.inFlight = false;
           worker.resumeToken = result.resumeToken;
           if (result.paused || result.resumeToken) {
@@ -360,14 +537,21 @@ async function watchQueueBacklog(worker) {
             item.reason = "Execution stopped at a safe boundary. Inspect the preserved attempt.";
             break;
           }
-          item.state = "drafted";
-          item.reason = "Verified feedback draft left open and unposted.";
+          if (worker.canvasDelivery) {
+            if (!result.deliveryCompletion || item.delivery?.phase !== "both-confirmed") throw new Error("Canvas delivery has not verified both durable receipts. Preserve this attempt for review.");
+            await closeCompletedCanvasTab(worker,tab,item,result.deliveryCompletion);
+            item.state = "submitted";
+            item.reason = "Assessment and feedback were submitted with persisted receipts.";
+          } else {
+            item.state = "drafted";
+            item.reason = "Verified feedback draft left open and unposted.";
+          }
           watchAttempts[reservation].state = "completed";
           await chrome.storage.session.set({ watchAttempts });
           if (worker.queuePolicy !== "existing-and-new") {
             worker.state = "completed";
             worker.completedAttempt = true;
-            worker.status = "One verified assignment draft is ready in its preserved tab. Nothing was posted.";
+            worker.status = worker.canvasDelivery ? "One assessment and feedback comment were submitted with persisted receipts." : "One verified assignment draft is ready in its preserved tab. Nothing was posted.";
             clearQueueTarget(worker);
             break;
           }
@@ -383,8 +567,7 @@ async function watchQueueBacklog(worker) {
       // entire observer even when first noticed during a local attempt read.
       await verifyFacQueueWindow(worker);
       if (!await workerAuthorization(worker)) {
-        worker.state = "paused";
-        worker.reason = "reauthentication-required";
+        await queueAuthorizationFailure(worker);
         break;
       }
       clearQueueTarget(worker);
@@ -395,6 +578,9 @@ async function watchQueueBacklog(worker) {
     if (worker.state === "watching") worker.state = "idle";
     if (!["idle", "watching"].includes(worker.state)) await chrome.alarms.clear(alarmName(worker));
   } catch (error) {
+    if (worker.authorizationReason==="temporary-unavailable" && !worker.inFlight && !pendingControl(worker)) {
+      await queueAuthorizationFailure(worker);return;
+    }
     if (error.retryableFacObservation && !worker.inFlight && !worker.resumeToken) {
       for (const item of worker.queueItems || []) if (item.state === "opening") item.state = "pending";
       clearQueueTarget(worker);
@@ -674,21 +860,23 @@ async function exactFacQueueTab(id, windowId) {
   return tab;
 }
 
-async function dedicatedFacTabs(ownerId) {
+async function dedicatedFacTabs(ownerId,appTabId) {
   if (typeof ownerId !== "string" || !ownerId.trim()) return [];
   await loadDedicatedWindows();
-  const matches = [];
   const tabs = await listRead(() => chrome.tabs.query({url:facQueueUrl}), []);
-  for (const tab of tabs) {
-    if (tab.url !== facQueueUrl || tab.pendingUrl && tab.pendingUrl !== facQueueUrl) continue;
+  const matches=await Promise.all(tabs.map(async tab=>{
+    if (tab.url !== facQueueUrl || tab.pendingUrl && tab.pendingUrl !== facQueueUrl) return null;
     const records = [...dedicatedWindows.values()].filter(record => record.ownerId === ownerId && record.windowId === tab.windowId &&
       record.institutionOrigin === canvasOrigin && record.bindingToken === workerBindingToken);
-    if (records.length !== 1) continue;
+    if (records.length !== 1) return null;
     const record = records[0];
-    const committed = await listRead(async () => dedicatedCommitted(record, await dedicatedProbe(record)), false);
-    if (committed) matches.push({tab,item:{id:tab.id,key:facQueueUrl,title:"Strayer FAC Needs Grading"}});
-  }
-  return matches;
+    const existing=workers.get(record.instanceId);
+    const probe=await readWorkerOwner({...record,mode:"queue",appTabId:Number.isInteger(appTabId)?appTabId:existing?.appTabId},"workflowWindow");
+    const committed=probe && probe.ownerId===record.ownerId && probe.workflowId===record.workflowId && probe.instanceId===record.instanceId &&
+      probe.url===record.url && dedicatedCommitted(record,probe);
+    return committed?{tab,item:{id:tab.id,key:facQueueUrl,title:"Strayer FAC Needs Grading"}}:null;
+  }));
+  return matches.filter(Boolean);
 }
 
 async function verifyFacQueueWindow(worker) {

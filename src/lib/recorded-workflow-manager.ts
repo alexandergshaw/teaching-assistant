@@ -2,15 +2,27 @@ import { parseRecordingRecipe, type RecordingRecipe } from "./recording-workflow
 import { queueRecoveryEvidence, type QueueArchive } from "./recorded-queue-recovery";
 
 export type ManagedInstitution = { id: string; label: string; origin: string | null; logoSrc?: string };
-export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string; archivedQueueRun?: QueueArchive };
+export type ManagedInstance = { id: string; workflowId: string; institutionId: string; institutionRevision?: number; name: string; windowId: number | null; bindingToken?: string; dedicatedWindowSession?: string; canvasReviewQueue?: true; archivedQueueRun?: QueueArchive };
+export type CanvasDelivery = {
+  kind: "canvas-assessment-and-comment";
+  protocol: 1;
+  closeCompletedTabs: "automation-created-only";
+};
 export type ManagedWorkflow = {
   id: string; title: string; recipe: RecordingRecipe; version: number;
   executionTitle?: string;
+  canvasDelivery?: CanvasDelivery;
+  canvasDeliveryPreviousVersion?: number;
   sourceRecordingId: string | null; sourceRecordingName: string | null; assignmentInstitutionIds: string[];
   url?: string | null;
 };
 export type WorkflowManagerState = { ownerId: string; workflows: ManagedWorkflow[]; instances: ManagedInstance[]; institutions: ManagedInstitution[] };
 export type WorkflowEntry = { workflow: ManagedWorkflow; instances: ManagedInstance[] };
+export function supportsCanvasReviewQueue(workflow: ManagedWorkflow, origin: string | null | undefined) {
+  return (origin === "https://canvas.rize.education" || origin === "https://mpcc.instructure.com") &&
+    !workflow.recipe.queue && workflow.recipe.steps.length > 0 &&
+    workflow.recipe.steps.every(step => step.kind === "verify" || step.kind === "manual");
+}
 export class WorkflowManagerError extends Error {
   constructor(message: string, public readonly status = 400) { super(message); }
 }
@@ -51,6 +63,22 @@ function ids(list: unknown): string[] {
 }
 function sameIds(a: string[], b: string[]) { return a.length === b.length && a.every((v, i) => v === b[i]); }
 
+export function parseCanvasDelivery(value: unknown): CanvasDelivery {
+  const policy = value as Partial<CanvasDelivery> | null;
+  if (!policy || Object.keys(policy).length !== 3 || policy.kind !== "canvas-assessment-and-comment" ||
+      policy.protocol !== 1 || policy.closeCompletedTabs !== "automation-created-only") {
+    return invalid("Choose a supported Canvas delivery policy.");
+  }
+  return { kind: policy.kind, protocol: policy.protocol, closeCompletedTabs: policy.closeCompletedTabs };
+}
+
+function withDraftDelivery(workflow: ManagedWorkflow): ManagedWorkflow {
+  const next = { ...workflow };
+  delete next.canvasDelivery;
+  delete next.canvasDeliveryPreviousVersion;
+  return next;
+}
+
 /** Cosmetic names must not change the recipe signature held by old companions. */
 export function workflowExecutionRecipe(workflow: Pick<ManagedWorkflow, "recipe" | "executionTitle">): RecordingRecipe {
   return parseRecordingRecipe(workflow.executionTitle === undefined ? workflow.recipe : { ...workflow.recipe, title: workflow.executionTitle });
@@ -76,6 +104,19 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   if (!current) return invalid("This workflow is no longer available.", 404);
   const { workflow, instances } = current;
+  if (command.action === "setCanvasDelivery") {
+    if (managerId(command.workflowId) !== workflow.id) return invalid("This workflow is no longer available.", 404);
+    if (command.expectedVersion !== workflow.version) return invalid("The saved workflow changed. Refresh before editing Canvas delivery.", 409);
+    const next = command.canvasDelivery === null ? undefined : parseCanvasDelivery(command.canvasDelivery);
+    if (next && (workflow.recipe.queue?.assignment !== "all-assignments" || workflow.recipe.queue.policy !== "existing-and-new" || !workflow.assignmentInstitutionIds.length ||
+      workflow.assignmentInstitutionIds.some(id => !institutions.some(item => item.id === id && item.origin === "https://canvas.strayer.edu")))) {
+      return invalid("Canvas submission requires a Strayer queue for all assignments, including existing and new submissions.", 409);
+    }
+    if (Boolean(next) === Boolean(workflow.canvasDelivery)) return current;
+    if (workflow.version >= Number.MAX_SAFE_INTEGER) return invalid("Workflow version limit reached.", 409);
+    return { workflow: { ...withDraftDelivery(workflow), version: workflow.version + 1,
+      ...(next && { canvasDelivery: next, canvasDeliveryPreviousVersion: workflow.version }) }, instances };
+  }
   if (command.action === "renameWorkflow" || command.action === "renameInstance") {
     if (managerId(command.workflowId) !== workflow.id) return invalid("This workflow is no longer available.", 404);
     if (!Object.hasOwn(command, "previousName") || !Object.hasOwn(command, "name")) return invalid("Include the previous and next display name.");
@@ -108,7 +149,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     catch { return invalid("Queue settings require a valid course and exactly rubric assessment followed by Generate Feedback."); }
     if (JSON.stringify(recipe) === JSON.stringify(workflow.recipe)) return current;
     if (workflow.version >= Number.MAX_SAFE_INTEGER) return invalid("Workflow version limit reached.", 409);
-    return { workflow: { ...workflow, recipe, version: workflow.version + 1,
+    return { workflow: { ...withDraftDelivery(workflow), recipe, version: workflow.version + 1,
       url: normalizeWorkflowUrl(workflow.url) ?? (recipe.queue ? "https://fac.strayer.edu/grading/needs-grading" : null) }, instances };
   }
   if (command.action === "setWorkflowUrl") {
@@ -128,7 +169,9 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
     if (sameIds(next, existing)) return current;
     if (!sameIds(ids(command.previousInstitutionIds), existing)) return invalid("These assignments changed in another tab. Refresh before applying your changes.", 409);
     if (instances.some(i => !i.archivedQueueRun && !next.includes(i.institutionId))) return invalid("Remove the institution's instances before unassigning it.", 409);
-    return { workflow: { ...workflow, assignmentInstitutionIds: next }, instances };
+    if (workflow.canvasDelivery && workflow.version >= Number.MAX_SAFE_INTEGER) return invalid("Workflow version limit reached.", 409);
+    return { workflow: { ...withDraftDelivery(workflow), assignmentInstitutionIds: next,
+      version: workflow.version + (workflow.canvasDelivery ? 1 : 0) }, instances };
   }
   if (command.action === "createInstance") {
     const id = managerId(command.id);
@@ -160,10 +203,26 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   if (instance?.archivedQueueRun) return invalid("This previous queue run is read-only.", 409);
   if (command.action === "removeInstance") return { workflow, instances: instances.filter(i => i.id !== id) };
-  if (!["updateInstance", "bindInstance", "claimWorkflowWindow", "setInstanceInstitution", "disconnectWorkflowWindow"].includes(String(command.action))) return invalid("Unknown workflow action.");
+  if (!["updateInstance", "bindInstance", "claimWorkflowWindow", "setInstanceInstitution", "disconnectWorkflowWindow", "setCanvasReviewQueue"].includes(String(command.action))) return invalid("Unknown workflow action.");
   if (!instance) return invalid("This instance has been removed.", 404);
   if (!owned.has(instance.institutionId) || !workflow.assignmentInstitutionIds.includes(instance.institutionId)) {
     return invalid("This institution or assignment is no longer available. Remove the old instance.", 409);
+  }
+  if (command.action === "setCanvasReviewQueue") {
+    const institution = institutions.find(candidate => candidate.id === instance.institutionId);
+    if (typeof command.enabled !== "boolean" || typeof command.previous !== "boolean" ||
+        command.institutionId !== instance.institutionId || command.expectedInstitutionRevision !== (instance.institutionRevision ?? 0) ||
+        instance.bindingToken || instance.archivedQueueRun) return invalid("Refresh this idle instance before changing its queue mode.", 409);
+    if (command.enabled && !supportsCanvasReviewQueue(workflow, institution?.origin)) return invalid("Choose a Rize or MPCC review workflow for Canvas queue monitoring.");
+    if (command.enabled === Boolean(instance.canvasReviewQueue)) return current;
+    if (command.previous !== Boolean(instance.canvasReviewQueue)) return invalid("The queue mode changed in another tab. Refresh before saving.", 409);
+    return { workflow, instances: instances.map(item => {
+      if (item.id !== instance.id) return item;
+      const next = { ...item };
+      if (command.enabled) next.canvasReviewQueue = true;
+      else delete next.canvasReviewQueue;
+      return next;
+    }) };
   }
   if (command.action === "disconnectWorkflowWindow") {
     const previousWindow = windowNumber(command.previousWindowId);
@@ -202,6 +261,7 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
       if (i.id !== id) return i;
       const changed = { ...i, institutionId, institutionRevision: (i.institutionRevision ?? 0) + 1, windowId: null };
       delete changed.dedicatedWindowSession;
+      delete changed.canvasReviewQueue;
       return changed;
     }) };
   }
@@ -236,6 +296,9 @@ export function editWorkflowEntry(current: WorkflowEntry | null, command: Record
   }
   if (command.action === "bindInstance") {
     const token = managerId(command.bindingToken);
+    if (Boolean(instance.canvasReviewQueue) !== (command.canvasReviewQueue === true)) {
+      return invalid("The saved Canvas queue mode changed. Refresh the workflow before binding.", 409);
+    }
     if (windowId === null || instance.windowId !== windowId || (instance.bindingToken && instance.bindingToken !== token)) {
       return invalid("This instance belongs to a different Chrome window or session. Add a new instance to run here.", 409);
     }

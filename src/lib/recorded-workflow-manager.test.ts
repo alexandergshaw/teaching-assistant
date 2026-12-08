@@ -19,6 +19,53 @@ function fails(operation: () => unknown, status: number) {
 }
 
 describe("recorded workflow manager commands", () => {
+  it("records the exact draft version that may adopt delivery and clears it on scope or policy changes", () => {
+    const sites = institutions.map(site => ({ ...site, origin: "https://canvas.strayer.edu" }));
+    const entry = create(create(assigned()), secondId, 22);
+    entry.workflow.recipe.steps = [{ kind: "rubricFromReport", target: "Report", timeSec: 0 }, { kind: "generateFeedback", target: "Feedback", timeSec: 1 }];
+    const queue = { source: "strayer-needs-grading", courseCode: "CIS376", sections: "all", assignment: "all-assignments", weeks: [], policy: "existing-and-new" };
+    const configure = { action: "setWorkflowQueue", queue, expectedVersion: 1 };
+    const ready = editWorkflowEntry(entry, configure, sites);
+    const canvasDelivery = { kind: "canvas-assessment-and-comment", protocol: 1, closeCompletedTabs: "automation-created-only" };
+    const optIn = { action: "setCanvasDelivery", workflowId, expectedVersion: 2, canvasDelivery };
+    const enabled = editWorkflowEntry(ready, optIn, sites);
+    expect(enabled.workflow).toMatchObject({ version: 3, canvasDelivery, canvasDeliveryPreviousVersion: 2 });
+    expect(enabled.instances).toBe(ready.instances);
+    expect(editWorkflowEntry(enabled, { ...optIn, expectedVersion: 3 }, sites)).toBe(enabled);
+    fails(() => editWorkflowEntry(enabled, optIn, sites), 409);
+    for (const command of [
+      { ...optIn, canvasDelivery: null, expectedVersion: 3 },
+      { ...configure, queue: { ...queue, sections: ["030", "033"] }, expectedVersion: 3 },
+      { action: "assign", previousInstitutionIds: ["A@old"], institutionIds: ["A@old", "B@old"] },
+    ]) {
+      const next = editWorkflowEntry(enabled, command, sites);
+      expect(next.workflow).not.toHaveProperty("canvasDeliveryPreviousVersion");
+      expect(next.workflow).not.toHaveProperty("canvasDelivery");
+      expect(next.instances).toBe(ready.instances);
+    }
+    for (const variant of [{ ...queue, policy: "one-new" }, { ...queue, assignment: "weekly-extra-credit-quiz", weeks: [1] }]) {
+      const unsupported = editWorkflowEntry(entry, { ...configure, queue: variant }, sites);
+      fails(() => editWorkflowEntry(unsupported, optIn, sites), 409);
+    }
+  });
+  it("persists Canvas queue mode on one assigned institution instance and verifies it at bind time", () => {
+    const sites = [{ ...institutions[0], origin: "https://canvas.rize.education" }, { ...institutions[1], origin: "https://mpcc.instructure.com" }];
+    const entry = create(create(assigned()), secondId, 22);
+    const scope = { workflowId, instanceId: firstId, institutionId: "A@old", expectedInstitutionRevision: 0 };
+    const configure = { ...scope, action: "setCanvasReviewQueue", enabled: true, previous: false };
+    const bind = { ...scope, action: "bindInstance", windowId: 11, bindingToken: secondId };
+    fails(() => editWorkflowEntry(entry, configure, institutions), 400);
+    const configured = editWorkflowEntry(entry, configure, sites);
+    expect(configured.instances[0].canvasReviewQueue).toBe(true);
+    expect(configured.instances[1].canvasReviewQueue).toBeUndefined();
+    expect(editWorkflowEntry(configured, configure, sites)).toBe(configured);
+    fails(() => editWorkflowEntry(configured, bind, sites), 409);
+    const bound = editWorkflowEntry(configured, { ...bind, canvasReviewQueue: true }, sites);
+    fails(() => editWorkflowEntry(bound, { ...configure, enabled: false, previous: true }, sites), 409);
+    const disabled = editWorkflowEntry(configured, { ...configure, enabled: false, previous: true }, sites);
+    expect(disabled.instances[0].canvasReviewQueue).toBeUndefined();
+    expect(editWorkflowEntry(disabled, bind, sites).instances[0].bindingToken).toBe(secondId);
+  });
   it("renames workflow labels and recipe titles without changing execution version, source or bound children", () => {
     const entry = create(create(assigned()), secondId, 22);
     entry.instances[0].bindingToken = secondId;

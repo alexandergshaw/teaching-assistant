@@ -21,15 +21,16 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
   const { instance, workflow, worker } = row;
   const saved = workflow.recipe.queue;
   const failed = outcome?.state === "failed";
-  const state = worker ? workerDisplayState(worker) : failed ? "Start failed" : instance.archivedQueueRun ? "Previous run" : row.unavailable ? "Needs setup" : "Ready";
+  const starting = !worker && outcome?.state === "starting";
+  const state = worker ? workerDisplayState(worker) : starting ? "Starting" : failed ? "Start failed" : outcome?.state === "started" ? "Started" : instance.archivedQueueRun ? "Previous run" : row.unavailable ? "Needs setup" : "Ready";
   const reason = outcome?.state !== "started" && outcome?.reason || worker && workerDisplayReason(worker) || outcome?.reason || row.unavailable;
   const counts = worker?.queueCounts;
   const countText = counts ? `${counts.drafted} drafted · ${counts.pending} pending · ${counts.skipped} skipped · ${counts.needsReview} need review` : "";
   const action = row.action;
   const canStart = action === "start" && outcome?.state !== "started";
-  const label = action === "pause" ? "Pause" : action === "resume" ? "Resume" : "Start";
+  const label = action === "pause" ? "Pause" : action === "resume" ? "Resume" : "Start grading";
   return <Box component="li" data-worker-id={instance.id} sx={{ display: "grid", gridTemplateColumns: workerRowColumns,
-    alignItems: "center", columnGap: 1, rowGap: 0.25, px: workerRowGutter, py: 0.5, minHeight: 48, borderTop: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
+    alignItems: "center", columnGap: 1, rowGap: 0.25, px: workerRowGutter, py: 0.25, minHeight: 48, borderTop: 1, borderColor: "divider", "&:hover": { bgcolor: "action.hover" } }}>
     {canStart ? <Checkbox data-worker-column="selection" checked={selected} disabled={busy} size="small" sx={{ p: 0.5, minWidth: 28, minHeight: 28 }}
       slotProps={{ input: { "aria-label": `Select ${instance.name} to start` } }} onChange={event => onSelect(instance.id, event.target.checked)} />
       : <Box data-worker-column="selection" aria-hidden="true" sx={{ width: 28 }} />}
@@ -37,12 +38,13 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
       {instance.archivedQueueRun ? <Typography variant="body2" sx={{ fontWeight: 600 }}>{instance.name} (previous run)</Typography> : <WorkflowName name={instance.name} workflowId={workflow.id} instanceId={instance.id} manager={manager} />}
       <Typography variant="caption" color="text.secondary" noWrap component="p" sx={{ fontSize: "0.6875rem", lineHeight: 1.4, m: 0 }}>{row.institution}</Typography>
     </Box>
-    <Box data-worker-column="actions" sx={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "max-content", gap: 0.5, gridColumn: { xs: "2 / -1", md: "auto" }, justifySelf: "start", minWidth: 0,
-      "& .MuiButton-root": { minWidth: 0, minHeight: 28, px: 0.75, py: 0.25, textTransform: "none", fontSize: "0.75rem" }, "& .MuiButton-startIcon": { mr: 0.5, ml: 0 } }}>
+    <Box data-worker-column="actions" sx={{ display: "grid", gridAutoFlow: !worker ? "row" : "column", gridAutoColumns: "max-content", gap: !worker ? 0 : 0.5, gridColumn: { xs: "2 / -1", md: "auto" }, justifySelf: "start", minWidth: 0,
+      "& .MuiButton-root": { minWidth: 0, minHeight: 28, px: 0.75, py: 0.25, textTransform: "none", fontSize: "0.75rem" },
+      "& .MuiButton-root[data-worker-secondary]": { minHeight: !worker ? 24 : 28, fontSize: !worker ? "0.6875rem" : "0.75rem" }, "& .MuiButton-startIcon": { mr: 0.5, ml: 0 } }}>
       {(action !== "manage" || !worker && !instance.archivedQueueRun) && <Button aria-label={`${label} ${instance.name}`} variant={action === "start" ? "contained" : "outlined"} size="small" disableElevation sx={action === "start" ? undefined : { color: "text.primary" }}
-        startIcon={<WorkflowActionIcon kind={action === "pause" ? "pause" : "play"} />} disabled={busy || action === "start" && !canStart || action === "manage"}
+        startIcon={<WorkflowActionIcon kind={action === "pause" ? "pause" : "play"} />} disabled={busy || starting || action === "start" && !canStart || action === "manage"}
         onClick={() => action === "start" ? onStart(instance.id) : action !== "manage" && onControl(action, row)}>{label}</Button>}
-      {onManageInstance && <Button aria-label={`Manage ${instance.name}`} size="small" sx={{ color: "text.primary" }} disabled={busy} onClick={() => onManageInstance(instance.id)}>Manage</Button>}
+      {onManageInstance && <Button data-worker-secondary aria-label={`Manage ${instance.name}`} size="small" sx={{ color: "text.secondary", justifySelf: "start" }} disabled={busy} onClick={() => onManageInstance(instance.id)}>Manage</Button>}
     </Box>
     <Box data-worker-column="scope" sx={{ minWidth: 0, gridColumn: { xs: "2 / -1", md: "auto" } }} title={workflow.title}>
       <Typography variant="caption" component="p" sx={{ m: 0, fontWeight: 600, lineHeight: 1.45 }}>{saved?.courseCode ?? "CIS376"} · {recordingSectionScope(saved?.sections ?? "all")}</Typography>

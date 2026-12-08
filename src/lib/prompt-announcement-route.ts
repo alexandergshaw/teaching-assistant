@@ -51,7 +51,7 @@ export function routePromptAnnouncement(args: PromptAnnouncementRouteArgs): Prom
   return {
     kind: "model",
     prompt: buildPromptAnnouncementPrompt(args),
-    maxOutputTokens: promptAnnouncementMaxOutputTokens(args.outline),
+    maxOutputTokens: args.exemplarStyle ? Math.min(8192, Math.max(1024, args.exemplarStyle.maxWords * 4)) : promptAnnouncementMaxOutputTokens(args.outline),
     permittedUrls: collectPromptAnnouncementPermittedUrls(args),
     templateApplied: true,
   };

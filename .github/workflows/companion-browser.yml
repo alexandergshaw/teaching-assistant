@@ -17,10 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82590619c73275b63a920134566b91a58551681b
+          ref: a299dc749e60ddd23ccfc54cf5a1e483e2cf8dd6
           fetch-depth: 0
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = 82590619c73275b63a920134566b91a58551681b
+      - run: test "$(git rev-parse HEAD)" = a299dc749e60ddd23ccfc54cf5a1e483e2cf8dd6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82590619c73275b63a920134566b91a58551681b
+          ref: a299dc749e60ddd23ccfc54cf5a1e483e2cf8dd6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -101,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82590619c73275b63a920134566b91a58551681b
+          ref: a299dc749e60ddd23ccfc54cf5a1e483e2cf8dd6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -118,6 +118,7 @@ jobs:
           mkdir -p /tmp/workflow-ux-artifacts
           node tools/recorded-workflow-quick-start.browser.mjs
           node tools/recorded-workflow-start.browser.mjs
+          node tools/prompt-announcement.browser.mjs
       - name: Upload workflow layout evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -238,7 +239,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 82590619c73275b63a920134566b91a58551681b
+          ref: a299dc749e60ddd23ccfc54cf5a1e483e2cf8dd6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:

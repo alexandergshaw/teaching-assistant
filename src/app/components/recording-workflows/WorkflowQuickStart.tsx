@@ -63,12 +63,17 @@ export default function WorkflowQuickStart({ manager, instanceWindows, onManageI
   const previousReviewCount = previous.reduce((count, row) => count + (row.worker?.queueCounts?.needsReview ?? 0), 0);
   const running = current.filter(row => row.action === "pause").length;
   const ready = current.filter(row => row.action === "start").length;
+  const existingFirst = rows.some(row => row.workflow.recipe.queue?.policy === "existing-and-new" || row.worker?.queuePolicy === "existing-and-new");
+  const oneNew = rows.some(row => row.workflow.recipe.queue?.policy === "one-new");
   return <Box component="section" aria-label="Quick start workflows" sx={{ minWidth: 0, border: 1, borderColor: "divider", borderRadius: 1.5, m: 0, bgcolor: "background.paper", overflow: "hidden" }}>
     <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 1, pl: workerContentInset, pr: workerRowGutter, py: 0.75 }}>
-      <Typography data-worker-title component="h3" variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.4 }}>Quick start <Box component="span" sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.75rem", ml: 1 }}>{running} running · {ready} ready</Box></Typography>
-      <Button startIcon={<WorkflowActionIcon kind="play" />} size="small" disabled={busy || !selectedIds.length} sx={{ minHeight: 28, textTransform: "none", fontSize: "0.75rem" }}
-        onClick={() => start(selectedIds)}>Start selected ({selectedIds.length})</Button>
+      <Typography data-worker-title component="h3" variant="subtitle1" sx={{ fontWeight: 700, fontSize: "1.125rem", lineHeight: 1.4 }}>Grade submissions <Box component="span" sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.75rem", ml: 1 }}>{running} running · {ready} ready</Box></Typography>
+      <Button startIcon={<WorkflowActionIcon kind="play" />} size="small" variant={selectedIds.length ? "contained" : "text"} disableElevation disabled={busy || !selectedIds.length} sx={{ minHeight: 28, textTransform: "none", fontSize: "0.75rem" }}
+        onClick={() => start(selectedIds)}>Grade selected ({selectedIds.length})</Button>
     </Box>
+    <Typography variant="body2" sx={{ m: 0, pl: workerContentInset, pr: workerRowGutter, pb: 0.75, fontSize: "0.75rem", lineHeight: 1.45 }}>
+      Keep Chrome and this app open. {existingFirst ? "Grade existing submissions first, then watch for new ones." : "Workers follow their saved grading scope and mode."}{oneNew ? " One-new workflows wait for one new submission." : ""}
+    </Typography>
     {renderRows(current, "Active and ready workers")}
     {!current.length && <Typography variant="body2" sx={{ px: 1.5, py: 1 }}>No active or ready workers. Open the groups below to inspect saved runs.</Typography>}
     <Typography variant="caption" component="p" sx={{ m: 0, px: 1.5, py: 0.5, borderTop: 1, borderColor: "divider", lineHeight: 1.45, fontSize: "0.6875rem" }}>

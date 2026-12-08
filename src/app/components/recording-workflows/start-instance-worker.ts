@@ -1,5 +1,5 @@
 import type { ManagedInstance, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
-import { backlogCompanionUpdateMessage, callCompanion, instanceRunRequest, queueCompanionUpdateMessage, supportsOpenAttemptWatch, type CompanionTab, type WorkerSnapshot } from "./companion-client";
+import { backlogCompanionUpdateMessage, callCompanion, instanceRunRequest, isStrayerQueueTab, queueCompanionUpdateMessage, supportsOpenAttemptWatch, type CompanionTab, type WorkerSnapshot } from "./companion-client";
 import type { useWorkflowManager } from "./useWorkflowManager";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
@@ -46,19 +46,30 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
   checkConfiguration();
   if (queue && !worker && fresh.backlogAvailable) {
     if (!freshWorkflow?.url) throw new Error("Set this workflow's URL before starting its dedicated window. Use https://fac.strayer.edu/grading/needs-grading for FAC.");
-    // Opening or claiming is authorized only by Start, never a bookmark or thumbnail.
-    await openWindow();
-    if (!manager.current()) return;
-    const claimed = await manager.request();
-    freshInstance = claimed.instances.find(item => item.id === instance.id);
-    const claimedWorkflow = claimed.workflows.find(item => item.id === workflow.id);
-    if (!sameScope(freshInstance) || claimedWorkflow?.version !== workflow.version || !freshInstance?.dedicatedWindowSession || freshInstance.windowId === null) {
+    const existingWindow = !!freshInstance?.dedicatedWindowSession && freshInstance.windowId !== null &&
+      fresh.windows.some(window => window.id === freshInstance!.windowId && window.tabs.some(isStrayerQueueTab));
+    if (freshInstance?.bindingToken && (freshInstance.bindingToken !== fresh.bindingToken || !existingWindow)) {
+      throw new Error("This execution-bound instance keeps its original Chrome window and session. Restore that window before starting.");
+    }
+    if (!existingWindow) {
+      // Start may create/claim a missing preview. An existing assigned window
+      // goes directly to the authoritative queue probe without focus/capture.
+      await openWindow();
+      if (!manager.current()) return;
+      const claimed = await manager.request();
+      freshInstance = claimed.instances.find(item => item.id === instance.id);
+      const claimedWorkflow = claimed.workflows.find(item => item.id === workflow.id);
+      if (!sameScope(freshInstance) || claimedWorkflow?.version !== workflow.version || !freshInstance?.dedicatedWindowSession || freshInstance.windowId === null) {
+        throw new Error("The dedicated window could not be verified. Review this instance's window status and retry Start.");
+      }
+      fresh = await manager.refreshBrowser();
+      if (!manager.current()) return;
+      if (!fresh.queueAvailable || (backlog && !fresh.backlogAvailable)) throw new Error(backlogCompanionUpdateMessage);
+      checkConfiguration();
+    }
+    if (!freshInstance?.dedicatedWindowSession || freshInstance.windowId === null) {
       throw new Error("The dedicated window could not be verified. Review this instance's window status and retry Start.");
     }
-    fresh = await manager.refreshBrowser();
-    if (!manager.current()) return;
-    if (!fresh.queueAvailable || (backlog && !fresh.backlogAvailable)) throw new Error(backlogCompanionUpdateMessage);
-    checkConfiguration();
     const preparationBinding = fresh.bindingToken;
     const prepared = await callCompanion({ action: "workerPrepareQueue", ownerId: manager.ownerId, instanceId: instance.id,
       institutionId: instance.institutionId, workflowId: workflow.id, windowId: freshInstance.windowId,
@@ -72,9 +83,11 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
     const verified = await manager.request();
     const verifiedInstance = verified.instances.find(item => item.id === instance.id);
     const verifiedWorkflow = verified.workflows.find(item => item.id === workflow.id);
+    const verifiedInstitution = verified.institutions.find(item => item.id === instance.institutionId);
     if (!manager.current()) return;
     if (!sameScope(verifiedInstance) || verifiedInstance?.windowId !== freshInstance.windowId ||
       verifiedInstance?.dedicatedWindowSession !== freshInstance.dedicatedWindowSession || verifiedWorkflow?.version !== freshWorkflow.version ||
+      verifiedInstance?.bindingToken !== freshInstance.bindingToken || verifiedInstitution?.origin !== freshInstitution?.origin ||
       JSON.stringify(verifiedWorkflow?.recipe.queue) !== JSON.stringify(freshWorkflow.recipe.queue)) {
       throw new Error("The saved queue scope changed while preparing FAC. Review the refreshed row before starting.");
     }

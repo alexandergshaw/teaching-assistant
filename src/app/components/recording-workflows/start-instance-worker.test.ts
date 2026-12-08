@@ -24,12 +24,33 @@ function fixture(saved = workflow, capabilities = {}, tab = queueTab) {
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("explicit instance Start", () => {
-  it("opens its window, prepares FAC, refreshes scope and starts backlog with revision; no other instance starts", async () => {
+  it("uses an existing assigned window without preview focus, prepares FAC and starts its exact backlog", async () => {
     const f = fixture(); await f.run();
-    expect(f.openWindow).toHaveBeenCalledOnce();
-    expect(f.manager.refreshBrowser).toHaveBeenCalledTimes(3);
+    expect(f.openWindow).not.toHaveBeenCalled();
+    expect(f.manager.refreshBrowser).toHaveBeenCalledTimes(2);
     expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
     expect(f.sent[1]).toMatchObject({ instanceId: "i", windowId: 7, institutionRevision: 2, mode: "queue", queuePolicy: "existing-and-new" });
+  });
+  it("does not call an already-busy preview while starting a claimed window with no execution binding", async () => {
+    const f = fixture(); f.openWindow.mockRejectedValue(new Error("This dedicated window is already being updated."));
+    await expect(f.run()).resolves.toMatchObject({ instanceId: "i", state: "running" });
+    expect(f.openWindow).not.toHaveBeenCalled();
+    expect(f.manager.request).toHaveBeenLastCalledWith(expect.objectContaining({ action: "bindInstance", windowId: 7, institutionId: "school", expectedInstitutionRevision: 2 }));
+    expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
+  });
+  it("retains the explicit open and claim flow when an unbound window is absent from the current snapshot", async () => {
+    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, windows: vi.mocked(f.manager.refreshBrowser).mock.calls.length === 1 ? [] : f.browser.windows }));
+    await f.run();
+    expect(f.openWindow).toHaveBeenCalledOnce(); expect(f.manager.refreshBrowser).toHaveBeenCalledTimes(3);
+    expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue", "workerStart"]);
+  });
+  it("never replaces an execution-bound window or browser session", async () => {
+    for (const missing of [false, true]) {
+      const f = fixture(); const bound = { ...instance, bindingToken: missing ? "binding" : "another-session" };
+      f.data.instances = [bound]; if (missing) f.browser.windows = [];
+      await expect(startInstanceWorker({ manager: f.manager, workflow, instance: bound, mode: "queue-backlog", openWindow: f.openWindow })).rejects.toThrow(/original Chrome window and session/);
+      expect(f.openWindow).not.toHaveBeenCalled(); expect(f.sent).toEqual([]);
+    }
   });
   it("keeps old one-new queue runs and once runs compatible without prepare or policy upgrade", async () => {
     const f = fixture(workflow, { backlogAvailable: false }); await f.run("queue");
@@ -60,7 +81,7 @@ describe("explicit instance Start", () => {
     await all.run(); expect(all.sent[1]).toMatchObject({ recipe: { queue: { courseCode: "CIS376", sections: "all" } } });
   });
   it("revokes backlog on a later older handshake and rejects a replaced prepared tab", async () => {
-    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, backlogAvailable: vi.mocked(f.manager.refreshBrowser).mock.calls.length < 3 }));
+    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, backlogAvailable: vi.mocked(f.manager.refreshBrowser).mock.calls.length < 2 }));
     await expect(f.run()).rejects.toThrow(/Download companion/); expect(f.sent).toHaveLength(1);
     const moved = fixture(); moved.browser.windows[0].tabs = [{ ...queueTab, key: "replaced" }];
     await expect(moved.run()).rejects.toThrow(/current attempt/); expect(moved.sent).toHaveLength(1);
@@ -70,9 +91,19 @@ describe("explicit instance Start", () => {
     await f.run(); expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue"]);
   });
   it("stops before dispatch when preparing FAC changes the binding or saved scope", async () => {
-    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, bindingToken: vi.mocked(f.manager.refreshBrowser).mock.calls.length === 3 ? "new" : "binding" }));
+    const f = fixture(); vi.mocked(f.manager.refreshBrowser).mockImplementation(async () => ({ ...f.browser, bindingToken: vi.mocked(f.manager.refreshBrowser).mock.calls.length === 2 ? "new" : "binding" }));
     await expect(f.run()).rejects.toThrow(/session changed/); expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue"]);
-    const changed = fixture(); vi.mocked(changed.manager.request).mockImplementation(async () => ({ ...changed.data, instances: [{ ...instance, windowId: vi.mocked(changed.manager.request).mock.calls.length >= 3 ? 9 : 7 }] }));
+    const changed = fixture(); vi.mocked(changed.manager.request).mockImplementation(async () => ({ ...changed.data, instances: [{ ...instance, windowId: vi.mocked(changed.manager.request).mock.calls.length >= 2 ? 9 : 7 }] }));
     await expect(changed.run()).rejects.toThrow(/scope changed/); expect(changed.sent).toHaveLength(1);
+  });
+  it("refuses changed institution, session, revision or binding after authoritative queue preparation", async () => {
+    for (const change of [{ institutionRevision: 3 }, { dedicatedWindowSession: "other-window" }, { bindingToken: "other-session" }]) {
+      const f = fixture(); vi.mocked(f.manager.request).mockImplementation(async () => ({ ...f.data, instances: [{ ...instance, ...(vi.mocked(f.manager.request).mock.calls.length >= 2 ? change : {}) }] }));
+      await expect(f.run()).rejects.toThrow(/scope changed/); expect(f.openWindow).not.toHaveBeenCalled();
+      expect(f.sent.map(command => command.action)).toEqual(["workerPrepareQueue"]);
+      expect(vi.mocked(f.manager.request).mock.calls.every(args => !args[0])).toBe(true);
+    }
+    const f = fixture(); vi.mocked(f.manager.request).mockImplementation(async () => ({ ...f.data, institutions: [{ ...f.data.institutions[0], origin: vi.mocked(f.manager.request).mock.calls.length >= 2 ? "https://other.edu" : "https://canvas.strayer.edu" }] }));
+    await expect(f.run()).rejects.toThrow(/scope changed/); expect(f.sent).toHaveLength(1); expect(f.openWindow).not.toHaveBeenCalled();
   });
 });

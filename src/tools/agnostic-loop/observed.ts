@@ -27,6 +27,15 @@ export async function importArtifact(store: LoopStore, assignmentId: string, id:
   const relative = path.relative(state.policy.workspace, path.resolve(filename)).split(path.sep).join('/');
   if (!assignment.writePaths.includes(relative)) throw new Error('Artifact source is outside assignment ownership');
   await safeFile(state.policy.workspace, relative);
+  if(state.activities[assignment.activity]?.kind==='testing-observation'){
+    const observation=JSON.parse(await readFile(filename,'utf8'));
+    if(!Array.isArray(observation.attachments) || !observation.attachments.length)throw new Error('Testing observation requires actual source attachments');
+    for(const attachment of observation.attachments){
+      const source=await safeFile(state.policy.workspace,attachment.path);
+      const retained=await store.blob(await readFile(source));
+      if(retained.hash!==attachment.hash)throw new Error('Testing observation attachment hash mismatch');
+    }
+  }
   const blob = await store.blob(await readFile(filename));
   const artifact: Artifact = { id, activity: assignment.activity, version: Object.values(state.artifacts).filter(a => a.activity === assignment.activity).length + 1, hash: blob.hash, path: relative, author: assignment.worker, inputs: Object.keys(assignment.inputs) };
   const observed = (await store.context(state)).artifacts;

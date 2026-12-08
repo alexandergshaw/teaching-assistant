@@ -35,7 +35,7 @@ describe('manual host delivery assertion', () => {
     state.items.feature.status = 'verified';
     expect(assessManualHandoff(state, ['feature']).complete).toBe(false);
     state.items.feature.status = 'shipped';
-    expect(assessManualHandoff(state, ['feature']).complete).toBe(true);
+    expect(assessManualHandoff(state, ['feature']).complete).toBe(false); // Legacy shipped is not current testing evidence.
   });
   it('blocks retained assignments, uncertainty and owner-needed work even with a shipped marker', () => {
     const state = fixture(); state.items.feature.status = 'shipped'; assignment(state, 'quarantined');
@@ -52,19 +52,19 @@ describe('manual host delivery assertion', () => {
   it('checks every named item rather than treating one delivery as whole-request completion', () => {
     const state = fixture(); state.items.done = { ...state.items.feature, id: 'done', status: 'shipped' };
     expect(assessManualHandoff(state, ['done', 'feature']).complete).toBe(false);
-    expect(assessManualHandoff(state, ['done']).complete).toBe(true);
+    expect(assessManualHandoff(state, ['done']).complete).toBe(false);
   });
   it('public executable fails closed and leaves state bytes unchanged', async () => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'manual-handoff-cli-')); temporary.push(directory);
     const filename = path.join(directory, 'state.json'); const state = fixture();
     await writeFile(filename, JSON.stringify(state)); const before = await readFile(filename);
-    const run = (...args: string[]) => spawnSync(process.execPath, ['--experimental-strip-types', '--experimental-default-type=module', '--experimental-loader', './src/tools/backlog/resolve-ts-hook.ts', './src/tools/agnostic-loop/manual-handoff.ts', ...args], { cwd: process.cwd(), encoding: 'utf8', timeout: 10000 });
+    const run = (...args: string[]) => spawnSync(process.execPath, ['--experimental-strip-types', '--experimental-loader', './src/tools/backlog/resolve-ts-hook.ts', './src/tools/agnostic-loop/manual-handoff.ts', ...args], { cwd: process.cwd(), encoding: 'utf8', timeout: 10000 });
     const pending = run(directory, 'feature');
     expect(pending.status, pending.stderr).toBe(2); expect(JSON.parse(pending.stdout).complete).toBe(false);
     expect(await readFile(filename)).toEqual(before);
     expect(run(directory, 'missing').status).toBe(1);
     state.items.feature.status = 'shipped'; await writeFile(filename, JSON.stringify(state));
-    expect(run(directory, 'feature').status).toBe(0);
+    expect(run(directory, 'feature').status).toBe(2);
     await writeFile(filename, '{}'); expect(run(directory, 'feature').status).toBe(1);
   }, 30000);
 });

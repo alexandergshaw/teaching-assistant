@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { AdapterKind, RoutingConfig } from './dispatch-types';
 import type { Policy } from './types';
@@ -25,13 +24,15 @@ export function policyTemplate(workspace: string, owner: string, now: number): P
 }
 export function repositoryPolicy(workspace: string, owner: string, now: number): Policy {
   const policy = policyTemplate(workspace, owner, now);
-  const nodeFlags = ['--experimental-strip-types', '--experimental-default-type=module', '--experimental-loader', pathToFileURL(path.join(workspace, 'src/tools/backlog/resolve-ts-hook.ts')).href];
-  const testArgs = [...nodeFlags, path.join(workspace, 'src/tools/vitest-paths/cli.ts'), 'src'];
+  const testArgs = [path.join(workspace, 'node_modules/vitest/vitest.mjs'), 'run'];
   policy.gates = {
-    verification: { executable: process.execPath, args: testArgs, resources: ['workspace'] },
-    regression: { executable: process.execPath, args: testArgs, resources: ['workspace'] },
-    typecheck: { executable: process.execPath, args: [path.join(workspace, 'node_modules/typescript/bin/tsc'), '--noEmit', '--incremental', 'false'], resources: ['workspace'] },
+    verification: { executable: process.execPath, args: testArgs, resources: ['workspace'], testingEnvironment: 'linux' },
+    regression: { executable: process.execPath, args: testArgs, resources: ['workspace'], testingEnvironment: 'linux' },
+    lint: { executable: process.execPath, args: [path.join(workspace, 'node_modules/eslint/bin/eslint.js')], resources: ['workspace'], testingEnvironment: 'linux' },
+    typecheck: { executable: process.execPath, args: [path.join(workspace, 'node_modules/typescript/bin/tsc'), '--noEmit', '--incremental', 'false'], resources: ['workspace'], testingEnvironment: 'linux' },
+    build: { executable: process.execPath, args: [path.join(workspace, 'node_modules/next/dist/bin/next'), 'build'], resources: ['workspace'], testingEnvironment: 'linux' },
   };
+  policy.candidateExclusions.push('next-env.d.ts', 'tsconfig.tsbuildinfo', 'docs/css-orphans.md');
   policy.environmentKeys = ['PATH', 'SystemRoot', 'TEMP', 'TMP'];
   policy.deadline = now + 10800000;
   policy.commandTimeout = 1200000;
@@ -50,5 +51,5 @@ export async function writeDispatchTemplate(directory: string, workspace: string
   const configPath = path.resolve(directory, 'routing.json'), policyPath = path.resolve(directory, 'policy.json');
   await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, { flag: 'wx' });
   await writeFile(policyPath, `${JSON.stringify(selectedPolicy, null, 2)}\n`, { flag: 'wx' });
-  return { configPath, policyPath, enabled: false, qualification: 'required', preset: options.repository ? 'repository' : 'generic-unconfigured', note: options.repository ? 'Repository preset runs the full src test suite, including structural gates, plus nonincremental typecheck. Provider environment includes reviewed platform/auth-location names, never automatically API key names. Qualification/enabling remain explicit.' : 'Review paths, registered gates, context limits, settings and budgets; explicitly enable providers and grant configure/local delivery before qualification and admission. Placeholder gates intentionally fail.' };
+  return { configPath, policyPath, enabled: false, qualification: 'required', preset: options.repository ? 'repository' : 'generic-unconfigured', note: options.repository ? 'Repository preset runs unfiltered Linux lint, tests, nonincremental typecheck and Next build. Verification/regression retain full-suite aliases. Generated Next type outputs are excluded. Provider environment includes reviewed platform/auth-location names, never automatically API key names. Qualification/enabling remain explicit.' : 'Review paths, registered gates, context limits, settings and budgets; explicitly enable providers and grant configure/local delivery before qualification and admission. Placeholder gates intentionally fail.' };
 }

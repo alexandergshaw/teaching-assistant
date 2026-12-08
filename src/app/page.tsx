@@ -24,6 +24,7 @@ import PipelineTab from "./components/presentations/pipeline/PipelineTab";
 import PowerPointTemplates from "./components/powerpoint-templates";
 import DocumentTemplates from "./components/document-templates";
 import AnnouncementsSubTab from "./components/announcements/AnnouncementsSubTab";
+import PromptAnnouncementPanel from "./components/announcements/PromptAnnouncementPanel";
 import RepoGradesTab from "./components/repo-grades";
 import { RepoGradesStartup } from "./components/repo-grades-dashboard/RepoGradesStartup";
 import CourseIntelTab from "./components/course-intel";
@@ -747,6 +748,7 @@ export default function Home() {
                     <AnnouncementsSubTab view={announcementsView} />
                   </TabShell>
                 )}
+                {manualView === "announcements" && announcementsView === "prompt" && <PromptAnnouncementPanel />}
 
                 {manualView === "presentations" && presentationsView !== "ppt-templates" && (
                   <TabShell>

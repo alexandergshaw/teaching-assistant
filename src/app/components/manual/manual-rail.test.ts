@@ -267,8 +267,8 @@ describe("manual-rail", () => {
 
     it("should return the Announcements destinations for announcements", () => {
       const inner = getInnerDestinations("announcements");
-      expect(inner?.map((d) => d.id)).toEqual(["announcements-post", "announcements-recording", "announcements-walkthrough"]);
-      expect(inner?.map((d) => d.label)).toEqual(["Post an announcement", "From a recording", "From a walkthrough"]);
+      expect(inner?.map((d) => d.id)).toEqual(["announcements-post", "announcements-prompt", "announcements-recording", "announcements-walkthrough"]);
+      expect(inner?.map((d) => d.label)).toEqual(["Post an announcement", "From a prompt", "From a recording", "From a walkthrough"]);
     });
 
     it("should return null for single-view subtabs", () => {

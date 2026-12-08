@@ -28,6 +28,8 @@ import type {
  * is exactly what AC-4 exists to prevent. The action derives
  * `resolvedTemplate.kind` for the composer. */
 export interface PromptAnnouncementDraftRequest {
+  /** Optional uploaded example; the server extracts presentation, never facts. */
+  readonly exemplarText?: string;
   readonly promptText: string;
   readonly courseLabel: string;
   readonly resolvedTemplate: ResolvedTemplate;

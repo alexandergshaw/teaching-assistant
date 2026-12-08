@@ -101,10 +101,11 @@ export function isAutomateView(value: unknown): value is AutomateView {
 //
 // TOOLS-IA-REORG W2: "recording" (From a recording) is the third member - the
 // record-an-announcement front door RE-PARENTED out of Recording's inner strip.
-export type AnnouncementsView = "post" | "recording" | "walkthrough";
+export type AnnouncementsView = "post" | "prompt" | "recording" | "walkthrough";
 
 const ANNOUNCEMENTS_VIEW_PRESENCE: Record<AnnouncementsView, true> = {
   post: true,
+  prompt: true,
   recording: true,
   walkthrough: true,
 };
@@ -188,6 +189,7 @@ export const destinations: DestinationGroup[] = [
     name: "Announcements",
     destinations: [
       { id: "announcements-post", label: "Post an announcement", description: "Compose and post a course announcement" },
+      { id: "announcements-prompt", label: "From a prompt", description: "Draft an announcement from instructions and an optional example, then edit and copy it" },
       { id: "announcements-recording", label: "From a recording", description: "Record a take, or pick one from your library, and draft a course announcement from it" },
       { id: "announcements-walkthrough", label: "From a walkthrough", description: "Turn a recorded walkthrough into a course announcement" },
     ],
@@ -474,6 +476,7 @@ export function resolveStateFromDestinationId(
 
   const announcementsView: AnnouncementsView = (() => {
     if (id === "announcements-post") return "post";
+    if (id === "announcements-prompt") return "prompt";
     if (id === "announcements-recording") return "recording";
     if (id === "announcements-walkthrough") return "walkthrough";
     return currentAnnouncementsView;

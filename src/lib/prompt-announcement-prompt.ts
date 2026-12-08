@@ -48,6 +48,7 @@ import { renderOutlineBlock } from "@/lib/walkthrough-announcement-prompt";
 import { collectPermittedUrls } from "@/lib/walkthrough-announcement-link-guard";
 import { walkthroughAnnouncementMaxOutputTokens } from "@/lib/walkthrough-announcement-bounds";
 import type { ResolvedTemplate } from "@/app/components/walkthrough-announcement/announcement-draft-slots";
+import { buildExemplarPromptAnnouncement, type PromptAnnouncementExemplarStyle } from "./prompt-announcement-exemplar";
 
 /** 4.1: the free-text brief's own cap. Applied at the panel-side leaf and
  * the live action - never here (see this file's header). */
@@ -151,6 +152,7 @@ export function promptAnnouncementUntrustedFraming(): string {
 }
 
 export interface PromptAnnouncementPromptArgs {
+  readonly exemplarStyle?: PromptAnnouncementExemplarStyle;
   readonly courseLabel: string;
   /** The instructor's typed brief, verbatim. */
   readonly promptText: string;
@@ -177,6 +179,7 @@ function kindBlock(resolvedKind: ResolvedTemplate["kind"], outline: Announcement
  * reformatting - which is what makes AC-6's whole-string equality hold.
  */
 export function buildPromptAnnouncementPrompt(args: PromptAnnouncementPromptArgs): string {
+  if (args.exemplarStyle) return buildExemplarPromptAnnouncement({ ...args, exemplarStyle: args.exemplarStyle });
   const courseLabel = args.courseLabel.trim() || "this course";
   const blocks: string[] = [
     `${ROLE_OUTPUT_CONTRACT_HEADER} Draft an announcement for students in ${courseLabel}.`,

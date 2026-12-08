@@ -24,6 +24,8 @@ import { stripUnpermittedUrls } from "@/lib/walkthrough-announcement-link-guard"
 import { newBriefNonce, PROMPT_ANNOUNCEMENT_MAX_CHARS } from "@/lib/prompt-announcement-prompt";
 import { routePromptAnnouncement } from "@/lib/prompt-announcement-route";
 import { callPromptAnnouncementModel } from "@/lib/prompt-announcement-model-call";
+import { preparePromptAnnouncementExemplar, promptAnnouncementExemplarIssues } from "@/lib/prompt-announcement-exemplar";
+import { formatAnnouncementEmojis } from "@/lib/announcement-emoji-format";
 import type {
   PromptAnnouncementDraftRequest,
   PromptAnnouncementDraftResult,
@@ -69,7 +71,8 @@ export async function draftPromptAnnouncementAction(
       return { ok: false, error: `The brief is too long (max ${PROMPT_ANNOUNCEMENT_MAX_CHARS} characters).` };
     }
 
-    const styleBlock = await getWritingStyleBlock(user.id);
+    const exemplar = request.exemplarText === undefined ? undefined : preparePromptAnnouncementExemplar(request.exemplarText);
+    const styleBlock = exemplar ? "" : await getWritingStyleBlock(user.id);
     // AC-6n(iv): one fresh nonce per call, generated HERE at the production
     // call site - never hoisted to module scope, never hardcoded. The
     // composer never generates its own (docs/a21-instrument-notes.md
@@ -81,7 +84,8 @@ export async function draftPromptAnnouncementAction(
       promptText: request.promptText,
       // AC-5(h): threaded through UNMODIFIED - never substituted with
       // EMPTY_ANNOUNCEMENT_OUTLINE or a re-derived look-alike.
-      outline: request.outline,
+      outline: exemplar?.outline ?? request.outline,
+      ...(exemplar ? { exemplarStyle: exemplar.style } : {}),
       resolvedKind: request.resolvedTemplate.kind,
       styleBlock,
       briefNonce,
@@ -102,34 +106,52 @@ export async function draftPromptAnnouncementAction(
       };
     }
 
-    const result = await callPromptAnnouncementModel(route, request.provider);
-    if (!result.ok) {
-      return { ok: false, error: `Draft failed: HTTP ${result.status} — ${result.body.slice(0, 200)}` };
-    }
+    let repair: string[] = [];
+    for (let attempt = 0; attempt < (exemplar ? 2 : 1); attempt++) {
+      const modelRoute = attempt ? { ...route, prompt: `${route.prompt}\n\nREPAIR THIS DRAFT: ${repair.join(" ")} Use only the same original instructor brief above for facts. Do not add details or copy old example content to fill space. Return the same JSON shape.` } : route;
+      const result = await callPromptAnnouncementModel(modelRoute, request.provider);
+      if (!result.ok) {
+        return { ok: false, error: `Draft failed: HTTP ${result.status} — ${result.body.slice(0, 200)}` };
+      }
 
-    const jsonText = jsonObjectSlice(result.text);
-    if (!jsonText) {
-      return { ok: false, error: "Could not parse the draft from the model response." };
-    }
-    let parsed: { title?: string; message?: string };
-    try {
-      parsed = JSON.parse(jsonText) as { title?: string; message?: string };
-    } catch {
-      return { ok: false, error: "Could not parse the draft from the model response." };
-    }
+      const jsonText = jsonObjectSlice(result.text);
+      if (!jsonText) {
+        return { ok: false, error: "Could not parse the draft from the model response." };
+      }
+      let parsed: { title?: string; message?: string };
+      try {
+        parsed = JSON.parse(jsonText) as { title?: string; message?: string };
+      } catch {
+        return { ok: false, error: "Could not parse the draft from the model response." };
+      }
 
-    // AC-8: strip any URL the model's output introduces that was in no
-    // input - the leverage mechanism this feature ships.
-    const { text: strippedMessage } = stripUnpermittedUrls((parsed.message ?? "").trim(), route.permittedUrls);
+      // AC-8: strip any URL the model's output introduces that was in no
+      // input - the leverage mechanism this feature ships.
+      if (exemplar && (typeof parsed.title !== "string" || !parsed.title.trim() || typeof parsed.message !== "string" || !parsed.message.trim())) {
+        return { ok: false, error: "The model returned an empty announcement. Try generating again." };
+      }
+      const formatted = exemplar ? formatAnnouncementEmojis(parsed, exemplar.style, request.promptText) as typeof parsed : parsed;
+      const { text: strippedMessage } = stripUnpermittedUrls((formatted.message ?? "").trim(), route.permittedUrls);
+      const { text: strippedTitle } = stripUnpermittedUrls((formatted.title ?? "").trim(), route.permittedUrls);
 
-    return {
-      ok: true,
-      title: (parsed.title ?? "").trim(),
-      message: strippedMessage,
-      templateApplied: true,
-      resolvedTemplate: request.resolvedTemplate,
-    };
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Could not draft the announcement." };
+      if (exemplar) {
+        repair = promptAnnouncementExemplarIssues(strippedTitle, strippedMessage, exemplar.style, request.promptText);
+        if (repair.length) {
+          if (!attempt) continue;
+          return { ok: false, error: `The draft still does not match the example after one repair. ${repair.join(" ")} Edit your prompt or example and try again.` };
+        }
+      }
+
+      return {
+        ok: true,
+        title: strippedTitle,
+        message: strippedMessage,
+        templateApplied: true,
+        resolvedTemplate: request.resolvedTemplate,
+      };
+      }
+      return { ok: false, error: "Could not produce a matching announcement. Edit your prompt or example and try again." };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Could not draft the announcement." };
+    }
   }
-}

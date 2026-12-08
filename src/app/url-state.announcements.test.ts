@@ -29,6 +29,7 @@ describe("announcementsView (ANNOUNCEMENTS-TAB A-W1)", () => {
     expect(normalizeAnnouncementsView(null)).toBe("post");
     expect(normalizeAnnouncementsView("bogus")).toBe("post");
     expect(normalizeAnnouncementsView("walkthrough")).toBe("walkthrough");
+    expect(normalizeAnnouncementsView("prompt")).toBe("prompt");
   });
 
   it("preserves a non-default announcementsView through Announcements, and drops it elsewhere", () => {
@@ -46,5 +47,12 @@ describe("announcementsView (ANNOUNCEMENTS-TAB A-W1)", () => {
     expect(buildUrlSearch({ ...DEFAULT_STATE, manualView: "announcements" })).toBe(
       "?tab=manual&manualView=announcements"
     );
+  });
+  it("round-trips the standalone prompt destination on direct load and history restore", () => {
+    const state: UrlNavState = { ...DEFAULT_STATE, manualView: "announcements", announcementsView: "prompt" };
+    const url = "?tab=manual&manualView=announcements&announcementsView=prompt";
+    expect(buildUrlSearch(state)).toBe(url);
+    expect(parseUrlState(url)).toMatchObject({ tab: "manual", manualView: "announcements", announcementsView: "prompt" });
+    expect(buildUrlSearch(parseUrlState(url))).toBe(url);
   });
 });

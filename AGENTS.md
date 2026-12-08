@@ -59,6 +59,31 @@ Two rules from it that apply to every agent, not just the orchestrator:
   about markup, focus, or keyboard behaviour.
 <!-- END:dev-loop-pointer -->
 
+<!-- BEGIN:mandatory-testing-phase -->
+# Every feature update must complete the testing phase
+
+The complete testing portion of the agnostic loop is mandatory, including when
+the host does not run the rest of the development loop. Before changing feature
+code, admit a scoped testing item and retain its researched case plan. Follow
+`docs/AGNOSTIC_LOOP_USAGE.md#mandatory-testing-phase`. Do not treat unit tests,
+mocked browser fixtures, a worker report, or a shipped marker as the whole phase.
+
+Retain all nine testing categories, justified applicability, actual independent
+execution, failures and retests. Import real human/browser observations through
+the observation artifact path. Never invent past loop events, observer/model
+identity, live evidence, successful commands, or approval. Existing runs missing
+testing records remain unproven until real evidence is supplied.
+
+Before publication, run `npm run testing:check -- STORE ITEM --phase pre-release`
+and the normal delivery check with `--testing-state STORE --testing-item ITEM`.
+Before claiming the requested production workflow complete, run the same testing
+check with `--phase post-deploy`, the manual handoff guard for every requested
+item, and the documented production verification. Report pending live case IDs,
+their access requirement and the responsible next step explicitly. A pre-release
+pass permits deployment eligibility; it does not claim post-deploy completion.
+No provider or paid dispatch is enabled by this instruction.
+<!-- END:mandatory-testing-phase -->
+
 <!-- BEGIN:agnostic-loop-entry -->
 # Provider-independent automatic loop
 

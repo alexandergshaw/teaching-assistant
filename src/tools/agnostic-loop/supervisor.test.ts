@@ -9,8 +9,8 @@ describe('automatic supervisor',()=>{
  it('drives real subprocess roles from unscoped selection to independently checked local delivery',async()=>{
   const f=await supervisorFixture();const result=await drive(f.store,f.config,f.selection);const state=await f.store.load();
   expect(result.status.checkpoints).toEqual({});expect(state.items['fixture-item'].status).toBe('shipped');expect(await readFile(path.join(f.workspace,'output.txt'),'utf8')).toBe('done');
-  const roles=result.status.jobs.map(j=>j.task.role);expect(roles).toEqual(['specialist','checker','criteria','checker','architect','checker','planner','checker','test-designer','checker','implementer','checker','implementer','checker','verifier','checker','specialist','checker','finalizer','checker']);
-  expect(new Set(result.status.jobs.map(j=>j.worker.context)).size).toBe(20);expect(Object.values(state.evidence).every(e=>e.exitCode===0)).toBe(true);
+  const roles=result.status.jobs.map(j=>j.task.role);expect(roles).toEqual(['specialist','checker','criteria','checker','architect','checker','planner','checker','test-designer','checker','implementer','checker','implementer','checker','verifier','checker','verifier','checker','specialist','checker','finalizer','checker']);
+  expect(new Set(result.status.jobs.map(j=>j.worker.context)).size).toBe(22);expect(Object.values(state.evidence).every(e=>e.exitCode===0)).toBe(true);
   const card = 'docs/loop/change-stress-testing.md';
   const cases = [
     ['design', 'author', 'representative inputs'],

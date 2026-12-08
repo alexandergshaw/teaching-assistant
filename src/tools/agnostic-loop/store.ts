@@ -4,6 +4,7 @@ import path from 'node:path';
 import { validateState } from './validation';
 import { applyEvent, createState } from './engine';
 import { captureCandidate } from './candidate';
+import { captureTestingRevision } from './testing-phase';
 import { canonical, digest } from './json';
 import { contained, safeFile } from './paths';
 import type { Context, Envelope, LoopState } from './types';
@@ -68,6 +69,10 @@ export class LoopStore {
     catch { throw new Error('Invalid or missing store snapshot; restore a verified snapshot before continuing'); }
     for (const artifact of Object.values(state.artifacts)) {
       await this.verifiedBlob(path.join(this.directory, 'blobs', artifact.hash), artifact.hash);
+      if(state.activities[artifact.activity]?.kind==='testing-observation'){
+        const observation=JSON.parse((await this.verifiedBlob(path.join(this.directory,'blobs',artifact.hash),artifact.hash)).toString('utf8'));
+        for(const attachment of observation.attachments)await this.verifiedBlob(path.join(this.directory,'blobs',attachment.hash),attachment.hash);
+      }
     }
     for (const evidence of Object.values(state.evidence)) await this.verifiedBlob(evidence.outputPath, evidence.outputHash);
     for (const [id, report] of Object.entries({ ...state.verificationReports, ...state.finalReports })) {
@@ -87,13 +92,22 @@ export class LoopStore {
   }
   async context(state: LoopState): Promise<Context> {
     const artifacts: Context['artifacts'] = {};
+    const testingReports:Record<string,unknown>={};
+    const testingObservations:Record<string,unknown>={};
     for (const [id, a] of Object.entries(state.artifacts)) {
       try {
         const hash = digest(await readFile(await safeFile(state.policy.workspace, a.path)));
-        if (hash === a.hash) artifacts[id] = { id: a.id, activity: a.activity, version: a.version, hash, path: a.path, author: a.author, inputs: a.inputs };
+        if (hash === a.hash) {
+          artifacts[id] = { id: a.id, activity: a.activity, version: a.version, hash, path: a.path, author: a.author, inputs: a.inputs };
+          if(state.activities[a.activity]?.kind==='testing-phase')testingReports[id]=JSON.parse((await this.verifiedBlob(path.join(this.directory,'blobs',a.hash),a.hash)).toString('utf8'));
+          if(state.activities[a.activity]?.kind==='testing-observation'){
+            const observation=JSON.parse((await this.verifiedBlob(path.join(this.directory,'blobs',a.hash),a.hash)).toString('utf8'));
+            if(await Promise.all(observation.attachments.map(async(attachment:{path:string;hash:string})=>digest(await readFile(await safeFile(state.policy.workspace,attachment.path)))===attachment.hash)).then(values=>values.every(Boolean)))testingObservations[id]=observation;
+          }
+        }
       } catch { /* Missing or unsafe mutable sources are unavailable observations. */ }
     }
-    return { now: Date.now(), candidate: await captureCandidate(state.policy), artifacts, evidence: state.evidence };
+    return { now: Date.now(), candidate: await captureCandidate(state.policy), artifacts, evidence: state.evidence,testingReports,testingObservations,testingRevision:captureTestingRevision(state.policy.workspace) };
   }
   async transact(event: Envelope, observations: Partial<Context> = {}): Promise<LoopState> {
     return this.locked(async () => {

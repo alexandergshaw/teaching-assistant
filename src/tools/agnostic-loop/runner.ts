@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { LoopStore } from './store';
 import { applyEvent } from './engine';
 import { captureCandidate, commandEnvironment } from './candidate';
+import { fullLinuxGate } from './testing-linux';
 import type { Evidence, Operation } from './types';
 
 export async function runGate(store: LoopStore, assignmentId: string, gateId: string, actor: string): Promise<Evidence> {
@@ -13,6 +14,7 @@ export async function runGate(store: LoopStore, assignmentId: string, gateId: st
   let timeout = 0;
   let env: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV ?? 'production' };
   let executable = ''; let args: string[] = []; let cwd = '';
+  let testingEnvironment:'local'|'linux'|'live'|'mock'='local';
   const chunks: Buffer[] = []; let bytes = 0; let uncertain = false; let reason = '';
   let completion!: Promise<number | null>;
   await store.locked(async () => {
@@ -21,6 +23,8 @@ export async function runGate(store: LoopStore, assignmentId: string, gateId: st
     const gate = state.policy.gates[gateId];
     if (!assignment || assignment.status !== 'running' || !assignment.allowedActions.includes('run')) throw new Error('Gate requires a running assignment with run permission');
     if (!gate) throw new Error('Unknown policy gate');
+    testingEnvironment=gate.testingEnvironment??'local';
+    if(testingEnvironment==='linux' && process.platform!=='linux')throw new Error('Linux testing requires an actual Linux runner; local or mocked execution cannot substitute');
     if (Object.values(state.operations).some(operation => operation.assignment === assignmentId && (operation.status !== 'terminated' || !operation.reconciled))) throw new Error('Assignment already has an outstanding operation; observe termination and reconcile before launching another command');
     if (!gate.resources.every(resource => assignment.resources.includes(resource))) throw new Error('Assignment does not reserve gate resources');
     before = await captureCandidate(state.policy);
@@ -80,7 +84,8 @@ export async function runGate(store: LoopStore, assignmentId: string, gateId: st
   if (reason) limitations.push(reason);
   if (after.digest !== before.digest) limitations.push('Candidate changed during command');
   const fenced = latest.assignments[assignmentId].status !== 'running';
-  const evidence: Evidence = { id: randomUUID(), assignment: assignmentId, worker: latest.assignments[assignmentId].worker, gate: gateId, candidate: before, executable, args, cwd, started, finished, exitCode: uncertain || fenced || after.digest !== before.digest ? null : exitCode, outputHash: blob.hash, outputPath: blob.path, limitations, kind: 'gate' };
+  const full=process.platform==='linux'?fullLinuxGate(executable,args,cwd,env):undefined;
+  const evidence: Evidence = { id: randomUUID(), assignment: assignmentId, worker: latest.assignments[assignmentId].worker, gate: gateId, candidate: before, executable, args, cwd, started, finished, exitCode: uncertain || fenced || after.digest !== before.digest ? null : exitCode, outputHash: blob.hash, outputPath: blob.path, limitations, kind: 'gate',execution:{platform:process.platform,environment:testingEnvironment,...(full?{fullLinuxGate:full}:{})} };
   await store.transact({ id: randomUUID(), expectedRevision: latest.revision, actor, type: 'evidence.record', payload: { evidence } }, { evidence: { ...latest.evidence, [evidence.id]: evidence } });
   if (fenced) throw new Error('Command stopped; cancelled assignment cannot publish success and locks remain held; failed command audit retained');
   return evidence;

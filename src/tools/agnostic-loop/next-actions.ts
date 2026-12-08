@@ -53,9 +53,9 @@ export const nextActions: NextActionsFunction = (state,journal,context) => {
     if (wave) return activity(`implementation-wave:${wave.id}`,wave.id)!;
     if (pending.length) return terminal('blocked','Implementation dependencies unsettled');
     const aggregate = activity('implementation'); if (aggregate) return aggregate;
-    return activity('verification') ?? advance('implemented',['implementation']);
+    return activity('testing-phase') ?? activity('verification') ?? advance('implemented',['implementation']);
   }
-  if (item.status === 'implemented') return activity('verification') ?? advance('verified',['verification']);
+  if (item.status === 'implemented') return activity('testing-phase') ?? activity('verification') ?? advance('verified',['verification']);
   if (item.status === 'verified') return activity('whole-change-review') ?? activity('final-report') ?? advance('regression-passed',['final-report']);
   if (item.status === 'regression-passed') {
     if (!context.config.grant.allowLocalDelivery) return terminal('blocked','Owner local-delivery grant required');

@@ -20,6 +20,7 @@ it('isolated mutations falsify independent self-review and stale-evidence instru
     const script = path.join(root, 'instrument.mjs');
     await writeFile(script, `
 import {createDemoFixture,DemoDriver,demoWorker} from ${JSON.stringify(pathToFileURL(path.join(copied, 'demo.ts')).href)};
+import {currentEvidence} from ${JSON.stringify(pathToFileURL(path.join(copied, 'engine.ts')).href)};
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const f=await createDemoFixture(process.argv[2]);
@@ -40,14 +41,16 @@ if(process.argv[3]==='self'){
   await writeFile(path.join(d.workspace,'config.json'),'changed undeclared config');
   const report={candidate:await d.candidate(),worker:demoWorker('verify'),criteria:{uppercase:evidence},limitations:[]};
   await d.import('verify','report',JSON.stringify(report));
-  const r=await d.event('verification.record',{assignment:'verify',artifact:'report',report},false);
-  if(r.code===0)throw new Error('ORACLE_STALE_EVIDENCE_ACCEPTED');
+  // The mandatory testing-phase guard is an additional independent defense.
+  // Mutate and falsify this specific stale-evidence instrument directly.
+  let rejected=false;try{currentEvidence(await d.state(),evidence[0],{now:Date.now(),candidate:report.candidate,artifacts:{},evidence:(await d.state()).evidence});}catch{rejected=true;}
+  if(!rejected)throw new Error('ORACLE_STALE_EVIDENCE_ACCEPTED');
 }
 console.log('ORACLE_PASS');
 `);
     let sequence = 0;
     const instrument = (kind: string) => spawnSync(process.execPath, [
-      '--experimental-strip-types', '--experimental-default-type=module', '--experimental-loader',
+      '--experimental-strip-types', '--experimental-loader',
       pathToFileURL(path.join(root, 'src/tools/backlog/resolve-ts-hook.ts')).href,
       script, path.join(root, `candidate-${++sequence}`), kind,
     ], { cwd: root, encoding: 'utf8', timeout: 90_000 });

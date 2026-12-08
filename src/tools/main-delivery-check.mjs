@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
 
 const git = (args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" } });
 
@@ -38,8 +40,14 @@ export function checkMainDelivery(candidate, run = git, read = readFileSync) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.length !== 3) throw new Error("Usage: npm run delivery:check -- <full-candidate-commit>");
-    const result = checkMainDelivery(process.argv[2]);
+    const args=process.argv.slice(2),candidate=args.shift();let state;const items=[];
+    while(args.length){const flag=args.shift(),value=args.shift();if(!value)throw new Error('Missing testing gate option value');
+      if(flag==='--testing-state' && !state)state=value;else if(flag==='--testing-item')items.push(value);else throw new Error('Unknown or duplicate delivery option');}
+    if(!state || !items.length)throw new Error('Mandatory testing evidence: delivery:check COMMIT --testing-state STORE --testing-item ITEM [--testing-item ITEM...]');
+    const check=spawnSync(process.execPath,['--experimental-strip-types','--experimental-loader','./src/tools/backlog/resolve-ts-hook.ts',
+      path.resolve('src/tools/agnostic-loop/testing-check.ts'),state,...items,'--phase','pre-release','--repository',process.cwd(),'--candidate',candidate??''],{stdio:'inherit',windowsHide:true});
+    if(check.error || check.status!==0)throw new Error('Mandatory testing phase is incomplete or unproven; release ancestry is not sufficient.');
+    const result = checkMainDelivery(candidate);
     process.stdout.write(`Verified ${result.candidate} is an ancestor of live origin/main ${result.remote}. Deployment and review are separate checks.\n`);
   } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 1; }
 }

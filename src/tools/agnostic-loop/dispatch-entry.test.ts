@@ -3,7 +3,6 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { policyTemplate, routingTemplate, repositoryPolicy } from './dispatch-example';
 import { loadDispatchSelection } from './dispatch-cli';
@@ -11,7 +10,7 @@ import { LoopStore } from './store';
 import { supervisorFixture, cleanupSupervisorFixtures } from './supervisor-fixtures';
 
 const execute = promisify(execFile);
-const args = ['--experimental-strip-types', '--experimental-default-type=module', '--experimental-loader', pathToFileURL(path.resolve('src/tools/backlog/resolve-ts-hook.ts')).href, path.resolve('src/tools/agnostic-loop/cli.ts')];
+const args = ['--experimental-strip-types', '--experimental-loader', './src/tools/backlog/resolve-ts-hook.ts', path.resolve('src/tools/agnostic-loop/cli.ts')];
 async function cli(parameters: string[]): Promise<unknown> { const result = await execute(process.execPath, [...args, ...parameters], { timeout: 30000, windowsHide: true }); return JSON.parse(result.stdout); }
 async function mcpCli(parameters: string[], calls?: unknown[]): Promise<Record<string, unknown>[]> {
   const child = spawn(process.execPath, [...args, 'mcp', ...parameters], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -82,7 +81,7 @@ describe('automatic dispatch public entry', () => {
   });
   it('public CLI and actual MCP drive each complete the offline role loop without manual stage events', async () => {
     try {
-      const expectedRoles = ['specialist', 'checker', 'criteria', 'checker', 'architect', 'checker', 'planner', 'checker', 'test-designer', 'checker', 'implementer', 'checker', 'implementer', 'checker', 'verifier', 'checker', 'specialist', 'checker', 'finalizer', 'checker'];
+      const expectedRoles = ['specialist', 'checker', 'criteria', 'checker', 'architect', 'checker', 'planner', 'checker', 'test-designer', 'checker', 'implementer', 'checker', 'implementer', 'checker', 'verifier', 'checker', 'verifier', 'checker', 'specialist', 'checker', 'finalizer', 'checker'];
       for (const transport of ['cli', 'mcp']) {
         const fixture = await supervisorFixture();
         const configPath = path.join(fixture.root, 'routing-source.json'); await writeFile(configPath, JSON.stringify(fixture.config));

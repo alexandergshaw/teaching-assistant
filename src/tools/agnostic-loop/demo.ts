@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import type { Candidate, LoopState, Policy, Worker } from './types';
+import { captureTestingRevision, testingCategories, type TestingPhaseReport } from './testing-phase';
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(moduleDirectory, '../../..');
@@ -16,8 +17,8 @@ export function invokeCli(args: string[], environment: NodeJS.ProcessEnv = proce
 }
 export function cliArguments(args: string[]): string[] {
   return [
-    '--experimental-strip-types', '--experimental-default-type=module',
-    '--experimental-loader', pathToFileURL(path.join(repository, 'src/tools/backlog/resolve-ts-hook.ts')).href,
+    '--experimental-strip-types',
+    '--experimental-loader', './src/tools/backlog/resolve-ts-hook.ts',
     path.join(moduleDirectory, 'cli.ts'), ...args,
   ];
 }
@@ -136,7 +137,7 @@ export async function runDemo(directory: string): Promise<unknown> {
   const d = new DemoDriver(fixture.root, fixture.workspace, fixture.stateDirectory);
   await d.event('item.create', {
     id: 'transform', objective: 'Uppercase input while preserving original input', owner: 'operator',
-    affectedPaths: ['input.txt', 'output.txt', ...['scope', 'criteria', 'design', 'plan', 'tests', 'implementation', 'verification-report', 'whole-change', 'final-report'].map(id => `artifacts/${id}.txt`)], dependencies: [], criteria: ['uppercase'],
+    affectedPaths: ['input.txt', 'output.txt', ...['scope', 'criteria', 'design', 'plan', 'tests', 'implementation', 'testing-report', 'verification-report', 'whole-change', 'final-report'].map(id => `artifacts/${id}.txt`)], dependencies: [], criteria: ['uppercase'],
     requiredArtifacts: { 'criteria-accepted': ['criteria'], 'design-accepted': ['design'], 'ready-to-build': ['plan', 'test-design'] },
     requiredGates: ['behavior', 'regression'], triage: { security: 'Local fixed commands; no remote service', accessibility: 'Plain CLI JSON', reliability: 'Durable operation records' },
   });
@@ -168,6 +169,13 @@ export async function runDemo(directory: string): Promise<unknown> {
   const state = await d.state();
   const evidence = Object.values(state.evidence).map(record => record.id);
   const candidate = await d.candidate();
+  // This demonstration records its actual local fixture checks. It makes no
+  // claim about live UI, Linux execution or a production feature's testing.
+  const applicable=new Set(['research','case-design','independent-testing','stress-edge','evidence']);
+  const testing:TestingPhaseReport={schemaVersion:1,item:'transform',candidate,revision:captureTestingRevision(fixture.workspace),worker:demoWorker('testing-report-author'),
+    categories:Object.fromEntries(testingCategories.map(category=>[category,{applicability:applicable.has(category)?'required':'not-applicable',rationale:applicable.has(category)?'Exact text and preserved input checked by the actual independent fixture process':'Plain text transformation has no runtime source, deployed UI or meaningful mutation tool in this bounded demonstration',cases:applicable.has(category)?[category]:[]}])) as TestingPhaseReport['categories'],
+    cases:[...applicable].map(category=>({id:category,category:category as TestingPhaseReport['cases'][number]['category'],requirement:'uppercase',environment:'local',phase:'pre-release',status:'passed',evidence,rationale:'Executed exact uppercase and unchanged input assertions using the accepted fixture plan',research:category==='research'?['https://nodejs.org/api/assert.html']:[]}))};
+  await d.accepted('testing-phase','verifier','testing-report',JSON.stringify(testing));
   const report = { candidate, worker: demoWorker('verify'), criteria: { uppercase: evidence }, limitations: ['Offline local fixture; no rendered UI or live provider'] };
   await d.import('verify', 'verification-report', JSON.stringify(report));
   await d.result('verify', 'verification.record', { assignment: 'verify', artifact: 'verification-report', report });

@@ -9,17 +9,30 @@ function queueBacklog(worker) {
 }
 function queueBacklogCounts(worker) {
   const counts = { pending: 0, drafted: 0, skipped: 0, needsReview: 0 };
-  if (worker.canvasDelivery) counts.submitted = 0;
+  if (worker.canvasDelivery) { counts.submitted = 0; counts.closed = 0; }
+  const submitted = new Set(), closed = new Set();
   for (const item of worker.queueItems || []) {
     const state = ["opening", "dispatched"].includes(item.state) ? "pending" : item.state;
-    if (Object.hasOwn(counts, state)) counts[state]++;
+    if (state !== "submitted" && Object.hasOwn(counts, state)) counts[state]++;
+    const delivery = item.delivery;
+    const confirmed = delivery?.phase === "both-confirmed" &&
+      [delivery.assessmentReceiptFingerprint, delivery.commentReceiptFingerprint].every(value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value));
+    if (!worker.canvasDelivery || !confirmed || typeof item.url !== "string" || !item.url) continue;
+    submitted.add(item.url);
+    const owner = item.automationTabOwner;
+    if (delivery.closed === true && owner?.nonce && owner.ownerId === worker.ownerId && owner.instanceId === worker.instanceId &&
+        owner.dedicatedWindowSession === worker.dedicatedWindowSession && owner.windowId === worker.windowId &&
+        Number.isInteger(owner.tabId) && owner.tabId === item.tabId && owner.tabId !== worker.tabId && owner.url === item.url)
+      closed.add(owner.tabId);
   }
+  if (worker.canvasDelivery) { counts.submitted = submitted.size; counts.closed = closed.size; }
   return counts;
 }
 function queueDiagnostics(worker) {
   const labels = {
     "draft-ready": "Draft ready; nothing posted", "submission-complete": "Assessment and feedback submitted", "existing-work": "Existing work preserved", "no-longer-listed": "Attempt no longer listed in the verified queue",
     "generation-review": "Feedback generation needs review", "identity-review": "Attempt identity needs review",
+    "prior-feedback-review": "Existing feedback needs attempt review; preserved",
     "rubric-review": "Native rubric needs review", "submission-review": "Submitted artifact needs review",
     "target-review": "Browser target needs review", "assessment-review": "Assessment evidence needs review",
     "manual-review": "Instructor review needed",
@@ -28,16 +41,18 @@ function queueDiagnostics(worker) {
   for (const item of worker.queueItems || []) {
     let code;
     if (item.state === "drafted") code = "draft-ready";
-    else if (item.state === "submitted") code = "submission-complete";
     else if (item.state === "skipped") code = /No longer present/i.test(item.reason || "") ? "no-longer-listed" : "existing-work";
     else if (item.state === "needsReview") {
       const reason = typeof item.reason === "string" ? item.reason : "";
-      code = /generation|fresh.*draft/i.test(reason) ? "generation-review" : /learner identity|selected learner|student navigation|identity|revision|conflict/i.test(reason) ? "identity-review" :
+      code = reason === "Prior published feedback could not be attributed to this submission revision. It was preserved for review." ? "prior-feedback-review" :
+        /generation|fresh.*draft/i.test(reason) ? "generation-review" : /learner identity|selected learner|student navigation|identity|revision|conflict/i.test(reason) ? "identity-review" :
         /rubric/i.test(reason) ? "rubric-review" : /submission|artifact|page|document|render/i.test(reason) ? "submission-review" :
         /window|tab|moved|redirect/i.test(reason) ? "target-review" : /assess|grader|evidence/i.test(reason) ? "assessment-review" : "manual-review";
     }
     if (code) totals[code] = (totals[code] || 0) + 1;
   }
+  const submitted = queueBacklogCounts(worker).submitted;
+  if (submitted) totals["submission-complete"] = submitted;
   const config = queueConfiguration(worker);
   const safeCourse = /^[A-Z]{2,8}[0-9]{2,4}$/.test(config.courseCode) ? config.courseCode : null;
   const verifiedSections = [...new Set((worker.queueCourseSections || []).filter(value => safeCourse && typeof value === "string" &&
@@ -223,8 +238,17 @@ async function prepareQueueTab(message) {
       [message.institutionId, message.workflowId, message.instanceId, message.dedicatedWindowSession].some(value => typeof value !== "string" || !value.trim() || value.length > 200))
     throw new Error("Refresh and select this instance's saved dedicated Strayer window.");
   const key = dedicatedKey(message);
-  if (dedicatedJobs.has(key)) throw new Error("This dedicated window is already being updated.");
-  dedicatedJobs.add(key);
+  // An explicit Start shares the preview lock across all app tabs. Wait for
+  // the current preview operation, within this request's existing deadline,
+  // then revalidate the saved record and account before preparing any tab.
+  if (dedicatedPreparationWaiters.has(key)) throw new Error("This dedicated window is already being prepared.");
+  dedicatedPreparationWaiters.add(key);
+  try {
+    const preview = dedicatedPreviewJobs.get(key);
+    if (preview) await preparedRead(() => preview);
+    if (dedicatedJobs.has(key)) throw new Error("This dedicated window is already being updated.");
+    dedicatedJobs.add(key);
+  } finally { dedicatedPreparationWaiters.delete(key); }
   try {
     const record = dedicatedWindows.get(key);
     if (!record || record.ownerId !== message.ownerId || record.windowId !== message.windowId ||
@@ -421,10 +445,21 @@ async function waitQueueAttemptCommitted(worker, tabId, candidate) {
 }
 
 async function watchQueueBacklog(worker) {
-  if (watchBusy.has(worker.instanceId) || !["idle", "watching"].includes(worker.state)) return;
+  const legacySignIn = legacyFacSignInBlock(worker);
+  if (watchBusy.has(worker.instanceId) || !["idle", "watching"].includes(worker.state) && !legacySignIn) return;
   watchBusy.add(worker.instanceId);
-  worker.state = "watching";
   try {
+    if (legacySignIn && !worker.facSignInRecovery) {
+      // The old FAC-left error also covered unrelated navigation. Only an
+      // observed sign-in in the original bound tab may establish provenance.
+      if (!await workerAuthorization(worker)) { await queueAuthorizationFailure(worker); return; }
+      if (pendingControl(worker)) return;
+      try { await verifyFacQueueWindow(worker); }
+      catch (error) { if (await holdFacSignIn(worker,error)) return; throw error; }
+      await chrome.alarms.clear(alarmName(worker));
+      return;
+    }
+    worker.state = "watching";
     while (!pendingControl(worker)) {
       if (!await workerAuthorization(worker)) {
         await queueAuthorizationFailure(worker);
@@ -433,6 +468,10 @@ async function watchQueueBacklog(worker) {
       await workerScope(worker);
       const observation = await currentQueueRows(worker);
       if (!observation || pendingControl(worker)) break;
+      if (worker.facSignInRecovery && worker.queueCourseSections?.length &&
+          JSON.stringify(observation.courseSections) !== JSON.stringify(worker.queueCourseSections))
+        throw new Error("The approved FAC sections changed after sign-in. Recover this same queue after verifying its saved scope.");
+      delete worker.facSignInRecovery;
       const item = reconcileQueueBacklog(worker, observation);
       await saveWorkers();
       if (!item) {
@@ -580,6 +619,7 @@ async function watchQueueBacklog(worker) {
     if (worker.state === "watching") worker.state = "idle";
     if (!["idle", "watching"].includes(worker.state)) await chrome.alarms.clear(alarmName(worker));
   } catch (error) {
+    if (await holdFacSignIn(worker,error)) return;
     if (worker.authorizationReason==="temporary-unavailable" && !worker.inFlight && !pendingControl(worker)) {
       await queueAuthorizationFailure(worker);return;
     }
@@ -886,9 +926,39 @@ function readFacQueue(expected, expectedSections, selectedCourse = "CIS376", inc
 
 async function exactFacQueueTab(id, windowId) {
   const tab = await chrome.tabs.get(id);
+  if (tab.windowId === windowId &&
+      (strayerSignInUrl(tab.url) && (!tab.pendingUrl || strayerSignInUrl(tab.pendingUrl) || tab.pendingUrl === facQueueUrl) ||
+       tab.url === facQueueUrl && strayerSignInUrl(tab.pendingUrl)))
+    throw Object.assign(new Error("Sign in to Strayer in this queue's original FAC tab. Its queue and reservations are preserved; watching will resume after the original account and sections are verified."), { facSignInRequired:true });
   if (tab.windowId !== windowId || tab.url !== facQueueUrl || tab.pendingUrl && tab.pendingUrl !== facQueueUrl)
     throw new Error("The selected tab left the FAC Needs Grading queue.");
   return tab;
+}
+
+function strayerSignInUrl(raw) {
+  try {
+    const url = new URL(raw);
+    return url.origin === "https://signon.strayer.edu" && url.pathname === "/as/authorization.oauth2" && !url.username && !url.password && !url.hash;
+  } catch { return false; }
+}
+function safeFacSignInBoundary(worker) {
+  return queueBacklog(worker) && worker.key === facQueueUrl && Number.isInteger(worker.tabId) && Number.isInteger(worker.windowId) &&
+    !worker.inFlight && !worker.resumeToken && !worker.activeTabId && !worker.activeKey && !worker.queueCandidate &&
+    !running.has(worker.tabId) && !runningAttempts.has(worker.key);
+}
+function legacyFacSignInBlock(worker) {
+  return worker.state === "blocked" && worker.reason === "watch-evidence-unavailable" &&
+    worker.status === "The selected tab left the FAC Needs Grading queue." && safeFacSignInBoundary(worker);
+}
+async function holdFacSignIn(worker,error) {
+  if (!error.facSignInRequired || !safeFacSignInBoundary(worker) || pendingControl(worker)) return false;
+  worker.state = "idle";
+  worker.reason = "fac-sign-in-required";
+  worker.facSignInRecovery = true;
+  worker.status = error.message;
+  await chrome.alarms.create(alarmName(worker), {periodInMinutes:1});
+  if (pendingControl(worker)) await chrome.alarms.clear(alarmName(worker));
+  return true;
 }
 
 async function dedicatedFacTabs(ownerId,appTabId) {

@@ -26,7 +26,8 @@ export default function WorkflowWorkerRow({ row, manager, outcome, selected, bus
   const earlierSession = !!worker?.bindingToken && !!manager.bindingToken && worker.bindingToken !== manager.bindingToken;
   const reason = outcome?.state !== "started" && outcome?.reason || (earlierSession ? "Restore the original Chrome session. Recovery and delivery adoption cannot switch sessions." : worker && workerDisplayReason(worker)) || outcome?.reason || row.unavailable;
   const counts = worker?.queueCounts;
-  const countText = counts ? `${counts.drafted} drafted · ${counts.pending} pending · ${counts.skipped} skipped · ${counts.needsReview} need review` : "";
+  const deliveryCounts = worker?.canvasDelivery && counts ? `${counts.submitted ?? 0} submitted · ${counts.closed === undefined ? "Tab closure not reported" : `${counts.closed} owned tabs closed`} · ` : "";
+  const countText = counts ? `${deliveryCounts}${counts.drafted} drafted · ${counts.pending} pending · ${counts.skipped} skipped · ${counts.needsReview} need review` : "";
   const action = row.action;
   const canStart = action === "start" && outcome?.state !== "started";
   const label = action === "pause" ? "Pause" : action === "resume" ? "Resume" : action === "recover" ? "Recover" : action === "adopt-delivery" ? "Adopt delivery" : "Start grading";

@@ -1141,7 +1141,7 @@ await check('downloaded companion package exactly matches the reviewed extension
   }
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const bridge = await fixture().api.handle({ action: 'workerWindows' });
-  assert.equal(manifest.version, process.env.COMPANION_EXPECTED_VERSION || '1.6.0');
+  assert.equal(manifest.version, process.env.COMPANION_EXPECTED_VERSION || '1.6.1');
   assert.equal(bridge.version, manifest.version);
   assert.equal(bridge.capabilities.queueDiscovery, true);
   assert.deepEqual(manifest.host_permissions.slice().sort(), [
@@ -1151,7 +1151,9 @@ await check('downloaded companion package exactly matches the reviewed extension
 });
 await (await import('./strayer-companion-runtime.test.mjs')).default({check,backlogFixture,facRows,finishQueue,counts,clickCount});
 await (await import('./strayer-companion-queue-recovery.test.mjs')).default({check,backlogFixture,facRows,finishQueue,clickCount});
+await (await import('./strayer-companion-fac-signin.test.mjs')).default({check,backlogFixture,facRows,finishQueue,clickCount});
 await (await import('./strayer-companion-runtime-independent.test.mjs')).default({check,backlogFixture,facRows,finishQueue,counts,clickCount});
 await import('./strayer-companion-windows.test.mjs');
+await import('./strayer-companion-learner-identity.test.mjs');
 await import('./strayer-companion-queue.test.mjs');
 console.log(`${passed} executable companion regression checks passed.`);

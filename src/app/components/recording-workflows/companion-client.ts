@@ -15,7 +15,7 @@ export type WorkerSnapshot = {
   state: "running" | "watching" | "idle" | "pausing" | "paused" | "stopping" | "stopped" | "completed" | "blocked" | "manual";
   mode?: "once" | "watch" | "queue" | "canvas-review-queue";
   queuePolicy?: "existing-and-new" | "one-new";
-  queueCounts?: { pending: number; drafted: number; skipped: number; needsReview: number; submitted?: number };
+  queueCounts?: { pending: number; drafted: number; skipped: number; needsReview: number; submitted?: number; closed?: number };
   queueDiagnostics?: WorkerQueueDiagnostics;
   canvasDelivery?: CanvasDelivery;
   approvedScope?: string;

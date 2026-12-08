@@ -51,8 +51,9 @@ export async function startInstanceWorker({ manager, workflow, instance, mode, t
   if (queue && !worker && fresh.backlogAvailable) {
     if (!freshWorkflow?.url) throw new Error("Set this workflow's URL before starting its dedicated window. Use https://fac.strayer.edu/grading/needs-grading for FAC.");
     const existingWindow = !!freshInstance?.dedicatedWindowSession && freshInstance.windowId !== null &&
-      fresh.windows.some(window => window.id === freshInstance!.windowId && window.tabs.some(isStrayerQueueTab));
-    if (freshInstance?.bindingToken && (freshInstance.bindingToken !== fresh.bindingToken || !existingWindow)) {
+      fresh.windows.some(window => window.id === freshInstance!.windowId);
+    if (freshInstance?.bindingToken && (freshInstance.bindingToken !== fresh.bindingToken || !existingWindow ||
+      !fresh.windows.some(window => window.id === freshInstance!.windowId && window.tabs.some(isStrayerQueueTab)))) {
       throw new Error("This execution-bound instance keeps its original Chrome window and session. Restore that window before starting.");
     }
     if (!existingWindow) {

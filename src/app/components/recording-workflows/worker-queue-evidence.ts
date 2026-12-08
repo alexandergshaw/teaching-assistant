@@ -2,6 +2,8 @@ import type { ManagedWorkflow } from "@/lib/recorded-workflow-manager";
 import type { WorkerSnapshot } from "./companion-client";
 
 const reasonLabels: Record<string, string> = {
+  "submission-complete": "Assessment and feedback submitted",
+  "prior-feedback-review": "Existing feedback needs attempt review; preserved",
   "draft-ready": "Draft ready; nothing posted",
   "existing-work": "Existing work preserved",
   "no-longer-listed": "Attempt no longer listed in the verified queue",

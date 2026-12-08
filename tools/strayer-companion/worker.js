@@ -50,7 +50,9 @@ async function loadWorkers() {
     watchAttempts = (await chrome.storage.session.get("watchAttempts")).watchAttempts || {};
     const saved = (await chrome.storage.session.get("workerInstances")).workerInstances || [];
     for (const worker of saved) {
-      if (queueBacklog(worker) && liveWorkerStates.has(worker.state)) {
+      if (legacyFacSignInBlock(worker)) {
+        await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
+      } else if (queueBacklog(worker) && liveWorkerStates.has(worker.state)) {
         recoverQueueBacklog(worker);
         worker.state = worker.state === "stopping" ? "stopped" : worker.state === "pausing" ? "paused" : "idle";
         if (worker.state === "idle") await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
@@ -296,7 +298,7 @@ const workerSnapshot = worker => {
   // These fields contain execution state and native attempt evidence private to the companion.
   for (const field of ["recipe", "resumeToken", "authorizationReason", "activeNativeUrl", "activeNativeFrozen", "queueBaseline",
     "queueCandidate", "queueTitle", "queueFilters", "queueScope", "queueCourseSections", "queueItems",
-    "reviewOpening", "reviewTabId", "reviewRevision", "reviewedRevisions"]) delete snapshot[field];
+    "reviewOpening", "reviewTabId", "reviewRevision", "reviewedRevisions", "facSignInRecovery"]) delete snapshot[field];
   return queueBacklog(worker) ? { ...snapshot, queueCounts: queueBacklogCounts(worker), queueDiagnostics: queueDiagnostics(worker) } : snapshot;
 };
 async function saveWorkers() {
@@ -337,7 +339,7 @@ async function workerAction(message) {
         ...(["https://canvas.rize.education", "https://mpcc.instructure.com"].includes(origin) &&
           isCanvasReviewDashboard(tab.url, origin) && { canvasDashboard: true }) });
     }
-    return { version: "1.6.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.6.1", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();

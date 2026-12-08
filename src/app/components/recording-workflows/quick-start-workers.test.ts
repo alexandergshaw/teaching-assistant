@@ -17,7 +17,7 @@ function fixture(blockedId?: string) {
   const instances: ManagedInstance[] = ["A", "B", "110"].map((id, index) => ({ id, name: id, workflowId: id === "110" ? "110" : "376", institutionId: "school", windowId: index + 7, dedicatedWindowSession: `dedicated-${id}` }));
   const data: WorkflowManagerState = { ownerId: "owner", workflows, instances, institutions: [{ id: "school", label: "Strayer", origin: "https://canvas.strayer.edu" }] };
   const browser = { version: "1.5.0", bindingToken: "session", windows: instances.map(instance => ({ id: instance.windowId!, tabs: [{ ...tab, id: instance.windowId! + 40 }] })),
-    watchAvailable: true, queueAvailable: true, backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true };
+    watchAvailable: true, queueAvailable: true, backlogAvailable: true, recordedQueueConfigurationAvailable: true, generalAssignmentAssessmentAvailable: true, selectedFacSectionsAvailable: true, canvasAssessmentCommentDeliveryAvailable: false, queueRecoveryAvailable: false, canvasReviewQueueAvailable: false };
   const sent: Record<string, unknown>[] = [];
   vi.stubGlobal("window", { chrome: { runtime: { sendMessage: (_id: string, command: Record<string, unknown>, callback: (reply: object) => void) => {
     sent.push(command); const target = instances.find(item => item.id === command.instanceId)!;
@@ -39,8 +39,14 @@ describe("explicit quick start selection", () => {
     root.querySelectorAll("style").forEach(style => style.remove());
     expect(root.querySelectorAll('input[type="checkbox"]')).toHaveLength(3);
     expect(root.querySelectorAll('input[checked]')).toHaveLength(0);
-    for (const name of ["A", "B", "110"]) expect(root.querySelector(`button[aria-label="Start ${name}"]`)?.hasAttribute("disabled")).toBe(false);
-    expect(root.querySelectorAll("button").find(button => button.textContent === "Start selected (0)")?.hasAttribute("disabled")).toBe(true);
+    expect(root.querySelector("h3")?.textContent).toContain("Grade submissions");
+    expect(root.textContent).toContain("Keep Chrome and this app open");
+    expect(root.textContent).toContain("Grade existing submissions first, then watch for new ones");
+    for (const name of ["A", "B", "110"]) {
+      const start = root.querySelector(`button[aria-label="Start grading ${name}"]`);
+      expect(start?.hasAttribute("disabled")).toBe(false); expect(start?.textContent).toBe("Start grading");
+    }
+    expect(root.querySelectorAll("button").find(button => button.textContent === "Grade selected (0)")?.hasAttribute("disabled")).toBe(true);
     expect(root.textContent).toContain("sections 001, 002"); expect(root.textContent).toContain("Gemini"); expect(root.textContent).toContain("unposted draft");
     expect(f.sent).toEqual([]); expect(f.windows.action).not.toHaveBeenCalled();
   });
@@ -50,8 +56,8 @@ describe("explicit quick start selection", () => {
     expect(starts.map(command => command.instanceId)).toEqual(["A", "110"]);
     expect(starts[0]).toMatchObject({ recipe: { queue: { courseCode: "CIS376", sections: "all" } } });
     expect(starts[1]).toMatchObject({ recipe: { queue: { courseCode: "CIS110", sections: ["001", "002"] } } });
-    expect(f.windows.action).toHaveBeenNthCalledWith(1, "A", "workflowWindowOpen");
-    expect(f.windows.action).toHaveBeenNthCalledWith(2, "110", "workflowWindowOpen"); expect(f.outcomes.B).toBeUndefined();
+    expect(f.sent.map(command => [command.action, command.instanceId])).toEqual([["workerPrepareQueue", "A"], ["workerStart", "A"], ["workerPrepareQueue", "110"], ["workerStart", "110"]]);
+    expect(f.windows.action).not.toHaveBeenCalled(); expect(f.outcomes.B).toBeUndefined();
   });
   it("continues with CIS110 when A's saved version is stale and reports both outcomes", async () => {
     const f = fixture(); f.manager.request = vi.fn(async () => ({ ...f.data, workflows: f.data.workflows.map(workflow => workflow.id === "376" ? { ...workflow, version: 2 } : workflow) }));
@@ -67,9 +73,9 @@ describe("explicit quick start selection", () => {
   });
   it("blocks duplicate clicks while a fanout is running and never starts an empty selection", async () => {
     const f = fixture(); let release!: () => void;
-    f.windows.action = vi.fn(() => new Promise<void>(resolve => { release = resolve; }));
+    vi.mocked(f.manager.refreshBrowser).mockImplementationOnce(() => new Promise<typeof f.browser>(resolve => { release = () => resolve(f.browser); }));
     const pending = f.start(["A"]);
-    await vi.waitFor(() => expect(f.windows.action).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(f.manager.refreshBrowser).toHaveBeenCalledOnce());
     await f.start(["A", "B"]); release(); await pending;
     await f.start([]);
     expect(f.sent.filter(command => command.action === "workerStart").map(command => command.instanceId)).toEqual(["A"]);
@@ -79,7 +85,7 @@ describe("explicit quick start selection", () => {
     const targets = quickStartTargets(f.manager);
     expect(targets.find(item => item.instance.id === "110")!.unavailable).toContain("updated companion"); expect(targets.find(item => item.instance.id === "A")!.unavailable).toBe("");
     const root = parse(renderToStaticMarkup(createElement(WorkflowQuickStart, { manager: f.manager, instanceWindows: f.windows })));
-    expect(root.querySelector('button[aria-label="Start 110"]')?.hasAttribute("disabled")).toBe(true);
-    expect(root.querySelector('button[aria-label="Start A"]')?.hasAttribute("disabled")).toBe(false);
+    expect(root.querySelector('button[aria-label="Start grading 110"]')?.hasAttribute("disabled")).toBe(true);
+    expect(root.querySelector('button[aria-label="Start grading A"]')?.hasAttribute("disabled")).toBe(false);
   });
 });

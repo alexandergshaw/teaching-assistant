@@ -1,8 +1,10 @@
 import type { WorkerSnapshot } from "./companion-client";
 
 export function workerDisplayState(worker: WorkerSnapshot): string {
+  if (worker.state === "idle" && worker.reason === "retrying-authorization") return "Waiting for account check";
   if (worker.state === "manual") return "Needs review";
   const observing = ["running", "watching", "idle"].includes(worker.state);
+  if (observing && worker.mode === "canvas-review-queue") return worker.reason === "canvas-review-open" ? "Attempt ready" : "Watching";
   if (observing && worker.mode === "queue" && (worker.reason === "grading-queue" || (worker.queueCounts?.pending ?? 0) > 0)) return "Processing";
   if (worker.state === "watching" || worker.state === "idle" && worker.mode === "queue") return "Watching";
   return worker.state[0].toUpperCase() + worker.state.slice(1);

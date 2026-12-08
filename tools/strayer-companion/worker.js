@@ -1,6 +1,8 @@
 importScripts("workflow-windows.js");
 importScripts("submission-queue.js");
 importScripts("assignment-assessment.js");
+importScripts("canvas-delivery.js");
+importScripts("canvas-review-queue.js");
 const appOrigin = "https://teaching-assistant-pi.vercel.app";
 const canvasOrigin = "https://canvas.strayer.edu";
 const reportOrigin = "https://canvadocs.instructure.com";
@@ -8,13 +10,16 @@ const running = new Set();
 const runningAttempts = new Set();
 const workers = new Map();
 const watchBusy = new Set();
+const workerControls = new WeakMap();
+const workerControlRevision = worker => workerControls.get(worker) || 0;
+const noteWorkerControl = worker => workerControls.set(worker,workerControlRevision(worker)+1);
 let watchAttempts = {};
 let workersLoaded;
 let workerBindingToken;
 const liveWorkerStates = new Set(["running", "pausing", "stopping", "watching", "idle"]);
-const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, queueBacklog: true, recordedQueueConfiguration: true, selectedFacSections: true, generalAssignmentAssessment: true, facCourseSelection: true, pauseAtSafeBoundary: true, neverPosts: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true };
+const workerCapabilities = { explicitStrayerTab: true, genericBoundTab: true, automaticMonitoring: true, watchOpenStrayerAttempts: true, queueDiscovery: true, queueBacklog: true, queueRecovery: true, recordedQueueConfiguration: true, selectedFacSections: true, generalAssignmentAssessment: true, canvasDeliveryPreflight: true, canvasAssessmentCommentDelivery: true, facCourseSelection: true, pauseAtSafeBoundary: true, neverPosts: false, draftByDefault: true, dedicatedWorkflowWindows: true, optionalWindowThumbnails: true, canvasReviewQueue: true };
 const alarmName = worker => `ta-worker:${worker.instanceId}`;
-const monitoring = mode => mode === "watch" || mode === "queue";
+const monitoring = mode => mode === "watch" || mode === "queue" || mode === "canvas-review-queue";
 const pendingControl = worker => worker && ["pausing", "stopping", "paused", "stopped"].includes(worker.state);
 function queueConfigValues(queue) {
   return queue ? [queue.source, queue.courseCode, queue.sections, queue.assignment, queue.weeks, queue.policy] : null;
@@ -62,6 +67,7 @@ async function loadWorkers() {
   return workersLoaded;
 }
 async function watchTick(worker) {
+  if (worker.mode === "canvas-review-queue") return watchCanvasReviewQueue(worker);
   if (queueBacklog(worker)) return watchQueueBacklog(worker);
   if (watchBusy.has(worker.instanceId) || !["idle", "watching"].includes(worker.state)) return;
   watchBusy.add(worker.instanceId);
@@ -151,6 +157,9 @@ async function watchTick(worker) {
       delete worker.activeKey;
     } else await chrome.alarms.clear(alarmName(worker));
   } catch (error) {
+    if (worker.mode==="queue" && worker.authorizationReason==="temporary-unavailable" && !worker.inFlight && !pendingControl(worker)) {
+      await queueAuthorizationFailure(worker);return;
+    }
     if (worker.mode === "queue" && error.retryableFacObservation && !worker.inFlight && !worker.activeTabId && !pendingControl(worker)) {
       worker.state = "idle";
       worker.reason = "retrying-fac-observation";
@@ -167,37 +176,131 @@ async function watchTick(worker) {
     try { await saveWorkers(); } catch { worker.state = "blocked"; worker.reason = "status-persistence"; }
   }
 }
-async function workerAuthorization(worker) {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), listReadTimeoutMs);
+const ownerProbeTimeoutMs = 4000;
+async function readQueueAuthorizationInApp(expectedOrigin, query) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),3000);
   try {
-    const query = new URLSearchParams({ probe: "owner", workflowId: worker.workflowId, instanceId: worker.instanceId });
-    const response = await fetch(appOrigin + "/api/recorded-grading-workflows?" + query, { credentials: "include", cache: "no-store", redirect: "error", signal: abort.signal });
-    const owner = response.ok ? await response.json() : null;
+    if (expectedOrigin!=="https://teaching-assistant-pi.vercel.app" || location.origin!==expectedOrigin || top!==self ||
+        !["owner","workflowWindow"].includes(query?.probe) || typeof query.workflowId!=="string" || !query.workflowId || typeof query.instanceId!=="string" || !query.instanceId)
+      return {ok:true,value:{denied:true}};
+    const response=await fetch("/api/recorded-grading-workflows?"+new URLSearchParams(query),{
+      method:"GET",credentials:"same-origin",cache:"no-store",redirect:"error",signal:controller.signal,
+    });
+    if (!response.ok) return {ok:true,value:{denied:true,transient:response.status>=500&&response.status<=599,signIn:response.status===401||response.status===403}};
+    let owner;
+    try {owner=await response.json();}catch(error){return {ok:true,value:{denied:true,transient:["TypeError","AbortError"].includes(error?.name)}};}
+    if (location.origin!==expectedOrigin || top!==self || !owner || typeof owner!=="object" || Array.isArray(owner)) return {ok:true,value:{denied:true}};
+    return {ok:true,value:{owner}};
+  }catch{return {ok:true,value:{denied:true,transient:true}};}
+  finally{clearTimeout(timer);}
+}
+async function readQueueAuthorizationFromApp(worker,probe) {
+  if (worker.mode!=="queue" || !Number.isInteger(worker.appTabId)) return null;
+  try {
+    const tab=await chrome.tabs.get(worker.appTabId);
+    if (!tab.url || new URL(tab.url).origin!==appOrigin || tab.pendingUrl) return null;
+    const frames=await chrome.webNavigation.getAllFrames({tabId:tab.id});
+    const tops=frames.filter(frame=>frame.frameId===0 && frame.url===tab.url && frame.frameType==="outermost_frame" && frame.documentLifecycle==="active" && frame.documentId);
+    if(tops.length!==1)return null;
+    return await execute(tab.id,readQueueAuthorizationInApp,[appOrigin,{probe,workflowId:worker.workflowId,instanceId:worker.instanceId}],tops[0]);
+  }catch{return null;}
+}
+async function readWorkerOwner(worker, probe = "owner") {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const abort = new AbortController();
+    let timer;
+    try {
+      const query = new URLSearchParams({ probe, workflowId: worker.workflowId, instanceId: worker.instanceId });
+      const timeoutMs=probe==="owner"?ownerProbeTimeoutMs:3000;
+      const timeout = new Promise((_,reject) => { timer = setTimeout(() => { abort.abort(); reject(new Error("Owner probe timed out.")); }, timeoutMs); });
+      const result = await Promise.race([(async () => {
+        const response = await fetch(appOrigin + "/api/recorded-grading-workflows?" + query, { credentials: "include", cache: "no-store", redirect: "error", signal: abort.signal });
+        // Extension-origin cookies can be unavailable while the original app
+        // document remains signed in. Only 401 permits this same-endpoint,
+        // first-party read; explicit denial or mismatched data never does.
+        if (response.status===401) return await readQueueAuthorizationFromApp(worker,probe)||{denied:true,signIn:true};
+        if (!response.ok) return { denied: true, transient: response.status >= 500 && response.status <= 599, signIn: response.status === 401 || response.status === 403 };
+        let owner;
+        try { owner = await response.json(); } catch (error) {
+          // Malformed/protocol JSON is a definite refusal. A body transport
+          // abort/rejection has the same bounded retry as the fetch itself.
+          return { denied: true, transient: ["TypeError","AbortError"].includes(error?.name) };
+        }
+        if (!owner || typeof owner !== "object" || Array.isArray(owner)) return { denied: true };
+        return { owner };
+      })(), timeout]);
+      if (result.denied) {
+        if (result.transient && attempt === 0) continue;
+        worker.authorizationReason = result.transient ? "temporary-unavailable" : result.signIn ? "sign-in-required" : "assignment-changed";
+        return null;
+      }
+      return result.owner;
+    } catch {
+      if (attempt === 1) { worker.authorizationReason = "temporary-unavailable"; return null; }
+    } finally { clearTimeout(timer); }
+  }
+  return null;
+}
+async function workerAuthorization(worker, suppliedOwner) {
+  worker.authorizationReason = "assignment-changed";
+  const owner = suppliedOwner || await readWorkerOwner(worker);
+  if (!owner) return false;
+  worker.authorizationReason = "assignment-changed";
+  try {
+    const savedDelivery = parseCanvasDelivery(owner.canvasDelivery);
+    const requestedDelivery = parseCanvasDelivery(worker.canvasDelivery);
+    if ((owner.canvasReviewQueue === true) !== (worker.mode === "canvas-review-queue")) return false;
+    if (!!savedDelivery !== !!requestedDelivery || savedDelivery && !workerCapabilities.canvasAssessmentCommentDelivery) return false;
     if (owner?.workflowVersion !== undefined && owner.workflowVersion !== worker.workflowVersion) return false;
     if (worker.recipe.queue) {
       if (owner?.workflowVersion !== worker.workflowVersion || !owner.queueConfig) return false;
       const saved = parseReplayRecipe({ ...worker.recipe, queue: owner.queueConfig }).queue;
       if (JSON.stringify(queueConfigValues(saved)) !== JSON.stringify(queueConfigValues(worker.recipe.queue))) return false;
     } else if (owner?.queueConfig) return false;
+    const verified = owner.ownerId === worker.ownerId && owner.windowId === worker.windowId && owner.institutionId === worker.institutionId && owner.institutionOrigin === worker.institutionOrigin && owner.bindingToken === worker.bindingToken;
+    if (!verified) return false;
     if (worker.mode === "queue") {
+      await loadDedicatedWindows();
       const record = dedicatedWindows.get(dedicatedKey(worker));
-      if (!record || !dedicatedCommitted(record, await dedicatedProbe(record))) return false;
+      if (!record || record.windowId !== worker.windowId || record.bindingToken !== worker.bindingToken ||
+          record.dedicatedWindowSession !== worker.dedicatedWindowSession || record.institutionId !== worker.institutionId || record.institutionOrigin !== canvasOrigin) return false;
+      // Network authorization has its own budget; never wrap it in the short
+      // Chrome inventory timeout or erase transient-vs-denied classification.
+      const probe = await readWorkerOwner(worker,"workflowWindow");
+      if (!probe) return false;
+      if (probe.ownerId !== record.ownerId || probe.workflowId !== record.workflowId || probe.instanceId !== record.instanceId ||
+          probe.url !== record.url || !dedicatedCommitted(record,probe)) { worker.authorizationReason="assignment-changed";return false; }
     }
-    return owner?.ownerId === worker.ownerId && owner.windowId === worker.windowId && owner.institutionId === worker.institutionId && owner.institutionOrigin === worker.institutionOrigin && owner.bindingToken === worker.bindingToken;
+    if (verified) worker.authorizationReason = "verified";
+    return verified;
+
   } catch { return false; }
-  finally { clearTimeout(timer); }
+}
+async function queueAuthorizationFailure(worker) {
+  if (pendingControl(worker)) return;
+  if (worker.mode === "queue" && worker.authorizationReason === "temporary-unavailable") {
+    worker.state="idle";
+    worker.reason="retrying-authorization";
+    worker.status="The account check is temporarily unavailable. The original queue, drafts and reservations are preserved; authorization will retry before any action.";
+    await chrome.alarms.create(alarmName(worker),{periodInMinutes:1});
+  } else {
+    worker.state="paused";
+    worker.reason="reauthentication-required";
+    worker.status="Restore the original account and exact saved assignment, then recover this same queue.";
+    await chrome.alarms.clear(alarmName(worker));
+  }
 }
 const workerSnapshot = worker => {
-  const { recipe, resumeToken, queueBaseline, queueCandidate, queueTitle, queueFilters, queueScope, queueCourseSections, queueItems, ...snapshot } = worker;
-  return queueBacklog(worker) ? { ...snapshot, queueCounts: queueBacklogCounts(worker) } : snapshot;
+  const { recipe, resumeToken, authorizationReason, queueBaseline, queueCandidate, queueTitle, queueFilters, queueScope, queueCourseSections, queueItems, reviewOpening, reviewTabId, reviewRevision, reviewedRevisions, ...snapshot } = worker;
+  return queueBacklog(worker) ? { ...snapshot, queueCounts: queueBacklogCounts(worker), queueDiagnostics: queueDiagnostics(worker) } : snapshot;
 };
 async function saveWorkers() {
   await chrome.storage.session.set({ workerInstances: [...workers.values()] });
 }
 async function workerScope(worker) {
   if (!worker) return;
-  if (worker.mode === "queue") await verifyFacQueueWindow(worker);
+  if (worker.mode === "queue") { await verifyFacQueueWindow(worker); await clearTerminalQueueTarget(worker); }
   if (worker.mode === "queue" && !worker.activeTabId) return;
   if (worker.mode === "queue" && (!worker.queueCandidate || attemptKey(worker.queueCandidate) !== worker.activeKey)) throw new Error("The queue attempt does not match the verified FAC link.");
   const verified = await listRead(async () => {
@@ -215,7 +318,7 @@ async function workerAction(message) {
       const tab = await boundTab(item.id, item.key);
       return Number.isInteger(tab.windowId) ? { tab, item } : null;
     }, null)));
-    const queues = await dedicatedFacTabs(message.ownerId);
+    const queues = await dedicatedFacTabs(message.ownerId,message.appTabId);
     for (const queue of queues) {
       const index = scopedTabs.findIndex(scoped => scoped?.tab.id === queue.tab.id);
       if (index >= 0) scopedTabs[index] = queue;
@@ -225,9 +328,12 @@ async function workerAction(message) {
       if (!scoped) continue;
       const { tab, item } = scoped;
       if (!windows.has(tab.windowId)) windows.set(tab.windowId, { id: tab.windowId, tabs: [] });
-      windows.get(tab.windowId).tabs.push({ ...item, origin: new URL(tab.url).origin });
+      const origin = new URL(tab.url).origin;
+      windows.get(tab.windowId).tabs.push({ ...item, origin,
+        ...(["https://canvas.rize.education", "https://mpcc.instructure.com"].includes(origin) &&
+          isCanvasReviewDashboard(tab.url, origin) && { canvasDashboard: true }) });
     }
-    return { version: "1.5.1", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
+    return { version: "1.6.0", bindingToken: workerBindingToken, capabilities: workerCapabilities, windows: [...windows.values()] };
   }
   if (typeof message.ownerId !== "string" || !message.ownerId.trim() || message.ownerId.length > 200) throw new Error("An explicit account is required.");
   await loadWorkers();
@@ -236,6 +342,7 @@ async function workerAction(message) {
   if (message.action === "workerStopOwner") {
     for (const entry of workers.values()) {
       if (entry.ownerId !== message.ownerId) continue;
+      noteWorkerControl(entry);
       await chrome.alarms.clear(alarmName(entry));
       if (liveWorkerStates.has(entry.state) && (!monitoring(entry.mode) || watchBusy.has(entry.instanceId))) entry.state = "stopping";
       else if ([...liveWorkerStates, "paused", "manual"].includes(entry.state)) entry.state = "stopped";
@@ -251,6 +358,7 @@ async function workerAction(message) {
   if (previous && previous.ownerId !== message.ownerId) throw new Error("This instance belongs to another account.");
   if (message.action === "workerPause" || message.action === "workerStop") {
     if (!previous) throw new Error("The instance was not found.");
+    noteWorkerControl(previous);
     if (monitoring(previous.mode)) await chrome.alarms.clear(alarmName(previous));
     if (monitoring(previous.mode) && !watchBusy.has(previous.instanceId) && ["watching", "idle"].includes(previous.state)) {
       previous.state = message.action === "workerStop" ? "stopped" : "paused";
@@ -270,29 +378,58 @@ async function workerAction(message) {
     await saveWorkers();
     return { worker: workerSnapshot(previous) };
   }
+  if (message.action === "workerRecoverQueue") return recoverExistingQueue(previous,message);
+  if (message.action === "workerAdoptCanvasDelivery") return adoptExistingQueueDelivery(previous,message);
   if (message.action !== "workerStart") throw new Error("Unsupported worker action.");
+  const canvasDelivery = parseCanvasDelivery(message.canvasDelivery);
+  if (canvasDelivery && !workerCapabilities.canvasAssessmentCommentDelivery) throw new Error("Canvas submission is not enabled in this companion. Durable consent and persisted save receipts must be verified before delivery can start.");
   if (!Number.isInteger(message.windowId) || !Number.isInteger(message.tabId) || typeof message.key !== "string" || typeof message.workflowId !== "string" || !message.workflowId.trim() || !Number.isSafeInteger(message.workflowVersion) || message.workflowVersion < 1) throw new Error("Select a workflow version, Chrome window and supported attempt tab explicitly.");
   const recipe = parseReplayRecipe(message.recipe);
   const mode = message.mode || "once";
+  if (canvasDelivery && (mode !== "queue" || message.queuePolicy!=="existing-and-new" || recipe.queue?.policy!=="existing-and-new" || message.institutionOrigin !== canvasOrigin || recipe.queue?.assignment !== "all-assignments"))
+    throw new Error("Canvas delivery requires an explicitly saved Strayer all-assignment FAC queue.");
+  if (previous && !!parseCanvasDelivery(previous.canvasDelivery) !== !!canvasDelivery) throw new Error("A paused worker must retain its original delivery policy.");
   if (message.queuePolicy !== undefined && (mode !== "queue" || !["existing-and-new", "one-new"].includes(message.queuePolicy))) throw new Error("Unsupported queue policy.");
   if (mode === "queue" && recipe.queue && (message.queuePolicy || "one-new") !== recipe.queue.policy) throw new Error("The explicit queue policy must match the saved recording.");
   if (mode === "watch" && recipe.queue) throw new Error("A recorded FAC queue configuration requires explicit queue mode or single Run.");
   if (previous && previous.queuePolicy !== message.queuePolicy) throw new Error("A paused instance must keep its original queue policy.");
-  if (!["once", "watch", "queue"].includes(mode)) throw new Error("Unsupported execution mode.");
-  if (monitoring(mode) && (message.institutionOrigin !== canvasOrigin || recipe.steps.length > 2 || recipe.steps[0].kind !== "rubricFromReport" || recipe.steps.some(step => !["rubricFromReport", "generateFeedback"].includes(step.kind)))) throw new Error("Watch requires a reviewed Strayer report-backed rubric workflow, optionally followed by feedback. Other workflows require explicit single Run.");
+  if (!["once", "watch", "queue", "canvas-review-queue"].includes(mode)) throw new Error("Unsupported execution mode.");
+  if (mode === "canvas-review-queue" && (!canvasReviewOrigins.has(message.institutionOrigin) || recipe.queue ||
+    recipe.steps.some(step => !["verify", "manual"].includes(step.kind)))) throw new Error("Canvas queue review requires an assigned Rize or MPCC review workflow.");
+  if ((mode === "watch" || mode === "queue") && (message.institutionOrigin !== canvasOrigin || recipe.steps.length > 2 || recipe.steps[0].kind !== "rubricFromReport" || recipe.steps.some(step => !["rubricFromReport", "generateFeedback"].includes(step.kind)))) throw new Error("Watch requires a reviewed Strayer report-backed rubric workflow, optionally followed by feedback. Other workflows require explicit single Run.");
   if (message.bindingToken !== workerBindingToken || typeof message.institutionId !== "string" || !message.institutionId.trim() || typeof message.institutionOrigin !== "string") throw new Error("Refresh Chrome windows and select the institution explicitly.");
   const institutionUrl = new URL(message.institutionOrigin);
   if (institutionUrl.protocol !== "https:" || institutionUrl.origin !== message.institutionOrigin) throw new Error("The institution requires an exact HTTPS origin.");
   if (previous && !["paused", "manual"].includes(previous.state)) throw new Error("This instance already started. Reconcile its status; use a new instance for another attempt.");
+  if (previous?.inFlight) {
+    previous.state = "blocked";
+    previous.reason = "dispatch-needs-review";
+    previous.status = "The previous action has not settled. Inspect its preserved draft before starting more work.";
+    await chrome.alarms.clear(alarmName(previous));
+    await saveWorkers();
+    return { worker: workerSnapshot(previous) };
+  }
   if (previous && ((previous.mode || "once") !== mode || previous.institutionId !== message.institutionId || previous.institutionOrigin !== message.institutionOrigin || previous.windowId !== message.windowId || previous.tabId !== message.tabId || previous.key !== message.key || previous.workflowId !== message.workflowId || previous.workflowVersion !== message.workflowVersion || recipeFingerprint(previous.recipe) !== recipeFingerprint(recipe))) throw new Error("A paused instance must keep its exact mode, institution, window, tab and workflow version.");
   for (const other of workers.values()) {
+    if (mode === "canvas-review-queue" && other.mode === mode && other.instanceId !== message.instanceId &&
+      other.institutionOrigin === message.institutionOrigin && [...liveWorkerStates, "paused"].includes(other.state)) {
+      throw new Error("This Canvas institution already has a queue monitor. Stop that instance before starting another.");
+    }
     if (other.instanceId !== message.instanceId && liveWorkerStates.has(other.state) && (other.windowId === message.windowId ||
         other.key === message.key && !(mode === "queue" && other.mode === "queue" && message.key === facQueueUrl)))
       throw new Error("This Chrome window or attempt is already assigned to an active instance.");
     if (mode === "once" && other.instanceId !== message.instanceId && other.key === message.key && (other.completedAttempt || other.state === "completed")) throw new Error("This attempt already completed in another instance. Review it manually; automatic repeat is blocked.");
   }
   const worker = { ownerId: message.ownerId, instanceId: message.instanceId, institutionId: message.institutionId, institutionOrigin: message.institutionOrigin, bindingToken: workerBindingToken, workflowId: message.workflowId, workflowVersion: message.workflowVersion, windowId: message.windowId, tabId: message.tabId, key: message.key, recipe, state: "running", reason: "", status: "Running the explicitly selected attempt once. Automatic monitoring is unavailable.", updatedAt: Date.now(), ...(previous?.resumeToken ? { resumeToken: previous.resumeToken } : {}) };
+  if (canvasDelivery) worker.canvasDelivery = canvasDelivery;
+  if (message.institutionRevision !== undefined) worker.institutionRevision = message.institutionRevision;
   worker.mode = mode;
+  if (mode === "canvas-review-queue" && previous) {
+    worker.reviewTabId = previous.reviewTabId;
+    worker.reviewOpening = previous.reviewOpening;
+    worker.reviewRevision = previous.reviewRevision;
+    worker.reviewedRevisions = previous.reviewedRevisions;
+  }
   if (Number.isInteger(message.appTabId)) worker.appTabId = message.appTabId;
   else if (previous?.appTabId) worker.appTabId = previous.appTabId;
   if (message.queuePolicy || mode === "queue" && recipe.queue?.assignment === "all-assignments") {
@@ -314,23 +451,31 @@ async function workerAction(message) {
   if (previous?.activeTabId) Object.assign(worker, { activeTabId: previous.activeTabId, activeKey: previous.activeKey, approvedScope: previous.approvedScope });
   // Reserve synchronously before any Chrome await so concurrent starts collide.
   workers.set(worker.instanceId, worker);
-  try { await workerScope(worker); await saveWorkers(); }
-  catch (error) { worker.state = "blocked"; worker.reason = "scope-unavailable"; worker.status = error.message; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
+  await saveWorkers();
   if (!await workerAuthorization(worker)) {
+    if (mode === "queue") { await queueAuthorizationFailure(worker);await saveWorkers();return {worker:workerSnapshot(worker)}; }
     worker.state = ["stopping", "stopped"].includes(worker.state) ? "stopped" : "paused";
     worker.reason = "reauthentication-required";
     worker.status = "Sign in to the original account and restore this instance's exact window assignment before resuming.";
     await saveWorkers();
     return { worker: workerSnapshot(worker) };
   }
+  try { await workerScope(worker); await saveWorkers(); }
+  catch (error) {
+    if (mode === "queue" && worker.authorizationReason === "temporary-unavailable") await queueAuthorizationFailure(worker);
+    else { worker.state = "blocked"; worker.reason = "scope-unavailable"; worker.status = error.message; }
+    await saveWorkers(); return { worker: workerSnapshot(worker) };
+  }
   if (pendingControl(worker)) return controlledWorkerResponse(worker);
   if (monitoring(mode)) {
     const selected = mode === "queue" ? await exactFacQueueTab(worker.tabId, worker.windowId) : await boundTab(worker.tabId, worker.key);
     if (pendingControl(worker)) return controlledWorkerResponse(worker);
-    worker.approvedScope = mode === "queue" ? previous?.approvedScope || null : approvedWatchScope(selected.url);
-    if (mode !== "queue" && !worker.approvedScope) { worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) }; }
+    worker.approvedScope = mode === "watch" ? approvedWatchScope(selected.url) : previous?.approvedScope || null;
+    if (mode === "watch" && !worker.approvedScope || mode === "canvas-review-queue" && !isCanvasReviewDashboard(selected.url, worker.institutionOrigin)) {
+      worker.state = "blocked"; worker.reason = "unsupported-watch-scope"; await saveWorkers(); return { worker: workerSnapshot(worker) };
+    }
     worker.state = "idle";
-    worker.status = mode === "queue" ? "Reading the FAC queue before watching for a new approved-course extra-credit quiz." : "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
+    worker.status = mode === "canvas-review-queue" ? "Reading the assigned Canvas grading queue." : mode === "queue" ? "Reading the FAC queue before watching for a new approved-course extra-credit quiz." : "Watching only verified open attempts in the approved Chrome window, course and assignment. No queue discovery or navigation.";
     await saveWorkers();
     if (pendingControl(worker)) return controlledWorkerResponse(worker);
     await chrome.alarms.create(alarmName(worker), { periodInMinutes: 1 });
@@ -696,7 +841,7 @@ function parseReplayRecipe(value) {
 }
 async function handle(message, worker) {
   if (["workflowWindowOpen", "workflowWindowFocus", "workflowWindowCapture", "workflowWindowStatus", "workflowWindowConsent", "workflowWindowRelease"].includes(message?.action)) return workflowWindowAction(message);
-  if (["workerWindows", "workerPrepareQueue", "workerStart", "workerStatus", "workerPause", "workerStop", "workerStopOwner"].includes(message?.action)) return workerAction(message);
+  if (["workerWindows", "workerPrepareQueue", "workerRecoverQueue", "workerAdoptCanvasDelivery", "workerStart", "workerStatus", "workerPause", "workerStop", "workerStopOwner"].includes(message?.action)) return workerAction(message);
   if (message?.action === "list") {
     const [tabs, stored] = await Promise.all([
       listRead(() => chrome.tabs.query({ url: canvasOrigin + "/courses/*/gradebook/speed_grader*" }), null),

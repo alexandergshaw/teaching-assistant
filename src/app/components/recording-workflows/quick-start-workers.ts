@@ -1,5 +1,5 @@
 import type { ManagedInstance, ManagedWorkflow } from "@/lib/recorded-workflow-manager";
-import { supportsQueueMonitor } from "./companion-client";
+import { canvasDeliveryUnavailableMessage, supportsQueueMonitor } from "./companion-client";
 import { startInstanceWorker } from "./start-instance-worker";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
@@ -20,6 +20,7 @@ export function quickStartTargets(manager: Manager): QuickStartTarget[] {
       : !workflow.url ? "Set the workflow URL before starting."
       : instance.bindingToken && manager.bindingToken && instance.bindingToken !== manager.bindingToken ? "This instance belongs to another Chrome session."
       : !manager.bindingToken ? "Connect the Chrome companion, then refresh Chrome windows."
+      : workflow.canvasDelivery && !manager.canvasAssessmentCommentDeliveryAvailable ? canvasDeliveryUnavailableMessage
       : !manager.backlogAvailable || !manager.queueAvailable || (saved && !manager.recordedQueueConfigurationAvailable) ||
         (saved?.assignment === "all-assignments" && !manager.generalAssignmentAssessmentAvailable) ||
         (saved && saved.sections !== "all" && !manager.selectedFacSectionsAvailable)
@@ -49,7 +50,7 @@ export class QuickStartWorkers {
           await startInstanceWorker({ manager, workflow, instance,
             mode: workflow.recipe.queue?.policy === "one-new" ? "queue" : "queue-backlog",
             openWindow: () => windows.action(instance.id, "workflowWindowOpen") });
-          if (manager.current()) update(id, { state: "started", reason: "Started. Feedback remains unposted." });
+          if (manager.current()) update(id, { state: "started", reason: workflow.canvasDelivery ? "Started with the saved Canvas delivery preference." : "Started. Feedback remains unposted." });
         } catch (error) {
           if (manager.current()) update(id, { state: "failed", reason: error instanceof Error ? error.message : "Could not start this instance." });
         }

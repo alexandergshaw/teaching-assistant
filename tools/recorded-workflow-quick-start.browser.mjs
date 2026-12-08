@@ -24,6 +24,7 @@ const rows = [
 if(operations)rows.push({id:'old',name:'Previous CIS376',course:'CIS376',sections:'all'},{id:'done',name:'Completed CIS110',course:'CIS110',sections:['030','033']},{id:'blocked',name:'Blocked CIS110',course:'CIS110',sections:['030','033']},{id:'manual',name:'Review CIS376 long laboratory feedback worker',course:'CIS376',sections:'all'});
 const ownerId = 'owner';
 const events = window.observed = [];
+const preparations = window.preparations = [];
 const instances = rows.map((row,i)=>({id:row.id, name:row.name, workflowId:'w'+row.id, institutionId:'strayer', windowId:100+i, dedicatedWindowSession:'win'+row.id}));
 const workflows = rows.map(row=>({id:'w'+row.id, title:row.course+' assignments', version:1, assignmentInstitutionIds:['strayer'], url,
   recipe:{title:'Draft feedback',steps:[{kind:'rubricFromReport',target:'Rubric',timeSec:0},{kind:'generateFeedback',target:'Generate feedback',timeSec:1}],
@@ -44,7 +45,7 @@ window.chrome.runtime = {sendMessage:(_extension,command,reply)=>{
     manager.workers=manager.workers.map(row=>row.instanceId===command.instanceId?{...row,state:'paused',status:'Paused at a safe boundary'}:row);
     reply({worker:manager.workers.find(row=>row.instanceId===command.instanceId)});return;
   }
-  if (command.action==='workerPrepareQueue') { reply({queueTab:tabs[index]}); return; }
+  if (command.action==='workerPrepareQueue') { preparations.push(structuredClone(command)); reply({queueTab:tabs[index]}); return; }
   if (command.action!=='workerStart' || index<0) throw Error('Unexpected synthetic action');
   events.push({action:'start',id:command.instanceId,sections:command.recipe.queue.sections});
   if(operations)window.resumeCommand=structuredClone(command);
@@ -69,28 +70,31 @@ try {
     await page.goto("https://fixture.test/" + query);
     await page.addStyleTag({content:readFileSync('src/app/globals.css','utf8')});
     await page.addScriptTag({ content: compiled.outputFiles[0].text });
-    await page.getByRole("button", { name: "Start selected (0)" }).waitFor();
+    await page.getByRole("button", { name: "Grade selected (0)" }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.observed), []);
   }
   const checked = name => page.getByRole("checkbox", { name: "Select " + name + " to start", exact: true });
-  const single = name => page.getByRole("button", { name: "Start " + name, exact: true });
+  const single = name => page.getByRole("button", { name: "Start grading " + name, exact: true });
   await mount();
-  assert.ok(await page.getByRole("button", { name: "Start selected (0)" }).isDisabled());
+  assert.ok(await page.getByRole("button", { name: "Grade selected (0)" }).isDisabled());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await single("CIS110 30 and 33").click();
   await page.waitForFunction(() => window.observed.some(event => event.action === "start"));
-  assert.deepEqual(await page.evaluate(() => window.observed), [{action:"open",id:"d"},{action:"start",id:"d",sections:["030","033"]}]);
+  assert.deepEqual(await page.evaluate(() => window.observed), [{action:"start",id:"d",sections:["030","033"]}]);
+  assert.deepEqual(await page.evaluate(() => window.preparations.map(({instanceId,windowId})=>({instanceId,windowId}))), [{instanceId:"d",windowId:101}]);
   for (const query of ["", "?fail-first"]) {
     await mount(query);
     await checked("CIS376 A").focus();
     await checked("CIS376 A").press("Space");
     await checked("CIS110 30 and 33").check();
     assert.deepEqual(await page.evaluate(() => window.observed), []);
-    await page.getByRole("button", { name: "Start selected (2)" }).press("Enter");
+    await page.getByRole("button", { name: "Grade selected (2)" }).press("Enter");
     await page.waitForFunction(() => window.observed.filter(event => event.action === "start").length === 2);
     await page.waitForFunction(()=>!window.fixtureManager.busy);
     const starts = await page.evaluate(() => window.observed.filter(event => event.action === "start"));
     assert.deepEqual(starts,[{action:"start",id:"a",sections:"all"},{action:"start",id:"d",sections:["030","033"]}]);
+    assert.deepEqual(await page.evaluate(() => window.observed), starts, "Listed dedicated FAC windows must not invoke preview Open");
+    assert.deepEqual(await page.evaluate(() => window.preparations.map(({instanceId,windowId})=>({instanceId,windowId}))), [{instanceId:"a",windowId:100},{instanceId:"d",windowId:101}]);
     assert.ok(await single("CIS376 B").isEnabled());
     if (query) await page.getByText("Fixture window unavailable", { exact: true }).waitFor();
   }
@@ -130,7 +134,7 @@ try {
       geometry.at(-1).contrast=contrast.map(({name,ratio})=>({name,ratio:Number(ratio.toFixed(2))}));
     }
     if(process.env.WORKFLOW_ARTIFACT_DIR){mkdirSync(process.env.WORKFLOW_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.WORKFLOW_ARTIFACT_DIR,'workers-'+width+'-'+(dark?'dark':'light')+'.png'),fullPage:true});}
-    for(const name of ['Pause CIS376 A','Resume CIS110 30 and 33','Start CIS376 B']){
+    for(const name of ['Pause CIS376 A','Resume CIS110 30 and 33','Start grading CIS376 B']){
       const target=page.getByRole('button',{name,exact:true});assert.ok(await target.isEnabled());const rect=await target.boundingBox();
       assert.ok(rect&&rect.width>=24&&rect.height>=24&&rect.x>=0&&rect.x+rect.width<=width,name+' must be a visible usable target');
     }
@@ -152,7 +156,7 @@ try {
     await page.getByRole('button',{name:/Previous runs \(2\)/}).click();
     await page.getByRole('button',{name:'Manage Previous CIS376',exact:true}).click();
     assert.deepEqual((await page.evaluate(()=>window.observed)).slice(2),[{action:'manage',id:'blocked'},{action:'manage',id:'old'}]);
-    assert.ok(await page.getByRole('button',{name:'Start CIS376 B',exact:true}).isEnabled());
+    assert.ok(await page.getByRole('button',{name:'Start grading CIS376 B',exact:true}).isEnabled());
     stage='expanded grid alignment '+width+' '+dark;
     const alignment=await page.evaluate(()=>[...document.querySelectorAll('[data-worker-id]')].map(row=>{
       const columns=['checkbox','name','actions','scope','status'].map(key=>{

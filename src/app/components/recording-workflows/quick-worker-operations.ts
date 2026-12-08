@@ -3,13 +3,16 @@ import { quickStartTargets, type QuickStartTarget } from "./quick-start-workers"
 import { startInstanceWorker } from "./start-instance-worker";
 import type { useWorkflowManager } from "./useWorkflowManager";
 import type { useWorkflowWindowPreviews } from "./useWorkflowWindowPreviews";
+import { adoptQueueCanvasDelivery, queueDeliveryAdoptionCandidate, queueRecoveryCandidate, recoverQueueWorker } from "./queue-worker-recovery";
 
 type Manager = ReturnType<typeof useWorkflowManager>;
-export type WorkerRow = QuickStartTarget & { worker?: WorkerSnapshot; group: "current" | "attention" | "previous"; action: "start" | "pause" | "resume" | "manage" };
+export type WorkerRow = QuickStartTarget & { worker?: WorkerSnapshot; group: "current" | "attention" | "previous"; action: "start" | "pause" | "resume" | "recover" | "adopt-delivery" | "manage" };
 
 export function safeQueueResume(row: QuickStartTarget, worker: WorkerSnapshot, manager: Manager) {
   const queue = row.workflow.recipe.queue;
   return worker.ownerId === manager.ownerId && worker.workflowId === row.workflow.id && worker.workflowVersion === row.workflow.version &&
+    (!worker.bindingToken || worker.bindingToken === manager.bindingToken) && (!row.instance.bindingToken || row.instance.bindingToken === manager.bindingToken) &&
+    JSON.stringify(worker.canvasDelivery ?? null) === JSON.stringify(row.workflow.canvasDelivery ?? null) && (!row.workflow.canvasDelivery || manager.canvasAssessmentCommentDeliveryAvailable) &&
     worker.windowId === row.instance.windowId && worker.mode === "queue" && worker.state === "paused" &&
     (!queue || queue.policy === (worker.queuePolicy ?? "one-new")) && manager.queueAvailable &&
     (worker.queuePolicy !== "existing-and-new" || manager.backlogAvailable) &&
@@ -31,9 +34,12 @@ export function quickWorkerRows(manager: Manager): WorkerRow[] {
     const previous = !!instance.archivedQueueRun || !!worker && ["stopped", "completed"].includes(worker.state);
     const canPause = !!worker && worker.ownerId === manager.ownerId && ["running", "watching", "idle"].includes(worker.state);
     const canResume = !!worker && safeQueueResume(target, worker, manager);
+    const originalSession = worker?.bindingToken === manager.bindingToken && !!manager.bindingToken;
+    const canRecover = originalSession && manager.queueRecoveryAvailable && queueRecoveryCandidate(worker, manager.ownerId, workflow, instance) && (!workflow.canvasDelivery || manager.canvasAssessmentCommentDeliveryAvailable);
+    const canAdopt = originalSession && manager.queueRecoveryAvailable && manager.canvasAssessmentCommentDeliveryAvailable && queueDeliveryAdoptionCandidate(worker, manager.ownerId, workflow, instance);
     const canStart = !worker && !instance.archivedQueueRun && !target.unavailable;
     const earlierSession = !!instance.bindingToken && !!manager.bindingToken && instance.bindingToken !== manager.bindingToken;
-    const action: WorkerRow["action"] = canPause ? "pause" : canResume ? "resume" : canStart ? "start" : "manage";
+    const action: WorkerRow["action"] = canPause ? "pause" : canAdopt ? "adopt-delivery" : canRecover ? "recover" : canResume ? "resume" : canStart ? "start" : "manage";
     const group: WorkerRow["group"] = previous ? "previous" : earlierSession ? "attention" : !worker || canPause || canResume || worker && ["pausing", "stopping"].includes(worker.state) ? "current" : "attention";
     return [{ ...target, worker, group, action }];
   }).sort((a, b) => {
@@ -46,9 +52,14 @@ const sameScope = (a: WorkerSnapshot, b: WorkerSnapshot) => a.ownerId === b.owne
   a.workflowId === b.workflowId && a.workflowVersion === b.workflowVersion && a.windowId === b.windowId && a.tabId === b.tabId &&
   a.key === b.key && a.mode === b.mode && a.queuePolicy === b.queuePolicy;
 
-export async function controlQuickWorker(action: "pause" | "resume", row: WorkerRow, manager: Manager,
+export async function controlQuickWorker(action: "pause" | "resume" | "recover" | "adopt-delivery", row: WorkerRow, manager: Manager,
   windows: Pick<ReturnType<typeof useWorkflowWindowPreviews>, "action">) {
   if (!manager.current()) return;
+  if (action === "recover" || action === "adopt-delivery") {
+    if (!row.worker) throw new Error("Refresh this worker's status before recovery.");
+    const result = await (action === "adopt-delivery" ? adoptQueueCanvasDelivery : recoverQueueWorker)(manager, row.workflow, row.instance, row.worker);
+    return result?.status || "The existing worker was recovered in place. Its queue history is preserved.";
+  }
   const reply = await callCompanion({ action: "workerStatus", ownerId: manager.ownerId, instanceId: row.instance.id });
   if (!manager.current()) return;
   const worker = reply.workers?.find(item => item.instanceId === row.instance.id && item.ownerId === manager.ownerId);

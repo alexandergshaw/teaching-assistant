@@ -40,10 +40,10 @@ export default function WorkflowQuickStart({ manager, instanceWindows, onManageI
       finally { if (manager.current()) setStarting(false); }
     });
   };
-  const control = (action: "pause" | "resume", row: WorkerRow) => {
+  const control = (action: "pause" | "resume" | "recover" | "adopt-delivery", row: WorkerRow) => {
     if (busy) return;
     void manager.perform(async () => {
-      update(row.instance.id, { state: "starting", reason: action === "pause" ? "Requesting pause…" : "Verifying this worker before resuming…" });
+      update(row.instance.id, { state: "starting", reason: action === "pause" ? "Requesting pause…" : action === "recover" ? "Verifying the original assignment and recovering this same worker…" : action === "adopt-delivery" ? "Verifying consent and adopting the saved delivery for this same worker…" : "Verifying this worker before resuming…" });
       try {
         const reason = await controlQuickWorker(action, row, manager, instanceWindows);
         if (manager.current()) update(row.instance.id, { state: "started", reason: reason || "Worker status refreshed." });
@@ -63,16 +63,22 @@ export default function WorkflowQuickStart({ manager, instanceWindows, onManageI
   const previousReviewCount = previous.reduce((count, row) => count + (row.worker?.queueCounts?.needsReview ?? 0), 0);
   const running = current.filter(row => row.action === "pause").length;
   const ready = current.filter(row => row.action === "start").length;
+  const existingFirst = rows.some(row => row.workflow.recipe.queue?.policy === "existing-and-new" || row.worker?.queuePolicy === "existing-and-new");
+  const oneNew = rows.some(row => row.workflow.recipe.queue?.policy === "one-new");
+  const canvasDeliverySelected = rows.some(row => row.worker ? row.worker.canvasDelivery : row.workflow.canvasDelivery);
   return <Box component="section" aria-label="Quick start workflows" sx={{ minWidth: 0, border: 1, borderColor: "divider", borderRadius: 1.5, m: 0, bgcolor: "background.paper", overflow: "hidden" }}>
     <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 1, pl: workerContentInset, pr: workerRowGutter, py: 0.75 }}>
-      <Typography data-worker-title component="h3" variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.4 }}>Quick start <Box component="span" sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.75rem", ml: 1 }}>{running} running · {ready} ready</Box></Typography>
-      <Button startIcon={<WorkflowActionIcon kind="play" />} size="small" disabled={busy || !selectedIds.length} sx={{ minHeight: 28, textTransform: "none", fontSize: "0.75rem" }}
-        onClick={() => start(selectedIds)}>Start selected ({selectedIds.length})</Button>
+      <Typography data-worker-title component="h3" variant="subtitle1" sx={{ fontWeight: 700, fontSize: "1.125rem", lineHeight: 1.4 }}>Grade submissions <Box component="span" sx={{ fontWeight: 400, color: "text.secondary", fontSize: "0.75rem", ml: 1 }}>{running} running · {ready} ready</Box></Typography>
+      <Button startIcon={<WorkflowActionIcon kind="play" />} size="small" variant={selectedIds.length ? "contained" : "text"} disableElevation disabled={busy || !selectedIds.length} sx={{ minHeight: 28, textTransform: "none", fontSize: "0.75rem" }}
+        onClick={() => start(selectedIds)}>Grade selected ({selectedIds.length})</Button>
     </Box>
+    <Typography variant="body2" sx={{ m: 0, pl: workerContentInset, pr: workerRowGutter, pb: 0.75, fontSize: "0.75rem", lineHeight: 1.45 }}>
+      Keep Chrome and this app open. {existingFirst ? "Grade existing submissions first, then watch for new ones." : "Workers follow their saved grading scope and mode."}{oneNew ? " One-new workflows wait for one new submission." : ""}
+    </Typography>
     {renderRows(current, "Active and ready workers")}
     {!current.length && <Typography variant="body2" sx={{ px: 1.5, py: 1 }}>No active or ready workers. Open the groups below to inspect saved runs.</Typography>}
     <Typography variant="caption" component="p" sx={{ m: 0, px: 1.5, py: 0.5, borderTop: 1, borderColor: "divider", lineHeight: 1.45, fontSize: "0.6875rem" }}>
-      {rows.some(row => row.workflow.recipe.queue?.assignment === "all-assignments") ? "Gemini suggests ratings from submission text/pages and the rubric; Generate Feedback saves an unposted draft." : "Each selected worker runs in its own window. Feedback stays in an unposted draft."}
+      {canvasDeliverySelected ? "Gemini uses submission evidence and the rubric. Canvas delivery follows each worker’s saved preference and requires explicit companion support. Draft-only workers leave unposted feedback." : rows.some(row => row.workflow.recipe.queue?.assignment === "all-assignments") ? "Gemini suggests ratings from submission text/pages and the rubric; Generate Feedback saves an unposted draft." : "Each selected worker runs in its own window. Feedback stays in an unposted draft."}
     </Typography>
     {attention.length > 0 && <>
       <ButtonBase data-worker-disclosure="attention" aria-expanded={attentionOpen} aria-controls={attentionOpen ? `${regionId}-attention` : undefined}

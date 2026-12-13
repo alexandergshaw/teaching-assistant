@@ -268,6 +268,13 @@ describe("the five top-level tabs are registered, in the strip, and rendered", (
     expect(slice.indexOf("<OneOffTasksTab", guardIndex)).toBeGreaterThan(guardIndex);
   });
 
+  it("mounts Quick Start with the current navigation state only in its Courses section", () => {
+    const courses = branchSlice(readWithoutComments(PAGE), "courses");
+    expect(courses).toMatch(
+      /coursesSection === "quick-start" && \(\s*<TabShell>\s*<QuickStart navState=\{navState\} \/>\s*<\/TabShell>\s*\)/
+    );
+  });
+
   it("renders the Institutions directory inside Courses behind its durable section value", () => {
     const slice = branchSlice(read(PAGE), "courses");
     const guardIndex = slice.indexOf('coursesSection === "institutions"');

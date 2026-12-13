@@ -38,7 +38,7 @@ import { buildUrlSearch, parseUrlState, type UrlNavState } from "../../url-state
  *    of the family it belongs to, and picking one family's chip never disturbs
  *    the other family's remembered view.
  *
- * 4. ONE LEVEL. Ten Tools chips in one list, three Courses chips in one list,
+ * 4. ONE LEVEL. Each of Tools and Courses has its own flat list,
  *    with nothing between the tab strip and them.
  *
  * What it cannot prove: that any of it RENDERS. vitest here is node-env and
@@ -151,9 +151,11 @@ describe("the highlighted Tools chip is derived from the params, never stored", 
   });
 });
 
-describe("the Courses rail is one flat list: Courses, the two Tasks views, and One-Off Tasks (D26)", () => {
-  it("holds exactly five chips, with Institutions beside the existing Courses views", () => {
-    expect(COURSES_RAIL_ITEMS.map((item) => item.id)).toEqual(["courses", "tasks:term", "tasks:recurring", "oneoff", "institutions"]);
+describe("the Courses rail is one flat list (D26)", () => {
+  it("places Quick Start next to Courses and preserves the existing task and directory order", () => {
+    expect(COURSES_RAIL_ITEMS.map((item) => item.id)).toEqual([
+      "courses", "quick-start", "tasks:term", "tasks:recurring", "oneoff", "institutions",
+    ]);
   });
 
   it("carries every registered Tasks view, derived from TASKS_VIEW_ORDER rather than restated", () => {
@@ -163,12 +165,13 @@ describe("the Courses rail is one flat list: Courses, the two Tasks views, and O
         tasksRailItemId(view)
       );
     }
-    expect(COURSES_RAIL_ITEMS).toHaveLength(3 + TASKS_VIEW_ORDER.length);
+    expect(COURSES_RAIL_ITEMS).toHaveLength(COURSES_SECTION_ORDER.length - 1 + TASKS_VIEW_ORDER.length);
   });
 
   it("keeps the wording the deleted TasksTab subnav used", () => {
     const byId = new Map(COURSES_RAIL_ITEMS.map((item) => [item.id, item.label]));
     expect(byId.get("courses")).toBe("Courses");
+    expect(byId.get("quick-start")).toBe("Quick Start");
     expect(byId.get("tasks:term")).toBe(TASKS_VIEW_LABELS.term);
     expect(byId.get("tasks:recurring")).toBe(TASKS_VIEW_LABELS.recurring);
     expect(byId.get("oneoff")).toBe("One-Off Tasks");

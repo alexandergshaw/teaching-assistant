@@ -6,6 +6,7 @@ import { Tab, Tabs } from "@mui/material";
 import { CopyIcon, LockClosedIcon, LockOpenIcon, PencilIcon, NavTabLabel } from "./components/home/HomeIcons";
 import CoursePlanningTab from "./components/CoursePlanningTab";
 import CoursesTab from "./components/CoursesTab";
+import QuickStart from "./components/quick-start/QuickStart";
 import InstitutionDirectoryTab from "./components/institution-directory/InstitutionDirectoryTab";
 import TasksTab from "./components/TasksTab";
 import VersionControlTab from "./components/VersionControlTab";
@@ -570,9 +571,7 @@ export default function Home() {
 
         {activeTab === "courses" && (
           <>
-            {/* ONE nav level (D26): Courses plus the two Tasks views, rather
-                than a Courses/Tasks switch with the Tasks views hidden a level
-                below it inside TasksTab. */}
+            {/* All Courses views share a single navigation rail. */}
             <TabRail
               ariaLabel="Courses views"
               options={coursesRailOptions}
@@ -601,6 +600,12 @@ export default function Home() {
                   }
                 }}
               />
+            )}
+
+            {coursesSection === "quick-start" && (
+              <TabShell>
+                <QuickStart navState={navState} />
+              </TabShell>
             )}
 
             {/* The Term/Daily-Weekly switch TasksTab used to render is gone -

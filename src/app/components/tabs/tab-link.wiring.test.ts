@@ -8,9 +8,9 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
 import ts from "typescript";
-import { normalizeRecordingEntry, parseUrlState } from "../../url-state";
+import { buildUrlSearch, normalizeRecordingEntry, normalizeRecView, parseFilesView, parseUrlState } from "../../url-state";
 import { buildTabHref, isPlainLeftClick } from "./tab-link";
-import { toolsStateFromRailItem } from "./tab-rails";
+import { COURSES_RAIL_ITEMS, coursesStateFromRailItem, toolsStateFromRailItem } from "./tab-rails";
 
 const root = process.cwd();
 const read = (...p: string[]) => sourceCode(readFileSync(join(root, ...p), "utf8")).replace(/\r\n/g, "\n");
@@ -156,6 +156,38 @@ describe("AC1/AC2: page.tsx wires hrefs into the top strip, all three rails and 
     expect(between(PAGE, "const libraryRailOptions", "const handleCoursesRailChange")).toContain(
       "href: buildTabHref(navState, { librarySection: id })"
     );
+  });
+
+  it("opens Quick Start from Daily / Weekly and restores both sections through the history handler", () => {
+    const recurring = "?tab=courses&coursesSection=tasks&tasksView=recurring";
+    const quick = "?tab=courses&coursesSection=quick-start";
+    const navState = parseUrlState(recurring);
+    const setCoursesSection = vi.fn(), setTasksView = vi.fn(), setActiveTab = vi.fn();
+    const bindings = { ...navState, navState, setCoursesSection, setTasksView, coursesStateFromRailItem };
+    const options = evaluate(initializer(PAGE, "coursesRailOptions").getText(), {
+      ...bindings, COURSES_RAIL_ITEMS, buildTabHref,
+    });
+    expect(options).toContainEqual({ id: "quick-start", label: "Quick Start", href: "/" + quick });
+    evaluate(initializer(PAGE, "handleCoursesRailChange").getText(), bindings)("quick-start");
+    expect(setCoursesSection).toHaveBeenCalledExactlyOnceWith("quick-start");
+    expect(setTasksView).not.toHaveBeenCalled();
+
+    const location = { search: recurring };
+    const lastKnownSearchRef = { current: quick };
+    const restore = evaluate(initializer(NAV, "onPopState").getText(), {
+      window: { location }, activeTabRef: { current: "courses" }, lastKnownSearchRef,
+      parseUrlState, parseFilesView, normalizeRecView, buildUrlSearch, setActiveTab, setCoursesSection, setTasksView,
+    });
+    restore();
+    expect(lastKnownSearchRef.current).toBe(recurring);
+    expect(setCoursesSection).toHaveBeenLastCalledWith("tasks");
+    expect(setTasksView).toHaveBeenCalledExactlyOnceWith("recurring");
+    location.search = quick;
+    restore();
+    expect(lastKnownSearchRef.current).toBe(quick);
+    expect(setActiveTab).toHaveBeenLastCalledWith("courses");
+    expect(setCoursesSection).toHaveBeenLastCalledWith("quick-start");
+    expect(setTasksView).toHaveBeenCalledTimes(1);
   });
 
   it("passes ManualRail an hrefFor that resolves the destination through resolveStateFromDestinationId", () => {

@@ -52,7 +52,7 @@ import {
 
 // --- Courses -------------------------------------------------------------
 
-export type CoursesRailItemId = "courses" | "oneoff" | "institutions" | `tasks:${TasksView}`;
+export type CoursesRailItemId = Exclude<CoursesSection, "tasks"> | `tasks:${TasksView}`;
 
 /** The id of the Courses rail item for one Tasks sub-view. Exported so no
  *  caller has to hand-write the prefixed string. */
@@ -65,6 +65,7 @@ export function tasksRailItemId(view: TasksView): `tasks:${TasksView}` {
  *  cannot be routed to the wrong family because the family travels with it. */
 export type CoursesRailItem =
   | { id: "courses"; label: string; section: "courses" }
+  | { id: "quick-start"; label: string; section: "quick-start" }
   | { id: "oneoff"; label: string; section: "oneoff" }
   | { id: "institutions"; label: string; section: "institutions" }
   | { id: `tasks:${TasksView}`; label: string; section: "tasks"; tasksView: TasksView };
@@ -74,6 +75,7 @@ export type CoursesRailItem =
 // exactly how a registered view ends up with no chip to reach it.
 export const COURSES_RAIL_ITEMS: readonly CoursesRailItem[] = [
   { id: "courses", label: COURSES_SECTION_LABELS.courses, section: "courses" },
+  { id: "quick-start", label: COURSES_SECTION_LABELS["quick-start"], section: "quick-start" },
   ...TASKS_VIEW_ORDER.map(
     (view): CoursesRailItem => ({
       id: tasksRailItemId(view),
@@ -94,9 +96,7 @@ const COURSES_RAIL_BY_ID: ReadonlyMap<string, CoursesRailItem> = new Map(
  *  localStorage already resolved. This is the "section is derived" direction:
  *  nothing stores a rail item, it is read back out of the params every time. */
 export function coursesRailItemFor(section: CoursesSection, tasksView: TasksView): CoursesRailItemId {
-  if (section === "oneoff") return "oneoff";
-  if (section === "institutions") return "institutions";
-  return section === "tasks" ? tasksRailItemId(tasksView) : "courses";
+  return section === "tasks" ? tasksRailItemId(tasksView) : section;
 }
 
 /** The full state one Courses rail chip selects. Fields the chip does not name
@@ -110,10 +110,10 @@ export function coursesStateFromRailItem(
 ): { coursesSection: CoursesSection; tasksView: TasksView } {
   const item = COURSES_RAIL_BY_ID.get(id);
   if (!item) return { coursesSection: currentSection, tasksView: currentTasksView };
-  if (item.section === "courses") return { coursesSection: "courses", tasksView: currentTasksView };
-  if (item.section === "oneoff") return { coursesSection: "oneoff", tasksView: currentTasksView };
-  if (item.section === "institutions") return { coursesSection: "institutions", tasksView: currentTasksView };
-  return { coursesSection: "tasks", tasksView: item.tasksView };
+  return {
+    coursesSection: item.section,
+    tasksView: item.section === "tasks" ? item.tasksView : currentTasksView,
+  };
 }
 
 // --- Tools ---------------------------------------------------------------

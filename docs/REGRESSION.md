@@ -47889,3 +47889,16 @@ Walkthrough announcement posting binds a draft and its confirmation to the selec
 Focused instruments include `src/app/components/workflows/auto-build.wiring.test.ts`, `src/app/components/manual/manual-rail.test.ts`, `src/app/url-state.test.ts`, `src/app/components/walkthrough-announcement/post-reset-hook.test.ts`, `src/app/components/walkthrough-announcement/walkthrough-async-execution.test.ts`, and `src/app/components/recording/useDiscussionCapture.teardown-race.test.ts`. The hook and callback instruments execute selected logic without rendering React; source-wiring checks do not prove a working rendered interface. A real-browser check is still needed for tab navigation and active-run continuity, screen-share picker behavior, and confirmation keyboard/focus behavior. A real provider and authorized LMS are needed to verify generation and posting end to end.
 
 The separate grading-chat lint repair keeps render-facing session details in state and fences repository adapters by the session that created them. `src/app/components/grading-chat/useContinuousGradingRun.reset-race.test.ts` exercises populated new-session rejection of stale adapters and preserves the rendered rubric snapshot across a setup correction. Its mocked hook dispatcher does not replace a browser concurrency check.
+
+## Area baseline for the Courses rail before Quick Start
+
+At `96f3a6f`, the Courses rail lists Courses, Term Setup, Daily / Weekly,
+One-Off Tasks and Institutions in that order. A bare `?tab=courses` opens
+Courses. The Daily / Weekly link uses
+`?tab=courses&coursesSection=tasks&tasksView=recurring`. Choosing a
+different section keeps the previous task view in memory, and Back or
+Forward restores the section from its URL. Check these contracts in
+`src/app/components/tabs/tab-rails.ts` and
+`src/app/components/home/useAppNavigation.ts`. Run
+`npm run test:paths src/app/components/tabs/ src/app/url-state.test.ts`
+and verify keyboard selection, modified clicks and history in a browser.
